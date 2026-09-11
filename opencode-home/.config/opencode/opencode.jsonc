@@ -1,0 +1,12 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "gitlab": {
+      "type": "remote",
+      "url": "https://gitlab.makina-corpus.net/api/v4/mcp",
+      "oauth": {
+          "callback_port": 19876
+      }
+    }
+  }
+}

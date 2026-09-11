@@ -1,0 +1,235 @@
+```bash
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+BASE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ENV_FILE="$BASE_DIR/.env"
+
+PROJECT="${1:-}"
+
+# ----------------------------------------------------------------------
+# Afficher le projet actuel si aucun argument n'est fourni
+# ----------------------------------------------------------------------
+
+if [[ -z "$PROJECT" ]]; then
+    echo "Projet actuel :"
+    grep '^OPENCODE_PROJECT=' "$ENV_FILE" 2>/dev/null || echo "Aucun projet configuré."
+    exit 0
+fi
+
+# ----------------------------------------------------------------------
+# Résoudre le chemin absolu
+# ----------------------------------------------------------------------
+
+PROJECT="$(realpath "$PROJECT")"
+
+# ----------------------------------------------------------------------
+# Vérifier que le projet existe
+# ----------------------------------------------------------------------
+
+if [[ ! -d "$PROJECT" ]]; then
+    echo "Erreur : le répertoire n'existe pas : $PROJECT" >&2
+    exit 1
+fi
+
+# ----------------------------------------------------------------------
+# Autoriser uniquement les projets situés sous ~/workspace
+# ----------------------------------------------------------------------
+
+WORKSPACE="$(realpath "$HOME/workspace")"
+
+case "$PROJECT/" in
+    "$WORKSPACE"/*)
+        ;;
+    *)
+        echo "Erreur : le projet doit être situé sous $WORKSPACE" >&2
+        exit 1
+        ;;
+esac
+
+echo
+echo "Projet sélectionné : $PROJECT"
+echo
+
+cd "$BASE_DIR"
+
+# ----------------------------------------------------------------------
+# Arrêter l'ancienne instance
+# ----------------------------------------------------------------------
+
+echo "Arrêt de l'ancienne instance..."
+
+docker compose down
+
+# ----------------------------------------------------------------------
+# Mettre à jour .env
+# ----------------------------------------------------------------------
+
+cat > "$ENV_FILE" <<EOF
+UID=$(id -u)
+GID=$(id -g)
+OPENCODE_PROJECT=$PROJECT
+EOF
+
+# ----------------------------------------------------------------------
+# Démarrer OpenCode
+# ----------------------------------------------------------------------
+
+echo "Démarrage d'OpenCode..."
+
+docker compose up -d
+
+# ----------------------------------------------------------------------
+# Attendre que le serveur OpenCode soit disponible
+# ----------------------------------------------------------------------
+
+echo "Attente du serveur..."
+
+SERVER_READY=false
+
+for i in {1..30}; do
+    if curl -fsS http://127.0.0.1:4096/global/health >/dev/null 2>&1; then
+        SERVER_READY=true
+        break
+    fi
+
+    sleep 1
+done
+
+if [[ "$SERVER_READY" != true ]]; then
+    echo
+    echo "Erreur : OpenCode n'a pas démarré correctement." >&2
+    echo
+    docker compose logs --tail=50 opencode
+    exit 1
+fi
+
+echo "OpenCode est prêt."
+
+# ----------------------------------------------------------------------
+# Vérifier l'authentification GitLab MCP
+# ----------------------------------------------------------------------
+
+echo
+echo "Vérification de l'authentification GitLab MCP..."
+
+MCP_AUTH_OUTPUT="$(
+    docker compose exec -T opencode \
+        opencode mcp auth list 2>&1 || true
+)"
+
+if echo "$MCP_AUTH_OUTPUT" | grep -Fq "gitlab authenticated"; then
+
+    echo "GitLab MCP : authentifié."
+
+else
+
+    echo
+    echo "GitLab MCP n'est pas authentifié."
+    echo "Lancement de l'authentification OAuth..."
+    echo
+
+    # Pas de -T ici :
+    # l'authentification OAuth est interactive.
+    if ! docker compose exec opencode opencode mcp auth gitlab; then
+        echo
+        echo "Erreur : l'authentification GitLab MCP a échoué." >&2
+        exit 1
+    fi
+
+    echo
+    echo "Authentification OAuth terminée."
+    echo "Vérification..."
+
+    MCP_AUTH_OUTPUT="$(
+        docker compose exec -T opencode \
+            opencode mcp auth list 2>&1 || true
+    )"
+
+    if ! echo "$MCP_AUTH_OUTPUT" | grep -Fq "gitlab authenticated"; then
+        echo
+        echo "Erreur : GitLab MCP n'est toujours pas authentifié." >&2
+        echo
+        echo "$MCP_AUTH_OUTPUT"
+        exit 1
+    fi
+
+    echo "GitLab MCP : authentifié."
+
+    # ------------------------------------------------------------------
+    # Important :
+    # on redémarre OpenCode pour forcer le rechargement du MCP
+    # après une nouvelle authentification.
+    # ------------------------------------------------------------------
+
+    echo
+    echo "Rechargement d'OpenCode après authentification..."
+
+    docker compose restart opencode
+
+    echo "Attente du serveur..."
+
+    SERVER_READY=false
+
+    for i in {1..30}; do
+        if curl -fsS http://127.0.0.1:4096/global/health >/dev/null 2>&1; then
+            SERVER_READY=true
+            break
+        fi
+
+        sleep 1
+    done
+
+    if [[ "$SERVER_READY" != true ]]; then
+        echo
+        echo "Erreur : OpenCode n'est pas revenu après le redémarrage." >&2
+        docker compose logs --tail=50 opencode
+        exit 1
+    fi
+
+    echo "OpenCode est de nouveau prêt."
+fi
+
+# ----------------------------------------------------------------------
+# Vérifier la connexion réelle du MCP
+# ----------------------------------------------------------------------
+
+echo
+echo "Vérification de la connexion GitLab MCP..."
+
+MCP_LIST_OUTPUT="$(
+    docker compose exec -T opencode \
+        opencode mcp list 2>&1 || true
+)"
+
+if echo "$MCP_LIST_OUTPUT" | grep -Fq "gitlab connected"; then
+
+    echo "GitLab MCP : connecté."
+
+else
+
+    echo
+    echo "Erreur : GitLab MCP est authentifié mais n'est pas connecté." >&2
+    echo
+    echo "$MCP_LIST_OUTPUT"
+    echo
+    echo "OpenCode est démarré, mais le MCP GitLab n'est pas opérationnel." >&2
+    exit 1
+fi
+
+# ----------------------------------------------------------------------
+# Résumé final
+# ----------------------------------------------------------------------
+
+echo
+echo "========================================"
+echo "       OpenCode est prêt"
+echo "========================================"
+echo "Projet       : $PROJECT"
+echo "Serveur      : http://127.0.0.1:4096"
+echo "GitLab MCP   : connecté"
+echo "OAuth GitLab : authentifié"
+echo "========================================"
+echo
+```

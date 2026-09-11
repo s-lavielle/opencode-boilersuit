@@ -1,0 +1,21 @@
+# OpenCode - données locales / runtime
+opencode-home/.cache/
+opencode-home/.local/
+opencode-home/.npm/
+
+# Configuration locale
+.env
+
+# IDE
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+*.temp

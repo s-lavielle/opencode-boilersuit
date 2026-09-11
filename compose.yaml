@@ -1,0 +1,14 @@
+services:
+  opencode:
+    image: ghcr.io/anomalyco/opencode:1.18.18
+    user: "${UID}:${GID}"
+    environment:
+      HOME: /tmp/opencode-home
+    command: serve --hostname 0.0.0.0 --port 4096
+    network_mode: host
+    volumes:
+      - ${OPENCODE_PROJECT}:${OPENCODE_PROJECT}
+      - ./opencode-home:/tmp/opencode-home
+    working_dir: ${OPENCODE_PROJECT}
+    security_opt:
+      - no-new-privileges:true
