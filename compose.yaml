@@ -9,6 +9,7 @@ services:
     volumes:
       - ${OPENCODE_PROJECT}:${OPENCODE_PROJECT}
       - ./opencode-home:/tmp/opencode-home
+      - ./skills:/root/.config/opencode/skills
     working_dir: ${OPENCODE_PROJECT}
     security_opt:
       - no-new-privileges:true
