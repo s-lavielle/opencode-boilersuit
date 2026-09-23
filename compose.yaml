@@ -1,15 +1,37 @@
 services:
   opencode:
-    image: ghcr.io/anomalyco/opencode:1.18.18
+    build:
+      context: .
+      dockerfile: Dockerfile
+
     user: "${UID}:${GID}"
+
     environment:
       HOME: /tmp/opencode-home
-    command: serve --hostname 0.0.0.0 --port 4096
+
+    # Permet au conteneur d'utiliser directement le réseau de l'hôte.
+    # Thunderbird MCP pourra ainsi accéder à Thunderbird sur 127.0.0.1:45678.
     network_mode: host
+
     volumes:
+      # Projet utilisé par OpenCode
       - ${OPENCODE_PROJECT}:${OPENCODE_PROJECT}
+
+      # Données/configuration persistantes d'OpenCode
       - ./opencode-home:/tmp/opencode-home
+
+      # Skills OpenCode
       - ./skills:/root/.config/opencode/skills
+
+      # Thunderbird MCP : binaire MCP disponible dans le conteneur.
+      # Lecture seule : le conteneur ne peut pas modifier le binaire.
+      - ${HOME}/thunderbird-mcp:/opt/thunderbird-mcp:ro
+
+      # Thunderbird MCP : fichier d'authentification.
+      # Lecture seule et placé dans le HOME utilisé par OpenCode.
+      - ${HOME}/.thunderbird-mcp-auth:/tmp/opencode-home/.thunderbird-mcp-auth:ro
+
     working_dir: ${OPENCODE_PROJECT}
+
     security_opt:
       - no-new-privileges:true

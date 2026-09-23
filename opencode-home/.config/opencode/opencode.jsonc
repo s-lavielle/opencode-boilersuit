@@ -5,8 +5,15 @@
       "type": "remote",
       "url": "https://gitlab.makina-corpus.net/api/v4/mcp",
       "oauth": {
-          "callback_port": 19876
+        "callback_port": 19876
       }
+    },
+
+    "thunderbird": {
+      "type": "local",
+      "command": [
+        "/opt/thunderbird-mcp/thunderbird-mcp-linux-x86_64"
+      ]
     }
   }
 }
