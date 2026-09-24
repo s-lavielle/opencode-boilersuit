@@ -130,7 +130,8 @@ wait_for_server() {
     info "Attente du serveur OpenCode..."
 
     while (( attempts < max_attempts )); do
-        if curl -fsS "http://127.0.0.1:${PORT}" >/dev/null 2>&1; then
+        if curl --max-time 2 -fsS \
+            "http://127.0.0.1:${PORT}" >/dev/null 2>&1; then
             success "Serveur OpenCode disponible sur le port ${PORT}."
             return 0
         fi
@@ -139,7 +140,7 @@ wait_for_server() {
         ((attempts+=1))
     done
 
-    error "Le serveur OpenCode ne répond pas."
+    error "Le serveur OpenCode ne répond pas après ${max_attempts} secondes."
 
     echo
     info "Derniers logs du container :"
@@ -147,6 +148,7 @@ wait_for_server() {
 
     return 1
 }
+
 
 # ============================================================
 # MCP GitLab
@@ -173,36 +175,28 @@ mcp_connected() {
 check_mcp() {
     info "Vérification du MCP GitLab..."
 
-    # Cas normal : déjà connecté
+    # Déjà connecté
     if mcp_connected; then
         success "MCP GitLab connecté."
         return 0
     fi
 
-    # Authentifié mais pas encore chargé dans le processus courant
+    # Pas connecté : vérifier l'authentification
     if mcp_authenticated; then
         success "MCP GitLab authentifié."
-        info "Redémarrage d'OpenCode pour charger les outils MCP..."
-
-        docker compose restart "$SERVICE"
-
-        wait_for_server
-
-        if mcp_connected; then
-            success "MCP GitLab connecté."
-            return 0
-        fi
-
-        warn "MCP GitLab authentifié mais pas encore connecté."
-        return 0
+        warn "MCP GitLab authentifié mais pas connecté."
+        return 1
     fi
 
-    # Pas authentifié
+    # Pas authentifié : lancer OAuth
     warn "MCP GitLab n'est pas authentifié."
     info "Lancement de l'authentification OAuth..."
 
     docker compose exec "$SERVICE" \
         opencode mcp auth "$MCP_NAME"
+
+    echo
+    info "Vérification de l'authentification GitLab..."
 
     if ! mcp_authenticated; then
         error "L'authentification GitLab a échoué."
@@ -211,17 +205,13 @@ check_mcp() {
 
     success "MCP GitLab authentifié."
 
-    info "Redémarrage d'OpenCode pour charger les outils MCP..."
-
-    docker compose restart "$SERVICE"
-
-    wait_for_server
-
     if mcp_connected; then
         success "MCP GitLab connecté."
-    else
-        warn "MCP GitLab authentifié mais pas encore connecté."
+        return 0
     fi
+
+    error "MCP GitLab est authentifié mais reste non connecté."
+    return 1
 }
 
 # ============================================================
