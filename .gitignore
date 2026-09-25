@@ -1,7 +1,6 @@
 # OpenCode - données locales / runtime
-opencode-home/.cache/
-opencode-home/.local/
-opencode-home/.npm/
+opencode-home/*
+!opencode-home/.gitkeep
 
 # Configuration locale
 .env

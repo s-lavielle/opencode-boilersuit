@@ -1,663 +1,909 @@
 # OpenCode Desktop + Docker
 
-Configuration locale permettant d'utiliser **OpenCode Desktop** comme interface graphique, avec le serveur OpenCode exécuté dans un conteneur Docker limité au projet courant.
+Configuration locale permettant d'utiliser **OpenCode Desktop** comme interface graphique, avec le serveur OpenCode exécuté dans un conteneur Docker dédié à chaque projet.
 
-Le projet courant est passé explicitement au script `opencode-project`. Un seul projet est monté dans le conteneur à la fois.
+Le script `opencode-project` permet de gérer plusieurs projets OpenCode **simultanément**, avec pour chaque projet :
+
+* un conteneur Docker dédié ;
+* un port HTTP dédié ;
+* un répertoire `HOME` OpenCode dédié ;
+* une authentification OAuth GitLab indépendante ;
+* un projet source monté exclusivement dans son conteneur.
 
 La configuration intègre deux serveurs MCP :
 
-- **GitLab MCP** distant avec authentification OAuth ;
-- **Thunderbird MCP** local permettant à OpenCode d'accéder aux emails, contacts et calendriers Thunderbird.
+* **GitLab MCP** distant avec authentification OAuth ;
+* **Thunderbird MCP** local permettant à OpenCode d'accéder aux emails, contacts et calendriers Thunderbird.
 
 ---
 
-## Configuration
+# Configuration
 
-- Ubuntu 22.04
-- Docker 29.7.2
-- Docker Compose 5.5.0
-- OpenCode Desktop
-- OpenCode Server 1.18.18
-- Thunderbird 140.7.1 ESR
-- Thunderbird MCP 0.1.1
+Environnement utilisé :
+
+* Ubuntu 22.04
+* Docker 29.7.2
+* Docker Compose 5.5.0
+* OpenCode Desktop
+* OpenCode Server 1.18.18
+* Thunderbird 140.7.1 ESR
+* Thunderbird MCP 0.1.1
 
 ---
 
-## Architecture
+# Architecture
 
-    Hôte Ubuntu
-         │
-         │
-    ┌────▼─────────────┐
-    │ OpenCode Desktop │
-    └────┬─────────────┘
-         │
-         │ http://127.0.0.1:4096
-         ▼
-    ┌────────────────────┐
-    │  OpenCode Server   │
-    │      Docker        │
-    └─────────┬──────────┘
-              │
-       ┌──────┴───────┐
-       │              │
-       ▼              ▼
-    Projet         MCP GitLab
-    courant        distant / OAuth
-       │
-       ▼
-    Thunderbird MCP
-       │
-       │ stdio
-       │
-       │ HTTP :45678
-       ▼
-    Extension Thunderbird
-       │
-       ▼
-    Emails / Contacts / Calendrier
+```text
+                         Hôte Ubuntu
+                              │
+                 ┌────────────┴────────────┐
+                 │                         │
+          OpenCode Desktop          Thunderbird
+                 │                         │
+                 │ HTTP                    │ HTTP :45678
+                 │                         │
+                 ▼                         ▼
+        ┌───────────────────┐      Extension Thunderbird
+        │  OpenCode Docker  │             MCP
+        │     instance 1    │
+        └─────────┬─────────┘
+                  │
+                  ├── Projet A
+                  ├── GitLab MCP
+                  └── Thunderbird MCP
 
-Le serveur OpenCode écoute sur le port `4096`.
 
-Le conteneur utilise le réseau de l'hôte :
+        ┌───────────────────┐
+        │  OpenCode Docker  │
+        │     instance 2    │
+        └─────────┬─────────┘
+                  │
+                  ├── Projet B
+                  ├── GitLab MCP
+                  └── Thunderbird MCP
+```
 
-    network_mode: host
+Chaque projet possède sa propre instance OpenCode.
 
-Cela permet notamment :
+Par exemple :
 
-- l'accès local au serveur OpenCode ;
-- le fonctionnement de l'authentification OAuth GitLab ;
-- l'accès du Thunderbird MCP à l'extension Thunderbird sur `127.0.0.1:45678`.
+```text
+/home/slavielle/workspace/refonte-stgs
+        │
+        ├── port 4101
+        ├── HOME opencode-home/refonte-stgs-985d7c
+        └── Compose project opencode-refonte-stgs-985d7c
 
-Le Thunderbird MCP fonctionne en **stdio** côté OpenCode et communique avec l'extension Thunderbird via HTTP sur le port `45678`.
+
+/home/slavielle/workspace/selectour
+        │
+        ├── port 4755
+        ├── HOME opencode-home/selectour-837b6c
+        └── Compose project opencode-selectour-837b6c
+```
+
+Les instances peuvent fonctionner simultanément.
+
+---
+
+# Réseau
+
+Les conteneurs utilisent :
+
+```yaml
+network_mode: host
+```
+
+Le serveur OpenCode écoute sur un port localhost propre à chaque instance.
+
+Le réseau de l'hôte est utilisé notamment pour permettre au Thunderbird MCP d'accéder à l'extension Thunderbird via :
+
+```text
+127.0.0.1:45678
+```
+
+Le MCP Thunderbird fonctionne en **stdio** côté OpenCode et communique avec l'extension Thunderbird via HTTP.
+
+---
+
+# Isolation des projets
+
+Chaque conteneur ne monte que le projet qui lui est associé.
+
+Par exemple :
+
+```text
+/home/slavielle/workspace/refonte-stgs
+```
+
+est monté dans le conteneur de `refonte-stgs`.
+
+Le conteneur de `refonte-stgs` ne monte pas automatiquement :
+
+```text
+/home/slavielle/workspace/selectour
+```
+
+Inversement, le conteneur de `selectour` ne monte pas automatiquement :
+
+```text
+/home/slavielle/workspace/refonte-stgs
+```
+
+Les projets sont donc isolés au niveau des volumes Docker.
 
 ---
 
 # Fichiers
 
-    ~/opencode-docker/
-    ├── compose.yaml
-    ├── Dockerfile
-    ├── .env
-    ├── .gitignore
-    ├── README.md
-    ├── opencode-project
-    ├── opencode-home/
-    │   └── .config/
-    │       └── opencode/
-    │           └── opencode.jsonc
-    └── skills/
+Arborescence du dépôt :
 
-Le répertoire Thunderbird MCP est installé séparément sur l'hôte :
+```text
+~/opencode-docker/
+├── compose.yaml
+├── config/
+│   └── opencode.jsonc
+├── Dockerfile
+├── .gitignore
+├── README.md
+├── opencode-project
+├── opencode-home/
+│   └── .gitkeep
+└── skills/
+```
 
-    ~/thunderbird-mcp/
-    ├── mcp-server.xpi
-    └── thunderbird-mcp-linux-x86_64
+Le répertoire `opencode-home` contient les données locales générées par les instances OpenCode.
 
-Le fichier d'authentification Thunderbird MCP est situé **en dehors du projet Docker** :
+Les répertoires d'instances sont créés automatiquement, par exemple :
 
-    ~/.thunderbird-mcp-auth
+```text
+opencode-home/
+├── refonte-stgs-985d7c/
+└── selectour-837b6c/
+```
 
-Ce fichier contient le jeton d'authentification utilisé par Thunderbird MCP.
+Ils ne doivent pas être versionnés dans Git.
 
-Il est monté en lecture seule dans le conteneur sous :
+Le fichier :
 
-    /tmp/opencode-home/.thunderbird-mcp-auth
+```text
+config/opencode.jsonc
+```
 
-Le fichier `~/.thunderbird-mcp-auth` est un secret et **ne doit jamais être versionné, copié dans `opencode-home` ou affiché publiquement**.
+est le **template de configuration OpenCode** versionné dans Git.
+
+Lors de la création d'une nouvelle instance, ce template est copié dans le `HOME` propre au projet.
+
+---
+
+# Configuration OpenCode
+
+Le fichier versionné :
+
+```text
+config/opencode.jsonc
+```
+
+contient la configuration commune aux instances.
+
+Exemple :
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "gitlab": {
+      "type": "remote",
+      "url": "https://gitlab.makina-corpus.net/api/v4/mcp",
+      "oauth": {
+        "callback_port": 19876
+      }
+    },
+
+    "thunderbird": {
+      "type": "local",
+      "command": [
+        "/opt/thunderbird-mcp/thunderbird-mcp-linux-x86_64"
+      ]
+    }
+  }
+}
+```
+
+Le fichier est copié dans le répertoire de configuration de chaque instance :
+
+```text
+opencode-home/<projet>-<hash>/.config/opencode/opencode.jsonc
+```
+
+Le fichier du projet est donc une copie locale du template et n'est pas versionné.
+
+---
+
+# Identification des instances
+
+Le script calcule un hash court à partir du chemin absolu du projet.
+
+Par exemple :
+
+```text
+/home/slavielle/workspace/refonte-stgs
+```
+
+devient :
+
+```text
+refonte-stgs-985d7c
+```
+
+Ce nom est utilisé pour :
+
+* le répertoire `HOME` OpenCode ;
+* le nom du projet Docker Compose.
+
+Cela permet notamment d'éviter les collisions lorsque deux projets ont le même nom mais se trouvent dans des répertoires différents.
+
+---
+
+# Ports
+
+Chaque instance OpenCode possède son propre port.
+
+Le port de base est :
+
+```text
+4096
+```
+
+Si ce port est déjà utilisé, le script recherche automatiquement le prochain port disponible.
+
+Les réservations sont conservées dans :
+
+```text
+opencode-home/.ports
+```
+
+Exemple :
+
+```text
+/home/slavielle/workspace/refonte-stgs 4101
+/home/slavielle/workspace/selectour 4755
+```
+
+Le fichier `.ports` est local et ne doit pas être versionné.
+
+Une instance conserve sa réservation de port lorsqu'elle est arrêtée.
+
+Le port est libéré uniquement lorsque l'instance est supprimée avec :
+
+```bash
+./opencode-project forget /chemin/du/projet
+```
 
 ---
 
 # `.env`
 
-Le projet courant est défini par `OPENCODE_PROJECT`.
-
-Exemple :
-
-    UID=1000
-    GID=1000
-    OPENCODE_PROJECT=/home/slavielle/workspace/mon-projet
-
 Le fichier `.env` est généré automatiquement par `opencode-project`.
 
-Il ne doit pas être versionné dans Git.
+Il contient notamment :
+
+```text
+UID=1000
+GID=1000
+OPENCODE_PROJECT=/home/slavielle/workspace/mon-projet
+OPENCODE_PORT=4096
+OPENCODE_HOME=/home/slavielle/opencode-docker/opencode-home/mon-projet-xxxxxx
+```
+
+Le fichier `.env` est utilisé comme configuration temporaire pour les commandes Docker Compose.
+
+Il est réécrit à chaque invocation du script avec le projet courant.
+
+Il ne doit jamais être versionné dans Git.
 
 ---
 
 # Dockerfile
 
-L'image OpenCode est construite localement à partir de Debian.
+L'image OpenCode est construite localement à partir de Debian Bookworm Slim.
 
 Cette approche est utilisée car le binaire Linux du Thunderbird MCP nécessite un environnement compatible **glibc**.
 
-L'image Docker officielle OpenCode utilisée précédemment était basée sur Alpine/musl. Le binaire Thunderbird MCP ne pouvait pas être exécuté correctement dans cet environnement.
+Le Dockerfile installe OpenCode Server 1.18.18 :
 
-Le `Dockerfile` installe donc OpenCode Server 1.18.18 dans une image Debian Bookworm Slim.
+```dockerfile
+FROM debian:bookworm-slim
 
-    FROM debian:bookworm-slim
+ARG OPENCODE_VERSION=1.18.18
 
-    ARG OPENCODE_VERSION=1.18.18
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+       ca-certificates \
+       curl \
+       git \
+       bash \
+       openssh-client \
+    && rm -rf /var/lib/apt/lists/*
 
-    RUN apt-get update \
-        && apt-get install -y --no-install-recommends \
-           ca-certificates \
-           curl \
-           git \
-           bash \
-           openssh-client \
-        && rm -rf /var/lib/apt/lists/*
+RUN curl -fsSL \
+    "https://github.com/anomalyco/opencode/releases/download/v${OPENCODE_VERSION}/opencode-linux-x64.tar.gz" \
+    | tar -xz -C /usr/local/bin \
+    && chmod +x /usr/local/bin/opencode
 
-    # Installation du binaire OpenCode 1.18.18 pour Linux x64/glibc.
-    RUN curl -fsSL \
-        "https://github.com/anomalyco/opencode/releases/download/v${OPENCODE_VERSION}/opencode-linux-x64.tar.gz" \
-        | tar -xz -C /usr/local/bin \
-        && chmod +x /usr/local/bin/opencode
+USER 1000:1000
 
-    USER 1000:1000
+WORKDIR /workspace
 
-    WORKDIR /workspace
+CMD ["opencode", "serve", "--hostname", "0.0.0.0", "--port", "4096"]
+```
 
-    CMD ["opencode", "serve", "--hostname", "0.0.0.0", "--port", "4096"]
-
----
-
-# `compose.yaml`
-
-Configuration actuelle :
-
-    services:
-      opencode:
-        build:
-          context: .
-          dockerfile: Dockerfile
-
-        user: "${UID}:${GID}"
-
-        environment:
-          HOME: /tmp/opencode-home
-
-        # Permet au conteneur d'utiliser directement le réseau de l'hôte.
-        # Cela permet notamment à Thunderbird MCP d'accéder à
-        # l'extension Thunderbird sur 127.0.0.1:45678.
-        network_mode: host
-
-        volumes:
-          # Projet utilisé par OpenCode
-          - ${OPENCODE_PROJECT}:${OPENCODE_PROJECT}
-
-          # Données/configuration persistantes d'OpenCode.
-          # Ce répertoire ne contient pas le token Thunderbird MCP.
-          - ./opencode-home:/tmp/opencode-home
-
-          # Skills OpenCode
-          - ./skills:/root/.config/opencode/skills
-
-          # Thunderbird MCP : binaire MCP disponible dans le conteneur.
-          # Lecture seule : le conteneur ne peut pas modifier le binaire.
-          - ${HOME}/thunderbird-mcp:/opt/thunderbird-mcp:ro
-
-          # Thunderbird MCP : fichier d'authentification situé sur l'hôte.
-          # Il est volontairement conservé en dehors du projet Docker.
-          # Lecture seule dans le conteneur.
-          - ${HOME}/.thunderbird-mcp-auth:/tmp/opencode-home/.thunderbird-mcp-auth:ro
-
-        working_dir: ${OPENCODE_PROJECT}
-
-        security_opt:
-          - no-new-privileges:true
-
-Le projet courant est monté à son emplacement d'origine dans le conteneur.
-
-Le répertoire `opencode-home` est monté afin de conserver la configuration et les données persistantes d'OpenCode entre les redémarrages du conteneur.
-
-Le fichier `~/.thunderbird-mcp-auth` est monté séparément. Il ne fait pas partie du répertoire `opencode-home`.
-
-Les deux ressources Thunderbird MCP sont montées en lecture seule.
+Le port et le projet réellement utilisés sont fournis par `compose.yaml` et `opencode-project`.
 
 ---
 
-# Gestion du projet et du conteneur
+# Compose
 
-Le script `opencode-project` permet de gérer OpenCode pour un projet donné.
+Le fichier `compose.yaml` définit une instance OpenCode générique.
 
-Le chemin du projet est **obligatoire**.
+Les paramètres spécifiques au projet sont injectés par `.env`.
 
-## Démarrer OpenCode
+Principaux éléments :
 
-    ./opencode-project start /home/slavielle/workspace/mon-projet
+```yaml
+services:
+  opencode:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    user: "${UID}:${GID}"
+
+    environment:
+      HOME: /tmp/opencode-home
+
+    network_mode: host
+
+    command:
+      - opencode
+      - serve
+      - --hostname
+      - 0.0.0.0
+      - --port
+      - "${OPENCODE_PORT}"
+```
+
+Le projet courant est monté à son emplacement d'origine :
+
+```yaml
+- ${OPENCODE_PROJECT}:${OPENCODE_PROJECT}
+```
+
+Le `HOME` propre à l'instance est monté sous :
+
+```text
+/tmp/opencode-home
+```
+
+Le répertoire utilisé sur l'hôte est déterminé par :
+
+```text
+OPENCODE_HOME
+```
+
+Les skills sont montés depuis :
+
+```text
+./skills
+```
+
+Le Thunderbird MCP est monté en lecture seule :
+
+```text
+${HOME}/thunderbird-mcp:/opt/thunderbird-mcp:ro
+```
+
+Le fichier d'authentification Thunderbird MCP est également monté en lecture seule :
+
+```text
+${HOME}/.thunderbird-mcp-auth:/tmp/opencode-home/.thunderbird-mcp-auth:ro
+```
+
+Le conteneur utilise :
+
+```yaml
+security_opt:
+  - no-new-privileges:true
+```
+
+---
+
+# Thunderbird MCP
+
+Le Thunderbird MCP permet à OpenCode d'accéder à Thunderbird via un serveur MCP local.
+
+Architecture :
+
+```text
+OpenCode
+   │
+   │ stdio
+   ▼
+thunderbird-mcp-linux-x86_64
+   │
+   │ HTTP :45678
+   ▼
+Extension Thunderbird MCP
+   │
+   ▼
+Thunderbird
+```
+
+Le binaire est installé sur l'hôte :
+
+```text
+~/thunderbird-mcp/thunderbird-mcp-linux-x86_64
+```
+
+Il est monté dans le conteneur sous :
+
+```text
+/opt/thunderbird-mcp/thunderbird-mcp-linux-x86_64
+```
+
+Le fichier d'authentification est situé sur l'hôte :
+
+```text
+~/.thunderbird-mcp-auth
+```
+
+Il est monté dans le conteneur sous :
+
+```text
+/tmp/opencode-home/.thunderbird-mcp-auth
+```
+
+Le fichier contient un secret d'authentification et ne doit jamais être versionné.
+
+Ne jamais afficher son contenu avec `cat` ou une commande équivalente.
+
+---
+
+# Installation Thunderbird MCP
+
+L'extension MCP Server doit être installée et active dans Thunderbird.
+
+Le binaire doit être disponible :
+
+```bash
+ls -l ~/thunderbird-mcp/thunderbird-mcp-linux-x86_64
+```
+
+Le fichier d'authentification doit également exister :
+
+```bash
+ls -l ~/.thunderbird-mcp-auth
+```
+
+Ne pas afficher le contenu du fichier d'authentification.
+
+---
+
+# Gestion des projets
+
+Le script `opencode-project` est l'interface principale pour gérer les instances OpenCode.
+
+La syntaxe générale est :
+
+```bash
+./opencode-project <commande> <projet>
+```
+
+Le chemin du projet est obligatoire.
+
+Commandes disponibles :
+
+```text
+start
+stop
+restart
+status
+diagnose
+reset-auth
+forget
+```
+
+---
+
+# Démarrer un projet
+
+```bash
+./opencode-project start /home/slavielle/workspace/refonte-stgs
+```
 
 Le script :
 
 1. vérifie que le projet existe ;
-2. met à jour `.env` avec le chemin fourni ;
-3. démarre le conteneur s'il n'est pas déjà démarré ;
-4. attend que le serveur OpenCode réponde ;
-5. vérifie la connexion au MCP GitLab ;
-6. déclenche l'authentification OAuth GitLab si nécessaire ;
-7. recharge OpenCode après authentification si nécessaire.
+2. détermine son port ;
+3. détermine son `HOME` isolé ;
+4. génère `.env` ;
+5. initialise la configuration OpenCode si nécessaire ;
+6. démarre le conteneur ;
+7. attend que le serveur OpenCode soit disponible ;
+8. vérifie le MCP GitLab ;
+9. lance automatiquement OAuth GitLab si nécessaire.
 
-Le MCP Thunderbird est chargé automatiquement par OpenCode à partir de sa configuration MCP.
+Si le MCP GitLab n'est pas authentifié, OpenCode affiche l'URL d'autorisation OAuth.
+
+Après authentification, le script vérifie automatiquement que le MCP GitLab est connecté.
+
+Il n'est pas nécessaire de redémarrer manuellement le conteneur après une authentification réussie.
+
+---
+
+# Plusieurs projets simultanément
+
+Plusieurs projets peuvent être démarrés simultanément.
+
+Par exemple :
+
+```bash
+./opencode-project start /home/slavielle/workspace/refonte-stgs
+```
+
+puis :
+
+```bash
+./opencode-project start /home/slavielle/workspace/selectour
+```
+
+Chaque instance possède :
+
+* son propre conteneur ;
+* son propre nom Compose ;
+* son propre port ;
+* son propre `HOME` ;
+* son propre état OAuth GitLab.
 
 Exemple :
 
-    ./opencode-project start /home/slavielle/workspace/refonte-stgs
+```text
+refonte-stgs
+    port 4101
+    HOME opencode-home/refonte-stgs-985d7c
 
-Résultat attendu :
+selectour
+    port 4755
+    HOME opencode-home/selectour-837b6c
+```
 
-    [INFO] Projet : /home/slavielle/workspace/refonte-stgs
-    [INFO] Démarrage du container OpenCode...
-    [OK] Container démarré.
-    [INFO] Attente du serveur OpenCode...
-    [OK] Serveur OpenCode disponible sur le port 4096.
-    [INFO] Vérification du MCP GitLab...
-    [OK] MCP GitLab connecté.
-
-    [OK] OpenCode est prêt.
-
-      Projet  : /home/slavielle/workspace/refonte-stgs
-      Serveur : http://127.0.0.1:4096
+Les credentials OAuth ne sont pas partagés entre les projets.
 
 ---
 
-## Arrêter OpenCode
+# Arrêter un projet
 
-    ./opencode-project stop /home/slavielle/workspace/mon-projet
+```bash
+./opencode-project stop /home/slavielle/workspace/refonte-stgs
+```
 
-Le conteneur est arrêté avec :
+La commande arrête le conteneur avec :
 
-    docker compose stop
+```text
+docker compose stop
+```
 
-Il n'est pas supprimé.
+L'instance n'est pas supprimée.
+
+Sont conservés :
+
+* le HOME OpenCode ;
+* les credentials OAuth ;
+* la configuration ;
+* la réservation du port ;
+* le projet Compose.
+
+Le projet peut donc être redémarré ultérieurement avec :
+
+```bash
+./opencode-project start /home/slavielle/workspace/refonte-stgs
+```
 
 ---
 
-## Redémarrer OpenCode
+# Redémarrer un projet
 
-    ./opencode-project restart /home/slavielle/workspace/mon-projet
+```bash
+./opencode-project restart /home/slavielle/workspace/refonte-stgs
+```
 
-Le conteneur est redémarré puis le serveur et les MCP sont vérifiés.
+La commande redémarre le conteneur puis vérifie :
+
+* le serveur OpenCode ;
+* le MCP GitLab ;
+* la connexion MCP.
 
 ---
 
-## Vérifier l'état
+# Vérifier l'état
 
-    ./opencode-project status /home/slavielle/workspace/mon-projet
+```bash
+./opencode-project status /home/slavielle/workspace/refonte-stgs
+```
 
-Cette commande affiche :
+La commande affiche :
 
-- l'état du conteneur ;
-- l'état du serveur OpenCode ;
-- l'état des connexions MCP.
+* le projet ;
+* le conteneur ;
+* son état ;
+* l'état du serveur ;
+* l'état des MCP.
 
-Pour connaître précisément l'état des MCP :
+Exemple :
 
-    docker compose exec opencode opencode mcp list
+```text
+========================================
+          OpenCode Docker
+========================================
+
+Projet : /home/slavielle/workspace/refonte-stgs
+
+[OK] Container : RUNNING
+[OK] Serveur : UP
+
+========================================
+                 MCP
+========================================
+
+●  ✓ gitlab connected (OAuth)
+       https://gitlab.makina-corpus.net/api/v4/mcp
+
+●  ✓ thunderbird connected
+       /opt/thunderbird-mcp/thunderbird-mcp-linux-x86_64
+```
 
 ---
 
 # Diagnostic
 
-La commande `diagnose` permet de vérifier rapidement l'état d'OpenCode, du conteneur et de l'authentification MCP GitLab, sans modifier la configuration.
+La commande `diagnose` permet de vérifier l'état d'une instance sans modifier sa configuration.
 
-    ./opencode-project diagnose /home/slavielle/workspace/refonte-stgs
+```bash
+./opencode-project diagnose /home/slavielle/workspace/refonte-stgs
+```
 
 Elle vérifie notamment :
 
-- que le conteneur OpenCode fonctionne ;
-- que le serveur OpenCode répond ;
-- que le répertoire `HOME` est correctement configuré ;
-- que les données d'authentification GitLab sont présentes ;
-- que MCP GitLab est authentifié et connecté.
+* Docker ;
+* le conteneur ;
+* le serveur OpenCode ;
+* le `HOME` OpenCode ;
+* la présence du fichier OAuth ;
+* l'authentification GitLab ;
+* la connexion MCP GitLab ;
+* la connexion Thunderbird MCP.
 
-Pour vérifier également Thunderbird MCP :
-
-    docker compose exec opencode opencode mcp list
-
-Résultat attendu :
-
-    ┌  MCP Servers
-
-    │
-    ●  ✓ gitlab connected (OAuth)
-    │      https://gitlab.makina-corpus.net/api/v4/mcp
-    │
-    ●  ✓ thunderbird connected
-    │      /opt/thunderbird-mcp/thunderbird-mcp-linux-x86_64
-    │
-    └  2 server(s)
-
-Cette commande est recommandée en premier en cas de problème avec les MCP.
+Cette commande est recommandée en premier en cas de problème.
 
 ---
 
-# Réinitialisation de l'authentification GitLab
+# Réinitialisation OAuth GitLab
 
-La commande `reset-auth` permet de réinitialiser proprement l'authentification OAuth de GitLab lorsque celle-ci est devenue invalide.
+La commande :
 
-    ./opencode-project reset-auth /home/slavielle/workspace/refonte-stgs
+```bash
+./opencode-project reset-auth /home/slavielle/workspace/refonte-stgs
+```
 
-La commande supprime les informations OAuth actuellement stockées dans :
+permet de réinitialiser l'authentification OAuth GitLab d'une instance.
 
-    opencode-home/.local/share/opencode/mcp-auth.json
+La commande :
 
-**Attention : ce fichier contient des informations sensibles et ne doit jamais être commitée dans Git.**
+1. démarre l'instance si nécessaire ;
+2. déconnecte le MCP GitLab ;
+3. supprime les informations d'authentification OAuth ;
+4. relance le processus OAuth ;
+5. vérifie automatiquement la connexion MCP.
 
-Après la réinitialisation, OpenCode demande une nouvelle authentification OAuth GitLab. Une fois celle-ci terminée, la connexion MCP est vérifiée automatiquement.
+Les informations OAuth sont stockées dans le `HOME` propre à l'instance, notamment dans :
 
-En cas de problème avec MCP GitLab, l'ordre recommandé est donc :
+```text
+.local/share/opencode/mcp-auth.json
+```
 
-    ./opencode-project diagnose /home/slavielle/workspace/refonte-stgs
+Le chemin complet sur l'hôte ressemble à :
 
-puis, si nécessaire :
+```text
+opencode-home/refonte-stgs-985d7c/.local/share/opencode/mcp-auth.json
+```
 
-    ./opencode-project reset-auth /home/slavielle/workspace/refonte-stgs
-
----
-
-# Aide
-
-Le script accepte les commandes suivantes :
-
-    start
-    stop
-    restart
-    status
-    diagnose
-    reset-auth
-
-Exemple :
-
-    ./opencode-project start /home/slavielle/workspace/refonte-stgs
-
-> **Note :** le script actuel n'implémente pas de commande `help` dédiée. En cas de commande inconnue ou d'absence de commande, il affiche automatiquement l'aide.
+Ce fichier est sensible et ne doit jamais être versionné.
 
 ---
 
-# MCP GitLab
+# Oublier une instance
 
-Le serveur OpenCode utilise le MCP GitLab distant :
+La commande `forget` supprime complètement **l'instance OpenCode**, sans supprimer le projet source.
 
-    https://gitlab.makina-corpus.net/api/v4/mcp
+```bash
+./opencode-project forget /home/slavielle/workspace/refonte-stgs
+```
 
-La configuration se trouve dans :
+Une confirmation explicite est demandée avant suppression.
 
-    opencode-home/.config/opencode/opencode.jsonc
+La commande supprime :
 
-Exemple :
+* le conteneur Docker ;
+* le projet Compose associé ;
+* le `HOME` OpenCode de l'instance ;
+* la réservation du port.
 
-    {
-      "$schema": "https://opencode.ai/config.json",
-      "mcp": {
-        "gitlab": {
-          "type": "remote",
-          "url": "https://gitlab.makina-corpus.net/api/v4/mcp",
-          "oauth": {
-            "callback_port": 19876
-          }
-        }
-      }
-    }
+Elle ne supprime **jamais** :
 
-L'authentification OAuth est persistée dans `opencode-home`.
+```text
+/home/slavielle/workspace/refonte-stgs
+```
 
-Une authentification manuelle peut être déclenchée avec :
+Le projet source reste donc intact.
 
-    docker compose exec opencode opencode mcp auth gitlab
+Après `forget`, un nouveau :
 
-Vérifier l'authentification :
+```bash
+./opencode-project start /home/slavielle/workspace/refonte-stgs
+```
 
-    docker compose exec opencode opencode mcp auth list
+recréera une nouvelle instance OpenCode.
 
-Vérifier la connexion MCP :
-
-    docker compose exec opencode opencode mcp list
-
-Résultat attendu :
-
-    ● ✓ gitlab connected (OAuth)
-        https://gitlab.makina-corpus.net/api/v4/mcp
-
-Après une nouvelle authentification OAuth, le conteneur est redémarré afin qu'OpenCode recharge les outils MCP.
+Une nouvelle authentification OAuth GitLab pourra alors être nécessaire.
 
 ---
 
-# MCP Thunderbird
+# Cycle de vie
 
-Le Thunderbird MCP permet à OpenCode d'accéder à Thunderbird via un serveur MCP local.
+Les commandes ont les rôles suivants :
 
-L'architecture est :
+```text
+start
+  │
+  ├── crée l'instance si nécessaire
+  └── démarre OpenCode
 
-    OpenCode
-       │
-       │ stdio
-       ▼
-    thunderbird-mcp-linux-x86_64
-       │
-       │ HTTP :45678
-       ▼
-    Extension Thunderbird "MCP Server"
-       │
-       ▼
-    Thunderbird
+stop
+  │
+  └── arrête l'instance sans supprimer son état
 
-Le binaire Thunderbird MCP est installé sur l'hôte :
+restart
+  │
+  └── redémarre l'instance
 
-    ~/thunderbird-mcp/thunderbird-mcp-linux-x86_64
+status
+  │
+  └── affiche son état
 
-Il est monté dans le conteneur sous :
+diagnose
+  │
+  └── vérifie son état détaillé
 
-    /opt/thunderbird-mcp/thunderbird-mcp-linux-x86_64
+reset-auth
+  │
+  └── réinitialise OAuth GitLab
 
-Le fichier d'authentification Thunderbird MCP est situé sur l'hôte :
+forget
+  │
+  └── supprime complètement l'instance
+```
 
-    ~/.thunderbird-mcp-auth
+La distinction importante est :
 
-Il est monté dans le conteneur sous :
+```text
+stop   = temporaire
+forget = destructif pour l'instance
+```
 
-    /tmp/opencode-home/.thunderbird-mcp-auth
-
-**Attention :** le fichier `~/.thunderbird-mcp-auth` est situé à côté du projet Docker, et non dans `~/opencode-docker/opencode-home/`.
-
-Le répertoire `opencode-home` contient la configuration persistante d'OpenCode ; il ne contient pas le secret Thunderbird MCP.
-
----
-
-## Installation Thunderbird
-
-L'extension **MCP Server** doit être installée et active dans Thunderbird.
-
-Le binaire doit être disponible sur l'hôte :
-
-    ~/thunderbird-mcp/thunderbird-mcp-linux-x86_64
-
-Vérifier :
-
-    ls -l ~/thunderbird-mcp/thunderbird-mcp-linux-x86_64
-
-Le fichier doit être exécutable.
-
-Le fichier d'authentification doit également exister :
-
-    ls -l ~/.thunderbird-mcp-auth
-
-Ne jamais afficher son contenu.
-
----
-
-## Configuration OpenCode
-
-Le serveur Thunderbird est déclaré comme MCP local dans :
-
-    opencode-home/.config/opencode/opencode.jsonc
-
-Exemple :
-
-    {
-      "$schema": "https://opencode.ai/config.json",
-      "mcp": {
-        "gitlab": {
-          "type": "remote",
-          "url": "https://gitlab.makina-corpus.net/api/v4/mcp",
-          "oauth": {
-            "callback_port": 19876
-          }
-        },
-
-        "thunderbird": {
-          "type": "local",
-          "command": [
-            "/opt/thunderbird-mcp/thunderbird-mcp-linux-x86_64"
-          ]
-        }
-      }
-    }
-
-Le binaire est disponible dans le conteneur grâce au montage :
-
-    - ${HOME}/thunderbird-mcp:/opt/thunderbird-mcp:ro
-
-Le fichier d'authentification est disponible grâce au montage :
-
-    - ${HOME}/.thunderbird-mcp-auth:/tmp/opencode-home/.thunderbird-mcp-auth:ro
-
-Comme le conteneur utilise :
-
-    HOME=/tmp/opencode-home
-
-le Thunderbird MCP retrouve automatiquement le fichier :
-
-    /tmp/opencode-home/.thunderbird-mcp-auth
-
----
-
-## Vérifier Thunderbird MCP
-
-Commande :
-
-    docker compose exec opencode opencode mcp list
-
-Résultat attendu :
-
-    ● ✓ thunderbird connected
-        /opt/thunderbird-mcp/thunderbird-mcp-linux-x86_64
-
-Si le MCP Thunderbird est `connected`, OpenCode peut utiliser ses outils.
+`forget` ne supprime jamais le projet source.
 
 ---
 
 # OpenCode Desktop
 
-Le serveur Docker est accessible depuis OpenCode Desktop avec :
+Le serveur OpenCode de chaque instance est accessible sur son port dédié.
 
-    http://127.0.0.1:4096
+Par exemple :
 
-Les projets peuvent être ajoutés sous le serveur OpenCode Docker.
+```text
+refonte-stgs
+http://127.0.0.1:4101
+```
 
-Important : le fait qu'un projet apparaisse dans OpenCode Desktop ne signifie pas qu'il est actuellement monté dans le conteneur.
+et :
 
-Le projet réellement accessible par le serveur Docker est celui défini par :
+```text
+selectour
+http://127.0.0.1:4755
+```
 
-    OPENCODE_PROJECT
+OpenCode Desktop doit être configuré pour utiliser le serveur correspondant au projet que l'on souhaite utiliser.
 
-Lorsqu'un autre projet est démarré avec `opencode-project`, il est recommandé de sélectionner ce même projet dans OpenCode Desktop.
+Le port est déterminé automatiquement par `opencode-project`.
 
----
+Il ne faut donc pas supposer que le serveur écoute toujours sur `4096`.
 
-# Isolation
-
-Le conteneur ne monte que le projet courant :
-
-    Hôte
-
-    /home/slavielle/workspace/mon-projet
-                 │
-                 │ bind mount
-                 ▼
-    Conteneur
-
-    /home/slavielle/workspace/mon-projet
-
-Les autres projets présents sur l'hôte ne sont pas montés dans le conteneur.
-
-Par exemple, lorsque :
-
-    /home/slavielle/workspace/drupal-test-nuclia
-
-est le projet courant, le conteneur peut accéder à ce projet mais ne dispose pas automatiquement de :
-
-    /home/slavielle/workspace/refonte-stgs
-
-s'il n'est pas monté.
-
-Le conteneur :
-
-- tourne avec l'utilisateur `1000:1000` ;
-- ne monte pas le `$HOME` complet ;
-- ne monte qu'un projet ;
-- utilise un répertoire `HOME` persistant dédié à OpenCode ;
-- utilise `no-new-privileges` ;
-- expose le serveur OpenCode sur le port `4096` ;
-- monte le binaire Thunderbird MCP en lecture seule ;
-- monte le fichier d'authentification Thunderbird en lecture seule.
+Le port `4096` est uniquement le port de base utilisé lors de l'allocation.
 
 ---
 
 # Vérifications
 
-## Serveur
+## Santé du serveur
 
-    curl -s http://127.0.0.1:4096/global/health
+Pour une instance donnée :
+
+```bash
+curl -s http://127.0.0.1:4101/global/health
+```
+
+Adapter le port au projet concerné.
 
 Réponse attendue :
 
-    {"healthy":true,"version":"1.18.18"}
+```json
+{"healthy":true,"version":"1.18.18"}
+```
 
 ---
 
 ## Utilisateur du conteneur
 
-    docker compose exec opencode id
+```bash
+docker compose exec opencode id
+```
 
 Résultat attendu :
 
-    uid=1000 gid=1000 groups=1000
+```text
+uid=1000 gid=1000 groups=1000
+```
+
+Lorsqu'une instance spécifique est manipulée manuellement avec Docker Compose, utiliser le même projet Compose que celui affiché par `opencode-project`.
+
+Dans l'utilisation courante, il est préférable d'utiliser `opencode-project`.
 
 ---
 
 ## Répertoire courant
 
-    docker compose exec opencode pwd
+```bash
+docker compose exec opencode pwd
+```
 
-Le résultat doit correspondre au projet défini par :
-
-    OPENCODE_PROJECT
-
----
-
-## État du conteneur
-
-    docker compose ps
+Le résultat doit correspondre au projet monté dans l'instance.
 
 ---
 
 ## MCP
 
-    docker compose exec opencode opencode mcp list
+```bash
+docker compose exec opencode opencode mcp list
+```
 
 Résultat attendu :
 
-    ● ✓ gitlab connected (OAuth)
-        https://gitlab.makina-corpus.net/api/v4/mcp
+```text
+●  ✓ gitlab connected (OAuth)
+       https://gitlab.makina-corpus.net/api/v4/mcp
 
-    ● ✓ thunderbird connected
-        /opt/thunderbird-mcp/thunderbird-mcp-linux-x86_64
+●  ✓ thunderbird connected
+       /opt/thunderbird-mcp/thunderbird-mcp-linux-x86_64
+```
 
 ---
 
 ## Binaire Thunderbird MCP
 
-    docker compose exec -T opencode \
-      sh -c 'ls -l /opt/thunderbird-mcp/thunderbird-mcp-linux-x86_64'
+```bash
+docker compose exec -T opencode \
+  sh -c 'ls -l /opt/thunderbird-mcp/thunderbird-mcp-linux-x86_64'
+```
 
 ---
 
@@ -665,8 +911,10 @@ Résultat attendu :
 
 Vérifier uniquement l'existence du fichier :
 
-    docker compose exec -T opencode \
-      sh -c 'ls -l /tmp/opencode-home/.thunderbird-mcp-auth'
+```bash
+docker compose exec -T opencode \
+  sh -c 'ls -l /tmp/opencode-home/.thunderbird-mcp-auth'
+```
 
 Ne pas utiliser `cat` ou une commande équivalente sur ce fichier.
 
@@ -674,188 +922,362 @@ Ne pas utiliser `cat` ou une commande équivalente sur ce fichier.
 
 # Commandes Docker utiles
 
-Démarrer :
+Les commandes Docker Compose restent disponibles pour le diagnostic manuel.
 
-    docker compose up -d
+Cependant, comme chaque instance possède son propre nom de projet Compose, il est préférable d'utiliser `opencode-project`.
 
-Arrêter :
+Commandes génériques :
 
-    docker compose stop
+```bash
+docker compose ps
+```
 
-Arrêter et supprimer le conteneur :
+```bash
+docker compose logs -f opencode
+```
 
-    docker compose down
+```bash
+docker compose build opencode
+```
 
-Reconstruire l'image :
+```bash
+docker compose up -d --build
+```
 
-    docker compose build opencode
+```bash
+docker compose down
+```
 
-Reconstruire puis démarrer :
+Pour une instance donnée, le nom du projet Compose est calculé à partir du nom du projet et du hash de son chemin.
 
-    docker compose up -d --build
+Exemple :
 
-État :
-
-    docker compose ps
-
-Logs :
-
-    docker compose logs -f opencode
-
-Healthcheck :
-
-    curl -s http://127.0.0.1:4096/global/health
-
-Dans l'utilisation courante, il est préférable d'utiliser `opencode-project` plutôt que de modifier manuellement `.env`.
-
----
-
-# Workflow normal
-
-Le workflow recommandé est :
-
-    1. Choisir le projet
-            │
-            ▼
-    2. ./opencode-project start /home/slavielle/workspace/mon-projet
-            │
-            ▼
-    3. Le projet est configuré dans .env
-            │
-            ▼
-    4. Le conteneur est démarré si nécessaire
-            │
-            ▼
-    5. OpenCode Server démarre
-            │
-            ▼
-    6. Le MCP GitLab est vérifié
-            │
-            ▼
-    7. Les MCP sont disponibles
-       ├── GitLab
-       └── Thunderbird
-            │
-            ▼
-    8. OpenCode Desktop se connecte à
-       http://127.0.0.1:4096
-
-Pour arrêter :
-
-    ./opencode-project stop /home/slavielle/workspace/mon-projet
-
-Pour redémarrer :
-
-    ./opencode-project restart /home/slavielle/workspace/mon-projet
-
-Pour vérifier :
-
-    ./opencode-project status /home/slavielle/workspace/mon-projet
-
-Un seul projet est monté dans le conteneur à un instant donné.
+```text
+opencode-refonte-stgs-985d7c
+```
 
 ---
 
-# Principe de sécurité
+# Rebuild de l'image
 
-L'objectif n'est pas de fournir une sandbox de sécurité absolue, mais une isolation simple et robuste pour un usage local.
+Après une modification du `Dockerfile` ou une mise à jour d'OpenCode :
 
-La protection principale repose sur le montage Docker :
+```bash
+docker compose build opencode
+```
 
-    Projet courant
-         │
-         ▼
-    Docker bind mount
-         │
-         ▼
-    OpenCode
+Puis reconstruire et démarrer l'instance concernée avec :
 
-OpenCode ne reçoit pas un accès général au répertoire personnel de l'utilisateur.
+```bash
+./opencode-project start /home/slavielle/workspace/mon-projet
+```
 
-Les protections complémentaires sont :
+Le script utilise le même fichier `compose.yaml` pour toutes les instances.
 
-- exécution avec l'utilisateur hôte (`UID:GID`) ;
-- montage limité au projet courant ;
-- `no-new-privileges` ;
-- configuration OpenCode dans un répertoire dédié ;
-- serveur accessible localement ;
-- binaire Thunderbird MCP monté en lecture seule ;
-- fichier d'authentification Thunderbird monté en lecture seule.
+---
+
+# GitLab MCP
+
+Le serveur MCP GitLab utilisé est :
+
+```text
+https://gitlab.makina-corpus.net/api/v4/mcp
+```
+
+Il est configuré comme serveur MCP distant :
+
+```jsonc
+"gitlab": {
+  "type": "remote",
+  "url": "https://gitlab.makina-corpus.net/api/v4/mcp",
+  "oauth": {
+    "callback_port": 19876
+  }
+}
+```
+
+L'authentification est gérée par OpenCode.
+
+Pour vérifier son état :
+
+```bash
+./opencode-project status /home/slavielle/workspace/refonte-stgs
+```
+
+ou :
+
+```bash
+./opencode-project diagnose /home/slavielle/workspace/refonte-stgs
+```
+
+Une authentification manuelle peut également être déclenchée directement par OpenCode :
+
+```bash
+docker compose exec opencode opencode mcp auth gitlab
+```
+
+La commande `reset-auth` du script est préférable lorsqu'il est nécessaire de réinitialiser complètement l'état OAuth d'une instance.
+
+---
+
+# MCP Thunderbird
+
+Le serveur Thunderbird est déclaré comme MCP local :
+
+```jsonc
+"thunderbird": {
+  "type": "local",
+  "command": [
+    "/opt/thunderbird-mcp/thunderbird-mcp-linux-x86_64"
+  ]
+}
+```
+
+Le binaire est fourni au conteneur par :
+
+```yaml
+- ${HOME}/thunderbird-mcp:/opt/thunderbird-mcp:ro
+```
+
+Le fichier d'authentification est fourni par :
+
+```yaml
+- ${HOME}/.thunderbird-mcp-auth:/tmp/opencode-home/.thunderbird-mcp-auth:ro
+```
+
+Les deux montages sont en lecture seule.
+
+---
+
+# Sécurité
+
+L'objectif de cette configuration est de fournir une isolation pratique pour un usage local. Elle ne constitue pas une sandbox de sécurité absolue.
+
+Les principales mesures d'isolation sont :
+
+* chaque projet dispose de son propre conteneur ;
+* seul le projet courant est monté ;
+* le `$HOME` complet de l'utilisateur n'est pas monté ;
+* le conteneur utilise l'UID/GID de l'utilisateur ;
+* `no-new-privileges` est activé ;
+* le serveur OpenCode est accessible localement ;
+* le binaire Thunderbird MCP est monté en lecture seule ;
+* le secret Thunderbird MCP est monté en lecture seule ;
+* les credentials OAuth GitLab sont propres à chaque instance ;
+* les données d'instance sont séparées par projet.
 
 Le fichier :
 
-    ~/.thunderbird-mcp-auth
+```text
+~/.thunderbird-mcp-auth
+```
 
-est toutefois un secret d'authentification et doit rester strictement privé.
+est un secret d'authentification et doit rester strictement privé.
+
+Les fichiers OAuth OpenCode situés dans les `HOME` d'instance sont également sensibles.
 
 ---
 
-# Git
+# Git et fichiers locaux
 
-Les fichiers de configuration utiles sont versionnés, tandis que les données locales et runtime ne doivent pas l'être.
+Les fichiers de configuration et de code du projet sont versionnés.
+
+Les données générées localement par les instances OpenCode ne doivent pas être versionnées.
+
+Le `.gitignore` ignore notamment :
+
+```gitignore
+# OpenCode - données locales / runtime
+opencode-home/*
+!opencode-home/.gitkeep
+
+# Configuration locale
+.env
+
+# IDE
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+*.temp
+```
 
 À versionner notamment :
 
-    compose.yaml
-    Dockerfile
-    README.md
-    .gitignore
-    opencode-project
-    opencode-home/.config/opencode/opencode.jsonc
+```text
+compose.yaml
+Dockerfile
+README.md
+.gitignore
+opencode-project
+config/opencode.jsonc
+skills/
+```
 
 À ne pas versionner :
 
-    .env
-    opencode-home/.cache/
-    opencode-home/.local/
-    opencode-home/.npm/
-    .idea/
+```text
+.env
+opencode-home/*
+```
+
+à l'exception de :
+
+```text
+opencode-home/.gitkeep
+```
 
 Le fichier :
 
-    ~/.thunderbird-mcp-auth
+```text
+~/.thunderbird-mcp-auth
+```
 
-est situé **en dehors du dépôt** et ne doit jamais être copié dans `opencode-home` ni ajouté au dépôt Git.
+est situé en dehors du dépôt et ne doit jamais être copié dans celui-ci.
 
-Le répertoire local contenant le binaire Thunderbird MCP :
+Le répertoire :
 
-    ~/thunderbird-mcp/
+```text
+~/thunderbird-mcp/
+```
 
 est également situé en dehors du dépôt.
 
 ---
 
-# Version actuelle
+# Workflow normal
+
+Pour démarrer un projet :
+
+```bash
+./opencode-project start /home/slavielle/workspace/mon-projet
+```
+
+Le script :
+
+```text
+Projet
+  │
+  ▼
+Calcul du hash
+  │
+  ├── HOME dédié
+  ├── port dédié
+  └── projet Compose dédié
+  │
+  ▼
+Conteneur OpenCode
+  │
+  ├── Projet courant
+  ├── GitLab MCP
+  └── Thunderbird MCP
+  │
+  ▼
+OpenCode Desktop
+```
+
+Pour arrêter :
+
+```bash
+./opencode-project stop /home/slavielle/workspace/mon-projet
+```
+
+Pour redémarrer :
+
+```bash
+./opencode-project restart /home/slavielle/workspace/mon-projet
+```
+
+Pour vérifier :
+
+```bash
+./opencode-project status /home/slavielle/workspace/mon-projet
+```
+
+Pour diagnostiquer :
+
+```bash
+./opencode-project diagnose /home/slavielle/workspace/mon-projet
+```
+
+Pour réinitialiser OAuth GitLab :
+
+```bash
+./opencode-project reset-auth /home/slavielle/workspace/mon-projet
+```
+
+Pour supprimer l'instance OpenCode tout en conservant le projet source :
+
+```bash
+./opencode-project forget /home/slavielle/workspace/mon-projet
+```
+
+---
+
+# État actuel
 
 OpenCode Server :
 
-    1.18.18
+```text
+1.18.18
+```
 
 Base de l'image Docker :
 
-    Debian Bookworm Slim
-
-Image Docker :
-
-    Image locale construite depuis Dockerfile
+```text
+Debian Bookworm Slim
+```
 
 Thunderbird :
 
-    140.7.1 ESR
+```text
+140.7.1 ESR
+```
 
 Thunderbird MCP :
 
-    0.1.1
-
-Serveur OpenCode :
-
-    127.0.0.1:4096
-
-Extension Thunderbird MCP :
-
-    127.0.0.1:45678
+```text
+0.1.1
+```
 
 MCP configurés :
 
-    GitLab
-    Thunderbird
+```text
+GitLab
+Thunderbird
+```
+
+Port de base :
+
+```text
+4096
+```
+
+Port Thunderbird MCP :
+
+```text
+45678
+```
+
+Callback OAuth GitLab :
+
+```text
+19876
+```
+
+Les ports OpenCode sont attribués automatiquement à partir du port de base et conservés dans :
+
+```text
+opencode-home/.ports
+```
+
+Plusieurs instances OpenCode peuvent fonctionner simultanément.
+
+---

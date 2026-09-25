@@ -9,26 +9,30 @@ services:
     environment:
       HOME: /tmp/opencode-home
 
-    # Permet au conteneur d'utiliser directement le réseau de l'hôte.
-    # Thunderbird MCP pourra ainsi accéder à Thunderbird sur 127.0.0.1:45678.
     network_mode: host
+
+    command:
+      - opencode
+      - serve
+      - --hostname
+      - 0.0.0.0
+      - --port
+      - "${OPENCODE_PORT}"
 
     volumes:
       # Projet utilisé par OpenCode
       - ${OPENCODE_PROJECT}:${OPENCODE_PROJECT}
 
-      # Données/configuration persistantes d'OpenCode
-      - ./opencode-home:/tmp/opencode-home
+      # Données/configuration propres à cette instance
+      - ${OPENCODE_HOME}:/tmp/opencode-home
 
       # Skills OpenCode
       - ./skills:/root/.config/opencode/skills
 
-      # Thunderbird MCP : binaire MCP disponible dans le conteneur.
-      # Lecture seule : le conteneur ne peut pas modifier le binaire.
+      # Thunderbird MCP
       - ${HOME}/thunderbird-mcp:/opt/thunderbird-mcp:ro
 
-      # Thunderbird MCP : fichier d'authentification.
-      # Lecture seule et placé dans le HOME utilisé par OpenCode.
+      # Thunderbird MCP : authentification
       - ${HOME}/.thunderbird-mcp-auth:/tmp/opencode-home/.thunderbird-mcp-auth:ro
 
     working_dir: ${OPENCODE_PROJECT}

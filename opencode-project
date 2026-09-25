@@ -6,8 +6,12 @@ cd "$SCRIPT_DIR"
 
 ENV_FILE="$SCRIPT_DIR/.env"
 SERVICE="opencode"
-PORT="4096"
 MCP_NAME="gitlab"
+
+BASE_PORT=4096
+HOME_BASE="$SCRIPT_DIR/opencode-home"
+COMPOSE_PROJECT_NAME=""
+PORTS_FILE="$HOME_BASE/.ports"
 
 # ============================================================
 # Couleurs
@@ -72,7 +76,7 @@ if [[ -z "$COMMAND" ]]; then
 fi
 
 case "$COMMAND" in
-    start|stop|restart|status|diagnose|reset-auth)
+    start|stop|restart|status|diagnose|reset-auth|forget)
         ;;
     *)
         error "Commande inconnue : $COMMAND"
@@ -98,11 +102,62 @@ PROJECT_DIR="$(realpath "$PROJECT_DIR")"
 # ============================================================
 
 write_env() {
+    local project_name
+
+    project_name="$(basename "$PROJECT_DIR")"
+
+    mkdir -p "$HOME_BASE"
+
+    if [[ -f "$PORTS_FILE" ]] && grep -q "^${PROJECT_DIR} " "$PORTS_FILE"; then
+        PORT="$(awk -v project="$PROJECT_DIR" '$1 == project { print $2; exit }' "$PORTS_FILE")"
+    else
+        PORT=$BASE_PORT
+
+        while grep -q " $PORT$" "$PORTS_FILE" 2>/dev/null \
+              || ss -ltn "sport = :$PORT" | grep -q LISTEN; do
+            PORT=$((PORT + 1))
+        done
+
+        printf '%s %s\n' "$PROJECT_DIR" "$PORT" >> "$PORTS_FILE"
+    fi
+
+    local project_hash
+    project_hash="$(printf '%s' "$PROJECT_DIR" | sha256sum | cut -c1-6)"
+
+    OPENCODE_HOME="$HOME_BASE/${project_name}-${project_hash}"
+
+    COMPOSE_PROJECT_NAME="opencode-${project_name}-${project_hash}"
+
+    mkdir -p "$OPENCODE_HOME"
+
     cat > "$ENV_FILE" <<EOF
 UID=$(id -u)
 GID=$(id -g)
 OPENCODE_PROJECT=$PROJECT_DIR
+OPENCODE_PORT=$PORT
+OPENCODE_HOME=$OPENCODE_HOME
 EOF
+}
+
+compose() {
+    docker compose -p "$COMPOSE_PROJECT_NAME" "$@"
+}
+
+init_project_home() {
+    local config_dir="$OPENCODE_HOME/.config/opencode"
+    local template_dir="$SCRIPT_DIR/config"
+
+    if [[ -f "$config_dir/opencode.jsonc" ]]; then
+        return
+    fi
+
+    info "Initialisation de la configuration OpenCode..."
+
+    mkdir -p \
+        "$config_dir" \
+        "$OPENCODE_HOME/.local/share/opencode"
+
+    cp -a "$template_dir/." "$config_dir/"
 }
 
 # ============================================================
@@ -110,12 +165,12 @@ EOF
 # ============================================================
 
 container_running() {
-    docker compose ps --status running --services 2>/dev/null \
+    compose ps --status running --services 2>/dev/null \
         | grep -Fxq "$SERVICE"
 }
 
 container_exists() {
-    docker compose ps --all --services 2>/dev/null \
+    compose ps --all --services 2>/dev/null \
         | grep -Fxq "$SERVICE"
 }
 
@@ -144,7 +199,7 @@ wait_for_server() {
 
     echo
     info "Derniers logs du container :"
-    docker compose logs --tail=50 "$SERVICE" || true
+    compose logs --tail=50 "$SERVICE" || true
 
     return 1
 }
@@ -155,17 +210,17 @@ wait_for_server() {
 # ============================================================
 
 mcp_auth_output() {
-    docker compose exec -T "$SERVICE" \
+    compose exec -T "$SERVICE" \
         opencode mcp auth list 2>/dev/null || true
 }
 
 mcp_list_output() {
-    docker compose exec -T "$SERVICE" \
+    compose exec -T "$SERVICE" \
         opencode mcp list 2>/dev/null || true
 }
 
 mcp_authenticated() {
-    mcp_auth_output | grep -qiE "${MCP_NAME}.*authenticated"
+    mcp_auth_output | grep -qiE "${MCP_NAME}[[:space:]]+authenticated([^[:alnum:]]|$)"
 }
 
 mcp_connected() {
@@ -175,42 +230,29 @@ mcp_connected() {
 check_mcp() {
     info "Vérification du MCP GitLab..."
 
-    # Déjà connecté
     if mcp_connected; then
         success "MCP GitLab connecté."
         return 0
     fi
 
-    # Pas connecté : vérifier l'authentification
-    if mcp_authenticated; then
-        success "MCP GitLab authentifié."
-        warn "MCP GitLab authentifié mais pas connecté."
-        return 1
-    fi
-
-    # Pas authentifié : lancer OAuth
-    warn "MCP GitLab n'est pas authentifié."
+    warn "MCP GitLab n'est pas connecté."
     info "Lancement de l'authentification OAuth..."
 
-    docker compose exec "$SERVICE" \
+    compose exec "$SERVICE" \
         opencode mcp auth "$MCP_NAME"
 
     echo
-    info "Vérification de l'authentification GitLab..."
+    info "Vérification de la connexion GitLab..."
 
-    if ! mcp_authenticated; then
-        error "L'authentification GitLab a échoué."
-        return 1
-    fi
+    for _ in {1..30}; do
+        if mcp_connected; then
+            success "MCP GitLab connecté."
+            return 0
+        fi
+        sleep 1
+    done
 
-    success "MCP GitLab authentifié."
-
-    if mcp_connected; then
-        success "MCP GitLab connecté."
-        return 0
-    fi
-
-    error "MCP GitLab est authentifié mais reste non connecté."
+    error "MCP GitLab reste non connecté après 30 secondes."
     return 1
 }
 
@@ -219,12 +261,12 @@ check_mcp() {
 # ============================================================
 
 oauth_file_exists() {
-    docker compose exec -T "$SERVICE" \
+    compose exec -T "$SERVICE" \
         test -f /tmp/opencode-home/.local/share/opencode/mcp-auth.json
 }
 
 oauth_file_info() {
-    docker compose exec -T "$SERVICE" \
+    compose exec -T "$SERVICE" \
         ls -lh /tmp/opencode-home/.local/share/opencode/mcp-auth.json \
         2>/dev/null || true
 }
@@ -243,7 +285,8 @@ start() {
     else
         info "Démarrage du container OpenCode..."
 
-        docker compose up -d "$SERVICE"
+        init_project_home
+        compose up -d "$SERVICE"
 
         success "Container démarré."
     fi
@@ -270,12 +313,55 @@ stop() {
     if container_running; then
         info "Arrêt du container OpenCode..."
 
-        docker compose stop "$SERVICE"
+        compose stop "$SERVICE"
 
         success "Container arrêté."
     else
         info "Le container est déjà arrêté."
     fi
+}
+
+# ============================================================
+# FORGET
+# ============================================================
+
+forget() {
+    write_env
+
+    echo
+    echo "========================================"
+    echo "       Oubli de l'instance OpenCode"
+    echo "========================================"
+    echo
+
+    echo "Projet : $PROJECT_DIR"
+    echo "HOME   : $OPENCODE_HOME"
+    echo "Port   : $PORT"
+    echo
+
+    read -r -p "Supprimer complètement cette instance ? [y/N] " answer
+
+    if [[ "$answer" != "y" && "$answer" != "Y" ]]; then
+        info "Annulation."
+        return 0
+    fi
+
+    if container_exists; then
+        info "Suppression du container OpenCode..."
+        compose down
+    fi
+
+    if [[ -d "$OPENCODE_HOME" ]]; then
+        info "Suppression du HOME OpenCode..."
+        rm -rf -- "$OPENCODE_HOME"
+    fi
+
+    if [[ -f "$PORTS_FILE" ]]; then
+        sed -i "\|^${PROJECT_DIR} |d" "$PORTS_FILE"
+    fi
+
+    success "Instance OpenCode oubliée."
+    echo
 }
 
 # ============================================================
@@ -295,7 +381,7 @@ restart() {
 
     info "Redémarrage du container OpenCode..."
 
-    docker compose restart "$SERVICE"
+    compose restart "$SERVICE"
 
     wait_for_server
 
@@ -321,7 +407,7 @@ status() {
     echo "Projet : $PROJECT_DIR"
     echo
 
-    docker compose ps
+    compose ps
 
     echo
 
@@ -425,12 +511,12 @@ diagnose() {
     echo
 
     if container_running; then
-        docker compose exec -T "$SERVICE" \
+        compose exec -T "$SERVICE" \
             sh -c 'echo "HOME=$HOME"'
 
         echo
 
-        if docker compose exec -T "$SERVICE" \
+        if compose exec -T "$SERVICE" \
             test -d /tmp/opencode-home; then
             success "Répertoire HOME OpenCode : OK"
         else
@@ -527,19 +613,20 @@ reset_auth() {
         info "Le container est arrêté."
         info "Démarrage du container..."
 
-        docker compose up -d "$SERVICE"
+        init_project_home
+        compose up -d "$SERVICE"
 
         wait_for_server
     fi
 
     info "Déconnexion du MCP GitLab..."
 
-    docker compose exec "$SERVICE" \
+    compose exec "$SERVICE" \
         opencode mcp logout "$MCP_NAME" 2>/dev/null || true
 
     info "Suppression du fichier d'authentification OAuth..."
 
-    docker compose exec "$SERVICE" \
+    compose exec "$SERVICE" \
         sh -c 'rm -f /tmp/opencode-home/.local/share/opencode/mcp-auth.json'
 
     success "Ancienne authentification supprimée."
@@ -547,27 +634,7 @@ reset_auth() {
     echo
     info "Relance de l'authentification GitLab..."
 
-    docker compose exec "$SERVICE" \
-        opencode mcp auth "$MCP_NAME"
-
-    if ! mcp_authenticated; then
-        error "L'authentification GitLab a échoué."
-        exit 1
-    fi
-
-    success "Authentification GitLab réussie."
-
-    info "Redémarrage d'OpenCode pour charger le MCP..."
-
-    docker compose restart "$SERVICE"
-
-    wait_for_server
-
-    if mcp_connected; then
-        success "MCP GitLab connecté."
-    else
-        warn "MCP GitLab authentifié mais pas encore connecté."
-    fi
+    check_mcp
 
     echo
     success "Réinitialisation terminée."
@@ -601,5 +668,9 @@ case "$COMMAND" in
 
     reset-auth)
         reset_auth
+        ;;
+
+    forget)
+        forget
         ;;
 esac
