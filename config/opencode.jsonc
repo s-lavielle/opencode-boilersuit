@@ -1,5 +1,15 @@
 {
   "$schema": "https://opencode.ai/config.json",
+
+  "provider": {
+    "ovhcloud": {
+      "options": {
+        "apiKey": "{env:OVH_AI_ENDPOINTS_ACCESS_TOKEN}",
+        "baseURL": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1"
+      }
+    }
+  },
+
   "mcp": {
     "gitlab": {
       "type": "remote",

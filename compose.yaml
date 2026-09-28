@@ -9,6 +9,9 @@ services:
     environment:
       HOME: /tmp/opencode-home
 
+    env_file:
+      - ${HOME}/.config/opencode/ovh-ai-endpoints.env
+
     network_mode: host
 
     command:
