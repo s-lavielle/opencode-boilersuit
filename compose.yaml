@@ -9,6 +9,13 @@ services:
     environment:
       HOME: /tmp/opencode-home
 
+      # X11 : permet aux applications graphiques du conteneur
+      # (notamment Chromium) d'afficher leur fenêtre sur le bureau Ubuntu.
+      DISPLAY: ${DISPLAY}
+
+      # Chemin du fichier d'authentification X11 vu depuis le conteneur.
+      XAUTHORITY: /tmp/.Xauthority
+
     env_file:
       - ${HOME}/.config/opencode/ovh-ai-endpoints.env
 
@@ -38,7 +45,25 @@ services:
       # Thunderbird MCP : authentification
       - ${HOME}/.thunderbird-mcp-auth:/tmp/opencode-home/.thunderbird-mcp-auth:ro
 
+      # Fichier d'authentification X11.
+      # Monté en lecture seule : le conteneur peut s'authentifier
+      # auprès du serveur graphique sans pouvoir modifier le fichier.
+      - ${XAUTHORITY}:/tmp/.Xauthority:ro
+
+      # Socket X11 de l'hôte.
+      # C'est le canal permettant à Chromium dans Docker
+      # de communiquer avec le serveur graphique Ubuntu.
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+
     working_dir: ${OPENCODE_PROJECT}
 
+    # Profil seccomp personnalisé pour Chromium / Playwright.
+    #
+    # Le profil Docker par défaut bloque la création de user namespaces
+    # lorsque le processus ne possède pas CAP_SYS_ADMIN.
+    # Chromium utilise ces namespaces pour son sandbox Linux.
+    #
+    # Le profil personnalisé conserve le profil Docker par défaut et
+    # autorise explicitement clone, setns et unshare pour Chromium.
     security_opt:
-      - no-new-privileges:true
+      - seccomp=./seccomp-playwright.json
