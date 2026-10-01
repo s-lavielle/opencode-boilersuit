@@ -1,6 +1,6 @@
 FROM debian:bookworm-slim
 
-ARG OPENCODE_VERSION=1.18.18
+ARG OPENCODE_VERSION=1.18.32
 
 # ---------------------------------------------------------------------------
 # Paquets système
