@@ -62,6 +62,7 @@ Commandes:
   stop        Arrête le container
   restart     Redémarre le container
   status      Affiche l'état du container, du serveur et du MCP
+  list        Liste tous les projets gérés et leur statut
   diagnose    Diagnostique Docker, OAuth et MCP
   reset-auth  Réinitialise l'authentification GitLab
   sync        Synchronise la configuration commune et les skills
@@ -89,7 +90,7 @@ if [[ -z "$COMMAND" ]]; then
 fi
 
 case "$COMMAND" in
-    start|stop|restart|status|diagnose|reset-auth|sync|forget)
+    start|stop|restart|status|diagnose|reset-auth|sync|forget|list)
         ;;
     *)
         error "Commande inconnue : $COMMAND"
@@ -97,18 +98,20 @@ case "$COMMAND" in
         ;;
 esac
 
-if [[ "$COMMAND" != "mcp" && -z "$PROJECT_DIR" ]]; then
+if [[ "$COMMAND" != "mcp" && "$COMMAND" != "list" && -z "$PROJECT_DIR" ]]; then
     error "Le chemin du projet est obligatoire."
     echo
     usage
 fi
 
-if [[ ! -d "$PROJECT_DIR" ]]; then
+if [[ "$COMMAND" != "mcp" && "$COMMAND" != "list" && ! -d "$PROJECT_DIR" ]]; then
     error "Le projet n'existe pas : $PROJECT_DIR"
     exit 1
 fi
 
-PROJECT_DIR="$(realpath "$PROJECT_DIR")"
+if [[ -n "$PROJECT_DIR" ]]; then
+    PROJECT_DIR="$(realpath "$PROJECT_DIR")"
+fi
 
 # ============================================================
 # Écriture de l'environnement de l'instance
@@ -781,6 +784,93 @@ mcp() {
 
 
 # ============================================================
+# LIST
+# ============================================================
+
+list_projects() {
+    local env_file
+    local count=0
+
+    echo
+    echo "========================================"
+    echo "       Projets OpenCode gérés"
+    echo "========================================"
+    echo
+
+    if ! compgen -G "$ENV_DIR/*.env" >/dev/null; then
+        warn "Aucun projet enregistré."
+        echo
+        return 0
+    fi
+
+    printf '%-50s %-6s %-10s %-10s %-10s\n' \
+        "PROJET" "PORT" "CONTAINER" "RUNNER" "SERVEUR"
+    printf '%-50s %-6s %-10s %-10s %-10s\n' \
+        "------" "----" "---------" "------" "-------"
+
+    for env_file in "$ENV_DIR"/*.env; do
+        local project_dir port home compose_name
+        local container_status runner_status server_status
+        local container_running_flag=0
+        local pid
+
+        # Chaque valeur est extraite indépendamment du fichier d'env
+        # pour éviter d'exécuter son contenu.
+        project_dir="$(sed -n 's/^OPENCODE_PROJECT=//p' "$env_file")"
+        port="$(sed -n 's/^OPENCODE_PORT=//p' "$env_file")"
+        home="$(sed -n 's/^OPENCODE_HOME=//p' "$env_file")"
+
+        # Le nom du projet Compose est dérivé du nom de fichier d'env.
+        compose_name="opencode-$(basename "$env_file" .env)"
+
+        # Container
+        if docker compose --env-file "$env_file" -p "$compose_name" \
+             ps --status running --services 2>/dev/null \
+             | grep -Fxq "$SERVICE"; then
+            container_running_flag=1
+            container_status="$(printf '%b%-10s%b' "$GREEN" "RUNNING" "$NC")"
+        elif docker compose --env-file "$env_file" -p "$compose_name" \
+             ps --all --services 2>/dev/null \
+             | grep -Fxq "$SERVICE"; then
+            container_status="$(printf '%b%-10s%b' "$YELLOW" "STOPPED" "$NC")"
+        else
+            container_status="$(printf '%-10s' "ABSENT")"
+        fi
+
+        # Runner
+        if [[ -f "$home/project-runner.pid" ]]; then
+            pid="$(cat "$home/project-runner.pid")"
+            if kill -0 "$pid" 2>/dev/null; then
+                runner_status="$(printf '%b%-10s%b' "$GREEN" "RUNNING" "$NC")"
+            else
+                runner_status="$(printf '%b%-10s%b' "$RED" "STOPPED" "$NC")"
+            fi
+        else
+            runner_status="$(printf '%b%-10s%b' "$RED" "STOPPED" "$NC")"
+        fi
+
+        # Serveur
+        if (( container_running_flag )) \
+            && curl --max-time 1 -fsS "http://127.0.0.1:${port}" \
+                >/dev/null 2>&1; then
+            server_status="$(printf '%b%-10s%b' "$GREEN" "UP" "$NC")"
+        else
+            server_status="$(printf '%b%-10s%b' "$RED" "DOWN" "$NC")"
+        fi
+
+        printf '%-50s %-6s %s %s %s\n' \
+            "$project_dir" "$port" \
+            "$container_status" "$runner_status" "$server_status"
+
+        count=$((count + 1))
+    done
+
+    echo
+    info "$count projet(s) enregistré(s)."
+    echo
+}
+
+# ============================================================
 # MAIN
 # ============================================================
 
@@ -799,6 +889,10 @@ case "$COMMAND" in
 
     status)
         status
+        ;;
+
+    list)
+        list_projects
         ;;
 
     diagnose)
