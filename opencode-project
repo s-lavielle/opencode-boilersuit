@@ -64,6 +64,7 @@ Commandes:
   status      Affiche l'état du container, du serveur et du MCP
   diagnose    Diagnostique Docker, OAuth et MCP
   reset-auth  Réinitialise l'authentification GitLab
+  sync        Synchronise la configuration commune et les skills
 
 Exemple:
   $0 start /home/slavielle/workspace/refonte-stgs
@@ -88,7 +89,7 @@ if [[ -z "$COMMAND" ]]; then
 fi
 
 case "$COMMAND" in
-    start|stop|restart|status|diagnose|reset-auth|forget)
+    start|stop|restart|status|diagnose|reset-auth|sync|forget)
         ;;
     *)
         error "Commande inconnue : $COMMAND"
@@ -187,6 +188,18 @@ init_project_home() {
         "$OPENCODE_HOME/.local/share/opencode"
 
     cp -a "$template_dir/." "$config_dir/"
+}
+
+sync_common_config() {
+    local config_dir="$OPENCODE_HOME/.config/opencode"
+    local template_dir="$SCRIPT_DIR/config"
+
+    mkdir -p "$config_dir/skills"
+
+    cp "$template_dir/AGENTS.md" "$config_dir/AGENTS.md"
+    cp -a "$template_dir/skills/." "$config_dir/skills/"
+
+    success "Configuration commune synchronisée."
 }
 
 # ============================================================
@@ -374,6 +387,7 @@ start() {
     info "Projet : $PROJECT_DIR"
 
     write_env
+    sync_common_config
 
     start_runner
 
@@ -479,6 +493,7 @@ forget() {
 
 restart() {
     write_env
+    sync_common_config
 
     if ! container_exists; then
         info "Le container n'existe pas encore."
@@ -753,6 +768,12 @@ reset_auth() {
 }
 
 
+sync() {
+    write_env
+    sync_common_config
+}
+
+
 mcp() {
     exec "$SCRIPT_DIR/project-runner/.venv/bin/python" \
         "$SCRIPT_DIR/project-runner/src/server.py"
@@ -786,6 +807,10 @@ case "$COMMAND" in
 
     reset-auth)
         reset_auth
+        ;;
+
+    sync)
+        sync
         ;;
 
     forget)
