@@ -1,11 +1,68 @@
 {
   "$schema": "https://opencode.ai/config.json",
 
+  // Modèles par défaut : MiMo Token Plan (Xiaomi).
+  // OVHCloud reste disponible via /models (provider "ovhcloud").
+  "model": "mimo/mimo-v2.6-pro",
+  "small_model": "mimo/mimo-v2.6-flash",
+
   "provider": {
     "ovhcloud": {
       "options": {
         "apiKey": "{env:OVH_AI_ENDPOINTS_ACCESS_TOKEN}",
         "baseURL": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1"
+      }
+    },
+
+    // MiMo — Xiaomi Token Plan (cluster Europe).
+    //
+    // Protocole compatible OpenAI. La clé est injectée via la variable
+    // d'environnement MIMO_API_KEY, fournie par Compose à partir du
+    // fichier hôte ~/.config/opencode/mimo-token-plan.env.
+    //
+    // Ne jamais écrire la clé API dans ce fichier : il est versionné.
+    "mimo": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "MiMo (Token Plan)",
+      "options": {
+        "baseURL": "https://token-plan-ams.xiaomimimo.com/v1",
+        "apiKey": "{env:MIMO_API_KEY}"
+      },
+      "models": {
+        "mimo-v2.6-pro": {
+          "name": "mimo-v2.6-pro",
+          "tool_call": true,
+          "limit": {
+            "context": 1048576,
+            "output": 131072
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          }
+        },
+        "mimo-v2.6-flash": {
+          "name": "mimo-v2.6-flash",
+          "tool_call": true,
+          "limit": {
+            "context": 1048576,
+            "output": 131072
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          }
+        }
       }
     }
   },

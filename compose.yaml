@@ -18,6 +18,10 @@ services:
 
     env_file:
       - ${HOME}/.config/opencode/ovh-ai-endpoints.env
+      # Jeton MiMo (Token Plan Xiaomi).
+      # La clé API ne doit JAMAIS être écrite dans un fichier versionné :
+      # elle vit uniquement sur l'hôte, dans ce fichier env.
+      - ${HOME}/.config/opencode/mimo-token-plan.env
 
     network_mode: host
 
