@@ -1,0 +1,49 @@
+# Contexte projet — squelette.
+#
+# Ce modèle est copié vers project-context.yaml UNIQUEMENT si ce dernier
+# n'existe pas déjà. Il n'est jamais écrasé par une synchronisation.
+#
+# Renseigner les valeurs ci-dessous. Une valeur vide est considérée comme
+# absente par la validation.
+#
+# Ne jamais y écrire de token, mot de passe ou secret : ce fichier décrit
+# des faits publics sur le projet (URLs, dépôt GitLab, intervenants, ...).
+#
+# Vérification :
+#   ./opencode-project validate-context <chemin du projet>
+
+project:
+  name: ""
+  description: ""
+
+urls:
+  local: ""
+  staging: ""
+  production: ""
+
+repository:
+  gitlab:
+    url: ""
+    project_id: ""
+
+environments:
+  local:
+    description: ""
+  staging:
+    description: ""
+  production:
+    description: ""
+
+# Intervenants du projet. Exemple :
+#
+# people:
+#   - name: "Jean Dupont"
+#     role: "Chef de projet"
+#     email: "jean.dupont@example.com"
+#     gitlab_username: "jdupont"
+#
+# Laisser vide tant qu'aucun intervenant n'est connu.
+people:
+
+conventions:
+  default_branch: ""
