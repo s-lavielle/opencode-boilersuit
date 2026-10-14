@@ -1,0 +1,33 @@
+# Schéma de référence du contexte projet.
+#
+# Ce fichier définit les informations attendues dans le
+# project-context.yaml de chaque instance OpenCode.
+#
+# La validation se fait uniquement par chemins : l'ajout d'une catégorie
+# (services, documentation, domains, technical, ...) ne demande aucune
+# modification du code, seulement l'ajout des chemins concernés ici.
+#
+# required :
+#   information obligatoire absente -> contexte incomplet (code de sortie 1)
+#
+# recommended :
+#   information recommandée absente -> avertissement uniquement
+#   (code de sortie 0)
+#
+# Ne jamais placer de secret, token ou mot de passe dans ce fichier
+# ni dans project-context.yaml.
+
+version: 1
+
+required:
+  - project.name
+  - urls.local
+  - urls.staging
+  - urls.production
+  - repository.gitlab.url
+
+recommended:
+  - project.description
+  - repository.gitlab.project_id
+  - people
+  - conventions.default_branch

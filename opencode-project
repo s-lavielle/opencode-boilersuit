@@ -58,17 +58,19 @@ Usage:
   $0 <commande> <projet>
 
 Commandes:
-  start       Démarre OpenCode avec le projet
-  stop        Arrête le container
-  restart     Redémarre le container
-  status      Affiche l'état du container, du serveur et du MCP
-  list        Liste tous les projets gérés et leur statut
-  diagnose    Diagnostique Docker, OAuth et MCP
-  reset-auth  Réinitialise l'authentification GitLab
-  sync        Synchronise la configuration commune et les skills
+  start             Démarre OpenCode avec le projet
+  stop              Arrête le container
+  restart           Redémarre le container
+  status            Affiche l'état du container, du serveur et du MCP
+  list              Liste tous les projets gérés et leur statut
+  diagnose          Diagnostique Docker, OAuth et MCP
+  reset-auth        Réinitialise l'authentification GitLab
+  sync              Synchronise la configuration commune et les skills
+  validate-context  Valide le contexte projet (code de retour non nul si incomplet)
 
 Exemple:
   $0 start /home/slavielle/workspace/refonte-stgs
+  $0 validate-context /home/slavielle/workspace/selectour
 
 EOF
     exit 1
@@ -90,7 +92,7 @@ if [[ -z "$COMMAND" ]]; then
 fi
 
 case "$COMMAND" in
-    start|stop|restart|status|diagnose|reset-auth|sync|forget|list)
+    start|stop|restart|status|diagnose|reset-auth|sync|forget|list|validate-context)
         ;;
     *)
         error "Commande inconnue : $COMMAND"
@@ -200,9 +202,135 @@ sync_common_config() {
     mkdir -p "$config_dir/skills"
 
     cp "$template_dir/AGENTS.md" "$config_dir/AGENTS.md"
+    cp "$template_dir/project-context.schema.yaml" "$config_dir/project-context.schema.yaml"
+    cp "$template_dir/project-context.example.yaml" "$config_dir/project-context.example.yaml"
     cp -a "$template_dir/skills/." "$config_dir/skills/"
 
+    # project-context.yaml contient les données propres au projet :
+    # il n'est JAMAIS écrasé par la synchronisation.
     success "Configuration commune synchronisée."
+}
+
+# ============================================================
+# CONTEXTE PROJET
+# ============================================================
+
+CONTEXT_SCHEMA="$SCRIPT_DIR/config/project-context.schema.yaml"
+CONTEXT_EXAMPLE="$SCRIPT_DIR/config/project-context.example.yaml"
+CONTEXT_FILE=""
+CONTEXT_STATUS_FILE=""
+
+# Interpréteur Python utilisé pour la validation du contexte.
+#
+# Le venv du runner est préféré (Python 3.13) ; python3 sert de repli.
+# Aucune librairie externe n'est nécessaire : le parser YAML est intégré
+# à tools/project_context.py (standard library uniquement).
+context_python() {
+    local candidate="$SCRIPT_DIR/project-runner/.venv/bin/python"
+
+    if [[ -x "$candidate" ]] && "$candidate" -c 'import sys' >/dev/null 2>&1; then
+        printf '%s\n' "$candidate"
+        return 0
+    fi
+
+    if command -v python3 >/dev/null 2>&1; then
+        command -v python3
+        return 0
+    fi
+
+    return 1
+}
+
+set_context_paths() {
+    CONTEXT_FILE="$OPENCODE_HOME/.config/opencode/project-context.yaml"
+    CONTEXT_STATUS_FILE="$OPENCODE_HOME/.config/opencode/project-context.status"
+}
+
+# Crée le squelette du contexte uniquement s'il n'existe pas encore.
+# Les données propres au projet ne sont jamais écrasées.
+init_project_context() {
+    set_context_paths
+
+    if [[ -f "$CONTEXT_FILE" ]]; then
+        return 0
+    fi
+
+    if [[ ! -f "$CONTEXT_EXAMPLE" ]]; then
+        return 0
+    fi
+
+    mkdir -p "$(dirname "$CONTEXT_FILE")"
+    cp "$CONTEXT_EXAMPLE" "$CONTEXT_FILE"
+
+    info "Contexte projet initialisé : $CONTEXT_FILE"
+}
+
+# Synchronise le fichier d'état et le contexte YAML vers le répertoire
+# agent du projet, que l'agent OpenCode peut lire (l'agent n'a pas accès
+# à /tmp/opencode-home/). Le contenu est dupliqué ; la source reste dans
+# l'HOME de l'instance.
+sync_agent_context() {
+    local agent_dir="$PROJECT_DIR/agent/context"
+    local src_status="$OPENCODE_HOME/.config/opencode/project-context.status"
+    local src_yaml="$OPENCODE_HOME/.config/opencode/project-context.yaml"
+
+    mkdir -p "$agent_dir"
+
+    if [[ -f "$src_status" ]]; then
+        cp "$src_status" "$agent_dir/project-context.status"
+    fi
+
+    if [[ -f "$src_yaml" ]]; then
+        cp "$src_yaml" "$agent_dir/project-context.yaml"
+    fi
+}
+
+# Affiche l'état synthétique du contexte et régénère le fichier d'état
+# lu par l'agent OpenCode.
+# Jamais bloquant : un contexte absent ou incomplet n'arrête rien.
+show_context_state() {
+    local py
+
+    set_context_paths
+
+    if ! py="$(context_python)"; then
+        warn "Contexte projet : Python indisponible, validation ignorée."
+        return 0
+    fi
+
+    "$py" "$SCRIPT_DIR/tools/project_context.py" \
+        --schema "$CONTEXT_SCHEMA" \
+        --context "$CONTEXT_FILE" \
+        --status-file "$CONTEXT_STATUS_FILE" \
+        --summary || true
+}
+
+# Rapport détaillé pour la commande validate-context.
+# Retourne le code de sortie du validateur : 0 complet, 1 incomplet,
+# 2 absent, 3 erreur.
+validate_context_report() {
+    local py
+    local rc=0
+
+    write_env
+    set_context_paths
+
+    if ! py="$(context_python)"; then
+        error "Python indisponible : validation du contexte impossible."
+        return 3
+    fi
+
+    if [[ ! -f "$CONTEXT_SCHEMA" ]]; then
+        error "Schéma de contexte introuvable : $CONTEXT_SCHEMA"
+        return 3
+    fi
+
+    "$py" "$SCRIPT_DIR/tools/project_context.py" \
+        --schema "$CONTEXT_SCHEMA" \
+        --context "$CONTEXT_FILE" \
+        --status-file "$CONTEXT_STATUS_FILE" || rc=$?
+
+    return "$rc"
 }
 
 # ============================================================
@@ -391,6 +519,14 @@ start() {
 
     write_env
     sync_common_config
+    init_project_context
+
+    # L'état du contexte est informatif : il n'interrompt jamais
+    # le démarrage d'OpenCode.
+    echo
+    show_context_state
+    sync_agent_context
+    echo
 
     start_runner
 
@@ -497,6 +633,12 @@ forget() {
 restart() {
     write_env
     sync_common_config
+    init_project_context
+
+    echo
+    show_context_state
+    sync_agent_context
+    echo
 
     if ! container_exists; then
         info "Le container n'existe pas encore."
@@ -534,6 +676,10 @@ status() {
     echo "========================================"
     echo
     echo "Projet : $PROJECT_DIR"
+    echo
+
+    show_context_state
+    sync_agent_context
     echo
 
     compose ps
@@ -774,6 +920,9 @@ reset_auth() {
 sync() {
     write_env
     sync_common_config
+    init_project_context
+    show_context_state
+    sync_agent_context
 }
 
 
@@ -905,6 +1054,10 @@ case "$COMMAND" in
 
     sync)
         sync
+        ;;
+
+    validate-context)
+        validate_context_report || exit $?
         ;;
 
     forget)

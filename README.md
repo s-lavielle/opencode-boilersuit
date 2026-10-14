@@ -804,6 +804,87 @@ forget = destructif pour l'instance
 
 ---
 
+# Contexte projet
+
+Chaque instance OpenCode peut disposer d'un contexte projet structuré
+(`project-context.yaml`) décrivant les informations importantes du projet :
+
+- nom et description ;
+- URLs des environnements ;
+- dépôt GitLab et identifiants du projet ;
+- intervenants ;
+- conventions techniques.
+
+La validation est déterministe et repose sur un schéma de référence
+(`project-context.schema.yaml`) qui distingue les informations obligatoires
+des recommandées.
+
+## Fichiers
+
+```text
+config/
+├── project-context.schema.yaml       # modèle de référence (commun)
+└── project-context.example.yaml      # squelette commenté
+
+opencode-home/
+└── <instance>/
+    └── .config/
+        └── opencode/
+            ├── project-context.yaml        # contexte propre au projet
+            ├── project-context.schema.yaml # copie synchronisée
+            ├── project-context.example.yaml# squelette de référence
+            └── project-context.status      # état validé (généré)
+```
+
+## Initialisation
+
+Le squelette est créé automatiquement à la première commande `start`,
+`restart` ou `sync`, **uniquement si** le fichier n'existe pas encore.
+
+Les données propres au projet ne sont jamais écrasées par une synchronisation.
+
+## Validation
+
+```bash
+./opencode-project validate-context /home/slavielle/workspace/selectour
+```
+
+Codes de sortie :
+
+- `0` — contexte complet (avertissements éventuels sur éléments recommandés) ;
+- `1` — contexte incomplet (information obligatoire manquante) ;
+- `2` — contexte absent ;
+- `3` — YAML illisible ou erreur interne.
+
+Le fichier `project-context.status` est régénéré à chaque `start`, `restart`,
+`sync` et `validate-context`.
+
+## Cycle de vie au démarrage
+
+À chaque `start` ou `restart`, l'état du contexte est affiché **avant**
+le démarrage du conteneur :
+
+```text
+Projet : /home/slavielle/workspace/selectour
+
+Contexte projet :
+✓ valide
+
+[INFO] Démarrage du runner MCP...
+```
+
+Un contexte absent ou incomplet n'interrompt jamais le démarrage.
+
+## Agent OpenCode
+
+L'agent lit l'état validé (`project-context.status`) et le contexte structuré
+(`project-context.yaml`) au début de chaque session.
+
+Il ne juge jamais lui-même la complétude du fichier : il se fie à l'état
+généré par `opencode-project`.
+
+---
+
 # OpenCode Desktop
 
 Le serveur OpenCode de chaque instance est accessible sur son port dédié.
