@@ -51,7 +51,10 @@ Structure le contexte ainsi :
       par l'utilisateur >
 
     ## État actuel
-    < Où en est le travail : fichiers modifiés, fonctionnalités terminées ou non >
+    < Où en est le travail : fonctionnalités terminées ou non, ce qui est
+      utilisable, ce qui ne l'est pas encore. NE PAS mentionner l'état git
+      des fichiers (modifié / commité / non commité) : cet état change
+      fréquemment et n'est pas pertinent dans le contexte. >
 
     ## Points restants / prochaines étapes
     < Ce qui reste à faire sur le projet pour avancer sur ce ticket >
