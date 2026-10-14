@@ -4,6 +4,7 @@ opencode-home/*
 
 # Configuration locale
 .env
+.env.d/*.env
 
 # IDE
 .idea/
