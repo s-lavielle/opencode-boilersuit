@@ -31,6 +31,12 @@ Le contenu doit porter EXCLUSIVEMENT sur des points techniques, fonctionnels
 ou métier liés au projet (ce que fait le projet, comment il fonctionne,
 décisions de conception, état de l'avancement du code et des fonctionnalités).
 
+Le fichier existant a été rechargé en début de session : le nouveau contenu
+doit être cumulatif — conserve les informations pertinentes du contexte
+précédent (décisions, état, infos utiles) en y intégrant les nouveautés de la
+session, avec « État actuel » et « Points restants » mis à jour. L'objectif
+est un contexte aussi complet que possible, pas un journal de la session seule.
+
 N'y insère JAMAIS de contenu relatif à la manière de travailler de la session :
 pas de méthodologie, pas d'organisation de la session, pas de ressenti sur
 l'échange, pas de commentaires sur le fonctionnement de l'agent ou de l'outil.
