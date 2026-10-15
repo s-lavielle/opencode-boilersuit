@@ -68,9 +68,31 @@ Commandes:
   sync              Synchronise la configuration commune et les skills
   validate-context  Valide le contexte projet (code de retour non nul si incomplet)
 
+Worktrees (essais verrouillés, stack Docker du projet jamais modifiée):
+  worktree add <repo> <branche> [répertoire] [--base <réf>]
+                                 Crée <repo>/.worktrees/<répertoire> sur <branche>
+                                 (défaut : <répertoire> = branche, '/' → '-')
+                                 --base <réf> : point de départ de la nouvelle
+                                 branche (main-v2, origin/main, un SHA…)
+                                 sinon HEAD courant du dépôt principal
+  worktree list <repo>           Liste les worktrees et l'état du verrou de test
+  worktree remove <repo> <nom>   Supprime un worktree (refusé si test en cours)
+  worktree reserve <repo> --owner <session>
+                                 Prend le verrou de test, retourne un jeton
+  worktree activate <repo> <nom> --token <jeton>
+                                 Le webroot servi pointe sur le worktree <nom>
+  worktree restore <repo> --token <jeton>
+                                 Remet le webroot à l'état initial
+  worktree release <repo> --token <jeton>
+                                 Libère le verrou (après restore)
+  worktree status <repo>         État du verrou et du point d'entrée
+  worktree force <repo> --owner <session>
+                                 Reprend la main sur un verrou PÉRIMÉ uniquement
+
 Exemple:
   $0 start /home/slavielle/workspace/refonte-stgs
   $0 validate-context /home/slavielle/workspace/selectour
+  $0 worktree add /home/slavielle/workspace/refonte-stgs v2/1234-fix-login
 
 EOF
     exit 1
@@ -92,7 +114,7 @@ if [[ -z "$COMMAND" ]]; then
 fi
 
 case "$COMMAND" in
-    start|stop|restart|status|diagnose|reset-auth|sync|forget|list|validate-context)
+    start|stop|restart|status|diagnose|reset-auth|sync|forget|list|validate-context|worktree)
         ;;
     *)
         error "Commande inconnue : $COMMAND"
@@ -100,18 +122,18 @@ case "$COMMAND" in
         ;;
 esac
 
-if [[ "$COMMAND" != "mcp" && "$COMMAND" != "list" && -z "$PROJECT_DIR" ]]; then
+if [[ "$COMMAND" != "mcp" && "$COMMAND" != "list" && "$COMMAND" != "worktree" && -z "$PROJECT_DIR" ]]; then
     error "Le chemin du projet est obligatoire."
     echo
     usage
 fi
 
-if [[ "$COMMAND" != "mcp" && "$COMMAND" != "list" && ! -d "$PROJECT_DIR" ]]; then
+if [[ "$COMMAND" != "mcp" && "$COMMAND" != "list" && "$COMMAND" != "worktree" && ! -d "$PROJECT_DIR" ]]; then
     error "Le projet n'existe pas : $PROJECT_DIR"
     exit 1
 fi
 
-if [[ -n "$PROJECT_DIR" ]]; then
+if [[ -n "$PROJECT_DIR" && "$COMMAND" != "worktree" ]]; then
     PROJECT_DIR="$(realpath "$PROJECT_DIR")"
 fi
 
@@ -1020,6 +1042,219 @@ list_projects() {
 }
 
 # ============================================================
+# WORKTREES
+# ============================================================
+
+webtest_cli() {
+    # webtest.py ne dépend que de la bibliothèque standard : le venv du
+    # runner est utilisé s'il est utilisable, sinon python3 suffit.
+    local python="$SCRIPT_DIR/project-runner/.venv/bin/python"
+
+    if [[ ! -x "$python" ]]; then
+        python="$(command -v python3)"
+    fi
+
+    "$python" "$SCRIPT_DIR/project-runner/src/webtest.py" "$@"
+}
+
+worktree_dir_name() {
+    # Le répertoire du worktree ne peut pas contenir de '/' : les '/' de la
+    # branche sont remplacés par '-' (v2/1234-fix-login → v2-1234-fix-login).
+    printf '%s' "$1" | tr '/\\:*?"<>| ' '-----------' | sed 's/[^A-Za-z0-9._-]/-/g'
+}
+
+worktree_add() {
+    local base=""
+    local -a pos=()
+
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --base)
+                base="${2:-}"
+                shift
+                [[ $# -gt 0 ]] && shift
+                ;;
+            --base=*)
+                base="${1#*=}"
+                shift
+                ;;
+            *)
+                pos+=("$1")
+                shift
+                ;;
+        esac
+    done
+
+    local repo="${pos[0]:-}"
+    local branch="${pos[1]:-}"
+    local name="${pos[2]:-}"
+
+    if [[ -z "$repo" || -z "$branch" ]]; then
+        error "Usage: $0 worktree add <repo> <branche> [répertoire] [--base <réf>]"
+        exit 1
+    fi
+
+    repo="$(realpath "$repo")"
+
+    if [[ ! -d "$repo" ]] || ! git -C "$repo" rev-parse --git-dir >/dev/null 2>&1; then
+        error "Ce n'est pas un dépôt git : $repo"
+        exit 1
+    fi
+
+    if ! git -C "$repo" check-ref-format --branch "$branch" >/dev/null 2>&1; then
+        error "Nom de branche invalide : $branch"
+        exit 1
+    fi
+
+    if [[ -n "$base" ]] && ! git -C "$repo" rev-parse --verify --quiet "$base^{commit}" >/dev/null; then
+        error "Branche de départ introuvable : $base"
+        exit 1
+    fi
+
+    if [[ -z "$name" ]]; then
+        name="$(worktree_dir_name "$branch")"
+    fi
+
+    if [[ ! "$name" =~ ^[A-Za-z0-9._-]+$ ]]; then
+        error "Nom de répertoire de worktree invalide : $name"
+        exit 1
+    fi
+
+    local target="$repo/.worktrees/$name"
+
+    if [[ -e "$target" ]]; then
+        error "Le worktree existe déjà : $target"
+        exit 1
+    fi
+
+    # .worktrees/ reste hors suivi git via info/exclude (local, aucun commit).
+    local exclude
+    exclude="$(git -C "$repo" rev-parse --path-format=absolute --git-path info/exclude)"
+    mkdir -p "$(dirname "$exclude")"
+
+    if ! grep -qxF '.worktrees/' "$exclude" 2>/dev/null; then
+        echo '.worktrees/' >> "$exclude"
+    fi
+
+    mkdir -p "$repo/.worktrees"
+
+    if git -C "$repo" rev-parse --verify --quiet "refs/heads/$branch" >/dev/null; then
+        if [[ -n "$base" ]]; then
+            warn "La branche $branch existe déjà : --base $base ignoré."
+        fi
+        git -C "$repo" worktree add "$target" "$branch"
+    elif git -C "$repo" rev-parse --verify --quiet "refs/remotes/origin/$branch" >/dev/null; then
+        if [[ -n "$base" ]]; then
+            warn "La branche origin/$branch existe déjà : --base $base ignoré."
+        fi
+        git -C "$repo" worktree add "$target" -b "$branch" "origin/$branch"
+    elif [[ -n "$base" ]]; then
+        git -C "$repo" worktree add "$target" -b "$branch" "$base"
+    else
+        git -C "$repo" worktree add "$target" -b "$branch"
+    fi
+
+    success "Worktree créé : $target (branche $branch, base : ${base:-HEAD courant})"
+    info "Pour tester le code modifié : $0 worktree reserve $repo --owner <session>"
+}
+
+worktree_list() {
+    local repo="${1:-}"
+
+    if [[ -z "$repo" ]]; then
+        error "Usage: $0 worktree list <repo>"
+        exit 1
+    fi
+
+    repo="$(realpath "$repo")"
+
+    if [[ ! -d "$repo" ]] || ! git -C "$repo" rev-parse --git-dir >/dev/null 2>&1; then
+        error "Ce n'est pas un dépôt git : $repo"
+        exit 1
+    fi
+
+    git -C "$repo" worktree list
+    echo
+    webtest_cli status "$repo"
+}
+
+worktree_remove() {
+    local repo="${1:-}"
+    local name="${2:-}"
+
+    if [[ -z "$repo" || -z "$name" ]]; then
+        error "Usage: $0 worktree remove <repo> <branche|répertoire>"
+        exit 1
+    fi
+
+    repo="$(realpath "$repo")"
+
+    if [[ ! -d "$repo/.worktrees/$name" ]]; then
+        # Accepte aussi le nom de branche (v2/1234-fix-login → v2-1234-fix-login).
+        name="$(worktree_dir_name "$name")"
+    fi
+
+    if [[ ! "$name" =~ ^[A-Za-z0-9._-]+$ ]]; then
+        error "Nom de worktree invalide : $name"
+        exit 1
+    fi
+
+    local target="$repo/.worktrees/$name"
+
+    if [[ ! -d "$target" ]]; then
+        error "Le worktree n'existe pas : $target"
+        exit 1
+    fi
+
+    local st
+    st="$(webtest_cli status "$repo")" || true
+
+    if grep -q "Sauvegarde présente" <<<"$st"; then
+        error "Un worktree est actuellement servi (webroot basculé)."
+        error "Lancez 'worktree restore' avant de supprimer un worktree."
+        exit 1
+    fi
+
+    if grep -q "Verrou ACTIF" <<<"$st"; then
+        error "Essai en cours :"
+        error "$st"
+        error "Libérez le verrou (release) ou attendez sa péremption."
+        exit 1
+    fi
+
+    git -C "$repo" worktree remove "$target"
+    git -C "$repo" worktree prune
+
+    success "Worktree supprimé : $target"
+}
+
+worktree_cmd() {
+    local action="${1:-}"
+    shift || true
+
+    case "$action" in
+        add)
+            worktree_add "$@"
+            ;;
+        list)
+            worktree_list "$@"
+            ;;
+        remove)
+            worktree_remove "$@"
+            ;;
+        reserve|activate|restore|release|status|force)
+            webtest_cli "$action" "$@"
+            ;;
+        *)
+            error "Sous-commande worktree inconnue : ${action:-<vide>}"
+            echo
+            echo "Sous-commandes : add, list, remove, reserve, activate, restore, release, status, force"
+            exit 1
+            ;;
+    esac
+}
+
+# ============================================================
 # MAIN
 # ============================================================
 
@@ -1062,5 +1297,9 @@ case "$COMMAND" in
 
     forget)
         forget
+        ;;
+
+    worktree)
+        worktree_cmd "${@:2}"
         ;;
 esac

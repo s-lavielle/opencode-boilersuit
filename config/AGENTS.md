@@ -164,3 +164,81 @@ Utilise le bon outil dès le premier essai, sans essais infructueux :
 - **Recherche d'information web externe** → `webfetch` / `websearch`
 
 Si un outil échoue, ne pas en essayer un autre au hasard : relis cette liste.
+
+# Worktrees et essais verrouillés
+
+Chaque projet peut être travaillé en parallèle par plusieurs sessions via
+des worktrees git : `<projet>/.worktrees/<répertoire>`. Une session = un
+worktree = une feature (souvent liée à une issue GitLab). Le répertoire
+est déduit de la branche (`/` → `-`) : branche `v2/1234-fix-login` →
+répertoire `v2-1234-fix-login`. C'est le **nom du répertoire** qui est
+passé à `webtest(activate, feature=…)`.
+
+Les worktrees se créent avec `opencode-project worktree add` (côté hôte,
+option `--base <réf>` pour choisir la branche de départ) ou
+`git worktree add` depuis cette session. **Jamais depuis le conteneur
+`app`** (`project-runner.run`) : le `gitdir` serait invalide côté hôte.
+
+## Verrou d'essai (obligatoire)
+
+Avec une stack applicative unique, la BDD et le web sont partagés : les
+essais de features concurrentes se perturbent. Un verrou arbitre donc les
+tests. Protocole, via le tool `project-runner.webtest` :
+
+```
+webtest(reserve, owner=ma-session)            → jeton (ou OCCUPÉ)
+webtest(activate, feature=..., token=jeton)   → le code commité du worktree
+                                                est reporté dans l'arbre principal
+tests web (playwright) / exécution du code modifié
+webtest(restore, token=jeton)                 → retour à la branche/état initial
+webtest(release, token=jeton)                 → libération
+```
+
+`webtest(status)` donne le détenteur du verrou, le worktree servi et le
+mode d'activation du projet (`checkout` par défaut — le code commité est
+reporté dans l'arbre principal — ou `symlink` pour les docroots complets).
+
+Règles :
+
+- **Committez avant `activate`** : seul le code commité du worktree est
+  reporté dans le répertoire principal pendant la fenêtre de test. Le
+  worktree reste le lieu d'édition/commit ; pendant la fenêtre, les tests
+  (CLI, drush, web) s'exécutent depuis la racine du projet, le code de la
+  feature y étant déjà.
+- `activate` refuse si le répertoire principal a des changements trackés
+  non commités — committez ou stash-les d'abord.
+- Si `OCCUPÉ par X` : attendre, ou s'arrêter en signalant explicitement
+  que le verrou est détenu par un autre agent. Ne jamais voler un verrou
+  actif (`force` n'est toléré que sur un verrou PÉRIMÉ, > 30 min).
+- `restore` puis `release` sont systématiques en fin d'essai.
+- Conserver précieusement le jeton retourné par `reserve` : il est exigé
+  par `activate`, `restore`, `release` et par les commandes verrouillées.
+
+## Quelles commandes demandent le verrou ?
+
+| Type d'exemple | Verrou |
+|---|---|
+| Lectures, inspection : `ls`, `cat`, `git status/diff/log`, édition de fichiers | jamais |
+| **Exécution/compilation du code modifié** : tests, `drush`, lint, build, `composer`/`npm run`, migrations, Playwright, toute commande via le code activé | **obligatoire** |
+
+Pour les commandes passées par `project-runner.run`, déclarer la
+dépendance au code modifié : `run(command, project_dir, requires_lock=True,
+token=jeton)`. Sans ce flag, le runner n'enforce pas — mais la règle ci-dessus
+reste impérative. Les lectures et opérations git passent sans verrou
+(`requires_lock=False`).
+
+`project_dir` accepte la racine du projet ou un sous-chemin (typiquement
+`<projet>/.worktrees/<feature>`) : la commande s'exécute depuis la racine,
+dans le conteneur `app`. Pendant une fenêtre de test, le code de la feature
+est déjà dans l'arbre principal : lancez les commandes depuis la racine.
+
+## Interdits
+
+- Modifier les fichiers de la stack Docker du projet (compose, Dockerfile,
+  config nginx, templates) : la stack ne doit jamais être affectée.
+- Créer ou supprimer un worktree **depuis le conteneur `app`** : le
+  `gitdir` enregistré serait invalide côté hôte. Passer par
+  `opencode-project worktree add|remove` ou par git depuis la session.
+- `git worktree remove` / suppression de worktree d'un autre agent.
+- `force` sur un verrou actif.
+- Tester sans verrou (cf. tableau ci-dessus).

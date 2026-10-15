@@ -804,6 +804,101 @@ forget = destructif pour l'instance
 
 ---
 
+# Worktrees et essais verrouillés
+
+Chaque projet peut être travaillé en parallèle par plusieurs sessions
+OpenCode via des worktrees git, sans jamais toucher à la stack Docker du
+projet applicatif :
+
+```text
+<projet>/.worktrees/<feature>     worktree git (branche <feature>)
+<projet>/.worktrees/.webtest.lock verrou d'essai (owner, jeton, horodatage)
+<projet>/.worktrees/.webroot-backup
+                                  sauvegarde du point d'entrée pendant un essai
+```
+
+`.worktrees/` est exclu du suivi git via `.git/info/exclude` (local, aucun
+commit). La stack applicative (compose, Dockerfile, config) n'est jamais
+modifiée : seul le code de la feature est basculé dans le répertoire
+principal pendant la fenêtre d'essai.
+
+## Mécanisme d'activation
+
+Deux modes, sélectionnés par `mode=` dans `opencode-home/<id>/worktree.conf` :
+
+- **`checkout` (défaut)** : `git checkout --detach <sha du worktree>` dans
+  l'arbre principal ; `restore` revient à la branche/SHA d'origine. Le
+  contenu non tracké (core, vendor, settings…) reste en place — adapté aux
+  docroots mixtes comme STGS où `public/` est en partie hors git. **Seul
+  le code commité du worktree est testé** : committez avant `activate`.
+- **`symlink`** : le point d'entrée (`public/` par défaut) est renommé en
+  `.worktrees/.webroot-backup/` et remplacé par un lien vers le worktree.
+  Nécessite un docroot complet dans le worktree.
+
+Créez les worktrees **côté hôte** (`worktree add` ou `git worktree add`
+depuis une session) : créés depuis le conteneur `app`, leur `gitdir` est
+invalide côté hôte (`/var/www/...` au lieu du chemin hôte).
+
+## Commandes
+
+```text
+worktree add <repo> <branche> [répertoire] [--base <réf>]
+                                crée <repo>/.worktrees/<répertoire> sur la
+                                branche (défaut : répertoire = branche avec
+                                '/' → '-', ex. v2/1234-fix-login →
+                                .worktrees/v2-1234-fix-login). --base <réf>
+                                fixe le point de départ de la nouvelle branche
+                                (main-v2, origin/main, un SHA…) ; sinon HEAD
+                                courant du dépôt principal
+worktree list <repo>            liste les worktrees et l'état du verrou
+worktree remove <repo> <nom>    supprime un worktree (refusé si essai en cours)
+
+worktree reserve <repo> --owner <session>
+                                prend le verrou, retourne un jeton
+worktree activate <repo> <nom> --token <jeton>
+                                le code commité du worktree <nom> est reporté
+                                dans le répertoire principal (<nom> = nom du
+                                répertoire, ex. v2-1234-fix-login)
+worktree restore <repo> --token <jeton>
+                                remet le webroot à l'état initial
+worktree release <repo> --token <jeton>
+                                libère le verrou (après restore)
+worktree status <repo>          état du verrou et du point d'entrée
+worktree force <repo> --owner <session>
+                                reprend la main sur un verrou PÉRIMÉ (> 30 min)
+```
+
+## Protocole d'essai
+
+```text
+reserve → activate → tests → restore → release
+```
+
+- Un seul essai à la fois par projet (BDD et web partagés).
+- **Committez avant `activate`** : seul le code commité est testé ; pendant
+  la fenêtre, les tests s'exécutent depuis la racine (le code de la feature
+  y est déjà).
+- Si le verrou est `OCCUPÉ` : attendre, ou s'arrêter en le signalant.
+- Toute commande qui exécute ou compile le code modifié (tests, drush,
+  lint, build, migrations, Playwright) requiert le verrou ; les lectures
+  et opérations git restent libres.
+- Les agents utilisent les tools MCP `project-runner.webtest` et
+  `project-runner.run` (flags `requires_lock` / `token`) — voir
+  `config/AGENTS.md`.
+- `force` n'est toléré que sur un verrou périmé (agent crashé).
+
+## Remarques
+
+- Point d'entrée (mode `symlink`) : `public/` par défaut ; surcharger via
+  `entry_points=<liste>` dans `opencode-home/<id>/worktree.conf`.
+- Un reset de cache (`drush cr` ou `vendor/bin/drush cr`) est tenté
+  automatiquement à l'activation et à la restauration.
+- En cas de crash pendant l'activation, `restore` (ou `force`) remet
+  l'état initial (branche/SHA enregistrés en mode `checkout`, backup
+  `.webroot-backup` en mode `symlink`).
+
+---
+
 # Contexte projet
 
 Chaque instance OpenCode peut disposer d'un contexte projet structuré
