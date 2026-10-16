@@ -4,11 +4,17 @@
   // Modèles par défaut : MiMo Token Plan (Xiaomi).
   // OVHCloud reste disponible via /models (provider "ovhcloud").
   "model": "mimo/mimo-v2.6-pro",
-  "small_model": "mimo/mimo-v2.6-flash",
 
-  "provider": {
+  // Modèle léger (titres, résumés). En v2, c'est l'agent "title" qui s'en charge.
+  "agents": {
+    "title": {
+      "model": "mimo/mimo-v2.6-flash"
+    }
+  },
+
+  "providers": {
     "ovhcloud": {
-      "options": {
+      "settings": {
         "apiKey": "{env:OVH_AI_ENDPOINTS_ACCESS_TOKEN}",
         "baseURL": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1"
       }
@@ -22,45 +28,35 @@
     //
     // Ne jamais écrire la clé API dans ce fichier : il est versionné.
     "mimo": {
-      "npm": "@ai-sdk/openai-compatible",
+      "package": "aisdk:@ai-sdk/openai-compatible",
       "name": "MiMo (Token Plan)",
-      "options": {
+      "settings": {
         "baseURL": "https://token-plan-ams.xiaomimimo.com/v1",
         "apiKey": "{env:MIMO_API_KEY}"
       },
       "models": {
         "mimo-v2.6-pro": {
           "name": "mimo-v2.6-pro",
-          "tool_call": true,
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"]
+          },
           "limit": {
             "context": 1048576,
             "output": 131072
-          },
-          "modalities": {
-            "input": [
-              "text",
-              "image"
-            ],
-            "output": [
-              "text"
-            ]
           }
         },
         "mimo-v2.6-flash": {
           "name": "mimo-v2.6-flash",
-          "tool_call": true,
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"]
+          },
           "limit": {
             "context": 1048576,
             "output": 131072
-          },
-          "modalities": {
-            "input": [
-              "text",
-              "image"
-            ],
-            "output": [
-              "text"
-            ]
           }
         }
       }
@@ -68,54 +64,62 @@
   },
 
   "mcp": {
-    "gitlab": {
-      "type": "remote",
-      "url": "https://gitlab.makina-corpus.net/api/v4/mcp",
-      "oauth": {
-        "callback_port": 19876
+    "servers": {
+      "gitlab": {
+        "type": "remote",
+        "url": "https://gitlab.makina-corpus.net/api/v4/mcp",
+        "oauth": {
+          "callback_port": 19876
+        }
+      },
+
+      "thunderbird": {
+        "type": "local",
+        "command": [
+          "/opt/thunderbird-mcp/thunderbird-mcp-linux-x86_64"
+        ]
+      },
+
+      // Playwright MCP :
+      // pilote le navigateur Chromium installé dans l'image Docker.
+      //
+      // Playwright MCP utilise "chrome" par défaut, ce qui recherche une
+      // installation de Google Chrome dans /opt/google/chrome/chrome.
+      // Notre image contient le Chromium distribué par Playwright à la place.
+      //
+      // On force donc explicitement le navigateur "chromium".
+      //
+      // codemode:false : expose les tools directement (comportement v1)
+      // plutôt que groupés via Code Mode.
+      "playwright": {
+        "type": "local",
+        "command": [
+          "playwright-mcp",
+          "--browser=chromium"
+        ],
+        "codemode": false
+      },
+
+      // Runner MCP permettant à OpenCode d'exécuter des commandes
+      // dans le conteneur applicatif du projet courant.
+      //
+      // Le proxy Node tourne dans le conteneur OpenCode et relaie
+      // les échanges MCP vers le runner Python exécuté sur l'hôte.
+      //
+      // Le socket est monté dans chaque instance OpenCode à ce chemin
+      // fixe côté conteneur ; le chemin côté hôte est propre à chaque
+      // instance et défini par RUNNER_SOCKET dans l'environnement Compose.
+      //
+      // codemode:false : expose le tool "run" directement (comportement v1).
+      "project-runner": {
+        "type": "local",
+        "command": [
+          "node",
+          "/opt/opencode-project-runner/proxy.js",
+          "/tmp/opencode-project-runner.sock"
+        ],
+        "codemode": false
       }
-    },
-
-    "thunderbird": {
-      "type": "local",
-      "command": [
-        "/opt/thunderbird-mcp/thunderbird-mcp-linux-x86_64"
-      ]
-    },
-
-    // Playwright MCP :
-    // pilote le navigateur Chromium installé dans l'image Docker.
-    //
-    // Playwright MCP utilise "chrome" par défaut, ce qui recherche une
-    // installation de Google Chrome dans /opt/google/chrome/chrome.
-    // Notre image contient le Chromium distribué par Playwright à la place.
-    //
-    // On force donc explicitement le navigateur "chromium".
-    "playwright": {
-      "type": "local",
-      "command": [
-        "playwright-mcp",
-        "--browser=chromium"
-      ]
-    },
-
-    // Runner MCP permettant à OpenCode d'exécuter des commandes
-    // dans le conteneur applicatif du projet courant.
-    //
-    // Le proxy Node tourne dans le conteneur OpenCode et relaie
-    // les échanges MCP vers le runner Python exécuté sur l'hôte.
-    //
-    // Le socket est monté dans chaque instance OpenCode à ce chemin
-    // fixe côté conteneur ; le chemin côté hôte est propre à chaque
-    // instance et défini par RUNNER_SOCKET dans l'environnement Compose.
-    "project-runner": {
-      "type": "local",
-      "command": [
-        "node",
-        "/opt/opencode-project-runner/proxy.js",
-        "/tmp/opencode-project-runner.sock"
-      ]
     }
-
   }
 }

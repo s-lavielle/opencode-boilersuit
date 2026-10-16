@@ -16,6 +16,10 @@ services:
       # Chemin du fichier d'authentification X11 vu depuis le conteneur.
       XAUTHORITY: /tmp/.Xauthority
 
+      # Mot de passe du serveur OpenCode v2 (Basic auth opencode:<password>).
+      # Fourni par .env.d/<instance>.env (non versionné).
+      OPENCODE_PASSWORD: ${OPENCODE_PASSWORD}
+
     env_file:
       - ${HOME}/.config/opencode/ovh-ai-endpoints.env
       # Jeton MiMo (Token Plan Xiaomi).

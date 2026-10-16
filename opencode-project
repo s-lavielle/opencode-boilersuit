@@ -65,6 +65,7 @@ Commandes:
   list              Liste tous les projets gérés et leur statut
   diagnose          Diagnostique Docker, OAuth et MCP
   reset-auth        Réinitialise l'authentification GitLab
+  pair              Génère un pairing link pour connecter un client (Desktop, app)
   sync              Synchronise la configuration commune et les skills
   validate-context  Valide le contexte projet (code de retour non nul si incomplet)
 
@@ -114,7 +115,7 @@ if [[ -z "$COMMAND" ]]; then
 fi
 
 case "$COMMAND" in
-    start|stop|restart|status|diagnose|reset-auth|sync|forget|list|validate-context|worktree)
+    start|stop|restart|status|diagnose|reset-auth|sync|forget|list|validate-context|worktree|pair)
         ;;
     *)
         error "Commande inconnue : $COMMAND"
@@ -181,6 +182,15 @@ write_env() {
 
     mkdir -p "$OPENCODE_HOME"
 
+    # Mot de passe du serveur OpenCode v2 (Basic auth opencode:<password>).
+    # Conservé s'il existe déjà, sinon généré une fois pour l'instance.
+    # Ne jamais versionner ce fichier.
+    if [[ -f "$ENV_FILE" ]] && grep -q '^OPENCODE_PASSWORD=' "$ENV_FILE"; then
+        OPENCODE_PASSWORD="$(grep '^OPENCODE_PASSWORD=' "$ENV_FILE" | cut -d= -f2-)"
+    else
+        OPENCODE_PASSWORD="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
+    fi
+
     cat > "$ENV_FILE" <<EOF
 UID=$(id -u)
 GID=$(id -g)
@@ -188,7 +198,10 @@ OPENCODE_PROJECT=$PROJECT_DIR
 OPENCODE_PORT=$PORT
 OPENCODE_HOME=$OPENCODE_HOME
 RUNNER_SOCKET=$RUNNER_SOCKET
+OPENCODE_PASSWORD=$OPENCODE_PASSWORD
 EOF
+
+    write_service_config
 }
 
 compose() {
@@ -215,6 +228,25 @@ init_project_home() {
         "$OPENCODE_HOME/.local/share/opencode"
 
     cp -a "$template_dir/." "$config_dir/"
+
+    # OpenCode v2 : le service managé (requis par `mcp auth`) écoute sur un
+    # port fixe par défaut (49374). En réseau host, plusieurs instances se
+    # le disputeraient : on lui attribue un port unique par instance.
+    write_service_config
+}
+
+# Port du service managé OpenCode v2, unique par instance.
+# Schéma : OPENCODE_PORT + 10000 (ex. 4755 -> 14755).
+service_port() {
+    echo $((PORT + 10000))
+}
+
+write_service_config() {
+    local config_dir="$OPENCODE_HOME/.config/opencode"
+    mkdir -p "$config_dir"
+    cat > "$config_dir/service.json" <<EOF
+{"port": $(service_port)}
+EOF
 }
 
 sync_common_config() {
@@ -404,18 +436,31 @@ wait_for_server() {
 # MCP GitLab
 # ============================================================
 
-mcp_auth_output() {
+# OpenCode v2 : `opencode mcp auth list` n'existe plus.
+# L'état d'authentification et de connexion est donné par `opencode mcp list`
+# (ex. "needs authentication" ou "connected").
+#
+# `mcp auth` utilise le service managé v2. Son port est unique par instance
+# (voir service_port) car le réseau host est partagé entre instances.
+oc() {
     compose exec -T "$SERVICE" \
-        opencode mcp auth list 2>/dev/null || true
+        opencode "$@" 2>/dev/null
+}
+
+oc_tty() {
+    compose exec "$SERVICE" \
+        opencode "$@"
 }
 
 mcp_list_output() {
-    compose exec -T "$SERVICE" \
-        opencode mcp list 2>/dev/null || true
+    oc mcp list || true
 }
 
 mcp_authenticated() {
-    mcp_auth_output | grep -qiE "${MCP_NAME}[[:space:]]+authenticated([^[:alnum:]]|$)"
+    # Authentifié = le MCP n'est pas en attente d'auth OAuth.
+    local line
+    line=$(mcp_list_output | grep -i "${MCP_NAME}" || true)
+    [[ -n "$line" ]] && ! grep -qiE 'needs authentication' <<<"$line"
 }
 
 mcp_connected() {
@@ -433,8 +478,7 @@ check_mcp() {
     warn "MCP GitLab n'est pas connecté."
     info "Lancement de l'authentification OAuth..."
 
-    compose exec "$SERVICE" \
-        opencode mcp auth "$MCP_NAME"
+    oc_tty mcp auth "$MCP_NAME"
 
     echo
     info "Vérification de la connexion GitLab..."
@@ -452,17 +496,42 @@ check_mcp() {
 }
 
 # ============================================================
+# PAIRING LINK
+# ============================================================
+# Génère un pairing link (code à usage unique) pour connecter un
+# client OpenCode v2 (Desktop, app, navigateur) au serveur de
+# l'instance. Le lien imprimé est à coller côté client.
+# Les flags optionnels de `opencode pair` sont passés tels quels
+# (ex. --url http://127.0.0.1:4755, --remote).
+
+pair() {
+    write_env
+
+    if ! container_running; then
+        error "Le container est arrêté. Lancez d'abord : $0 start $PROJECT_DIR"
+        exit 1
+    fi
+
+    info "Génération du pairing link..."
+    echo
+    oc_tty pair "$@"
+    echo
+}
+
+# ============================================================
 # OAuth
 # ============================================================
 
+# OpenCode v2 stocke les credentials OAuth dans la base SQLite
+# (~/.local/share/opencode/opencode.db), plus dans un mcp-auth.json.
 oauth_file_exists() {
     compose exec -T "$SERVICE" \
-        test -f /tmp/opencode-home/.local/share/opencode/mcp-auth.json
+        test -f /tmp/opencode-home/.local/share/opencode/opencode.db
 }
 
 oauth_file_info() {
     compose exec -T "$SERVICE" \
-        ls -lh /tmp/opencode-home/.local/share/opencode/mcp-auth.json \
+        ls -lh /tmp/opencode-home/.local/share/opencode/opencode.db \
         2>/dev/null || true
 }
 
@@ -835,10 +904,10 @@ diagnose() {
 
     if container_running; then
         if oauth_file_exists; then
-            success "Fichier OAuth : présent"
+            success "Base credentials (opencode.db) : présente"
             oauth_file_info
         else
-            warn "Fichier OAuth : absent"
+            warn "Base credentials (opencode.db) : absente"
             problems=$((problems + 1))
         fi
     else
@@ -855,11 +924,7 @@ diagnose() {
     echo
 
     if container_running; then
-        echo "--- Authentification ---"
-        mcp_auth_output
-
-        echo
-        echo "--- Connexion ---"
+        echo "--- État MCP (auth + connexion) ---"
         mcp_list_output
 
         echo
@@ -918,13 +983,12 @@ reset_auth() {
 
     info "Déconnexion du MCP GitLab..."
 
-    compose exec "$SERVICE" \
-        opencode mcp logout "$MCP_NAME" 2>/dev/null || true
+    oc mcp logout "$MCP_NAME" || true
 
     info "Suppression du fichier d'authentification OAuth..."
 
     compose exec "$SERVICE" \
-        sh -c 'rm -f /tmp/opencode-home/.local/share/opencode/mcp-auth.json'
+        sh -c 'rm -f /tmp/opencode-home/.local/share/opencode/mcp-auth.json /tmp/opencode-home/.local/share/opencode/opencode.db'
 
     success "Ancienne authentification supprimée."
 
@@ -1285,6 +1349,11 @@ case "$COMMAND" in
 
     reset-auth)
         reset_auth
+        ;;
+
+    pair)
+        shift 2
+        pair "$@"
         ;;
 
     sync)

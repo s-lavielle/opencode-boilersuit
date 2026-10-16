@@ -1,6 +1,6 @@
 FROM debian:bookworm-slim
 
-ARG OPENCODE_VERSION=1.18.32
+ARG OPENCODE_VERSION=2.0.29
 
 # ---------------------------------------------------------------------------
 # Paquets système
@@ -32,12 +32,25 @@ RUN apt-get update \
 # OpenCode
 # ---------------------------------------------------------------------------
 # Installation de la version d'OpenCode utilisée par le projet.
+#
+# Depuis OpenCode 2, les releases GitHub ne publient plus les binaires v2.
+# Le binaire natif est fourni par le paquet npm versionné
+# @opencode/cli-linux-x64 (contient bin/opencode).
+#
+# On télécharge directement l'archive du paquet plutôt que d'utiliser
+# `npm install -g @opencode/cli` : le script postinstall de ce dernier
+# échoue dans le build Docker (détection plateforme / ré-installation
+# du binaire natif).
 # ---------------------------------------------------------------------------
 
 RUN curl -fsSL \
-    "https://github.com/anomalyco/opencode/releases/download/v${OPENCODE_VERSION}/opencode-linux-x64.tar.gz" \
-    | tar -xz -C /usr/local/bin \
-    && chmod +x /usr/local/bin/opencode
+      "https://registry.npmjs.org/@opencode/cli-linux-x64/-/cli-linux-x64-${OPENCODE_VERSION}.tgz" \
+      -o /tmp/opencode-cli.tgz \
+    && mkdir -p /tmp/opencode-cli \
+    && tar -xzf /tmp/opencode-cli.tgz -C /tmp/opencode-cli \
+    && install -m 0755 /tmp/opencode-cli/package/bin/opencode /usr/local/bin/opencode \
+    && rm -rf /tmp/opencode-cli /tmp/opencode-cli.tgz \
+    && opencode --version
 
 # ---------------------------------------------------------------------------
 # Playwright MCP
@@ -76,6 +89,18 @@ RUN npx playwright install-deps chrome-for-testing
 # Les navigateurs restent installés sous /ms-playwright, mais doivent être
 # lisibles et exécutables par l'utilisateur UID 1000 utilisé par OpenCode.
 RUN chmod -R a+rX /ms-playwright
+
+# ---------------------------------------------------------------------------
+# Stub xdg-open
+# ---------------------------------------------------------------------------
+# Les flux OAuth (`opencode mcp auth`) tentent d'ouvrir le navigateur dans
+# le container via xdg-open. Absent, le CLI meurt avant d'attendre le
+# callback. L'URL OAuth est imprimée : l'utilisateur l'ouvre dans son
+# navigateur sur l'hôte (network_mode: host → callback 127.0.0.1:19876).
+# ---------------------------------------------------------------------------
+
+RUN printf '#!/bin/sh\nexit 0\n' > /usr/local/bin/xdg-open \
+    && chmod +x /usr/local/bin/xdg-open
 
 # ---------------------------------------------------------------------------
 # Utilisateur d'exécution

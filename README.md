@@ -25,7 +25,7 @@ Environnement utilisé :
 * Docker 29.7.2
 * Docker Compose 5.5.0
 * OpenCode Desktop
-* OpenCode Server 1.18.18
+* OpenCode Server 2.0.29
 * Thunderbird 140.7.1 ESR
 * Thunderbird MCP 0.1.1
 
@@ -310,12 +310,12 @@ L'image OpenCode est construite localement à partir de Debian Bookworm Slim.
 
 Cette approche est utilisée car le binaire Linux du Thunderbird MCP nécessite un environnement compatible **glibc**.
 
-Le Dockerfile installe OpenCode Server 1.18.18 :
+Le Dockerfile installe OpenCode Server 2.0.29 via le binaire du paquet npm versionné `@opencode/cli-linux-x64` :
 
 ```dockerfile
 FROM debian:bookworm-slim
 
-ARG OPENCODE_VERSION=1.18.18
+ARG OPENCODE_VERSION=2.0.29
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
@@ -324,12 +324,19 @@ RUN apt-get update \
        git \
        bash \
        openssh-client \
+    && curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
+    && apt-get install -y --no-install-recommends \
+       nodejs \
     && rm -rf /var/lib/apt/lists/*
 
 RUN curl -fsSL \
-    "https://github.com/anomalyco/opencode/releases/download/v${OPENCODE_VERSION}/opencode-linux-x64.tar.gz" \
-    | tar -xz -C /usr/local/bin \
-    && chmod +x /usr/local/bin/opencode
+      "https://registry.npmjs.org/@opencode/cli-linux-x64/-/cli-linux-x64-${OPENCODE_VERSION}.tgz" \
+      -o /tmp/opencode-cli.tgz \
+    && mkdir -p /tmp/opencode-cli \
+    && tar -xzf /tmp/opencode-cli.tgz -C /tmp/opencode-cli \
+    && install -m 0755 /tmp/opencode-cli/package/bin/opencode /usr/local/bin/opencode \
+    && rm -rf /tmp/opencode-cli /tmp/opencode-cli.tgz \
+    && opencode --version
 
 USER 1000:1000
 
@@ -705,19 +712,19 @@ La commande :
 4. relance le processus OAuth ;
 5. vérifie automatiquement la connexion MCP.
 
-Les informations OAuth sont stockées dans le `HOME` propre à l'instance, notamment dans :
+Les informations OAuth sont stockées dans le `HOME` propre à l'instance, dans la base SQLite d'OpenCode :
 
 ```text
-.local/share/opencode/mcp-auth.json
+.local/share/opencode/opencode.db
 ```
 
 Le chemin complet sur l'hôte ressemble à :
 
 ```text
-opencode-home/refonte-stgs-985d7c/.local/share/opencode/mcp-auth.json
+opencode-home/refonte-stgs-985d7c/.local/share/opencode/opencode.db
 ```
 
-Ce fichier est sensible et ne doit jamais être versionné.
+Cette base est sensible et ne doit jamais être versionnée.
 
 ---
 
@@ -1015,16 +1022,21 @@ Le port `4096` est uniquement le port de base utilisé lors de l'allocation.
 Pour une instance donnée :
 
 ```bash
-curl -s http://127.0.0.1:4101/global/health
+curl -s -u "opencode:$OPENCODE_PASSWORD" http://127.0.0.1:4101/api/info
 ```
 
-Adapter le port au projet concerné.
+Adapter le port au projet concerné. Le mot de passe est celui défini dans
+`.env.d/<instance>.env` (`OPENCODE_PASSWORD`).
 
 Réponse attendue :
 
 ```json
-{"healthy":true,"version":"1.18.18"}
+{"version":"2.0.29","pid":123,"urls":["http://127.0.0.1:4101"],"paths":{"tmp":"/tmp/opencode"},"capabilities":{"persistentPty":true}}
 ```
+
+Le contrôle simple `curl -s http://127.0.0.1:<port>/` (UI web) répond `200`
+sans authentification ; les routes `/api/*` exigent le Basic auth
+`opencode:<password>`.
 
 ---
 
@@ -1402,7 +1414,7 @@ Pour supprimer l'instance OpenCode tout en conservant le projet source :
 OpenCode Server :
 
 ```text
-1.18.18
+2.0.29
 ```
 
 Base de l'image Docker :

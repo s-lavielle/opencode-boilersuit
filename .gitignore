@@ -20,6 +20,9 @@ Thumbs.db
 # Logs
 *.log
 
+# Sauvegardes locales (pré-migration, hors versioning)
+.backups/
+
 # Temporary files
 *.tmp
 *.temp
