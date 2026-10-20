@@ -253,12 +253,20 @@ sync_common_config() {
     local config_dir="$OPENCODE_HOME/.config/opencode"
     local template_dir="$SCRIPT_DIR/config"
 
-    mkdir -p "$config_dir/skills"
+    mkdir -p \
+        "$config_dir/skills" \
+        "$config_dir/rules"
 
     cp "$template_dir/AGENTS.md" "$config_dir/AGENTS.md"
     cp "$template_dir/project-context.schema.yaml" "$config_dir/project-context.schema.yaml"
     cp "$template_dir/project-context.example.yaml" "$config_dir/project-context.example.yaml"
     cp -a "$template_dir/skills/." "$config_dir/skills/"
+
+    # Règles thématiques (un thème par fichier), chargées via le champ
+    # `instructions` du opencode.jsonc de l'instance. Seules les règles
+    # listées dans cette copie locale s'appliquent au projet : le
+    # opencode.jsonc de l'instance n'est JAMAIS écrasé par la synchro.
+    cp -a "$template_dir/rules/." "$config_dir/rules/"
 
     # project-context.yaml contient les données propres au projet :
     # il n'est JAMAIS écrasé par la synchronisation.

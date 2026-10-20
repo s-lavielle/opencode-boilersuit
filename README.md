@@ -142,7 +142,9 @@ Arborescence du dépôt :
 ~/opencode-docker/
 ├── compose.yaml
 ├── config/
-│   └── opencode.jsonc
+│   ├── AGENTS.md
+│   ├── opencode.jsonc
+│   └── rules/
 ├── Dockerfile
 ├── .gitignore
 ├── README.md
@@ -217,6 +219,54 @@ opencode-home/<projet>-<hash>/.config/opencode/opencode.jsonc
 ```
 
 Le fichier du projet est donc une copie locale du template et n'est pas versionné.
+
+---
+
+# Règles thématiques (`config/rules/`)
+
+Le noyau d'instructions des agents, `config/AGENTS.md`, ne contient que le
+mécanisme. Les règles elles-mêmes sont découpées, un thème par fichier,
+dans `config/rules/` :
+
+```text
+config/
+├── AGENTS.md          noyau commun
+├── opencode.jsonc     template de configuration (liste les règles actives)
+└── rules/
+    ├── repertoire-agent.md   répertoire agent/ du projet
+    ├── contexte-projet.md    contexte projet (project-context.yaml)
+    ├── session-gitlab.md     ouverture de session et ticket GitLab
+    ├── choix-outils.md       choix de l'outil / MCP
+    ├── worktrees.md          worktrees et essais verrouillés
+    ├── commits.md            approbation des commits
+    └── style-doc.md          style et lisibilité des contenus documentaires
+```
+
+Ces fichiers sont chargés en complément du noyau par le champ
+`instructions` du `opencode.jsonc` de chaque instance :
+
+```jsonc
+{
+  "instructions": [
+    "~/.config/opencode/rules/contexte-projet.md",
+    "~/.config/opencode/rules/session-gitlab.md"
+  ]
+}
+```
+
+- **Seules les règles listées s'appliquent** : chaque instance décide des
+  règles applicables en éditant sa propre copie de `opencode.jsonc`
+  (`opencode-home/<id>/.config/opencode/`). Le template liste toutes les
+  règles ; on retire celles qui ne concernent pas le projet.
+- Les chemins passent par `~/` (résolu depuis `$HOME`, propre à chaque
+  instance) : un chemin relatif serait résolu depuis le workspace du
+  projet, pas depuis le répertoire de configuration.
+- `opencode-project start|restart|sync` resynchronise `AGENTS.md` et
+  `rules/` depuis le template, mais ne touche jamais au `opencode.jsonc`
+  local de l'instance ni à `project-context.yaml`.
+- OpenCode recharge automatiquement un fichier d'instructions modifié :
+  un changement de synchro s'applique aux sessions en cours sans
+  redémarrage.
 
 ---
 
@@ -891,7 +941,7 @@ reserve → activate → tests → restore → release
   et opérations git restent libres.
 - Les agents utilisent les tools MCP `project-runner.webtest` et
   `project-runner.run` (flags `requires_lock` / `token`) — voir
-  `config/AGENTS.md`.
+  `config/rules/worktrees.md`.
 - `force` n'est toléré que sur un verrou périmé (agent crashé).
 
 ## Remarques

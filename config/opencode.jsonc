@@ -12,6 +12,25 @@
     }
   },
 
+  // Règles thématiques chargées en complément de AGENTS.md (noyau commun).
+  // Un thème par fichier dans rules/ (template versionné : config/rules/).
+  //
+  // Chaque instance possède une copie locale de ce fichier : c'est là
+  // qu'elle n'active que les règles applicables au projet concerné.
+  //
+  // Les chemins passent par ~/ (résolu depuis $HOME, propre à chaque
+  // instance) : un chemin relatif serait résolu depuis le workspace du
+  // projet, pas depuis le répertoire de configuration.
+  "instructions": [
+    "~/.config/opencode/rules/repertoire-agent.md",
+    "~/.config/opencode/rules/contexte-projet.md",
+    "~/.config/opencode/rules/session-gitlab.md",
+    "~/.config/opencode/rules/choix-outils.md",
+    "~/.config/opencode/rules/worktrees.md",
+    "~/.config/opencode/rules/commits.md",
+    "~/.config/opencode/rules/style-doc.md"
+  ],
+
   "providers": {
     "ovhcloud": {
       "settings": {
