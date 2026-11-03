@@ -208,7 +208,7 @@ def _split_key(text, num):
         key = _parse_scalar(key, num)
 
     if key in ("~", "null"):
-        raise YamlError("cle invalide : %s" % key, num)
+        raise YamlError("clé invalide : %s" % key, num)
 
     return key, (value if value else None)
 
@@ -373,7 +373,7 @@ def load_schema(path):
         if value is None:
             return []
         if not isinstance(value, list):
-            raise YamlError("la liste '%s' du schema est invalide" % key)
+            raise YamlError("la liste '%s' du schéma est invalide" % key)
         result = []
         for item in value:
             if not isinstance(item, str) or not item.strip():

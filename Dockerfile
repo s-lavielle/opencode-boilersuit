@@ -64,6 +64,20 @@ RUN curl -fsSL \
 RUN npm install -g @playwright/mcp
 
 # ---------------------------------------------------------------------------
+# GitLab MCP (tiers : @zereight/mcp-gitlab)
+# ---------------------------------------------------------------------------
+# MCP GitLab utilisant directement l'API REST v4 avec un PAT (scope 'api').
+#
+# 288 outils (MR, diffs, jobs de pipeline, wiki, releases, GraphQL...).
+# Node >= 20 : compatible avec l'image.
+#
+# Installation globale afin que la commande `zereight-mcp-gitlab` soit
+# disponible dans tous les conteneurs.
+# ---------------------------------------------------------------------------
+
+RUN npm install -g @zereight/mcp-gitlab
+
+# ---------------------------------------------------------------------------
 # Navigateurs Playwright MCP
 # ---------------------------------------------------------------------------
 # Playwright MCP utilise Chrome for Testing.
@@ -93,10 +107,10 @@ RUN chmod -R a+rX /ms-playwright
 # ---------------------------------------------------------------------------
 # Stub xdg-open
 # ---------------------------------------------------------------------------
-# Les flux OAuth (`opencode mcp auth`) tentent d'ouvrir le navigateur dans
-# le container via xdg-open. Absent, le CLI meurt avant d'attendre le
-# callback. L'URL OAuth est imprimée : l'utilisateur l'ouvre dans son
-# navigateur sur l'hôte (network_mode: host → callback 127.0.0.1:19876).
+# Certains flux OpenCode tentent d'ouvrir une URL dans le navigateur du
+# conteneur via xdg-open. Absent, la commande échoue alors que l'URL est
+# imprimée à l'écran : l'utilisateur l'ouvre lui-même dans son navigateur
+# sur l'hôte. Un stub qui sort proprement évite ces erreurs.
 # ---------------------------------------------------------------------------
 
 RUN printf '#!/bin/sh\nexit 0\n' > /usr/local/bin/xdg-open \

@@ -7,12 +7,12 @@ Le script `opencode-project` permet de gérer plusieurs projets OpenCode **simul
 * un conteneur Docker dédié ;
 * un port HTTP dédié ;
 * un répertoire `HOME` OpenCode dédié ;
-* une authentification OAuth GitLab indépendante ;
+* l'accès au MCP GitLab via un jeton d'accès GitLab (PAT) ;
 * un projet source monté exclusivement dans son conteneur.
 
 La configuration intègre deux serveurs MCP :
 
-* **GitLab MCP** distant avec authentification OAuth ;
+* **GitLab MCP** (tiers `@zereight/mcp-gitlab`) avec authentification par jeton d'accès GitLab (PAT) ;
 * **Thunderbird MCP** local permettant à OpenCode d'accéder aux emails, contacts et calendriers Thunderbird.
 
 ---
@@ -195,10 +195,13 @@ Exemple :
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
     "gitlab": {
-      "type": "remote",
-      "url": "https://gitlab.makina-corpus.net/api/v4/mcp",
-      "oauth": {
-        "callback_port": 19876
+      "type": "local",
+      "command": [
+        "zereight-mcp-gitlab"
+      ],
+      "environment": {
+        "GITLAB_PERSONAL_ACCESS_TOKEN": "{env:MCP_GITLAB_TOKEN}",
+        "GITLAB_API_URL": "https://gitlab.makina-corpus.net/api/v4"
       }
     },
 
@@ -566,7 +569,6 @@ stop
 restart
 status
 diagnose
-reset-auth
 forget
 ```
 
@@ -587,14 +589,13 @@ Le script :
 5. initialise la configuration OpenCode si nécessaire ;
 6. démarre le conteneur ;
 7. attend que le serveur OpenCode soit disponible ;
-8. vérifie le MCP GitLab ;
-9. lance automatiquement OAuth GitLab si nécessaire.
+8. vérifie le MCP GitLab.
 
-Si le MCP GitLab n'est pas authentifié, OpenCode affiche l'URL d'autorisation OAuth.
+Si le MCP GitLab n'est pas connecté, le script affiche l'état du MCP et
+les instructions de vérification du jeton d'accès, sans interrompre le
+démarrage : OpenCode reste utilisable sans le MCP GitLab.
 
-Après authentification, le script vérifie automatiquement que le MCP GitLab est connecté.
-
-Il n'est pas nécessaire de redémarrer manuellement le conteneur après une authentification réussie.
+Aucune authentification interactive n'est lancée automatiquement.
 
 ---
 
@@ -620,7 +621,7 @@ Chaque instance possède :
 * son propre nom Compose ;
 * son propre port ;
 * son propre `HOME` ;
-* son propre état OAuth GitLab.
+* son propre état de connexion MCP.
 
 Exemple :
 
@@ -634,7 +635,8 @@ selectour
     HOME opencode-home/selectour-837b6c
 ```
 
-Les credentials OAuth ne sont pas partagés entre les projets.
+Le jeton d'accès GitLab est partagé entre les projets : il est lu dans le
+fichier hôte `~/.config/opencode/gitlab-mcp.env`, commun à toutes les instances.
 
 ---
 
@@ -655,7 +657,7 @@ L'instance n'est pas supprimée.
 Sont conservés :
 
 * le HOME OpenCode ;
-* les credentials OAuth ;
+* les sessions et données OpenCode ;
 * la configuration ;
 * la réservation du port ;
 * le projet Compose.
@@ -705,18 +707,15 @@ Exemple :
 
 Projet : /home/slavielle/workspace/refonte-stgs
 
-[OK] Container : RUNNING
-[OK] Serveur : UP
+[OK] Conteneur : EN MARCHE
+[OK] Serveur : ACTIF
 
 ========================================
                  MCP
 ========================================
 
-●  ✓ gitlab connected (OAuth)
-       https://gitlab.makina-corpus.net/api/v4/mcp
-
-●  ✓ thunderbird connected
-       /opt/thunderbird-mcp/thunderbird-mcp-linux-x86_64
+✓ gitlab          connected
+✓ thunderbird     connected
 ```
 
 ---
@@ -735,46 +734,12 @@ Elle vérifie notamment :
 * le conteneur ;
 * le serveur OpenCode ;
 * le `HOME` OpenCode ;
-* la présence du fichier OAuth ;
-* l'authentification GitLab ;
+* la présence du fichier de jeton GitLab ;
+* l'injection du jeton dans le conteneur ;
 * la connexion MCP GitLab ;
 * la connexion Thunderbird MCP.
 
 Cette commande est recommandée en premier en cas de problème.
-
----
-
-# Réinitialisation OAuth GitLab
-
-La commande :
-
-```bash
-./opencode-project reset-auth /home/slavielle/workspace/refonte-stgs
-```
-
-permet de réinitialiser l'authentification OAuth GitLab d'une instance.
-
-La commande :
-
-1. démarre l'instance si nécessaire ;
-2. déconnecte le MCP GitLab ;
-3. supprime les informations d'authentification OAuth ;
-4. relance le processus OAuth ;
-5. vérifie automatiquement la connexion MCP.
-
-Les informations OAuth sont stockées dans le `HOME` propre à l'instance, dans la base SQLite d'OpenCode :
-
-```text
-.local/share/opencode/opencode.db
-```
-
-Le chemin complet sur l'hôte ressemble à :
-
-```text
-opencode-home/refonte-stgs-985d7c/.local/share/opencode/opencode.db
-```
-
-Cette base est sensible et ne doit jamais être versionnée.
 
 ---
 
@@ -811,7 +776,8 @@ Après `forget`, un nouveau :
 
 recréera une nouvelle instance OpenCode.
 
-Une nouvelle authentification OAuth GitLab pourra alors être nécessaire.
+Le jeton d'accès GitLab étant stocké sur l'hôte, aucune nouvelle
+authentification ne sera nécessaire.
 
 ---
 
@@ -840,10 +806,6 @@ status
 diagnose
   │
   └── vérifie son état détaillé
-
-reset-auth
-  │
-  └── réinitialise OAuth GitLab
 
 forget
   │
@@ -1127,11 +1089,8 @@ docker compose exec opencode opencode mcp list
 Résultat attendu :
 
 ```text
-●  ✓ gitlab connected (OAuth)
-       https://gitlab.makina-corpus.net/api/v4/mcp
-
-●  ✓ thunderbird connected
-       /opt/thunderbird-mcp/thunderbird-mcp-linux-x86_64
+✓ gitlab          connected
+✓ thunderbird     connected
 ```
 
 ---
@@ -1186,6 +1145,13 @@ docker compose up -d --build
 docker compose down
 ```
 
+⚠️ Ces commandes génériques doivent être lancées avec le fichier
+d'environnement de l'instance (`--env-file .env.d/<instance>.env` et
+`-p <nom projet Compose>`), sans quoi Compose ne peut pas interpoler les
+variables de `compose.yaml` (erreur du type « empty section between
+colons »). Préférez `./opencode-project build`, `restart`, `status`, etc.
+qui passent toujours le bon environnement.
+
 Pour une instance donnée, le nom du projet Compose est calculé à partir du nom du projet et du hash de son chemin.
 
 Exemple :
@@ -1201,42 +1167,101 @@ opencode-refonte-stgs-985d7c
 Après une modification du `Dockerfile` ou une mise à jour d'OpenCode :
 
 ```bash
-docker compose build opencode
+./opencode-project build /home/slavielle/workspace/mon-projet
 ```
 
-Puis reconstruire et démarrer l'instance concernée avec :
+Puis redémarrer l'instance concernée :
 
 ```bash
-./opencode-project start /home/slavielle/workspace/mon-projet
+./opencode-project restart /home/slavielle/workspace/mon-projet
 ```
 
-Le script utilise le même fichier `compose.yaml` pour toutes les instances.
+Le script utilise le même fichier `compose.yaml` pour toutes les
+instances. Il passe systématiquement le fichier d'environnement de
+l'instance à Docker Compose : une commande `docker compose …` tapée à la
+main, sans `--env-file`, échouera (variables `OPENCODE_HOME` etc.
+vides).
 
 ---
 
 # GitLab MCP
 
-Le serveur MCP GitLab utilisé est :
+Le MCP GitLab est fourni par le serveur tiers
+[`@zereight/mcp-gitlab`](https://www.npmjs.com/package/@zereight/mcp-gitlab),
+plus complet que le MCP natif de GitLab.
 
-```text
-https://gitlab.makina-corpus.net/api/v4/mcp
+Il parle directement à l'API REST v4 avec un PAT (scope `api`)
+et expose de nombreux outils : merge requests et diffs, jobs et logs de
+pipelines, issues, wiki, releases, GraphQL…
+
+Le binaire est installé globalement dans l'image Docker :
+
+```dockerfile
+RUN npm install -g @zereight/mcp-gitlab
 ```
 
-Il est configuré comme serveur MCP distant :
+Il est déclaré comme serveur MCP local :
 
 ```jsonc
 "gitlab": {
-  "type": "remote",
-  "url": "https://gitlab.makina-corpus.net/api/v4/mcp",
-  "oauth": {
-    "callback_port": 19876
+  "type": "local",
+  "command": [
+    "zereight-mcp-gitlab"
+  ],
+  "environment": {
+    "GITLAB_PERSONAL_ACCESS_TOKEN": "{env:MCP_GITLAB_TOKEN}",
+    "GITLAB_API_URL": "https://gitlab.makina-corpus.net/api/v4"
   }
 }
 ```
 
-L'authentification est gérée par OpenCode.
+L'authentification utilise un **jeton d'accès GitLab (PAT)** injecté par
+variable d'environnement.
 
-Pour vérifier son état :
+Par défaut, 40 outils sont exposés ; l'outil `discover_tools` du MCP
+permet d'en activer d'autres par catégorie pour la session.
+
+## Création du jeton
+
+Sur GitLab : avatar → Edit profile → Access tokens → Add new token.
+
+* nom : `OpenCode MCP` ;
+* scope : `api` ;
+* expiration : selon la politique de l'instance.
+
+Le jeton n'est affiché qu'une seule fois. Le stocker dans :
+
+```text
+~/.config/opencode/gitlab-mcp.env
+```
+
+sous la forme :
+
+```bash
+MCP_GITLAB_TOKEN=glpat-xxxxxxxxxxxx
+```
+
+puis :
+
+```bash
+chmod 600 ~/.config/opencode/gitlab-mcp.env
+```
+
+Ce fichier est hors versioning. Il est injecté dans le conteneur par
+`compose.yaml` (fichier `env_file`).
+
+Vérifier un jeton sans démarrer la stack :
+
+```bash
+source ~/.config/opencode/gitlab-mcp.env
+curl -s -o /dev/null -w '%{http_code}\n' \
+  https://gitlab.makina-corpus.net/api/v4/user \
+  -H "Authorization: Bearer $MCP_GITLAB_TOKEN"
+```
+
+`200` : jeton accepté. `401` : jeton invalide ou expiré.
+
+## Vérifier son état
 
 ```bash
 ./opencode-project status /home/slavielle/workspace/refonte-stgs
@@ -1248,13 +1273,16 @@ ou :
 ./opencode-project diagnose /home/slavielle/workspace/refonte-stgs
 ```
 
-Une authentification manuelle peut également être déclenchée directement par OpenCode :
+Le `diagnose` vérifie notamment le jeton (présence du fichier, test
+contre l'API GitLab).
+
+Après un changement de jeton :
 
 ```bash
-docker compose exec opencode opencode mcp auth gitlab
+./opencode-project restart /home/slavielle/workspace/refonte-stgs
 ```
 
-La commande `reset-auth` du script est préférable lorsqu'il est nécessaire de réinitialiser complètement l'état OAuth d'une instance.
+Le `restart` recrée le conteneur avec le nouveau jeton.
 
 ---
 
@@ -1301,7 +1329,7 @@ Les principales mesures d'isolation sont :
 * le serveur OpenCode est accessible localement ;
 * le binaire Thunderbird MCP est monté en lecture seule ;
 * le secret Thunderbird MCP est monté en lecture seule ;
-* les credentials OAuth GitLab sont propres à chaque instance ;
+* le jeton GitLab est fourni par un fichier `env_file` non versionné ;
 * les données d'instance sont séparées par projet.
 
 Le fichier :
@@ -1312,7 +1340,22 @@ Le fichier :
 
 est un secret d'authentification et doit rester strictement privé.
 
-Les fichiers OAuth OpenCode situés dans les `HOME` d'instance sont également sensibles.
+Les fichiers de jetons situés sur l'hôte sont également sensibles :
+
+```text
+~/.config/opencode/gitlab-mcp.env
+~/.config/opencode/mimo-token-plan.env
+```
+
+La base SQLite d'OpenCode de chaque instance :
+
+```text
+opencode-home/<instance>/.local/share/opencode/opencode.db
+```
+
+contient les sessions et les données OpenCode. Elle est sensible, ne
+doit jamais être versionnée, et aucune commande du script ne la
+supprime.
 
 ---
 
@@ -1445,12 +1488,6 @@ Pour diagnostiquer :
 ./opencode-project diagnose /home/slavielle/workspace/mon-projet
 ```
 
-Pour réinitialiser OAuth GitLab :
-
-```bash
-./opencode-project reset-auth /home/slavielle/workspace/mon-projet
-```
-
 Pour supprimer l'instance OpenCode tout en conservant le projet source :
 
 ```bash
@@ -1502,12 +1539,6 @@ Port Thunderbird MCP :
 
 ```text
 45678
-```
-
-Callback OAuth GitLab :
-
-```text
-19876
 ```
 
 Les ports OpenCode sont attribués automatiquement à partir du port de base et conservés dans :
