@@ -3,17 +3,17 @@ FROM debian:bookworm-slim
 ARG OPENCODE_VERSION=2.0.29
 
 # ---------------------------------------------------------------------------
-# Paquets système
+# Paquets système (cœur)
 # ---------------------------------------------------------------------------
 # - ca-certificates / curl : téléchargements HTTPS
 # - git : nécessaire pour les opérations Git d'OpenCode
 # - bash : utilisé par certains scripts/outils
 # - openssh-client : accès aux dépôts Git via SSH
-# - Node.js 20 : nécessaire pour exécuter Playwright MCP
+# - Node.js 20 : exécution des MCP Node (dont le proxy project-runner)
 #
 # Debian Bookworm fournit une version de Node.js trop ancienne pour les
-# prérequis actuels de Playwright MCP. On utilise donc le dépôt officiel
-# NodeSource pour installer Node.js 20.
+# prérequis actuels des MCP. On utilise donc le dépôt officiel NodeSource
+# pour installer Node.js 20.
 # ---------------------------------------------------------------------------
 
 RUN apt-get update \
@@ -29,7 +29,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 # ---------------------------------------------------------------------------
-# OpenCode
+# OpenCode (cœur)
 # ---------------------------------------------------------------------------
 # Installation de la version d'OpenCode utilisée par le projet.
 #
@@ -53,59 +53,34 @@ RUN curl -fsSL \
     && opencode --version
 
 # ---------------------------------------------------------------------------
-# Playwright MCP
+# Modules (fonctionnalités activables)
 # ---------------------------------------------------------------------------
-# Le serveur MCP permet à OpenCode de piloter un navigateur via MCP.
+# Chaque module de modules/ peut porter un script image/install.sh, exécuté
+# ici en root. L'ensemble des modules à installer est passé par le build
+# arg MODULES (voir `opencode-project module enable` / `build`) :
+# ne construire que les modules actifs garde l'image minimale et le cache
+# Docker efficace (la couche cœur ci-dessus n'est jamais rebâtie).
 #
-# Installation globale afin que la commande `playwright-mcp` soit disponible
-# directement dans le conteneur, quel que soit le projet OpenCode utilisé.
+# Par défaut, tous les modules sont installés (comportement historique).
 # ---------------------------------------------------------------------------
 
-RUN npm install -g @playwright/mcp
+ARG MODULES="gitlab thunderbird playwright project-runner"
+
+COPY modules/ /tmp/modules/
+
+RUN echo "modules: ${MODULES}" > /opt/opencode-modules.list \
+    && for m in ${MODULES}; do \
+         if [ -f "/tmp/modules/${m}/image/install.sh" ]; then \
+           echo "== module ${m}"; \
+           sh "/tmp/modules/${m}/image/install.sh" || exit 1; \
+         else \
+           echo "== module ${m} (sans install.sh, ignoré)"; \
+         fi; \
+       done \
+    && rm -rf /tmp/modules
 
 # ---------------------------------------------------------------------------
-# GitLab MCP (tiers : @zereight/mcp-gitlab)
-# ---------------------------------------------------------------------------
-# MCP GitLab utilisant directement l'API REST v4 avec un PAT (scope 'api').
-#
-# 288 outils (MR, diffs, jobs de pipeline, wiki, releases, GraphQL...).
-# Node >= 20 : compatible avec l'image.
-#
-# Installation globale afin que la commande `zereight-mcp-gitlab` soit
-# disponible dans tous les conteneurs.
-# ---------------------------------------------------------------------------
-
-RUN npm install -g @zereight/mcp-gitlab
-
-# ---------------------------------------------------------------------------
-# Navigateurs Playwright MCP
-# ---------------------------------------------------------------------------
-# Playwright MCP utilise Chrome for Testing.
-#
-# L'installation est faite via le package MCP lui-même afin que la version
-# du navigateur corresponde exactement à la version de @playwright/mcp.
-#
-# PLAYWRIGHT_BROWSERS_PATH permet de conserver les navigateurs dans un
-# emplacement commun et accessible par l'utilisateur UID 1000.
-# ---------------------------------------------------------------------------
-
-ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
-
-# Installation du navigateur attendu par Playwright MCP.
-RUN npx @playwright/mcp install-browser chrome-for-testing
-
-# Installation des bibliothèques système nécessaires à Chrome for Testing.
-#
-# Cette commande doit être exécutée en root pendant la construction de
-# l'image : elle installe les dépendances via apt.
-RUN npx playwright install-deps chrome-for-testing
-
-# Les navigateurs restent installés sous /ms-playwright, mais doivent être
-# lisibles et exécutables par l'utilisateur UID 1000 utilisé par OpenCode.
-RUN chmod -R a+rX /ms-playwright
-
-# ---------------------------------------------------------------------------
-# Stub xdg-open
+# Stub xdg-open (cœur)
 # ---------------------------------------------------------------------------
 # Certains flux OpenCode tentent d'ouvrir une URL dans le navigateur du
 # conteneur via xdg-open. Absent, la commande échoue alors que l'URL est

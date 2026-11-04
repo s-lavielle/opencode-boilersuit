@@ -21,14 +21,17 @@
   // Les chemins passent par ~/ (résolu depuis $HOME, propre à chaque
   // instance) : un chemin relatif serait résolu depuis le workspace du
   // projet, pas depuis le répertoire de configuration.
+  // Règles. Le noyau commun est complété par les règles des modules
+  // activés — région générée par `opencode-project module enable|disable`
+  // (ne pas éditer).
   "instructions": [
     "~/.config/opencode/rules/repertoire-agent.md",
     "~/.config/opencode/rules/contexte-projet.md",
-    "~/.config/opencode/rules/session-gitlab.md",
     "~/.config/opencode/rules/choix-outils.md",
-    "~/.config/opencode/rules/worktrees.md",
     "~/.config/opencode/rules/commits.md",
-    "~/.config/opencode/rules/style-doc.md"
+    "~/.config/opencode/rules/style-doc.md",
+    // BEGIN module-rules — généré par `opencode-project module` (ne pas éditer)
+    // END module-rules
   ],
 
   "providers": {
@@ -82,79 +85,9 @@
     }
   },
 
+  // BEGIN modules — généré par `opencode-project module` (ne pas éditer)
   "mcp": {
-    "servers": {
-      // GitLab MCP — via le MCP tiers @zereight/mcp-gitlab.
-      //
-      // Il parle directement à l'API REST v4 avec un PAT (scope 'api')
-      // et offre beaucoup plus d'outils que le MCP natif (MR, diffs,
-      // jobs de pipeline, wiki, releases, GraphQL...).
-      //
-      // Le jeton est fourni au conteneur par le fichier hôte
-      // ~/.config/opencode/gitlab-mcp.env (variable MCP_GITLAB_TOKEN,
-      // voir compose.yaml). Ne jamais l'écrire dans ce fichier :
-      // il est versionné.
-      //
-      // Le binaire est installé globalement dans l'image Docker
-      // (voir Dockerfile).
-      "gitlab": {
-        "type": "local",
-        "command": [
-          "zereight-mcp-gitlab"
-        ],
-        "environment": {
-          "GITLAB_PERSONAL_ACCESS_TOKEN": "{env:MCP_GITLAB_TOKEN}",
-          "GITLAB_API_URL": "https://gitlab.makina-corpus.net/api/v4"
-        }
-      },
-
-      "thunderbird": {
-        "type": "local",
-        "command": [
-          "/opt/thunderbird-mcp/thunderbird-mcp-linux-x86_64"
-        ]
-      },
-
-      // Playwright MCP :
-      // pilote le navigateur Chromium installé dans l'image Docker.
-      //
-      // Playwright MCP utilise "chrome" par défaut, ce qui recherche une
-      // installation de Google Chrome dans /opt/google/chrome/chrome.
-      // Notre image contient le Chromium distribué par Playwright à la place.
-      //
-      // On force donc explicitement le navigateur "chromium".
-      //
-      // codemode:false : expose les tools directement (comportement v1)
-      // plutôt que groupés via Code Mode.
-      "playwright": {
-        "type": "local",
-        "command": [
-          "playwright-mcp",
-          "--browser=chromium"
-        ],
-        "codemode": false
-      },
-
-      // Runner MCP permettant à OpenCode d'exécuter des commandes
-      // dans le conteneur applicatif du projet courant.
-      //
-      // Le proxy Node tourne dans le conteneur OpenCode et relaie
-      // les échanges MCP vers le runner Python exécuté sur l'hôte.
-      //
-      // Le socket est monté dans chaque instance OpenCode à ce chemin
-      // fixe côté conteneur ; le chemin côté hôte est propre à chaque
-      // instance et défini par RUNNER_SOCKET dans l'environnement Compose.
-      //
-      // codemode:false : expose le tool "run" directement (comportement v1).
-      "project-runner": {
-        "type": "local",
-        "command": [
-          "node",
-          "/opt/opencode-project-runner/proxy.js",
-          "/tmp/opencode-project-runner.sock"
-        ],
-        "codemode": false
-      }
-    }
-  }
+    "servers": {}
+  },
+  // END modules
 }

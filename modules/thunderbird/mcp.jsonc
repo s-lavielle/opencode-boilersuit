@@ -1,0 +1,13 @@
+{
+  // Thunderbird MCP — binaire hébergé sur l'hôte et monté en lecture
+  // seule dans le conteneur (voir compose.yaml du module).
+  //
+  // L'authentification passe par ~/.thunderbird-mcp-auth (monté lui
+  // aussi par le fragment compose).
+  "thunderbird": {
+    "type": "local",
+    "command": [
+      "/opt/thunderbird-mcp/thunderbird-mcp-linux-x86_64"
+    ]
+  }
+}
