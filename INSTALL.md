@@ -1,0 +1,460 @@
+# Installation et déploiement
+
+Ce document décrit comment installer la configuration OpenCode Desktop + Docker
+sur une nouvelle machine, pour un nouvel utilisateur. Il liste les prérequis,
+les secrets à créer, puis le détail de chaque étape.
+
+Pour le fonctionnement détaillé (architecture, commandes, sécurité), voir le
+[README](README.md).
+
+---
+
+# En bref
+
+Prérequis sur l'hôte :
+
+| Composant | Version vérifiée | Obligatoire |
+|---|---|---|
+| Linux avec serveur graphique X11 (ou XWayland) | Ubuntu 22.04 | oui |
+| Docker Engine + plugin Compose v2 | Docker 29.7.2 / Compose 5.5.0 | oui |
+| Git, curl, bash, coreutils, iproute2 (`ss`) | — | oui |
+| Python 3.13+ (venv) | — | oui (runner MCP) |
+| OpenCode Desktop | — | oui (client graphique) |
+| Thunderbird + extension « MCP Server » + binaire `thunderbird-mcp` | Thunderbird 140 ESR / MCP 0.1.1 | non (voir § 2.3 et § 5) |
+| Jeton d'accès GitLab (PAT, scope `api`) | — | non (voir § 5) |
+| Clés API des fournisseurs de modèles (MiMo, OVHcloud) | — | oui (modèles IA) |
+
+Étapes :
+
+```text
+1. Cloner le dépôt
+2. Créer l'environnement Python du runner MCP
+3. Créer les fichiers de jetons dans ~/.config/opencode/
+4. Vérifier la session graphique (X11)
+5. (Optionnel) Installer Thunderbird MCP
+6. Démarrer un premier projet : ./opencode-project start <projet>
+7. Connecter OpenCode Desktop : ./opencode-project pair <projet>
+8. Vérifier : ./opencode-project diagnose <projet>
+```
+
+---
+
+# En détail
+
+## 1. Prérequis obligatoires
+
+### 1.1 Système et outils
+
+Environnement de référence : **Ubuntu 22.04**. Les autres distributions Linux
+avec X11 conviennent, à adapter aux paquets.
+
+| Outil | Rôle | Installation (Ubuntu) | Vérification |
+|---|---|---|---|
+| Docker Engine + plugin Compose v2 | conteneurs OpenCode | [docs Docker](https://docs.docker.com/engine/install/ubuntu/) | `docker compose version` |
+| Git | projets, worktrees | `sudo apt install git` | `git --version` |
+| curl | sondage du serveur OpenCode | `sudo apt install curl` | `curl --version` |
+| iproute2 (`ss`) | allocation des ports | `sudo apt install iproute2` | `ss -ltn` |
+| Python 3.13+ et `venv` | runner MCP (hôte) | `sudo add-apt-repository ppa:deadsnakes/ppa && sudo apt install python3.13 python3.13-venv` | `python3.13 --version` |
+| bash, coreutils, gawk | script `opencode-project` | installés par défaut | — |
+
+Points à ne pas oublier :
+
+* l'utilisateur doit pouvoir lancer `docker` (groupe `docker` ou équivalent) ;
+* Docker doit être démarré ;
+* Python **3.13 minimum** est requis par `project-runner/pyproject.toml` ;
+  le `python3` système sert aussi de repli pour la validation du contexte
+  projet (bibliothèque standard uniquement).
+
+Node.js n'est **pas** nécessaire sur l'hôte : il est installé dans l'image
+Docker.
+
+### 1.2 Session graphique (X11)
+
+Chromium (Playwright) tourne dans le conteneur et affiche ses fenêtres sur le
+bureau de l'hôte. Le montage suivant de `compose.yaml` en dépend :
+
+```yaml
+- ${XAUTHORITY}:/tmp/.Xauthority:ro
+- /tmp/.X11-unix:/tmp/.X11-unix:rw
+```
+
+Avant le premier démarrage, vérifier :
+
+```bash
+echo "$DISPLAY"        # ex. :0 — doit être non vide
+echo "$XAUTHORITY"     # chemin d'un fichier .Xauthority existant
+ls /tmp/.X11-unix      # socket du serveur X
+```
+
+Sous Wayland, XWayland fournit ce socle X11. Si `XAUTHORITY` est vide,
+exporter celui de la session, par exemple :
+
+```bash
+export XAUTHORITY=/run/user/$(id -u)/gdm/Xauthority
+```
+
+⚠️ Sans `DISPLAY` et `XAUTHORITY` définis, le démarrage du conteneur échoue
+(spécification de montage invalide dans Compose).
+
+### 1.3 Client : OpenCode Desktop
+
+OpenCode Desktop est l'interface graphique utilisée pour discuter avec les
+instances. L'installer sur l'hôte depuis [opencode.ai](https://opencode.ai).
+
+Il ne se connecte pas automatiquement : chaque instance se connecte via un
+lien d'appairage généré par `opencode-project pair` (voir § 3.3).
+
+### 1.4 Fichiers de jetons sur l'hôte
+
+Compose injecte ces fichiers dans le conteneur. Les créer dans
+`~/.config/opencode/` **avant le premier démarrage** :
+
+| Fichier | Variable | Contenu | Obligatoire |
+|---|---|---|---|
+| `~/.config/opencode/mimo-token-plan.env` | `MIMO_API_KEY=…` | clé API MiMo (Token Plan Xiaomi) | oui (modèle par défaut) |
+| `~/.config/opencode/ovh-ai-endpoints.env` | `OVH_AI_ENDPOINTS_ACCESS_TOKEN=…` | clé API OVHcloud AI Endpoints | oui (exigé par `compose.yaml`) |
+| `~/.config/opencode/gitlab-mcp.env` | `MCP_GITLAB_TOKEN=glpat-…` | PAT GitLab, scope `api` | non (MCP GitLab) |
+
+Création :
+
+```bash
+mkdir -p ~/.config/opencode
+printf 'MIMO_API_KEY=%s\n' 'votre-cle' > ~/.config/opencode/mimo-token-plan.env
+printf 'OVH_AI_ENDPOINTS_ACCESS_TOKEN=%s\n' 'votre-cle' > ~/.config/opencode/ovh-ai-endpoints.env
+chmod 600 ~/.config/opencode/*.env
+```
+
+⚠️ Les deux premiers fichiers sont déclarés **obligatoires** dans
+`compose.yaml` : sans eux, toute commande Compose échoue. Même avec une seule
+clé valide, les créer tous les deux (une valeur vide suffit pour celui non
+utilisé, ou retirer la ligne correspondante de `compose.yaml` et de
+`config/opencode.jsonc` — voir § 5).
+
+Ces fichiers ne sont **jamais** versionnés. Ne jamais afficher leur contenu.
+
+## 2. Installation
+
+### 2.1 Récupérer le dépôt
+
+```bash
+git clone <url-du-dépôt> ~/opencode-docker
+cd ~/opencode-docker
+```
+
+Le chemin du dépôt est libre ; le reste du document suppose `~/opencode-docker`.
+
+Créer le répertoire `skills/` (monté par `compose.yaml`) pour éviter qu'il soit
+créé root par Docker :
+
+```bash
+mkdir -p skills
+```
+
+Les skills réellement utilisés sont ceux de `config/skills/`, copiés dans le
+`HOME` de chaque instance par la commande `sync`.
+
+### 2.2 Créer l'environnement Python du runner MCP
+
+Le runner MCP s'exécute sur l'hôte via `project-runner/.venv/bin/python` (chemin
+codé en dur dans `opencode-project` et `socket_server.py`). Le créer une fois :
+
+```bash
+python3.13 -m venv project-runner/.venv
+project-runner/.venv/bin/pip install -e ./project-runner
+```
+
+Vérification :
+
+```bash
+project-runner/.venv/bin/python -c 'import mcp; print("runner OK")'
+```
+
+Sans ce venv, la commande `start` échoue au démarrage du runner MCP.
+
+### 2.3 Thunderbird MCP (optionnel)
+
+Configuration par défaut : Thunderbird et son MCP sont attendus. Voir § 5 pour
+un déploiement sans Thunderbird.
+
+Le Thunderbird MCP est le projet open source (licence MIT)
+[`mareurs/thunderbird-mcp`](https://github.com/mareurs/thunderbird-mcp) :
+une extension Thunderbird (serveur HTTP local) et un binaire Rust qui la
+relaie en stdio aux clients MCP.
+
+```text
+OpenCode ──stdio──▶ thunderbird-mcp-linux-x86_64 ──HTTP :45678──▶ extension ──▶ Thunderbird
+```
+
+Prérequis côté Thunderbird :
+
+* Thunderbird 115 ou ultérieur (vérifié avec 140 ESR) ;
+* l'extension **« MCP Server »** (v0.1.1), qui écoute sur `127.0.0.1:45678` ;
+* le binaire `thunderbird-mcp-linux-x86_64` (v0.1.1) dans `~/thunderbird-mcp/`.
+
+#### Extension
+
+Deux options :
+
+* depuis la galerie officielle : Thunderbird → **Add-ons and Themes** →
+  rechercher « MCP Server » → Installer
+  ([addons.thunderbird.net](https://addons.thunderbird.net/en-US/thunderbird/addon/mcp-server/)) ;
+* ou depuis le fichier `mcp-server.xpi` de la release (Add-ons and Themes →
+  roue crantée → Install Add-on From File), puis redémarrer Thunderbird.
+
+Au premier démarrage, l'extension crée **elle-même** le fichier
+`~/.thunderbird-mcp-auth` (secret partagé avec le binaire). Pas de
+configuration manuelle de ce fichier.
+
+#### Binaire
+
+Télécharger l'asset `thunderbird-mcp-linux-x86_64` de la
+[release v0.1.1](https://github.com/mareurs/thunderbird-mcp/releases/tag/v0.1.1) :
+
+```bash
+mkdir -p ~/thunderbird-mcp
+curl -fsSL -o ~/thunderbird-mcp/thunderbird-mcp-linux-x86_64 \
+  https://github.com/mareurs/thunderbird-mcp/releases/download/v0.1.1/thunderbird-mcp-linux-x86_64
+chmod +x ~/thunderbird-mcp/thunderbird-mcp-linux-x86_64
+ls -l ~/thunderbird-mcp/thunderbird-mcp-linux-x86_64
+```
+
+Vérification d'intégrité (asset v0.1.1) :
+
+```bash
+sha256sum ~/thunderbird-mcp/thunderbird-mcp-linux-x86_64
+# attendu : d86e8275937583de6adfc457c92431c953712863f11eeffc94f1db44aa795d3c
+```
+
+Alternative : compiler depuis les sources (Rust stable) —
+`git clone https://github.com/mareurs/thunderbird-mcp && cargo build --release`,
+le binaire est alors `target/release/thunderbird-mcp` (le renommer ou adapter
+le chemin dans `config/opencode.jsonc`).
+
+⚠️ `~/.thunderbird-mcp-auth` est un secret : ne jamais le versionner ni
+l'afficher (`cat` interdit).
+
+#### Vérification
+
+```bash
+ls -l ~/.thunderbird-mcp-auth
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:45678/
+```
+
+Un code quelconque (y compris `4xx`) prouve que le serveur de l'extension
+répond ; `000` ou timeout = extension inactive ou non installée.
+
+Limites connues du MCP (staléité IMAP, dossier spam, `create_event`
+dialogué…) : voir le README du projet amont.
+
+### 2.4 Adapter la configuration à son GitLab (si MCP GitLab)
+
+L'URL de l'API GitLab est écrite dans `config/opencode.jsonc`
+(`GITLAB_API_URL`, instance `gitlab.makina-corpus.net`). Pour une autre
+instance, l'adapter dans le **template** avant la première création d'instance
+(ou dans la copie de chaque instance, puis `restart`).
+
+Créer son jeton sur GitLab : avatar → Edit profile → Access tokens → Add new
+token, scope `api`, puis le stocker dans
+`~/.config/opencode/gitlab-mcp.env` (voir § 1.4). Vérifier le jeton :
+
+```bash
+source ~/.config/opencode/gitlab-mcp.env
+curl -s -o /dev/null -w '%{http_code}\n' \
+  https://gitlab.makina-corpus.net/api/v4/user \
+  -H "Authorization: Bearer $MCP_GITLAB_TOKEN"
+```
+
+`200` : jeton accepté. `401` : jeton invalide ou expiré.
+
+## 3. Premier démarrage
+
+### 3.1 Démarrer une instance
+
+```bash
+./opencode-project start /chemin/absolu/du/projet
+```
+
+Le script crée l'instance (port, `HOME` isolé, `.env.d/<instance>.env`,
+configuration OpenCode), démarre le runner MCP, construit l'image Docker au
+besoin (premier démarrage : plusieurs minutes, téléchargements Node.js,
+OpenCode, Playwright), puis attend que le serveur soit joignable.
+
+À la fin :
+
+```text
+[OK] OpenCode est prêt.
+
+  Projet  : /chemin/absolu/du/projet
+  Serveur : http://127.0.0.1:4101
+```
+
+Le port varie selon les instances déjà présentes (base `4096`) : ne pas le
+figer en dur.
+
+Le serveur est accessible localement. Les routes `/api/*` exigent le Basic
+auth `opencode:<mot-de-passe>` ; le mot de passe est celui de
+`.env.d/<instance>.env` (`OPENCODE_PASSWORD`), généré automatiquement.
+
+### 3.2 État du contexte projet
+
+Au démarrage, l'état de `project-context.yaml` est affiché (valide / incomplet
+/ absent). Un contexte incomplet n'interrompt jamais le démarrage. Le remplir
+progressivement dans
+`opencode-home/<instance>/.config/opencode/project-context.yaml`, puis :
+
+```bash
+./opencode-project validate-context /chemin/absolu/du/projet
+```
+
+### 3.3 Connecter OpenCode Desktop
+
+Avec le conteneur démarré :
+
+```bash
+./opencode-project pair /chemin/absolu/du/projet
+```
+
+Un lien d'appairage à usage unique est affiché : le copier dans OpenCode
+Desktop (ou un autre client OpenCode v2) pour connecter le client à
+l'instance. Répéter l'opération pour chaque projet.
+
+## 4. Vérifications
+
+```bash
+./opencode-project diagnose /chemin/absolu/du/projet
+```
+
+`diagnose` contrôle Docker, le conteneur, le serveur, le `HOME` de l'instance,
+le jeton GitLab (présence et test contre l'API) et les MCP. C'est la première
+commande à lancer en cas de problème.
+
+Contrôles complémentaires :
+
+```bash
+# État de synthèse
+./opencode-project status /chemin/absolu/du/projet
+
+# Santé du serveur (adapter le port)
+source .env.d/<instance>.env
+curl -s -u "opencode:$OPENCODE_PASSWORD" http://127.0.0.1:$OPENCODE_PORT/api/info
+
+# Toutes les instances gérées (port, conteneur, runner, serveur)
+./opencode-project list
+```
+
+Résultat attendu pour `status` :
+
+```text
+[OK] Conteneur : EN MARCHE
+[OK] Serveur : ACTIF
+
+✓ gitlab          connected
+✓ thunderbird     connected
+```
+
+## 5. Déploiement allégé (sans Thunderbird et/ou sans GitLab)
+
+La configuration par défaut suppose Thunderbird et un jeton GitLab. Pour s'en
+passer, adapter les fichiers de configuration **avant** le premier démarrage.
+
+Sans Thunderbird MCP :
+
+* dans `compose.yaml`, retirer les deux montages :
+  `${HOME}/thunderbird-mcp:/opt/thunderbird-mcp:ro` et
+  `${HOME}/.thunderbird-mcp-auth:/tmp/opencode-home/.thunderbird-mcp-auth:ro`
+  (sinon Docker crée des répertoires vides à la place des fichiers, et le MCP
+  Thunderbird ne peut pas démarrer) ;
+* dans `config/opencode.jsonc`, retirer le bloc `thunderbird` de `mcp.servers`.
+
+Sans MCP GitLab :
+
+* dans `config/opencode.jsonc`, retirer le bloc `gitlab` de `mcp.servers` ;
+* ne pas créer `~/.config/opencode/gitlab-mcp.env` (optionnel dans
+  `compose.yaml`).
+
+Sans fournisseur OVHcloud (ou MiMo) :
+
+* retirer le fichier correspondant des `env_file` de `compose.yaml` ;
+* retirer le bloc `providers` correspondant de `config/opencode.jsonc` ;
+  le modèle par défaut (`model`) doit rester défini sur un fournisseur
+  configuré.
+
+Pour les instances déjà créées, appliquer les mêmes modifications dans la
+copie locale `opencode-home/<instance>/.config/opencode/opencode.jsonc` puis
+`./opencode-project restart <projet>`.
+
+## 6. Mises à jour
+
+```bash
+cd ~/opencode-docker
+git pull
+
+# Reconfigurer une instance existante (AGENTS.md, rules/, skills/,
+# project-context.* — jamais opencode.jsonc ni project-context.yaml)
+./opencode-project sync /chemin/absolu/du/projet
+
+# Après modification du Dockerfile ou mise à jour d'OpenCode
+./opencode-project build /chemin/absolu/du/projet
+./opencode-project restart /chemin/absolu/du/projet
+```
+
+La version d'OpenCode Server est fixée par `OPENCODE_VERSION` dans le
+`Dockerfile` (actuellement `2.0.29`) : l'incrémenter puis `build` + `restart`
+pour changer de version.
+
+## 7. Désinstallation
+
+```bash
+# Supprimer une instance (jamais le projet source)
+./opencode-project forget /chemin/absolu/du/projet
+
+# Arrêter les autres instances
+./opencode-project list
+./opencode-project stop /chemin/absolu/du/projet
+
+# Supprimer le dépôt et l'image
+rm -rf ~/opencode-docker
+docker image ls | grep -i opencode
+docker image rm <image>
+
+# Facultatif : secrets et Thunderbird MCP
+rm -rf ~/thunderbird-mcp ~/.thunderbird-mcp-auth ~/.config/opencode/*.env
+```
+
+`forget` demande une confirmation et supprime conteneur, projet Compose,
+`HOME` de l'instance et réservation de port. Les sessions OpenCode de
+l'instance sont perdues.
+
+## 8. Dépannages
+
+| Symptôme | Cause probable | Remède |
+|---|---|---|
+| `open .env.d/….env: no such file` ou « empty section between colons » | commande `docker compose` tapée à la main sans environnement | utiliser `./opencode-project` (ou `--env-file .env.d/<instance>.env -p <projet>`) |
+| `env file … mimo-token-plan.env not found` | fichier de jeton absent | § 1.4 |
+| erreur de montage `:/tmp/.Xauthority` | `XAUTHORITY` non défini | § 1.2 |
+| `permission denied` sur le socket Docker | utilisateur hors du groupe `docker` | ajouter au groupe, re-login |
+| `Démarrage du runner MCP…` puis échec | venv absent ou Python < 3.13 | § 2.2 |
+| `MCP GitLab n'est pas connecté` | jeton absent/expiré ou image non reconstruite | `./opencode-project diagnose <projet>` ; puis `build` + `restart` |
+| Thunderbird MCP `disconnected` | extension inactive ou binaire/fichier d'authentification absents | § 2.3, puis `restart` |
+| port déjà attribué inattendu | réservation conservée dans `opencode-home/.ports` | normal : `forget` libère le port |
+| Chromium ne s'affiche pas | pas de session X11 / droits X | § 1.2 ; vérifier `xhost` et `/tmp/.X11-unix` |
+
+Commandes Docker de diagnostic manuel (avec le bon environnement) :
+
+```bash
+docker compose --env-file .env.d/<instance>.env -p <projet Compose> ps
+docker compose --env-file .env.d/<instance>.env -p <projet Compose> logs -f opencode
+```
+
+Le nom du projet Compose est `opencode-<nom>-<hash>` (affiché par
+`opencode-project status`).
+
+## 9. Rappels de sécurité
+
+* `~/.config/opencode/*.env`, `~/.thunderbird-mcp-auth`, `.env.d/*.env` et
+  `opencode-home/*` contiennent des secrets ou des données sensibles : ne
+  jamais les versionner, ni les afficher.
+* Le serveur OpenCode n'est destiné qu'à un usage **local** : ne pas exposer
+  les ports hors de la machine.
+* L'isolation par conteneur est une isolation pratique, pas une sandbox de
+  sécurité absolue (voir « Sécurité » dans le [README](README.md)).

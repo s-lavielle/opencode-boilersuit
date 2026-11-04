@@ -15,6 +15,10 @@ La configuration intègre deux serveurs MCP :
 * **GitLab MCP** (tiers `@zereight/mcp-gitlab`) avec authentification par jeton d'accès GitLab (PAT) ;
 * **Thunderbird MCP** local permettant à OpenCode d'accéder aux emails, contacts et calendriers Thunderbird.
 
+> **Déploiement sur une nouvelle machine :** voir [INSTALL.md](INSTALL.md) —
+> prérequis (outils de l'hôte, session graphique, jetons), installation pas à
+> pas, vérifications et dépannages.
+
 ---
 
 # Configuration
@@ -532,6 +536,11 @@ Ne jamais afficher son contenu avec `cat` ou une commande équivalente.
 # Installation Thunderbird MCP
 
 L'extension MCP Server doit être installée et active dans Thunderbird.
+
+Source : [`mareurs/thunderbird-mcp`](https://github.com/mareurs/thunderbird-mcp)
+(licence MIT) — la [release v0.1.1](https://github.com/mareurs/thunderbird-mcp/releases/tag/v0.1.1)
+contient `mcp-server.xpi` (extension) et `thunderbird-mcp-linux-x86_64`
+(binaire). Procédure détaillée : [INSTALL.md](INSTALL.md) § 2.3.
 
 Le binaire doit être disponible :
 
