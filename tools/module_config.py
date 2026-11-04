@@ -532,9 +532,39 @@ def cmd_active(args, modules: dict[str, Module]) -> dict:
     return {"lines": active, "active": active}
 
 
+def cmd_servers(args, modules: dict[str, Module]) -> dict:
+    """Noms des serveurs MCP des modules actifs, un par ligne."""
+    config_dir = Path(args.config_dir) if args.config_dir else None
+    active = effective_active(config_dir, modules) if config_dir else list(modules)
+    names: list[str] = []
+    for name in active:
+        names.extend(modules[name].servers)
+    return {"lines": names, "servers": names}
+
+
+def cmd_check(args, modules: dict[str, Module]) -> dict:
+    """Vérifie les prérequis des modules actifs (diagnostic)."""
+    config_dir = Path(args.config_dir)
+    active = effective_active(config_dir, modules)
+    problems = 0
+    lines = []
+    for name in active:
+        mod = modules[name]
+        warnings = check_requires(mod, Path.home())
+        if warnings:
+            problems += len(warnings)
+            lines += [f"PROBLEME {w}" for w in warnings]
+        else:
+            reqs = mod.requires_files + mod.requires_env + mod.requires_bins
+            lines.append(f"OK {name}" + (f" ({', '.join(reqs)})" if reqs else ""))
+    return {"lines": lines, "problems": problems}
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("action", choices=["list", "info", "enable", "disable", "generate", "active"])
+    ap.add_argument("action",
+                    choices=["list", "info", "enable", "disable", "generate",
+                             "active", "servers", "check"])
     ap.add_argument("--modules-dir", required=True)
     ap.add_argument("--config-dir")
     ap.add_argument("--cascade", action="store_true")
@@ -554,6 +584,10 @@ def main(argv=None) -> int:
         payload = cmd_disable(args, modules)
     elif args.action == "active":
         payload = cmd_active(args, modules)
+    elif args.action == "servers":
+        payload = cmd_servers(args, modules)
+    elif args.action == "check":
+        payload = cmd_check(args, modules)
     else:
         payload = cmd_generate(args, modules)
 
@@ -562,7 +596,7 @@ def main(argv=None) -> int:
     else:
         for line in payload.get("lines", []):
             print(line)
-    return 0
+    return 1 if payload.get("problems") else 0
 
 
 if __name__ == "__main__":
