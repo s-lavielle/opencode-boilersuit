@@ -1,7 +1,7 @@
 # Métadonnées du module — voir modules/gitlab/module.yaml pour la description.
 id: thunderbird
 description: Emails (lecture, recherche, envoi) via le Thunderbird MCP (binaire hébergé sur l'hôte)
-depends: []
+depends:
 requires:
   host_files:
     - ~/thunderbird-mcp

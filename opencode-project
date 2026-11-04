@@ -67,6 +67,13 @@ Commandes:
   diagnose          Diagnostique Docker, jeton GitLab et MCP
   pair              Génère un lien d'appairage pour connecter un client (Desktop, app)
   sync              Synchronise la configuration commune et les skills
+
+Modules (fonctionnalités activables par projet) :
+  module list [<projet>]            État des modules (disponibles/actifs)
+  module info <nom>                 Détail d'un module
+  module enable <projet> <nom>...   Active des modules (+ dépendances)
+  module disable <projet> <nom>...  Désactive des modules (--cascade si dépendants)
+  module generate <projet>          Régénère la config des modules actifs
   validate-context  Valide le contexte projet (code de retour non nul si incomplet)
 
 Worktrees (essais verrouillés, stack Docker du projet jamais modifiée):
@@ -115,7 +122,7 @@ if [[ -z "$COMMAND" ]]; then
 fi
 
 case "$COMMAND" in
-    start|stop|restart|status|diagnose|sync|forget|list|validate-context|worktree|pair|build)
+    start|stop|restart|status|diagnose|sync|forget|list|validate-context|worktree|pair|build|module)
         ;;
     *)
         error "Commande inconnue : $COMMAND"
@@ -123,18 +130,18 @@ case "$COMMAND" in
         ;;
 esac
 
-if [[ "$COMMAND" != "mcp" && "$COMMAND" != "list" && "$COMMAND" != "worktree" && -z "$PROJECT_DIR" ]]; then
+if [[ "$COMMAND" != "mcp" && "$COMMAND" != "list" && "$COMMAND" != "worktree" && "$COMMAND" != "module" && -z "$PROJECT_DIR" ]]; then
     error "Le chemin du projet est obligatoire."
     echo
     usage
 fi
 
-if [[ "$COMMAND" != "mcp" && "$COMMAND" != "list" && "$COMMAND" != "worktree" && ! -d "$PROJECT_DIR" ]]; then
+if [[ "$COMMAND" != "mcp" && "$COMMAND" != "list" && "$COMMAND" != "worktree" && "$COMMAND" != "module" && ! -d "$PROJECT_DIR" ]]; then
     error "Le projet n'existe pas : $PROJECT_DIR"
     exit 1
 fi
 
-if [[ -n "$PROJECT_DIR" && "$COMMAND" != "worktree" ]]; then
+if [[ -n "$PROJECT_DIR" && "$COMMAND" != "worktree" && "$COMMAND" != "module" ]]; then
     PROJECT_DIR="$(realpath "$PROJECT_DIR")"
 fi
 
@@ -207,10 +214,43 @@ EOF
 compose() {
     # Utilise explicitement l'environnement de l'instance courante.
     # Docker Compose ne doit jamais utiliser un environnement global partagé.
+    #
+    # Le compose de base est passé explicitement : dès qu'un -f est fourni,
+    # Compose ignore le ./compose.yaml implicite. Les fragments des modules
+    # actifs sont ajoutés après lui (fusion validée en Phase 0, H3).
+    local -a files=(-f "$SCRIPT_DIR/compose.yaml")
+    local f
+
+    while IFS= read -r f; do
+        [[ -n "$f" ]] && files+=(-f "$f")
+    done < <(module_compose_files)
+
     docker compose \
         --env-file "$ENV_FILE" \
         -p "$COMPOSE_PROJECT_NAME" \
+        "${files[@]}" \
         "$@"
+}
+
+# Modules actifs de l'instance courante, un par ligne.
+# Nécessite OPENCODE_HOME (appeler write_env avant).
+module_active() {
+    local py
+    py="$(context_python)" || return 1
+    "$py" "$SCRIPT_DIR/tools/module_config.py" active \
+        --modules-dir "$SCRIPT_DIR/modules" \
+        --config-dir "$OPENCODE_HOME/.config/opencode" 2>/dev/null
+}
+
+# Fragments Compose des modules actifs, un par ligne.
+module_compose_files() {
+    local m
+    while IFS= read -r m; do
+        [[ -n "$m" ]] || continue
+        if [[ -f "$SCRIPT_DIR/modules/$m/compose.yaml" ]]; then
+            printf '%s\n' "$SCRIPT_DIR/modules/$m/compose.yaml"
+        fi
+    done < <(module_active)
 }
 
 init_project_home() {
@@ -797,9 +837,16 @@ restart() {
 build() {
     write_env
 
-    info "Reconstruction de l'image Docker OpenCode..."
+    # L'image n'installe que les modules actifs (build arg MODULES) :
+    # le contenu de modules/ est copié par le Dockerfile, seuls leurs
+    # image/install.sh respectifs s'exécutent.
+    local modules_list
+    modules_list="$(module_active | paste -sd' ' -)"
 
-    compose build "$SERVICE"
+    info "Reconstruction de l'image Docker OpenCode..."
+    info "Modules installés : ${modules_list:-<aucun>}"
+
+    compose build --build-arg "MODULES=${modules_list}" "$SERVICE"
 
     echo
     success "Image reconstruite."
@@ -1358,6 +1405,91 @@ worktree_cmd() {
 }
 
 # ============================================================
+# MODULES
+# ============================================================
+#
+# Un module (modules/<nom>/ du dépôt) isole une fonctionnalité : sa
+# définition MCP, son fragment Compose, son script d'installation image
+# et ses règles. L'activation est propre à chaque instance.
+#
+# Voir tools/module_config.py pour la logique (manifeste, dépendances,
+# génération des régions du opencode.jsonc).
+
+module_py() {
+    local py
+
+    py="$(context_python)" || {
+        error "Python introuvable : gestion des modules impossible."
+        exit 1
+    }
+
+    "$py" "$SCRIPT_DIR/tools/module_config.py" "$@"
+}
+
+module_cmd() {
+    local action="${1:-}"
+    shift || true
+
+    case "$action" in
+        info)
+            if [[ $# -lt 1 ]]; then
+                error "Usage : $0 module info <nom>"
+                exit 1
+            fi
+            module_py info --modules-dir "$SCRIPT_DIR/modules" "$@"
+            ;;
+
+        list)
+            # module list [<projet>] : sans projet, état des modules du dépôt.
+            if [[ $# -ge 1 ]]; then
+                PROJECT_DIR="$(realpath "$1")"
+                write_env
+                module_py list --modules-dir "$SCRIPT_DIR/modules" \
+                    --config-dir "$OPENCODE_HOME/.config/opencode"
+            else
+                module_py list --modules-dir "$SCRIPT_DIR/modules"
+            fi
+            ;;
+
+        enable|disable|generate)
+            if [[ $# -lt 1 ]]; then
+                error "Usage : $0 module $action <projet> [nom...]"
+                exit 1
+            fi
+            local project="$1"
+            shift
+
+            PROJECT_DIR="$(realpath "$project")"
+
+            if [[ ! -d "$PROJECT_DIR" ]]; then
+                error "Le projet n'existe pas : $project"
+                exit 1
+            fi
+
+            write_env
+
+            if [[ ! -f "$OPENCODE_HOME/.config/opencode/opencode.jsonc" ]]; then
+                error "Instance non initialisée : lancez d'abord $0 start $project"
+                exit 1
+            fi
+
+            module_py "$action" --modules-dir "$SCRIPT_DIR/modules" \
+                --config-dir "$OPENCODE_HOME/.config/opencode" "$@"
+
+            success "Configuration de l'instance mise à jour."
+            info "Redémarrez l'instance pour appliquer : $0 restart $project"
+            ;;
+
+        *)
+            error "Sous-commande module inconnue : ${action:-<vide>}"
+            echo
+            echo "Sous-commandes : list, info, enable, disable, generate"
+            exit 1
+            ;;
+    esac
+}
+
+# ============================================================
 # MAIN
 # ============================================================
 
@@ -1398,6 +1530,10 @@ case "$COMMAND" in
 
     sync)
         sync
+        ;;
+
+    module)
+        module_cmd "${@:2}"
         ;;
 
     validate-context)

@@ -11,7 +11,7 @@
 # rules     : règles d'instructions chargées avec le module.
 id: gitlab
 description: Tickets, issues, MR et discussions GitLab (MCP tiers @zereight/mcp-gitlab)
-depends: []
+depends:
 requires:
   env:
     - MCP_GITLAB_TOKEN
