@@ -555,6 +555,15 @@ def cmd_active(args, modules: dict[str, Module]) -> dict:
     return {"lines": active, "active": active}
 
 
+def cmd_refresh_rules(args, modules: dict[str, Module]) -> dict:
+    """Re-copie les règles des modules actifs (sans toucher à la config)."""
+    config_dir = Path(args.config_dir)
+    active = effective_active(config_dir, modules)
+    sync_rules(config_dir, modules, active)
+    return {"lines": [f"Règles resynchronisées ({', '.join(active) if active else 'aucun module'})"],
+            "active": active}
+
+
 def cmd_servers(args, modules: dict[str, Module]) -> dict:
     """Noms des serveurs MCP des modules actifs, un par ligne."""
     config_dir = Path(args.config_dir) if args.config_dir else None
@@ -587,7 +596,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("action",
                     choices=["list", "info", "enable", "disable", "generate",
-                             "active", "servers", "check"])
+                             "active", "servers", "check", "refresh-rules"])
     ap.add_argument("--modules-dir", required=True)
     ap.add_argument("--config-dir")
     ap.add_argument("--cascade", action="store_true")
@@ -611,6 +620,8 @@ def main(argv=None) -> int:
         payload = cmd_servers(args, modules)
     elif args.action == "check":
         payload = cmd_check(args, modules)
+    elif args.action == "refresh-rules":
+        payload = cmd_refresh_rules(args, modules)
     else:
         payload = cmd_generate(args, modules)
 

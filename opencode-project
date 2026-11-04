@@ -330,6 +330,15 @@ sync_common_config() {
     # opencode.jsonc de l'instance n'est JAMAIS écrasé par la synchro.
     cp -a "$template_dir/rules/." "$config_dir/rules/"
 
+    # Règles des modules actifs : re-copiées depuis les définitions du
+    # dépôt à chaque synchro (la config de l'instance n'est pas touchée).
+    local py
+    if py="$(context_python)"; then
+        "$py" "$SCRIPT_DIR/tools/module_config.py" refresh-rules \
+            --modules-dir "$SCRIPT_DIR/modules" \
+            --config-dir "$config_dir" >/dev/null || true
+    fi
+
     # project-context.yaml contient les données propres au projet :
     # il n'est JAMAIS écrasé par la synchronisation.
     success "Configuration commune synchronisée."

@@ -1,5 +1,18 @@
 # Contexte de session GitLab
 
+## Condition
+
+Ne s'applique que si les deux conditions sont réunies :
+
+1. le contexte projet (`project-context.yaml`) référence un dépôt GitLab
+   (`repository.gitlab.url` renseigné) ;
+2. le MCP `gitlab` est disponible dans la session.
+
+Sinon, ignorer cette règle : ne rien demander et continuer normalement
+la session.
+
+## Ouverture de session
+
 Au début de chaque nouvelle session, après l'éventuel contrôle du contexte
 projet, demander à l'utilisateur :
 
