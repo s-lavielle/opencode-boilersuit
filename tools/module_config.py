@@ -393,6 +393,25 @@ def effective_active(config_dir: Path, modules: dict[str, Module]) -> list[str]:
     return infer_active(config_dir, modules)
 
 
+def strip_legacy_rule_entries(text: str, basenames: set[str]) -> str:
+    """Retire des instructions les entrées legacy « ~/rules/<fichier> » pour
+    les règles désormais portées par un module (hors régions générées)."""
+    out: list[str] = []
+    in_region = False
+    for line in text.splitlines(keepends=True):
+        stripped = line.strip()
+        if stripped.startswith("// BEGIN"):
+            in_region = True
+        if not in_region:
+            m = re.match(r'^\s*"([^"]+)"\s*,?\s*$', line)
+            if m and "/modules/" not in m.group(1) and Path(m.group(1)).name in basenames:
+                continue  # entrée legacy : la règle est portée par son module
+        out.append(line)
+        if stripped.startswith("// END"):
+            in_region = False
+    return "".join(out)
+
+
 def generate(config_dir: Path, modules: dict[str, Module], active: list[str]) -> Path:
     path = config_dir / CFG
     text = path.read_text()
@@ -404,6 +423,10 @@ def generate(config_dir: Path, modules: dict[str, Module], active: list[str]) ->
         rules.extend(rules_targets(mod))
     text = ensure_mcp_region(text, servers)
     text = ensure_rules_region(text, rules)
+    # Les règles de modules ne doivent jamais être chargées deux fois :
+    # les entrées legacy pointant vers rules/<fichier> sont retirées.
+    owned = {Path(r).name for mod in modules.values() for r in mod.rules}
+    text = strip_legacy_rule_entries(text, owned)
     path.write_text(text)
     sync_rules(config_dir, modules, active)
     return path
