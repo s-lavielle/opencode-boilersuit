@@ -10,7 +10,6 @@ cd "$SCRIPT_DIR"
 ENV_DIR="$SCRIPT_DIR/.env.d"
 ENV_FILE=""
 SERVICE="opencode"
-MCP_NAME="gitlab"
 
 BASE_PORT=4096
 HOME_BASE="$SCRIPT_DIR/opencode-home"
@@ -47,6 +46,27 @@ error() {
     echo -e "${RED}[ERROR]${NC} $1"
 }
 
+# Source du template (répertoire + branche git) et garde-fou :
+# depuis une branche hors 'main', sync/start/restart/build pousseraient
+# le code en cours de dev vers les instances.
+TEMPLATE_BRANCH="main"
+
+template_source() {
+    local branch
+    branch="$(git -C "$SCRIPT_DIR" branch --show-current 2>/dev/null || true)"
+    printf '%s%s' "$SCRIPT_DIR" "${branch:+ (branche $branch)}"
+}
+
+template_check_branch() {
+    local branch
+    branch="$(git -C "$SCRIPT_DIR" branch --show-current 2>/dev/null || true)"
+
+    if [[ "$branch" != "$TEMPLATE_BRANCH" ]]; then
+        warn "Template hors branche '$TEMPLATE_BRANCH'${branch:+ : « $branch »}."
+        warn "sync/start/restart/build pousseront cette version vers l'instance."
+    fi
+}
+
 # ============================================================
 # Utilisation
 # ============================================================
@@ -67,6 +87,13 @@ Commandes:
   diagnose          Diagnostique Docker, jeton GitLab et MCP
   pair              Génère un lien d'appairage pour connecter un client (Desktop, app)
   sync              Synchronise la configuration commune et les skills
+
+Modules (fonctionnalités activables par projet) :
+  module list [<projet>]            État des modules (disponibles/actifs)
+  module info <nom>                 Détail d'un module
+  module enable <projet> <nom>...   Active des modules (+ dépendances)
+  module disable <projet> <nom>...  Désactive des modules (--cascade si dépendants)
+  module generate <projet>          Régénère la config des modules actifs
   validate-context  Valide le contexte projet (code de retour non nul si incomplet)
 
 Worktrees (essais verrouillés, stack Docker du projet jamais modifiée):
@@ -115,7 +142,7 @@ if [[ -z "$COMMAND" ]]; then
 fi
 
 case "$COMMAND" in
-    start|stop|restart|status|diagnose|sync|forget|list|validate-context|worktree|pair|build)
+    start|stop|restart|status|diagnose|sync|forget|list|validate-context|worktree|pair|build|module)
         ;;
     *)
         error "Commande inconnue : $COMMAND"
@@ -123,18 +150,18 @@ case "$COMMAND" in
         ;;
 esac
 
-if [[ "$COMMAND" != "mcp" && "$COMMAND" != "list" && "$COMMAND" != "worktree" && -z "$PROJECT_DIR" ]]; then
+if [[ "$COMMAND" != "mcp" && "$COMMAND" != "list" && "$COMMAND" != "worktree" && "$COMMAND" != "module" && -z "$PROJECT_DIR" ]]; then
     error "Le chemin du projet est obligatoire."
     echo
     usage
 fi
 
-if [[ "$COMMAND" != "mcp" && "$COMMAND" != "list" && "$COMMAND" != "worktree" && ! -d "$PROJECT_DIR" ]]; then
+if [[ "$COMMAND" != "mcp" && "$COMMAND" != "list" && "$COMMAND" != "worktree" && "$COMMAND" != "module" && ! -d "$PROJECT_DIR" ]]; then
     error "Le projet n'existe pas : $PROJECT_DIR"
     exit 1
 fi
 
-if [[ -n "$PROJECT_DIR" && "$COMMAND" != "worktree" ]]; then
+if [[ -n "$PROJECT_DIR" && "$COMMAND" != "worktree" && "$COMMAND" != "module" ]]; then
     PROJECT_DIR="$(realpath "$PROJECT_DIR")"
 fi
 
@@ -207,10 +234,43 @@ EOF
 compose() {
     # Utilise explicitement l'environnement de l'instance courante.
     # Docker Compose ne doit jamais utiliser un environnement global partagé.
+    #
+    # Le compose de base est passé explicitement : dès qu'un -f est fourni,
+    # Compose ignore le ./compose.yaml implicite. Les fragments des modules
+    # actifs sont ajoutés après lui (fusion validée en Phase 0, H3).
+    local -a files=(-f "$SCRIPT_DIR/compose.yaml")
+    local f
+
+    while IFS= read -r f; do
+        [[ -n "$f" ]] && files+=(-f "$f")
+    done < <(module_compose_files)
+
     docker compose \
         --env-file "$ENV_FILE" \
         -p "$COMPOSE_PROJECT_NAME" \
+        "${files[@]}" \
         "$@"
+}
+
+# Modules actifs de l'instance courante, un par ligne.
+# Nécessite OPENCODE_HOME (appeler write_env avant).
+module_active() {
+    local py
+    py="$(context_python)" || return 1
+    "$py" "$SCRIPT_DIR/tools/module_config.py" active \
+        --modules-dir "$SCRIPT_DIR/modules" \
+        --config-dir "$OPENCODE_HOME/.config/opencode" 2>/dev/null
+}
+
+# Fragments Compose des modules actifs, un par ligne.
+module_compose_files() {
+    local m
+    while IFS= read -r m; do
+        [[ -n "$m" ]] || continue
+        if [[ -f "$SCRIPT_DIR/modules/$m/compose.yaml" ]]; then
+            printf '%s\n' "$SCRIPT_DIR/modules/$m/compose.yaml"
+        fi
+    done < <(module_active)
 }
 
 init_project_home() {
@@ -252,6 +312,8 @@ EOF
 sync_common_config() {
     local config_dir="$OPENCODE_HOME/.config/opencode"
     local template_dir="$SCRIPT_DIR/config"
+
+    template_check_branch
 
     mkdir -p \
         "$config_dir/skills" \
@@ -441,13 +503,13 @@ wait_for_server() {
 
 
 # ============================================================
-# MCP GitLab
+# MODULES — vérifications (diagnostic)
 # ============================================================
 
-# L'état du MCP est donné par `opencode mcp list`.
-#
-# Le MCP GitLab s'authentifie avec un jeton d'accès GitLab (PAT) fourni par
-# l'hôte (~/.config/opencode/gitlab-mcp.env).
+# L'état des MCP est donné par `opencode mcp list` dans le conteneur.
+# Les vérifications sont pilotées par les modules actifs de l'instance :
+# prérequis déclarés (module.yaml), serveurs attendus, puis checks
+# spécifiques (modules/<nom>/check.sh exécuté dans le conteneur).
 oc() {
     compose exec -T "$SERVICE" \
         opencode "$@" 2>/dev/null
@@ -466,30 +528,48 @@ mcp_list_output() {
 }
 
 mcp_status_line() {
-    mcp_list_output | grep -i "${MCP_NAME}" || true
+    mcp_list_output | grep -i "$1" || true
 }
 
-mcp_authenticated() {
-    # Authentifié = le MCP n'est pas en attente d'authentification.
-    local line
-    line="$(mcp_status_line)"
-    [[ -n "$line" ]] && ! grep -qiE 'needs authentication' <<<"$line"
+mcp_needs_auth() {
+    grep -qiE 'needs authentication' <<<"$(mcp_status_line "$1")"
 }
 
 mcp_connected() {
     # Le mot "connected" doit être un mot entier : le motif
-    # 'gitlab.*connected' matcherait aussi "disconnected".
-    mcp_status_line | grep -qE '(^|[[:space:]])connected([[:space:]]|$)'
+    # '<nom>.*connected' matcherait aussi "disconnected".
+    mcp_status_line "$1" | grep -qE '(^|[[:space:]])connected([[:space:]]|$)'
 }
 
-check_mcp() {
-    info "Vérification du MCP GitLab..."
+module_is_active() {
+    module_active | grep -qx "$1"
+}
 
-    # Au démarrage, le service OpenCode répond en HTTP avant d'avoir
-    # chargé la config et connecté les MCP (~1 à 5 s). Un `mcp list`
-    # précoce renvoie "No MCP servers configured" : ce n'est pas une
-    # erreur, juste une course. On patiente que les serveurs apparaissent.
-    local out
+check_modules() {
+    info "Vérification des modules actifs..."
+
+    local active problems=0 py out name m
+    active="$(module_active | paste -sd' ' -)"
+    info "Modules actifs : ${active:-<aucun>}"
+
+    # Prérequis déclarés (fichiers hôte, variables, binaires).
+    py="$(context_python)" || return 0
+
+    if ! "$py" "$SCRIPT_DIR/tools/module_config.py" check \
+            --modules-dir "$SCRIPT_DIR/modules" \
+            --config-dir "$OPENCODE_HOME/.config/opencode"; then
+        problems=1
+    fi
+
+    if [[ -z "$active" ]]; then
+        (( problems == 0 )) && success "Aucun module actif : rien à vérifier."
+        return "$problems"
+    fi
+
+    # Serveurs MCP des modules actifs. Au démarrage, le service OpenCode
+    # répond en HTTP avant d'avoir chargé la config et connecté les MCP
+    # (~1 à 5 s) : un `mcp list` précoce renvoie "No MCP servers
+    # configured". On patiente que les serveurs apparaissent.
     for _ in {1..20}; do
         out="$(mcp_list_output)"
         if [[ -n "$out" ]] && ! grep -qi 'no mcp servers configured' <<<"$out"; then
@@ -498,45 +578,52 @@ check_mcp() {
         sleep 1
     done
 
-    if mcp_connected; then
-        success "MCP GitLab connecté."
-        return 0
-    fi
-
-    warn "MCP GitLab n'est pas connecté."
-
-    echo
-    info "État MCP :"
-    sed 's/^/    /' <<<"$out"
-    echo
-
-    # Diagnostic selon le symptôme observé dans la sortie de `mcp list`.
     if grep -qiE 'NotFound|spawn' <<<"$out"; then
-        error "Le binaire zereight-mcp-gitlab est absent du conteneur."
+        error "Un binaire de module est absent du conteneur."
         info "L'image Docker a changé sans être reconstruite :"
         info "  $0 build $PROJECT_DIR"
         info "  $0 restart $PROJECT_DIR"
-        return 1
+        problems=1
     fi
 
-    if ! grep -qi "$MCP_NAME" <<<"$out"; then
-        error "Le serveur MCP '$MCP_NAME' est absent de la configuration chargée."
-        info "Vérifiez la config de l'instance :"
-        info "  $OPENCODE_HOME/.config/opencode/opencode.jsonc"
-        return 1
-    fi
+    while IFS= read -r name; do
+        [[ -n "$name" ]] || continue
 
-    if [[ ! -f "$HOME/.config/opencode/gitlab-mcp.env" ]]; then
-        error "Fichier de jeton absent : ~/.config/opencode/gitlab-mcp.env"
-        info "Un jeton d'accès GitLab (PAT) avec le scope 'api' est requis."
-        info "Consultez la section « GitLab MCP » du README."
-        return 1
-    fi
+        if mcp_connected "$name"; then
+            success "MCP $name connecté."
+        elif ! grep -qi "$name" <<<"$out"; then
+            error "Le serveur MCP '$name' est absent de la configuration chargée."
+            info "Régénérez la config : $0 module generate $PROJECT_DIR"
+            problems=1
+        elif mcp_needs_auth "$name"; then
+            error "MCP $name en attente d'authentification."
+            info "Authentifiez-le depuis l'interface : /mcps, puis $name."
+            problems=1
+        else
+            warn "MCP $name n'est pas connecté."
+            info "État MCP :"
+            sed 's/^/    /' <<<"$out"
+            problems=1
+        fi
+    done < <("$py" "$SCRIPT_DIR/tools/module_config.py" servers \
+                --modules-dir "$SCRIPT_DIR/modules" \
+                --config-dir "$OPENCODE_HOME/.config/opencode")
 
-    error "MCP GitLab non connecté malgré un jeton présent."
-    info "Lancez le diagnostic pour tester le jeton et l'injection :"
-    info "  $0 diagnose $PROJECT_DIR"
-    return 1
+    # Vérifications spécifiques portées par les modules, exécutées dans
+    # le conteneur (contrat : le script lit l'environnement du service).
+    for m in $active; do
+        if [[ -f "$SCRIPT_DIR/modules/$m/check.sh" ]]; then
+            if container_running \
+                && compose exec -T "$SERVICE" sh -s <"$SCRIPT_DIR/modules/$m/check.sh"; then
+                success "Vérifications spécifiques ($m) : OK"
+            else
+                error "Vérifications spécifiques ($m) : en échec."
+                problems=1
+            fi
+        fi
+    done
+
+    return "$problems"
 }
 
 # ============================================================
@@ -646,7 +733,10 @@ start() {
     sync_agent_context
     echo
 
-    start_runner
+    # Le runner n'existe que si son module est actif.
+    if module_is_active project-runner; then
+        start_runner
+    fi
 
     if container_running; then
         success "Le conteneur est déjà démarré."
@@ -661,10 +751,10 @@ start() {
 
     wait_for_server
 
-    # L'état du MCP n'interrompt jamais le démarrage : OpenCode est
-    # utilisable même si le MCP GitLab est indisponible.
-    if ! check_mcp; then
-        warn "OpenCode est démarré, mais le MCP GitLab n'est pas opérationnel."
+    # L'état des MCP n'interrompt jamais le démarrage : OpenCode est
+    # utilisable même si un MCP est indisponible.
+    if ! check_modules; then
+        warn "OpenCode est démarré, mais certains modules ne sont pas opérationnels."
     fi
 
     echo
@@ -778,8 +868,8 @@ restart() {
 
     wait_for_server
 
-    if ! check_mcp; then
-        warn "OpenCode est démarré, mais le MCP GitLab n'est pas opérationnel."
+    if ! check_modules; then
+        warn "OpenCode est démarré, mais certains modules ne sont pas opérationnels."
     fi
 
     echo
@@ -797,9 +887,18 @@ restart() {
 build() {
     write_env
 
-    info "Reconstruction de l'image Docker OpenCode..."
+    template_check_branch
 
-    compose build "$SERVICE"
+    # L'image n'installe que les modules actifs (build arg MODULES) :
+    # le contenu de modules/ est copié par le Dockerfile, seuls leurs
+    # image/install.sh respectifs s'exécutent.
+    local modules_list
+    modules_list="$(module_active | paste -sd' ' -)"
+
+    info "Reconstruction de l'image Docker OpenCode..."
+    info "Modules installés : ${modules_list:-<aucun>}"
+
+    compose build --build-arg "MODULES=${modules_list}" "$SERVICE"
 
     echo
     success "Image reconstruite."
@@ -820,6 +919,7 @@ status() {
     echo "========================================"
     echo
     echo "Projet : $PROJECT_DIR"
+    echo "Template : $(template_source)"
     echo
 
     show_context_state
@@ -849,6 +949,15 @@ status() {
     echo "========================================"
     echo
 
+    local py
+    if py="$(context_python)"; then
+        echo "Modules actifs :"
+        "$py" "$SCRIPT_DIR/tools/module_config.py" list \
+            --modules-dir "$SCRIPT_DIR/modules" \
+            --config-dir "$OPENCODE_HOME/.config/opencode" | sed 's/^/  /'
+        echo
+    fi
+
     mcp_list_output
 }
 
@@ -869,6 +978,9 @@ diagnose() {
 
     echo "Projet :"
     echo "  $PROJECT_DIR"
+    echo
+    echo "Template :"
+    echo "  $(template_source)"
     echo
 
     # --------------------------------------------------------
@@ -949,83 +1061,22 @@ diagnose() {
     echo
 
     # --------------------------------------------------------
-    # Authentification GitLab (jeton PAT)
+    # Modules actifs
     # --------------------------------------------------------
 
-    echo "=== Authentification GitLab ==="
-    echo
-
-    if [[ -f "$HOME/.config/opencode/gitlab-mcp.env" ]] \
-        && grep -q '^MCP_GITLAB_TOKEN=' "$HOME/.config/opencode/gitlab-mcp.env"; then
-        success "Fichier de jeton : ~/.config/opencode/gitlab-mcp.env"
-
-        # Test du jeton contre l'API REST GitLab (scope 'api').
-        local gitlab_token gitlab_code
-        gitlab_token="$(grep '^MCP_GITLAB_TOKEN=' \
-            "$HOME/.config/opencode/gitlab-mcp.env" | cut -d= -f2-)"
-        gitlab_code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 \
-            "https://gitlab.makina-corpus.net/api/v4/user" \
-            -H "Authorization: Bearer ${gitlab_token}")"
-
-        if [[ "$gitlab_code" == "200" ]]; then
-            success "Jeton accepté par l'API GitLab (scope 'api')"
-        else
-            error "Jeton refusé par l'API GitLab (HTTP ${gitlab_code})"
-            info "Renouvelez le jeton (scope 'api', non expiré) dans :"
-            info "  ~/.config/opencode/gitlab-mcp.env"
-            info "Puis redémarrez l'instance."
-            problems=$((problems + 1))
-        fi
-    else
-        error "Fichier de jeton absent ou incomplet : ~/.config/opencode/gitlab-mcp.env"
-        info "Un jeton d'accès GitLab (PAT) avec le scope 'api' est requis."
-        info "Consultez la section « GitLab MCP » du README."
-        problems=$((problems + 1))
-    fi
-
-    if container_running; then
-        if compose exec -T "$SERVICE" \
-            sh -c 'test -n "$MCP_GITLAB_TOKEN"' 2>/dev/null; then
-            success "Variable MCP_GITLAB_TOKEN : injectée dans le conteneur"
-        else
-            error "Variable MCP_GITLAB_TOKEN : absente du conteneur"
-            info "Redémarrez le conteneur après avoir créé le fichier de jeton."
-            problems=$((problems + 1))
-        fi
-    else
-        warn "Conteneur arrêté : impossible de vérifier l'injection du jeton."
-    fi
-
-    echo
-
-    # --------------------------------------------------------
-    # MCP auth
-    # --------------------------------------------------------
-
-    echo "=== MCP GitLab ==="
+    echo "=== Modules actifs ==="
     echo
 
     if container_running; then
         echo "--- État MCP (auth + connexion) ---"
         mcp_list_output
-
         echo
+    fi
 
-        if mcp_authenticated; then
-            success "Authentification GitLab : OK"
-        else
-            error "Authentification GitLab : absente"
-            problems=$((problems + 1))
-        fi
-
-        if mcp_connected; then
-            success "Connexion MCP GitLab : OK"
-        else
-            error "Connexion MCP GitLab : absente"
-            problems=$((problems + 1))
-        fi
-    else
-        warn "Conteneur arrêté : impossible de vérifier le MCP."
+    # Prérequis déclarés, serveurs attendus, checks spécifiques par module
+    # (modules/<nom>/check.sh, exécuté dans le conteneur).
+    if ! check_modules; then
+        problems=$((problems + 1))
     fi
 
     echo
@@ -1358,6 +1409,91 @@ worktree_cmd() {
 }
 
 # ============================================================
+# MODULES
+# ============================================================
+#
+# Un module (modules/<nom>/ du dépôt) isole une fonctionnalité : sa
+# définition MCP, son fragment Compose, son script d'installation image
+# et ses règles. L'activation est propre à chaque instance.
+#
+# Voir tools/module_config.py pour la logique (manifeste, dépendances,
+# génération des régions du opencode.jsonc).
+
+module_py() {
+    local py
+
+    py="$(context_python)" || {
+        error "Python introuvable : gestion des modules impossible."
+        exit 1
+    }
+
+    "$py" "$SCRIPT_DIR/tools/module_config.py" "$@"
+}
+
+module_cmd() {
+    local action="${1:-}"
+    shift || true
+
+    case "$action" in
+        info)
+            if [[ $# -lt 1 ]]; then
+                error "Usage : $0 module info <nom>"
+                exit 1
+            fi
+            module_py info --modules-dir "$SCRIPT_DIR/modules" "$@"
+            ;;
+
+        list)
+            # module list [<projet>] : sans projet, état des modules du dépôt.
+            if [[ $# -ge 1 ]]; then
+                PROJECT_DIR="$(realpath "$1")"
+                write_env
+                module_py list --modules-dir "$SCRIPT_DIR/modules" \
+                    --config-dir "$OPENCODE_HOME/.config/opencode"
+            else
+                module_py list --modules-dir "$SCRIPT_DIR/modules"
+            fi
+            ;;
+
+        enable|disable|generate)
+            if [[ $# -lt 1 ]]; then
+                error "Usage : $0 module $action <projet> [nom...]"
+                exit 1
+            fi
+            local project="$1"
+            shift
+
+            PROJECT_DIR="$(realpath "$project")"
+
+            if [[ ! -d "$PROJECT_DIR" ]]; then
+                error "Le projet n'existe pas : $project"
+                exit 1
+            fi
+
+            write_env
+
+            if [[ ! -f "$OPENCODE_HOME/.config/opencode/opencode.jsonc" ]]; then
+                error "Instance non initialisée : lancez d'abord $0 start $project"
+                exit 1
+            fi
+
+            module_py "$action" --modules-dir "$SCRIPT_DIR/modules" \
+                --config-dir "$OPENCODE_HOME/.config/opencode" "$@"
+
+            success "Configuration de l'instance mise à jour."
+            info "Redémarrez l'instance pour appliquer : $0 restart $project"
+            ;;
+
+        *)
+            error "Sous-commande module inconnue : ${action:-<vide>}"
+            echo
+            echo "Sous-commandes : list, info, enable, disable, generate"
+            exit 1
+            ;;
+    esac
+}
+
+# ============================================================
 # MAIN
 # ============================================================
 
@@ -1398,6 +1534,10 @@ case "$COMMAND" in
 
     sync)
         sync
+        ;;
+
+    module)
+        module_cmd "${@:2}"
         ;;
 
     validate-context)

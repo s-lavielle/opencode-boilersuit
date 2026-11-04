@@ -1,3 +1,13 @@
+# Configuration Compose de base (cœur) — tout ce qui ne dépend d'aucun
+# module activable.
+#
+# Les parties propres aux modules vivent dans modules/<nom>/compose.yaml
+# et sont fusionnées par `opencode-project` :
+#
+#   docker compose -f compose.yaml \
+#     -f modules/gitlab/compose.yaml -f modules/playwright/compose.yaml …
+#
+# La fusion Compose préserve cette base (validé en Phase 0, H3).
 services:
   opencode:
     build:
@@ -9,28 +19,16 @@ services:
     environment:
       HOME: /tmp/opencode-home
 
-      # X11 : permet aux applications graphiques du conteneur
-      # (notamment Chromium) d'afficher leur fenêtre sur le bureau Ubuntu.
-      DISPLAY: ${DISPLAY}
-
-      # Chemin du fichier d'authentification X11 vu depuis le conteneur.
-      XAUTHORITY: /tmp/.Xauthority
-
       # Mot de passe du serveur OpenCode v2 (Basic auth opencode:<password>).
       # Fourni par .env.d/<instance>.env (non versionné).
       OPENCODE_PASSWORD: ${OPENCODE_PASSWORD}
 
-    # Clés et jetons : ces fichiers vivent sur l'hôte, JAMAIS dans un
-    # fichier versionné (voir README).
+    # Clés et jetons « cœur » (providers de modèles) : ces fichiers vivent
+    # sur l'hôte, JAMAIS dans un fichier versionné (voir README).
+    # Les jetons propres aux modules vivent dans leurs fragments compose.
     env_file:
       - path: ${HOME}/.config/opencode/ovh-ai-endpoints.env
-      # Jeton MiMo (Token Plan Xiaomi).
       - path: ${HOME}/.config/opencode/mimo-token-plan.env
-      # Jeton GitLab (PAT) pour le MCP GitLab.
-      # `required: false` laisse les commandes de consultation
-      # (status, list…) fonctionner même sans ce fichier.
-      - path: ${HOME}/.config/opencode/gitlab-mcp.env
-        required: false
 
     network_mode: host
 
@@ -52,39 +50,4 @@ services:
       # Skills OpenCode
       - ./skills:/root/.config/opencode/skills
 
-      # Thunderbird MCP
-      - ${HOME}/thunderbird-mcp:/opt/thunderbird-mcp:ro
-
-      # Thunderbird MCP : authentification
-      - ${HOME}/.thunderbird-mcp-auth:/tmp/opencode-home/.thunderbird-mcp-auth:ro
-
-      # Fichier d'authentification X11.
-      # Monté en lecture seule : le conteneur peut s'authentifier
-      # auprès du serveur graphique sans pouvoir modifier le fichier.
-      - ${XAUTHORITY}:/tmp/.Xauthority:ro
-
-      # Socket X11 de l'hôte.
-      # C'est le canal permettant à Chromium dans Docker
-      # de communiquer avec le serveur graphique Ubuntu.
-      - /tmp/.X11-unix:/tmp/.X11-unix:rw
-
-      # Proxy MCP utilisé par OpenCode pour joindre le runner projet
-      # exécuté sur l'hôte via un socket Unix monté dans le conteneur.
-      - ./project-runner/src/proxy.js:/opt/opencode-project-runner/proxy.js:ro
-
-      # Socket Unix permettant au proxy MCP du conteneur de communiquer
-      # avec le runner projet exécuté sur l'hôte.
-      - ${RUNNER_SOCKET}:/tmp/opencode-project-runner.sock
-
     working_dir: ${OPENCODE_PROJECT}
-
-    # Profil seccomp personnalisé pour Chromium / Playwright.
-    #
-    # Le profil Docker par défaut bloque la création de user namespaces
-    # lorsque le processus ne possède pas CAP_SYS_ADMIN.
-    # Chromium utilise ces namespaces pour son sandbox Linux.
-    #
-    # Le profil personnalisé conserve le profil Docker par défaut et
-    # autorise explicitement clone, setns et unshare pour Chromium.
-    security_opt:
-      - seccomp=./seccomp-playwright.json

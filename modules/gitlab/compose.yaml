@@ -1,0 +1,10 @@
+# Fragment Compose du module gitlab — fusionné par `opencode-project`
+# (docker compose -f compose.yaml -f modules/gitlab/compose.yaml).
+services:
+  opencode:
+    env_file:
+      # Jeton GitLab (PAT) pour le MCP GitLab.
+      # `required: false` laisse les commandes de consultation
+      # (status, list…) fonctionner même sans ce fichier.
+      - path: ${HOME}/.config/opencode/gitlab-mcp.env
+        required: false

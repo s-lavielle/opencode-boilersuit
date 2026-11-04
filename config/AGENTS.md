@@ -7,11 +7,14 @@ répertoire `rules/` du répertoire de configuration (template versionné :
 
 - `rules/repertoire-agent.md` — répertoire `agent/` du projet (contexte, knowledge)
 - `rules/contexte-projet.md` — contexte projet (`project-context.yaml`)
-- `rules/session-gitlab.md` — ouverture de session et ticket GitLab
-- `rules/choix-outils.md` — choix de l'outil / MCP
-- `rules/worktrees.md` — worktrees et essais verrouillés (verrou de test)
+- `rules/choix-outils.md` — choix de l'outil / MCP (noyau)
 - `rules/commits.md` — approbation des commits
 - `rules/style-doc.md` — style et lisibilité des contenus documentaires
+
+S'y ajoutent les règles des **modules activés** : chaque module
+(`modules/<nom>/` à la racine du dépôt) porte ses propres règles, chargées
+en même temps que ses MCP (ex. `modules/gitlab/rules/session-gitlab.md`,
+`modules/project-runner/rules/worktrees.md`).
 
 Ces fichiers sont chargés en complément de ce noyau par le champ
 `instructions` du `opencode.jsonc` de l'instance. Chaque projet n'active
@@ -20,11 +23,13 @@ s'appliquent**.
 
 ## Activation par instance
 
-Le template `config/opencode.jsonc` liste toutes les règles. La copie
+Le template `config/opencode.jsonc` liste les règles du noyau. La copie
 locale de chaque instance
 (`opencode-home/<id>/.config/opencode/opencode.jsonc`) est propre au
-projet : on y retire (ou on y ajoute) les entrées `instructions`
-correspondant aux règles applicables.
+projet : les modules s'y activent avec `opencode-project module
+enable|disable`, qui maintient à la fois le bloc `mcp` et les entrées
+`instructions` des règles de modules. Ces deux sections sont générées
+entre marqueurs : ne pas les éditer à la main.
 
 Les chemins passent par `~/` (résolu depuis `$HOME`, propre à chaque
 instance) : un chemin relatif serait résolu depuis le workspace du projet,

@@ -149,12 +149,15 @@ Arborescence du dépôt :
 │   ├── AGENTS.md
 │   ├── opencode.jsonc
 │   └── rules/
+├── modules/
 ├── Dockerfile
 ├── .gitignore
 ├── README.md
 ├── opencode-project
 ├── opencode-home/
 │   └── .gitkeep
+├── project-runner/
+├── tools/
 └── skills/
 ```
 
@@ -192,32 +195,31 @@ config/opencode.jsonc
 
 contient la configuration commune aux instances.
 
-Exemple :
+Les serveurs MCP ne s'y trouvent plus : ils sont portés par les
+**modules** (voir [Modules](#modules-fonctionnalités-activables)) et
+générés dans chaque instance entre marqueurs :
 
 ```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
-  "mcp": {
-    "gitlab": {
-      "type": "local",
-      "command": [
-        "zereight-mcp-gitlab"
-      ],
-      "environment": {
-        "GITLAB_PERSONAL_ACCESS_TOKEN": "{env:MCP_GITLAB_TOKEN}",
-        "GITLAB_API_URL": "https://gitlab.makina-corpus.net/api/v4"
-      }
-    },
+  // ...
+  "instructions": [
+    "~/.config/opencode/rules/contexte-projet.md",
+    // BEGIN module-rules — généré par `opencode-project module` (ne pas éditer)
+    // END module-rules
+  ],
 
-    "thunderbird": {
-      "type": "local",
-      "command": [
-        "/opt/thunderbird-mcp/thunderbird-mcp-linux-x86_64"
-      ]
-    }
-  }
+  // BEGIN modules — généré par `opencode-project module` (ne pas éditer)
+  "mcp": {
+    "servers": {}
+  },
+  // END modules
 }
 ```
+
+Le contenu entre marqueurs est **entièrement régénéré** par
+`opencode-project module enable|disable` : ne pas l'éditer à la main. Le
+reste du fichier reste libre (éditions manuelles préservées).
 
 Le fichier est copié dans le répertoire de configuration de chaque instance :
 
@@ -238,16 +240,19 @@ dans `config/rules/` :
 ```text
 config/
 ├── AGENTS.md          noyau commun
-├── opencode.jsonc     template de configuration (liste les règles actives)
+├── opencode.jsonc     template de configuration (régions générées pour les modules)
 └── rules/
     ├── repertoire-agent.md   répertoire agent/ du projet
     ├── contexte-projet.md    contexte projet (project-context.yaml)
-    ├── session-gitlab.md     ouverture de session et ticket GitLab
-    ├── choix-outils.md       choix de l'outil / MCP
-    ├── worktrees.md          worktrees et essais verrouillés
+    ├── choix-outils.md       choix de l'outil (noyau)
     ├── commits.md            approbation des commits
     └── style-doc.md          style et lisibilité des contenus documentaires
 ```
+
+Les règles propres à un module vivent avec lui
+(`modules/<nom>/rules/`) et sont chargées en même temps que son MCP — par
+exemple `modules/gitlab/rules/session-gitlab.md` ou
+`modules/project-runner/rules/worktrees.md`.
 
 Ces fichiers sont chargés en complément du noyau par le champ
 `instructions` du `opencode.jsonc` de chaque instance :
@@ -262,9 +267,9 @@ Ces fichiers sont chargés en complément du noyau par le champ
 ```
 
 - **Seules les règles listées s'appliquent** : chaque instance décide des
-  règles applicables en éditant sa propre copie de `opencode.jsonc`
-  (`opencode-home/<id>/.config/opencode/`). Le template liste toutes les
-  règles ; on retire celles qui ne concernent pas le projet.
+  règles applicables via ses modules actifs (`opencode-project module
+  enable|disable`) et, pour le noyau, en éditant sa propre copie de
+  `opencode.jsonc` (`opencode-home/<id>/.config/opencode/`).
 - Les chemins passent par `~/` (résolu depuis `$HOME`, propre à chaque
   instance) : un chemin relatif serait résolu depuis le workspace du
   projet, pas depuis le répertoire de configuration.
@@ -274,6 +279,91 @@ Ces fichiers sont chargés en complément du noyau par le champ
 - OpenCode recharge automatiquement un fichier d'instructions modifié :
   un changement de synchro s'applique aux sessions en cours sans
   redémarrage.
+
+---
+
+# Modules (fonctionnalités activables)
+
+Chaque MCP, avec tout ce qui l'accompagne, est packagé en **module** : un
+répertoire autonome de `modules/`, activé ou non **par projet**. Un
+module non activé n'existe pas pour l'instance : ni processus MCP, ni
+outil, ni règle.
+
+```text
+modules/
+├── gitlab/
+│   ├── module.yaml      métadonnées (description, dépendances, prérequis)
+│   ├── mcp.jsonc        définition(s) du/des serveur(s) MCP
+│   ├── compose.yaml     fragment Compose (jetons, montages, seccomp…)
+│   ├── image/install.sh installation dans l'image Docker (optionnel)
+│   ├── check.sh         vérifications spécifiques du diagnostic (optionnel)
+│   └── rules/           règles chargées avec le module
+├── thunderbird/         sans image (binaire monté depuis l'hôte)
+├── playwright/          image + fragment X11/seccomp
+└── project-runner/      fragment socket + règles worktrees
+```
+
+## Commandes
+
+```sh
+./opencode-project module list [<projet>]          état des modules
+./opencode-project module info <nom>               détail d'un module
+./opencode-project module enable <projet> <nom>…   activation (+ dépendances)
+./opencode-project module disable <projet> <nom>…  désactivation (--cascade)
+./opencode-project module generate <projet>         régénération de la config
+```
+
+L'activation met à jour, dans la copie de l'instance :
+
+- le bloc `mcp` du `opencode.jsonc` (régénéré entre marqueurs) ;
+- les entrées `instructions` des règles du module ;
+- la copie des règles dans `modules/<nom>/rules/` du répertoire de
+  configuration ;
+- le manifeste `modules.yaml` (source de vérité de l'activation).
+
+`disable` refuse de retirer un module encore requis par un module actif ;
+`--cascade` désactive aussi les dépendants. Les prérequis déclarés
+(`requires` dans `module.yaml`) sont vérifiés à l'activation et par le
+diagnostic.
+
+## Image et Compose
+
+Un module dont `image/install.sh` existe s'installe dans l'image : après
+un changement d'activation, un rebuild est nécessaire.
+
+```sh
+./opencode-project build <projet> && ./opencode-project restart <projet>
+```
+
+`build` ne construit que les modules actifs (build arg `MODULES`), ce qui
+garde l'image minimale et le cache Docker efficace. `compose` n'applique
+que les fragments `compose.yaml` des modules actifs
+(`docker compose -f compose.yaml -f modules/<nom>/compose.yaml …`).
+
+## Ajouter un module
+
+1. Créer `modules/<nom>/` (s'inspirer d'un module existant) ;
+2. Renseigner `module.yaml` et `mcp.jsonc`, et au besoin `compose.yaml`,
+   `image/install.sh`, `check.sh`, `rules/` ;
+3. `./opencode-project module enable <projet> <nom>`.
+
+## Migrer une instance existante
+
+L'état d'activation est **inféré** du bloc `mcp` actuel : `module list
+<projet>` montre les modules réputés actifs. Le premier
+`module enable|disable` écrit le manifeste et bascule la config au format
+à marqueurs.
+
+Procédure conseillée, instance par instance :
+
+```sh
+cp opencode-home/<id>/.config/opencode/opencode.jsonc ~/opencode.jsonc.bak
+./opencode-project module list <projet>          # vérifier l'inférence
+./opencode-project module disable <projet> …     # au besoin
+./opencode-project build <projet>                # si modules avec image
+./opencode-project restart <projet>
+./opencode-project diagnose <projet>
+```
 
 ---
 
@@ -402,15 +492,23 @@ WORKDIR /workspace
 CMD ["opencode", "serve", "--hostname", "0.0.0.0", "--port", "4096"]
 ```
 
+Les étapes propres aux modules (MCP, navigateurs…) ne sont plus dans le
+Dockerfile : le build arg `MODULES` sélectionne les `image/install.sh`
+des modules actifs, exécutés après le cœur. Par défaut, tous les modules
+sont installés (voir [Modules](#modules-fonctionnalités-activables)).
+
 Le port et le projet réellement utilisés sont fournis par `compose.yaml` et `opencode-project`.
 
 ---
 
 # Compose
 
-Le fichier `compose.yaml` définit une instance OpenCode générique.
+Le fichier `compose.yaml` définit une instance OpenCode générique (cœur).
 
-Les paramètres spécifiques au projet sont injectés par `.env`.
+Les paramètres spécifiques au projet sont injectés par `.env`. Les parties
+propres aux modules (jeton GitLab, montages Thunderbird, X11/seccomp
+Playwright, socket du runner) vivent dans `modules/<nom>/compose.yaml` et
+sont fusionnées automatiquement selon les modules actifs de l'instance.
 
 Principaux éléments :
 
@@ -485,6 +583,11 @@ security_opt:
 # Thunderbird MCP
 
 Le Thunderbird MCP permet à OpenCode d'accéder à Thunderbird via un serveur MCP local.
+
+Il est fourni par le module `thunderbird` (`modules/thunderbird/`) : le
+binaire et l'authentification vivent sur l'hôte et sont montés par le
+fragment Compose du module. Voir
+[Modules](#modules-fonctionnalités-activables) pour l'activation.
 
 Architecture :
 
@@ -1197,13 +1300,15 @@ vides).
 
 Le MCP GitLab est fourni par le serveur tiers
 [`@zereight/mcp-gitlab`](https://www.npmjs.com/package/@zereight/mcp-gitlab),
-plus complet que le MCP natif de GitLab.
+plus complet que le MCP natif de GitLab. Il est packagé dans le module
+`gitlab` (`modules/gitlab/`) — voir
+[Modules](#modules-fonctionnalités-activables) pour l'activation.
 
 Il parle directement à l'API REST v4 avec un PAT (scope `api`)
 et expose de nombreux outils : merge requests et diffs, jobs et logs de
 pipelines, issues, wiki, releases, GraphQL…
 
-Le binaire est installé globalement dans l'image Docker :
+Le binaire est installé dans l'image Docker par `modules/gitlab/image/install.sh` :
 
 ```dockerfile
 RUN npm install -g @zereight/mcp-gitlab
