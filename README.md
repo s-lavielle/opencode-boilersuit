@@ -299,6 +299,7 @@ modules/
 │   ├── check.sh         vérifications spécifiques du diagnostic (optionnel)
 │   └── rules/           règles chargées avec le module
 ├── thunderbird/         sans image (binaire monté depuis l'hôte)
+├── penpot/              sans image (MCP distant officiel, clé MCP)
 ├── playwright/          image + fragment X11/seccomp
 └── project-runner/      fragment socket + règles worktrees
 ```
@@ -527,8 +528,9 @@ Le port et le projet réellement utilisés sont fournis par `compose.yaml` et `o
 Le fichier `compose.yaml` définit une instance OpenCode générique (cœur).
 
 Les paramètres spécifiques au projet sont injectés par `.env`. Les parties
-propres aux modules (jeton GitLab, montages Thunderbird, X11/seccomp
-Playwright, socket du runner) vivent dans `modules/<nom>/compose.yaml` et
+propres aux modules (jeton GitLab, clé Penpot, montages Thunderbird,
+X11/seccomp Playwright, socket du runner) vivent dans
+`modules/<nom>/compose.yaml` et
 sont fusionnées automatiquement selon les modules actifs de l'instance.
 
 Principaux éléments :
@@ -1223,6 +1225,7 @@ Résultat attendu :
 
 ```text
 ✓ gitlab          connected
+✓ penpot          connected
 ✓ thunderbird     connected
 ```
 
@@ -1418,6 +1421,98 @@ Après un changement de jeton :
 ```
 
 Le `restart` recrée le conteneur avec le nouveau jeton.
+
+---
+
+# Penpot MCP
+
+Le MCP Penpot est le **serveur distant officiel** de Penpot, hébergé par
+l'instance (`design.penpot.app`). Il est packagé dans le module `penpot`
+(`modules/penpot/`) — voir
+[Modules](#modules-fonctionnalités-activables) pour l'activation.
+
+Il permet à l'agent de lire **et de modifier** les maquettes (outils
+`execute_code`, `high_level_overview`, `penpot_api_info`, `export_shape`,
+`import_image`…), toujours sur la page en cours de focus dans Penpot.
+
+Il est déclaré comme serveur MCP distant :
+
+```jsonc
+"penpot": {
+  "type": "remote",
+  "url": "https://design.penpot.app/mcp/stream?userToken={env:PENPOT_MCP_KEY}",
+  "oauth": false
+}
+```
+
+L'authentification utilise une **clé MCP personnelle** injectée par
+variable d'environnement.
+
+## Création de la clé
+
+Dans Penpot : Votre compte → Intégrations → MCP Server.
+
+1. Activer l'interrupteur **Status** ;
+2. **Generate MCP key** — la clé n'est affichée qu'une seule fois ;
+3. l'URL serveur affichée est celle utilisée par le module
+   (`…/mcp/stream?userToken=…`).
+
+La clé seule se stocke dans :
+
+```text
+~/.config/opencode/penpot-mcp.env
+```
+
+sous la forme :
+
+```bash
+PENPOT_MCP_KEY=xxxxxxxxxxxx
+```
+
+puis :
+
+```bash
+chmod 600 ~/.config/opencode/penpot-mcp.env
+```
+
+Ce fichier est hors versioning. Il est injecté dans le conteneur par
+`compose.yaml` (fichier `env_file`).
+
+En cas d'expiration ou de fuite : **Regenerate MCP key** dans Penpot
+(révocque immédiate de l'ancienne clé), puis mettre à jour le fichier
+et redémarrer l'instance.
+
+## Connexion à une maquette
+
+À chaque session de travail sur une maquette :
+
+1. ouvrir la maquette dans le navigateur ;
+2. **Fichier → MCP Server → Connecter** dans cette maquette ;
+3. laisser l'onglet Penpot ouvert et actif — le MCP agit sur la page en
+   focus, et un onglet mis en veille par le navigateur coupe la connexion.
+
+## Vérifier son état
+
+```bash
+./opencode-project status /home/slavielle/workspace/<projet>
+```
+
+ou :
+
+```bash
+./opencode-project diagnose /home/slavielle/workspace/<projet>
+```
+
+Le `diagnose` vérifie notamment la clé (présence du fichier, poignée de
+main `initialize` contre le serveur MCP Penpot).
+
+Après un changement de clé :
+
+```bash
+./opencode-project restart /home/slavielle/workspace/<projet>
+```
+
+Le `restart` recrée le conteneur avec la nouvelle clé.
 
 ---
 
