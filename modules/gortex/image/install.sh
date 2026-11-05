@@ -40,7 +40,34 @@ if [ ! -f "$HOME/.gortex/config.yaml" ]; then
 fi
 # Plafond mémoire souple (Go) : le daemon auto-démarré hérite de
 # l'environnement. Défaut 2GiB ; ajustable par projet via GORTEX_MEMLIMIT.
+# Bornes le heap Go (graphe, cache SQLite) — pas les allocations CGO du
+# parse tree-sitter, d'où les exclusions ci-dessous.
 export GOMEMLIMIT="${GORTEX_MEMLIMIT:-2GiB}"
+# Exclusions de sécurité (couche globale, ajout idempotent) : archives et
+# fichiers de données ne sont pas du code indexable ; leur parse peut
+# allouer des Go de mémoire à chaque reindex (et être retenté indéfiniment
+# en cas d'échec). Les exclusions projet (ex. dumps SQL bruts) se gèrent
+# avec `gortex config exclude add` à la racine du projet.
+for p in '*.gz' '*.zip' '*.tar' '*.tgz' '*.7z' '*.rar' '*.dump' \
+         '*.sqlite' '*.sqlite3' '*.db' '*.bak'; do
+    gortex config exclude add --global "$p" >/dev/null 2>&1 || true
+done
+# Garde-fou taille : gortex n'a pas de limite de taille de fichier, or un
+# fichier de données géant est parsé en entier (mémoire C, hors
+# GOMEMLIMIT). Tout fichier au-delà du seuil est auto-exclu, chemin ancré
+# à la racine du projet. Seuil ajustable via GORTEX_MAX_FILE_SIZE.
+# Les exclusions sont poussées à chaud vers le daemon (retirées de l'index,
+# ignorées par le watcher) : le ré-scan périodique capte donc les fichiers
+# volumineux créés en cours de session.
+MAX="${GORTEX_MAX_FILE_SIZE:-50M}"
+scan_oversized() {
+    find "$PWD" \( -type d \( -name .git -o -name vendor -o -name node_modules \) -prune \) \
+         -o -type f -size +"$MAX" -print 2>/dev/null | head -100 | while IFS= read -r f; do
+        gortex config exclude add --global "/${f#"$PWD"/}" >/dev/null 2>&1 || true
+    done
+}
+scan_oversized
+( while sleep 300; do scan_oversized; done ) >/dev/null 2>&1 &
 gortex track "$PWD" >/dev/null 2>&1 || true
 exec gortex mcp
 EOF

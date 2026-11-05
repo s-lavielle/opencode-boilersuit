@@ -30,4 +30,7 @@ une lecture ciblée avant d'agir. Ne pas interroger le graphe pour une
 lecture simple : la requête coûte plus cher qu'une lecture.
 
 Mesure des économies : `gortex savings` (shell) ; `response.stats` donne la
-taille des réponses de la session.
+taille des réponses de la session. Le catalogue MCP n'est qu'une fraction de
+gortex : la CLI (`gortex --help`) complète — `savings`, `doctor`, `files`,
+`trace`, `wakeup`, `affected`… à préférer via le shell quand c'est plus
+direct qu'un outil MCP.
