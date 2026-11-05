@@ -1,0 +1,10 @@
+# Fragment Compose du module penpot — fusionné par `opencode-project`
+# (docker compose -f compose.yaml -f modules/penpot/compose.yaml).
+services:
+  opencode:
+    env_file:
+      # Clé MCP Penpot pour le MCP distant officiel.
+      # `required: false` laisse les commandes de consultation
+      # (status, list…) fonctionner même sans ce fichier.
+      - path: ${HOME}/.config/opencode/penpot-mcp.env
+        required: false

@@ -1,0 +1,24 @@
+# Métadonnées du module — consommées par `opencode-project module`.
+#
+# depends   : autres modules requis (activés automatiquement).
+# requires  : prérequis vérifiés à l'activation et par `diagnose`
+#             (niveau avertissement : l'absence est signalée, pas bloquante).
+# image     : script d'installation dans l'image Docker (exécuté en root
+#             pendant le build, uniquement si le module est actif).
+# compose   : fragment de configuration Compose fusionné à l'exécution
+#             (`docker compose -f compose.yaml -f <fragment>`).
+# mcp       : définition(s) du/des serveur(s) MCP du module.
+# rules     : règles d'instructions chargées avec le module.
+id: penpot
+description: Maquettes Penpot, lecture et écriture (MCP distant officiel de l'instance, clé MCP personnelle)
+depends:
+requires:
+  env:
+    - PENPOT_MCP_KEY
+  host_files:
+    - ~/.config/opencode/penpot-mcp.env
+compose: compose.yaml
+mcp: mcp.jsonc
+rules:
+  - rules/usage.md
+  - rules/session-penpot.md
