@@ -23,10 +23,14 @@ rm -rf /tmp/gortex /tmp/gortex_linux_amd64.tar.gz /tmp/checksums.txt
 
 # Wrapper de lancement du MCP.
 #
-# `gortex mcp` attend un daemon partagé par défaut ; le mode embarqué
-# (pas de cycle de vie de daemon à gérer dans le conteneur) exige une
-# autorisation explicite dans la config utilisateur — écrite ici, l'HOME
-# étant propre à chaque instance (volume persistant).
+# Deux enseignements empiriques (v0.64.11) :
+# - `gortex mcp` auto-démarre le daemon partagé et ignore --index/--watch
+#   (dépréciés) ; le mode embarqué (repli sans daemon) exige l'autorisation
+#   explicite ci-dessous, la config étant propre à chaque instance
+#   (HOME = volume persistant).
+# - le projet doit être enregistré dans le workspace gortex, sinon le MCP
+#   répond "repository not tracked" : `gortex track` est idempotent et
+#   supprime cette friction.
 cat > /usr/local/bin/gortex-mcp-serve <<'EOF'
 #!/bin/sh
 set -e
@@ -34,7 +38,8 @@ mkdir -p "$HOME/.gortex"
 if [ ! -f "$HOME/.gortex/config.yaml" ]; then
     printf 'mcp:\n  allow_embedded: true\n' > "$HOME/.gortex/config.yaml"
 fi
-exec gortex mcp --watch --index "$PWD"
+gortex track "$PWD" >/dev/null 2>&1 || true
+exec gortex mcp
 EOF
 chmod 755 /usr/local/bin/gortex-mcp-serve
 

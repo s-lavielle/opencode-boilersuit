@@ -13,6 +13,21 @@ lectures de fichiers.
 - **Lire en entier un fichier déjà identifié** → outil built-in `read`
 - **Recherche de texte littérale ponctuelle** → `grep`
 
-Ne pas interroger le graphe pour une lecture simple : la requête coûte
-plus cher qu'une lecture. Si une réponse du graphe porte un avertissement
-de complétude, vérifier par une lecture ciblée avant d'agir.
+## Méthode d'impact (hybride)
+
+1. `change.impact` **en `summary_only` d'abord** : les compteurs par
+   profondeur suffisent ; le détail complet est très coûteux en tokens.
+2. Résoudre l'**ID de symbole qualifié** via `search.symbols` avant tout
+   appel `relations`/`change` : un nom brut peut renvoyer vide sans erreur.
+3. Le graphe ne couvre que le code statique : compléter par `search.text`
+   sur les **identifiants d'injection** (ex. ids de services) et quelques
+   greps ciblés sur les couches non-code (wiring/config, tests, docs).
+4. Ne jamais conclure « aucun test » sur la seule foi du graphe : vérifier
+   les tests par endpoints/scénarios.
+
+Si une réponse du graphe porte un avertissement de complétude, vérifier par
+une lecture ciblée avant d'agir. Ne pas interroger le graphe pour une
+lecture simple : la requête coûte plus cher qu'une lecture.
+
+Mesure des économies : `gortex savings` (shell) ; `response.stats` donne la
+taille des réponses de la session.
