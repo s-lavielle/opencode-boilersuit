@@ -150,7 +150,8 @@ rien à créer) : les skills actifs de chaque projet y sont copiés dans le
 ### 2.2 Créer l'environnement Python du runner MCP
 
 Le runner MCP s'exécute sur l'hôte via `project-runner/.venv/bin/python` (chemin
-codé en dur dans `opencode-project` et `socket_server.py`). Le créer une fois :
+codé en dur dans `opencode-project`, ses deux implémentations, et `socket_server.py`).
+Le créer une fois **par checkout** (y compris les worktrees de test) :
 
 ```bash
 python3.13 -m venv project-runner/.venv

@@ -1,0 +1,195 @@
+"""Parsing et dispatch de la commande.
+
+Logique calquée sur le script bash : `mcp` est intercepté avant toute
+validation (remplacement du processus via exec), puis validation du
+commande/projet dans le même ordre que le bash (liste blanche, projet
+obligatoire sauf `list|worktree|module|skill`, `realpath` sauf pour les
+familles qui résolvent elles-mêmes leurs arguments).
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+from typing import NoReturn
+
+from common.console import error
+from common.errors import CommandError, SilentExit
+from common.paths import PROG, RUNNER_SRC_DIR, RUNNER_VENV_PYTHON
+
+KNOWN_COMMANDS = {
+    "start", "stop", "restart", "status", "diagnose", "sync", "forget",
+    "list", "validate-context", "worktree", "pair", "build", "module", "skill",
+}
+
+# Ces commandes gèrent elles-mêmes leurs arguments (pas de <projet> obligatoire).
+SELF_ARGV_COMMANDS = {"list", "worktree", "module", "skill"}
+
+
+def usage() -> NoReturn:
+    print(f"""
+Utilisation :
+  {PROG} <commande> <projet>
+
+Commandes:
+  start             Démarre OpenCode avec le projet
+  build             Reconstruit l'image Docker du conteneur OpenCode
+  stop              Arrête le conteneur
+  restart           Redémarre le conteneur
+  status            Affiche l'état du conteneur, du serveur et du MCP
+  list              Liste tous les projets gérés et leur statut
+  diagnose          Diagnostique Docker, jeton GitLab et MCP
+  pair              Génère un lien d'appairage pour connecter un client (Desktop, app)
+  sync              Synchronise la configuration commune et les skills
+  validate-context  Valide le contexte projet (code de retour non nul si incomplet)
+
+Modules (fonctionnalités activables par projet) :
+  module list [<projet>]            État des modules (disponibles/actifs)
+  module info <nom>                 Détail d'un module
+  module enable <projet> <nom>...   Active des modules (+ dépendances)
+  module disable <projet> <nom>...  Désactive des modules (--cascade si dépendants)
+  module generate <projet>          Régénère la config des modules actifs
+
+Skills (fonctionnalités activables par projet) :
+  skill list [<projet>]             État des skills (disponibles/actifs)
+  skill info <nom>                  Détail d'un skill
+  skill enable <projet> <nom>...    Installe des skills (refus si dépendance module manquante)
+  skill disable <projet> <nom>...   Désinstalle des skills
+  skill generate <projet>           Resynchronise les skills actifs depuis le catalogue
+
+Worktrees (essais verrouillés, stack Docker du projet jamais modifiée):
+  worktree add <repo> <branche> [répertoire] [--base <réf>]
+                                 Crée <repo>/.worktrees/<répertoire> sur <branche>
+                                 (défaut : <répertoire> = branche, '/' → '-')
+                                 --base <réf> : point de départ de la nouvelle
+                                 branche (main-v2, origin/main, un SHA…)
+                                 sinon HEAD courant du dépôt principal
+  worktree list <repo>           Liste les worktrees et l'état du verrou de test
+  worktree remove <repo> <nom>   Supprime un worktree (refusé si test en cours)
+  worktree reserve <repo> --owner <session>
+                                 Prend le verrou de test, retourne un jeton
+  worktree activate <repo> <nom> --token <jeton>
+                                 Le webroot servi pointe sur le worktree <nom>
+  worktree restore <repo> --token <jeton>
+                                 Remet le webroot à l'état initial
+  worktree release <repo> --token <jeton>
+                                 Libère le verrou (après restore)
+  worktree status <repo>         État du verrou et du point d'entrée
+  worktree force <repo> --owner <session>
+                                 Reprend la main sur un verrou PÉRIMÉ uniquement
+
+Exemple:
+  {PROG} start /home/slavielle/workspace/refonte-stgs
+  {PROG} validate-context /home/slavielle/workspace/selectour
+  {PROG} worktree add /home/slavielle/workspace/refonte-stgs v2/1234-fix-login
+""")
+    sys.exit(1)
+
+
+def exec_mcp() -> int:
+    """`mcp` : remplace le processus par le serveur MCP stdio du runner."""
+    try:
+        os.execv(str(RUNNER_VENV_PYTHON), [str(RUNNER_VENV_PYTHON), str(RUNNER_SRC_DIR / "server.py")])
+    except OSError as exc:
+        error(f"Impossible de lancer le serveur MCP : {exc}")
+        return 127
+    return 0  # unreachable
+
+
+def main(argv: list[str] | None = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+
+    if argv and argv[0] == "mcp":
+        return exec_mcp()
+
+    if not argv:
+        usage()
+
+    command = argv[0]
+    rest = argv[1:]
+
+    if command not in KNOWN_COMMANDS:
+        error(f"Commande inconnue : {command}")
+        usage()
+
+    project_arg = rest[0] if rest else ""
+
+    if command not in SELF_ARGV_COMMANDS and not project_arg:
+        error("Le chemin du projet est obligatoire.")
+        print()
+        usage()
+
+    if command not in SELF_ARGV_COMMANDS and not Path(project_arg).is_dir():
+        error(f"Le projet n'existe pas : {project_arg}")
+        return 1
+
+    project_dir = Path(project_arg).resolve() if project_arg else None
+
+    try:
+        if command == "start":
+            from cli.commands.lifecycle import cmd_start
+
+            return cmd_start(project_dir)
+        if command == "stop":
+            from cli.commands.lifecycle import cmd_stop
+
+            return cmd_stop(project_dir)
+        if command == "restart":
+            from cli.commands.lifecycle import cmd_restart
+
+            return cmd_restart(project_dir)
+        if command == "build":
+            from cli.commands.lifecycle import cmd_build
+
+            return cmd_build(project_dir)
+        if command == "forget":
+            from cli.commands.lifecycle import cmd_forget
+
+            return cmd_forget(project_dir)
+        if command == "pair":
+            from cli.commands.lifecycle import cmd_pair
+
+            return cmd_pair(project_dir, rest[1:])
+        if command == "status":
+            from cli.commands.inspect import cmd_status
+
+            return cmd_status(project_dir)
+        if command == "list":
+            from cli.commands.inspect import cmd_list
+
+            return cmd_list()
+        if command == "diagnose":
+            from cli.commands.inspect import cmd_diagnose
+
+            return cmd_diagnose(project_dir)
+        if command == "sync":
+            from cli.commands.sync import cmd_sync
+
+            return cmd_sync(project_dir)
+        if command == "validate-context":
+            from cli.commands.validate import cmd_validate
+
+            return cmd_validate(project_dir)
+        if command == "module":
+            from cli.commands.modules import cmd_module
+
+            return cmd_module(rest)
+        if command == "skill":
+            from cli.commands.skills import cmd_skill
+
+            return cmd_skill(rest)
+        if command == "worktree":
+            from cli.commands.worktree import cmd_worktree
+
+            return cmd_worktree(rest)
+    except CommandError as exc:
+        for line in str(exc).splitlines():
+            error(line)
+        return exc.exit_code
+    except SilentExit as exc:
+        return exc.exit_code
+    except KeyboardInterrupt:
+        return 130
+
+    usage()
