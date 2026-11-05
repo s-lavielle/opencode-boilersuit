@@ -1,0 +1,119 @@
+"""Frontière Docker : le SEUL module qui parle à `docker compose`.
+
+Même convention que le bash : le compose de base est passé explicitement
+en `-f` (dès qu'un `-f` est fourni, Compose ignore le `./compose.yaml`
+implicite), puis les fragments Compose des modules actifs.
+"""
+
+from __future__ import annotations
+
+import subprocess
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from common.paths import MODULES_DIR, REPO_ROOT, SERVICE
+from instance.identity import Instance
+
+BASE_COMPOSE_FILE = REPO_ROOT / "compose.yaml"
+
+
+def active_module_names(instance: Instance) -> list[str]:
+    """Modules actifs de l'instance (manifeste, sinon inférés du opencode.jsonc)."""
+    try:
+        from module_config import effective_active, load_modules
+
+        modules = load_modules(MODULES_DIR)
+        return list(effective_active(instance.config_dir, modules))
+    except Exception:  # noqa: BLE001 — jamais bloquant pour docker
+        return []
+
+
+def module_compose_files(instance: Instance) -> list[Path]:
+    """Fragments Compose (`modules/<nom>/compose.yaml`) des modules actifs."""
+    files: list[Path] = []
+    for name in active_module_names(instance):
+        fragment = MODULES_DIR / name / "compose.yaml"
+        if fragment.is_file():
+            files.append(fragment)
+    return files
+
+
+@dataclass
+class Compose:
+    """Invocation de `docker compose` pour une instance."""
+
+    env_file: Path
+    project_name: str
+    files: list[Path] = field(default_factory=lambda: [BASE_COMPOSE_FILE])
+
+    def cmd(self, *args: str) -> list[str]:
+        command = ["docker", "compose", "--env-file", str(self.env_file), "-p", self.project_name]
+        for f in self.files:
+            command += ["-f", str(f)]
+        command += list(args)
+        return command
+
+    def run(self, *args: str, **kwargs) -> subprocess.CompletedProcess:
+        kwargs.setdefault("check", False)
+        command = self.cmd(*args)
+        try:
+            return subprocess.run(command, **kwargs)
+        except OSError as exc:
+            # Docker absent/erreur de lancement : équivalent du message
+            # "command not found" du bash (code 127, jamais une exception).
+            return subprocess.CompletedProcess(command, 127, stdout="", stderr=str(exc))
+
+    # --- état ---
+
+    def ps_services(self, status: str | None = None) -> list[str]:
+        args = ["ps"]
+        if status:
+            args += ["--status", status]
+        args.append("--services")
+        result = self.run(*args, capture_output=True, text=True)
+        if result.returncode != 0:
+            return []
+        return [line for line in result.stdout.splitlines() if line]
+
+    def service_running(self) -> bool:
+        return SERVICE in self.ps_services(status="running")
+
+    def service_exists(self) -> bool:
+        return SERVICE in self.ps_services(status="all") or SERVICE in self.ps_services()
+
+    # --- cycle de vie ---
+
+    def up(self) -> subprocess.CompletedProcess:
+        return self.run("up", "-d", SERVICE)
+
+    def stop_service(self) -> subprocess.CompletedProcess:
+        return self.run("stop", SERVICE)
+
+    def down(self) -> subprocess.CompletedProcess:
+        return self.run("down")
+
+    def build(self, modules_arg: str) -> subprocess.CompletedProcess:
+        return self.run("build", "--build-arg", f"MODULES={modules_arg}", SERVICE)
+
+    def logs_tail(self, tail: int = 50) -> subprocess.CompletedProcess:
+        return self.run("logs", f"--tail={tail}", SERVICE, capture_output=True, text=True)
+
+    # --- exécution dans le conteneur ---
+
+    def exec_service(self, *args: str, tty: bool = False, **kwargs) -> subprocess.CompletedProcess:
+        """`compose exec [-T] <service> ...` — tty=True pour l'interaction utilisateur."""
+        prefix = ["exec"] if tty else ["exec", "-T"]
+        return self.run(*prefix, SERVICE, *args, **kwargs)
+
+    def exec_opencode(self, *args: str, tty: bool = False, **kwargs) -> subprocess.CompletedProcess:
+        """`compose exec [-T] <service> opencode ...` (la CLI OpenCode dans le conteneur)."""
+        return self.exec_service("opencode", *args, tty=tty, **kwargs)
+
+
+def compose_for(instance: Instance) -> Compose:
+    """Client Compose de l'instance (compose de base + fragments des modules actifs)."""
+    return Compose(
+        env_file=instance.env_file,
+        project_name=instance.compose_project,
+        files=[BASE_COMPOSE_FILE, *module_compose_files(instance)],
+    )

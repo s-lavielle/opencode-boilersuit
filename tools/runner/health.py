@@ -1,0 +1,185 @@
+"""Diagnostics d'exécution : serveur OpenCode, MCP, checks de modules.
+
+État des MCP donné par `opencode mcp list` DANS le conteneur ; les
+vérifications sont pilotées par les modules actifs de l'instance :
+prérequis déclarés (module.yaml), serveurs attendus, puis checks
+spécifiques (modules/<nom>/check.sh exécuté dans le conteneur).
+"""
+
+from __future__ import annotations
+
+import re
+import subprocess
+import time
+import urllib.error
+import urllib.request
+
+from common.console import error, info, success, warn
+from common.paths import MODULES_DIR, PROG, SERVICE
+from compose.client import Compose, active_module_names
+from instance.identity import Instance
+
+SERVER_WAIT_ATTEMPTS = 30
+MCP_WAIT_ATTEMPTS = 20
+
+
+def _http_ok(url: str, timeout: float = 2.0) -> bool:
+    try:
+        with urllib.request.urlopen(url, timeout=timeout) as response:
+            return response.status < 400
+    except (urllib.error.URLError, OSError, ValueError):
+        return False
+
+
+def wait_for_server(instance: Instance, compose: Compose) -> bool:
+    info("Attente du serveur OpenCode...")
+    url = f"http://127.0.0.1:{instance.port}"
+    for _ in range(SERVER_WAIT_ATTEMPTS):
+        if _http_ok(url):
+            success(f"Serveur OpenCode disponible sur le port {instance.port}.")
+            return True
+        time.sleep(1)
+
+    error(f"Le serveur OpenCode ne répond pas après {SERVER_WAIT_ATTEMPTS} secondes.")
+    print()
+    info("Derniers logs du conteneur :")
+    result = compose.logs_tail(50)
+    if result.stdout:
+        print(result.stdout, end="")
+    if result.stderr:
+        print(result.stderr, end="")
+    return False
+
+
+# ============================================================
+# MCP
+# ============================================================
+
+def mcp_list_output(compose: Compose) -> str:
+    """Sortie de `opencode mcp list` (stdout+stderr, jamais bloquant)."""
+    result = compose.exec_opencode("mcp", "list", capture_output=True, text=True)
+    return (result.stdout or "") + (result.stderr or "")
+
+
+def mcp_status_line(output: str, name: str) -> str:
+    """Lignes de l'état MCP mentionnant `name` (regex, insensible à la casse)."""
+    return "\n".join(
+        line for line in output.splitlines() if re.search(name, line, re.IGNORECASE)
+    )
+
+
+def mcp_needs_auth(status_line: str) -> bool:
+    return bool(re.search(r"needs authentication", status_line, re.IGNORECASE))
+
+
+def mcp_connected(status_line: str) -> bool:
+    # Le mot "connected" doit être un mot entier : le motif '<nom>.*connected'
+    # matcherait aussi "disconnected".
+    return bool(re.search(r"(^|\s)connected(\s|$)", status_line))
+
+
+def expected_servers(instance: Instance) -> list[str]:
+    """Noms des serveurs MCP attendus (modules actifs de l'instance)."""
+    try:
+        from module_config import load_modules
+
+        modules = load_modules(MODULES_DIR)
+        names: list[str] = []
+        for name in active_module_names(instance):
+            names.extend(modules[name].servers)
+        return names
+    except Exception:  # noqa: BLE001 — diagnostic, jamais bloquant
+        return []
+
+
+def _run_check_sh(compose: Compose, check_sh) -> bool:
+    """`compose exec -T <service> sh -s < check.sh` (script fourni par stdin)."""
+    try:
+        result = subprocess.run(
+            compose.cmd("exec", "-T", SERVICE, "sh", "-s"),
+            input=check_sh.read_bytes(),
+            check=False,
+        )
+    except OSError:
+        return False
+    return result.returncode == 0
+
+
+def check_modules(instance: Instance, compose: Compose) -> int:
+    """Diagnostic des modules actifs. Retourne 0 (OK) ou 1 (problèmes)."""
+    info("Vérification des modules actifs...")
+
+    active = active_module_names(instance)
+    info(f"Modules actifs : {' '.join(active) if active else '<aucun>'}")
+
+    problems = 0
+
+    # Prérequis déclarés (fichiers hôte, variables, binaires).
+    from module_config.cli import main as module_main
+
+    try:
+        if module_main([
+            "check",
+            "--modules-dir", str(MODULES_DIR),
+            "--config-dir", str(instance.config_dir),
+        ]) != 0:
+            problems = 1
+    except SystemExit as exc:
+        if exc.code:
+            problems = 1
+
+    if not active:
+        if problems == 0:
+            success("Aucun module actif : rien à vérifier.")
+        return problems
+
+    # Au démarrage, le service répond en HTTP avant d'avoir connecté les
+    # MCP (~1 à 5 s) : un `mcp list` précoce renvoie "No MCP servers
+    # configured". On patiente que les serveurs apparaissent.
+    out = ""
+    for _ in range(MCP_WAIT_ATTEMPTS):
+        out = mcp_list_output(compose)
+        if out and "no mcp servers configured" not in out.lower():
+            break
+        time.sleep(1)
+
+    if re.search(r"NotFound|spawn", out, re.IGNORECASE):
+        error("Un binaire de module est absent du conteneur.")
+        info("L'image Docker a changé sans être reconstruite :")
+        info(f"  {PROG} build {instance.project_dir}")
+        info(f"  {PROG} restart {instance.project_dir}")
+        problems = 1
+
+    for name in expected_servers(instance):
+        fresh = mcp_list_output(compose)
+        line = mcp_status_line(fresh, name)
+
+        if mcp_connected(line):
+            success(f"MCP {name} connecté.")
+        elif not re.search(name, out, re.IGNORECASE):
+            error(f"Le serveur MCP '{name}' est absent de la configuration chargée.")
+            info(f"Régénérez la config : {PROG} module generate {instance.project_dir}")
+            problems = 1
+        elif mcp_needs_auth(line):
+            error(f"MCP {name} en attente d'authentification.")
+            info(f"Authentifiez-le depuis l'interface : /mcps, puis {name}.")
+            problems = 1
+        else:
+            warn(f"MCP {name} n'est pas connecté.")
+            info("État MCP :")
+            print("\n".join(f"    {ln}" for ln in out.splitlines()))
+            problems = 1
+
+    # Vérifications spécifiques portées par les modules, exécutées dans
+    # le conteneur (contrat : le script lit l'environnement du service).
+    for mod in active:
+        check_sh = MODULES_DIR / mod / "check.sh"
+        if not check_sh.is_file():
+            continue
+        if compose.service_running() and _run_check_sh(compose, check_sh):
+            success(f"Vérifications spécifiques ({mod}) : OK")
+        else:
+            error(f"Vérifications spécifiques ({mod}) : en échec.")
+            problems = 1
+
+    return problems

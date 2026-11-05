@@ -1,0 +1,40 @@
+"""Chemins et constantes du dépôt template.
+
+Tous les chemins sont absolus, résolus depuis l'emplacement de ce module :
+la commande fonctionne quel que soit le répertoire courant (comme le bash,
+qui faisait `cd "$SCRIPT_DIR"`).
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
+# Nom d'invocation de la commande (équivalent `$0` dans les messages bash).
+PROG = os.environ.get("OPENCODE_PROJECT_PROG") or sys.argv[0]
+
+# tools/common/paths.py -> tools/common -> tools -> racine du dépôt
+TOOLS_DIR = Path(__file__).resolve().parents[1]
+REPO_ROOT = TOOLS_DIR.parent
+
+# Fournisseurs de données du dépôt (jamais importés comme modules Python).
+MODULES_DIR = REPO_ROOT / "modules"
+SKILLS_DIR = REPO_ROOT / "skills"
+CONFIG_TEMPLATE_DIR = REPO_ROOT / "config"
+
+# État des instances.
+ENV_DIR = REPO_ROOT / ".env.d"
+HOME_BASE = REPO_ROOT / "opencode-home"
+PORTS_FILE = HOME_BASE / ".ports"
+
+# Composant runner MCP (venv séparé, voir project-runner/pyproject.toml).
+RUNNER_DIR = REPO_ROOT / "project-runner"
+RUNNER_VENV_PYTHON = RUNNER_DIR / ".venv" / "bin" / "python"
+RUNNER_SRC_DIR = RUNNER_DIR / "src"
+
+# Constantes d'instance.
+SERVICE = "opencode"
+BASE_PORT = 4096
+SERVICE_PORT_OFFSET = 10000
+TEMPLATE_BRANCH = "main"
