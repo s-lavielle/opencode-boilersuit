@@ -38,6 +38,9 @@ mkdir -p "$HOME/.gortex"
 if [ ! -f "$HOME/.gortex/config.yaml" ]; then
     printf 'mcp:\n  allow_embedded: true\n' > "$HOME/.gortex/config.yaml"
 fi
+# Plafond mémoire souple (Go) : le daemon auto-démarré hérite de
+# l'environnement. Défaut 2GiB ; ajustable par projet via GORTEX_MEMLIMIT.
+export GOMEMLIMIT="${GORTEX_MEMLIMIT:-2GiB}"
 gortex track "$PWD" >/dev/null 2>&1 || true
 exec gortex mcp
 EOF
