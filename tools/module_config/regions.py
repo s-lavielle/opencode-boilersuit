@@ -1,0 +1,93 @@
+"""Régions générées du opencode.jsonc (code déplacé de tools/module_config.py)."""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+from .jsonc import find_top_level_key
+
+# ----------------------------------------------------------- génération
+
+BEGIN_MCP = "// BEGIN modules — généré par `opencode-project module` (ne pas éditer)"
+END_MCP = "// END modules"
+BEGIN_RULES = "// BEGIN module-rules — généré par `opencode-project module` (ne pas éditer)"
+END_RULES = "// END module-rules"
+
+
+def render_mcp_block(servers: dict, indent: str = "  ") -> str:
+    body = json.dumps({"servers": servers}, indent=2, ensure_ascii=False)
+    body = "\n".join(indent + line for line in body.splitlines()).lstrip()
+    return f'{indent}{BEGIN_MCP}\n{indent}"mcp": {body},\n{indent}{END_MCP}'
+
+
+def render_rules_lines(paths: list[str], indent: str = "    ") -> str:
+    lines = [f"{indent}{BEGIN_RULES}"]
+    for p in paths:
+        lines.append(f'{indent}"{p}",')
+    lines.append(f"{indent}{END_RULES}")
+    return "\n".join(lines)
+
+
+def splice(text: str, region: str, begin: str, end: str) -> str:
+    b = text.find(begin)
+    e = text.find(end)
+    if b == -1 or e == -1 or e < b:
+        raise ValueError(f"marqueurs introuvables : {begin!r}..{end!r}")
+    line_start = text.rfind("\n", 0, b) + 1
+    if not text[line_start:b].strip():
+        b = line_start
+    return text[:b] + region + text[e + len(end):]
+
+
+def has_markers(text: str, begin: str, end: str) -> bool:
+    return begin in text and end in text and text.index(begin) < text.index(end)
+
+
+def ensure_mcp_region(text: str, servers: dict) -> str:
+    if has_markers(text, BEGIN_MCP, END_MCP):
+        return splice(text, render_mcp_block(servers), BEGIN_MCP, END_MCP)
+    start, end = find_top_level_key(text, "mcp")
+    line_start = text.rfind("\n", 0, start) + 1
+    if not text[line_start:start].strip():
+        start = line_start
+    j = end
+    while j < len(text) and text[j] in " \t\r\n":
+        j += 1
+    if j < len(text) and text[j] == ",":
+        end = j + 1
+    return text[:start] + render_mcp_block(servers) + text[end:]
+
+
+def ensure_rules_region(text: str, paths: list[str]) -> str:
+    if has_markers(text, BEGIN_RULES, END_RULES):
+        return splice(text, render_rules_lines(paths), BEGIN_RULES, END_RULES)
+    start, end = find_top_level_key(text, "instructions")
+    insert_at = end - 1
+    before = text[:insert_at]
+    stripped = before.rstrip()
+    tail_ws = before[len(stripped):]
+    if stripped.endswith(","):
+        stripped = stripped[:-1]
+    region = ",\n" + render_rules_lines(paths) + tail_ws
+    return stripped + region + text[insert_at:]
+
+
+def strip_legacy_rule_entries(text: str, basenames: set[str]) -> str:
+    """Retire des instructions les entrées legacy « ~/rules/<fichier> » pour
+    les règles désormais portées par un module (hors régions générées)."""
+    out: list[str] = []
+    in_region = False
+    for line in text.splitlines(keepends=True):
+        stripped = line.strip()
+        if stripped.startswith("// BEGIN"):
+            in_region = True
+        if not in_region:
+            m = re.match(r'^\s*"([^"]+)"\s*,?\s*$', line)
+            if m and "/modules/" not in m.group(1) and Path(m.group(1)).name in basenames:
+                continue  # entrée legacy : la règle est portée par son module
+        out.append(line)
+        if stripped.startswith("// END"):
+            in_region = False
+    return "".join(out)
