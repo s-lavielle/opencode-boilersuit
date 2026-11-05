@@ -1,0 +1,9 @@
+# Métadonnées du skill — consommées par `opencode-project skill`.
+#
+# default  : true = socle, installé sur toute instance (sauf désactivation
+#            explicite via `skill disable`).
+# requires : prérequis bloquants — le skill n'est installé que s'ils sont
+#            satisfaits (ici : modules MCP actifs sur l'instance).
+id: maj-knowledge
+default: true
+requires:

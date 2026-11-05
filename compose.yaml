@@ -47,7 +47,4 @@ services:
       # Données/configuration propres à cette instance
       - ${OPENCODE_HOME}:/tmp/opencode-home
 
-      # Skills OpenCode
-      - ./skills:/root/.config/opencode/skills
-
     working_dir: ${OPENCODE_PROJECT}

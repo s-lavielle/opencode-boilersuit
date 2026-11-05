@@ -35,6 +35,11 @@ Les chemins passent par `~/` (résolu depuis `$HOME`, propre à chaque
 instance) : un chemin relatif serait résolu depuis le workspace du projet,
 pas depuis le répertoire de configuration.
 
-`opencode-project start|restart|sync` resynchronise `AGENTS.md` et
-`rules/` depuis le template, mais ne touche jamais au `opencode.jsonc`
-local de l'instance ni à `project-context.yaml`.
+Les **skills** suivent le même principe : le catalogue vit dans `skills/`
+à la racine du dépôt, et `opencode-project skill enable|disable` décide
+quels skills sont copiés dans l'instance. Seuls les skills installés sont
+disponibles dans la session.
+
+`opencode-project start|restart|sync` resynchronise `AGENTS.md` et `rules/`
+depuis le template, mais ne touche jamais au `opencode.jsonc` local de
+l'instance ni à `project-context.yaml`.

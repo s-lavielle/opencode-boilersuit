@@ -158,7 +158,7 @@ Arborescence du dépôt :
 │   └── .gitkeep
 ├── project-runner/
 ├── tools/
-└── skills/
+└── skills/            catalogue des skills activables par projet
 ```
 
 Le répertoire `opencode-home` contient les données locales générées par les instances OpenCode.
@@ -389,6 +389,91 @@ cp opencode-home/<id>/.config/opencode/opencode.jsonc ~/opencode.jsonc.bak
 
 ---
 
+# Skills (fonctionnalités activables)
+
+Un skill (procedurale, lisible par l'agent) est packagé en répertoire
+autonome de `skills/`, installé ou non **par projet**. Un skill non
+installé n'existe pas pour l'instance.
+
+```text
+skills/
+├── maj-knowledge/
+│   ├── skill.yaml     métadonnées (socle ou non, dépendances modules)
+│   └── SKILL.md       procédure (+ fichiers annexes au besoin)
+├── sauve-context/
+└── mail-synthese-client/
+```
+
+La description du skill est lue dans le frontmatter de `SKILL.md` (source
+unique) ; `skill.yaml` ne porte que le reste :
+
+```yaml
+id: mail-synthese-client
+default: false          # true = socle, installé sur toute instance
+requires:
+  modules:              # modules MCP nécessaires — bloquant à l'activation
+    - gitlab
+```
+
+## Commandes
+
+```sh
+./opencode-project skill list [<projet>]          état des skills
+./opencode-project skill info <nom>               détail d'un skill
+./opencode-project skill enable <projet> <nom>…   installation
+./opencode-project skill disable <projet> <nom>…  désinstallation
+./opencode-project skill generate <projet>        resynchronisation
+```
+
+L'installation copie le répertoire du skill dans `skills/` du répertoire de
+configuration de l'instance (là où OpenCode les découvre) ; la
+désinstallation le retire. Le manifeste `skills.yaml` de l'instance est la
+source de vérité de l'état :
+
+```yaml
+enabled:                 # optionnels explicitement activés
+  - mail-synthese-client
+disabled:                # explicitement retirés (y compris du socle)
+  - sauve-context
+```
+
+État effectif : `(socle ∪ enabled) − disabled`. Les skills du **socle**
+(`default: true`) sont installés d'office sur toute instance ; les
+optionnels attendent un `skill enable`. Une désactivation explicite est
+stable : le skill ne revient pas à la synchro suivante.
+
+## Dépendances modules
+
+Un skill dont `requires.modules` n'est pas satisfait **n'est pas
+installé** : `skill enable` refuse et indique le `module enable` à
+lancer. Un skill du socle bloqué est signalé « en attente » à chaque
+synchro et s'installe automatiquement une fois le module actif.
+
+Les skills déjà installés ne sont jamais supprimés pour ce motif ; les
+répertoires présents dans l'instance mais absents du catalogue (skills
+personnels) ne sont **jamais** modifiés.
+
+## Ajouter un skill
+
+1. Créer `skills/<nom>/` avec `SKILL.md` (frontmatter `name` +
+   `description`) et `skill.yaml` ;
+2. `./opencode-project skill enable <projet> <nom>`.
+
+## Migrer une instance existante
+
+L'état est **inféré** des skills déjà présents dans l'instance (y compris
+copiés à la main) : `skill list <projet>` montre ce qui est réputé actif.
+Le premier `skill enable|disable` écrit le manifeste. Aucun rebuild n'est
+nécessaire — ce ne sont que des fichiers :
+
+```sh
+./opencode-project skill list <projet>           # vérifier l'inférence
+./opencode-project skill disable <projet> …      # au besoin
+./opencode-project restart <projet>
+```
+
+---
+
 # Identification des instances
 
 Le script calcule un hash court à partir du chemin absolu du projet.
@@ -576,11 +661,10 @@ Le répertoire utilisé sur l'hôte est déterminé par :
 OPENCODE_HOME
 ```
 
-Les skills sont montés depuis :
-
-```text
-./skills
-```
+Les skills ne sont pas montés : les skills actifs du projet sont **copiés**
+dans le `HOME` de l'instance par `opencode-project skill enable|disable`
+(voir [Skills](#skills-fonctionnalités-activables)). OpenCode les découvre
+dans le répertoire `skills/` de sa configuration.
 
 Le Thunderbird MCP est monté en lecture seule :
 

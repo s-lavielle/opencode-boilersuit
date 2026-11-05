@@ -143,15 +143,9 @@ cd ~/opencode-docker
 
 Le chemin du dépôt est libre ; le reste du document suppose `~/opencode-docker`.
 
-Créer le répertoire `skills/` (monté par `compose.yaml`) pour éviter qu'il soit
-créé root par Docker :
-
-```bash
-mkdir -p skills
-```
-
-Les skills réellement utilisés sont ceux de `config/skills/`, copiés dans le
-`HOME` de chaque instance par la commande `sync`.
+Le répertoire `skills/` du dépôt est le **catalogue des skills** (versionné,
+rien à créer) : les skills actifs de chaque projet y sont copiés dans le
+`HOME` de l'instance par `sync` et `skill enable|disable`.
 
 ### 2.2 Créer l'environnement Python du runner MCP
 
@@ -389,7 +383,7 @@ copie locale `opencode-home/<instance>/.config/opencode/opencode.jsonc` puis
 cd ~/opencode-docker
 git pull
 
-# Reconfigurer une instance existante (AGENTS.md, rules/, skills/,
+# Reconfigurer une instance existante (AGENTS.md, rules/, skills actifs,
 # project-context.* — jamais opencode.jsonc ni project-context.yaml)
 ./opencode-project sync /chemin/absolu/du/projet
 

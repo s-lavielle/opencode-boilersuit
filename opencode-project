@@ -87,6 +87,7 @@ Commandes:
   diagnose          Diagnostique Docker, jeton GitLab et MCP
   pair              Génère un lien d'appairage pour connecter un client (Desktop, app)
   sync              Synchronise la configuration commune et les skills
+  validate-context  Valide le contexte projet (code de retour non nul si incomplet)
 
 Modules (fonctionnalités activables par projet) :
   module list [<projet>]            État des modules (disponibles/actifs)
@@ -94,7 +95,13 @@ Modules (fonctionnalités activables par projet) :
   module enable <projet> <nom>...   Active des modules (+ dépendances)
   module disable <projet> <nom>...  Désactive des modules (--cascade si dépendants)
   module generate <projet>          Régénère la config des modules actifs
-  validate-context  Valide le contexte projet (code de retour non nul si incomplet)
+
+Skills (fonctionnalités activables par projet) :
+  skill list [<projet>]             État des skills (disponibles/actifs)
+  skill info <nom>                  Détail d'un skill
+  skill enable <projet> <nom>...    Installe des skills (refus si dépendance module manquante)
+  skill disable <projet> <nom>...   Désinstalle des skills
+  skill generate <projet>           Resynchronise les skills actifs depuis le catalogue
 
 Worktrees (essais verrouillés, stack Docker du projet jamais modifiée):
   worktree add <repo> <branche> [répertoire] [--base <réf>]
@@ -142,7 +149,7 @@ if [[ -z "$COMMAND" ]]; then
 fi
 
 case "$COMMAND" in
-    start|stop|restart|status|diagnose|sync|forget|list|validate-context|worktree|pair|build|module)
+    start|stop|restart|status|diagnose|sync|forget|list|validate-context|worktree|pair|build|module|skill)
         ;;
     *)
         error "Commande inconnue : $COMMAND"
@@ -150,18 +157,18 @@ case "$COMMAND" in
         ;;
 esac
 
-if [[ "$COMMAND" != "mcp" && "$COMMAND" != "list" && "$COMMAND" != "worktree" && "$COMMAND" != "module" && -z "$PROJECT_DIR" ]]; then
+if [[ "$COMMAND" != "mcp" && "$COMMAND" != "list" && "$COMMAND" != "worktree" && "$COMMAND" != "module" && "$COMMAND" != "skill" && -z "$PROJECT_DIR" ]]; then
     error "Le chemin du projet est obligatoire."
     echo
     usage
 fi
 
-if [[ "$COMMAND" != "mcp" && "$COMMAND" != "list" && "$COMMAND" != "worktree" && "$COMMAND" != "module" && ! -d "$PROJECT_DIR" ]]; then
+if [[ "$COMMAND" != "mcp" && "$COMMAND" != "list" && "$COMMAND" != "worktree" && "$COMMAND" != "module" && "$COMMAND" != "skill" && ! -d "$PROJECT_DIR" ]]; then
     error "Le projet n'existe pas : $PROJECT_DIR"
     exit 1
 fi
 
-if [[ -n "$PROJECT_DIR" && "$COMMAND" != "worktree" && "$COMMAND" != "module" ]]; then
+if [[ -n "$PROJECT_DIR" && "$COMMAND" != "worktree" && "$COMMAND" != "module" && "$COMMAND" != "skill" ]]; then
     PROJECT_DIR="$(realpath "$PROJECT_DIR")"
 fi
 
@@ -312,6 +319,7 @@ EOF
 sync_common_config() {
     local config_dir="$OPENCODE_HOME/.config/opencode"
     local template_dir="$SCRIPT_DIR/config"
+    local py
 
     template_check_branch
 
@@ -322,7 +330,17 @@ sync_common_config() {
     cp "$template_dir/AGENTS.md" "$config_dir/AGENTS.md"
     cp "$template_dir/project-context.schema.yaml" "$config_dir/project-context.schema.yaml"
     cp "$template_dir/project-context.example.yaml" "$config_dir/project-context.example.yaml"
-    cp -a "$template_dir/skills/." "$config_dir/skills/"
+
+    # Skills : seuls les skills actifs de l'instance sont copiés depuis le
+    # catalogue `skills/` du dépôt (voir tools/skill_config.py). L'état est
+    # piloté par le manifeste skills.yaml ; les skills bloqués par une
+    # dépendance module non satisfaite sont signalés à chaque synchro.
+    if py="$(context_python)"; then
+        "$py" "$SCRIPT_DIR/tools/skill_config.py" generate \
+            --skills-dir "$SCRIPT_DIR/skills" \
+            --modules-dir "$SCRIPT_DIR/modules" \
+            --config-dir "$config_dir" || true
+    fi
 
     # Règles thématiques (un thème par fichier), chargées via le champ
     # `instructions` du opencode.jsonc de l'instance. Seules les règles
@@ -332,7 +350,6 @@ sync_common_config() {
 
     # Règles des modules actifs : re-copiées depuis les définitions du
     # dépôt à chaque synchro (la config de l'instance n'est pas touchée).
-    local py
     if py="$(context_python)"; then
         "$py" "$SCRIPT_DIR/tools/module_config.py" refresh-rules \
             --modules-dir "$SCRIPT_DIR/modules" \
@@ -1088,6 +1105,18 @@ diagnose() {
         problems=$((problems + 1))
     fi
 
+    # --------------------------------------------------------
+    # Skills actifs
+    # --------------------------------------------------------
+
+    echo
+    echo "=== Skills actifs ==="
+    echo
+
+    # Informationnel : un skill dont la dépendance module n'est pas
+    # satisfaite est signalé, mais ne fait pas échouer le diagnostic.
+    skill_py check --config-dir "$OPENCODE_HOME/.config/opencode" || true
+
     echo
     echo "========================================"
 
@@ -1503,6 +1532,93 @@ module_cmd() {
 }
 
 # ============================================================
+# SKILLS
+# ============================================================
+#
+# Un skill (skills/<nom>/ du dépôt) porte son SKILL.md et ses fichiers
+# annexes. L'activation est propre à chaque instance : les skills actifs
+# sont copiés dans le répertoire skills/ du HOME de l'instance, là où
+# OpenCode les découvre.
+#
+# Voir tools/skill_config.py pour la logique (manifeste skills.yaml,
+# socle par défaut, dépendances modules).
+
+skill_py() {
+    local py
+
+    py="$(context_python)" || {
+        error "Python introuvable : gestion des skills impossible."
+        exit 1
+    }
+
+    "$py" "$SCRIPT_DIR/tools/skill_config.py" \
+        --skills-dir "$SCRIPT_DIR/skills" \
+        --modules-dir "$SCRIPT_DIR/modules" \
+        "$@"
+}
+
+skill_cmd() {
+    local action="${1:-}"
+    shift || true
+
+    case "$action" in
+        info)
+            if [[ $# -lt 1 ]]; then
+                error "Usage : $0 skill info <nom>"
+                exit 1
+            fi
+            skill_py info "$@"
+            ;;
+
+        list)
+            # skill list [<projet>] : sans projet, état des skills du dépôt.
+            if [[ $# -ge 1 ]]; then
+                PROJECT_DIR="$(realpath "$1")"
+                write_env
+                skill_py list --config-dir "$OPENCODE_HOME/.config/opencode"
+            else
+                skill_py list
+            fi
+            ;;
+
+        enable|disable|generate)
+            if [[ $# -lt 1 ]]; then
+                error "Usage : $0 skill $action <projet> [nom...]"
+                exit 1
+            fi
+            local project="$1"
+            shift
+
+            PROJECT_DIR="$(realpath "$project")"
+
+            if [[ ! -d "$PROJECT_DIR" ]]; then
+                error "Le projet n'existe pas : $project"
+                exit 1
+            fi
+
+            write_env
+
+            if [[ ! -f "$OPENCODE_HOME/.config/opencode/opencode.jsonc" ]]; then
+                error "Instance non initialisée : lancez d'abord $0 start $project"
+                exit 1
+            fi
+
+            skill_py "$action" --config-dir "$OPENCODE_HOME/.config/opencode" "$@"
+
+            success "Skills de l'instance mis à jour."
+            info "Redémarrez l'instance pour appliquer : $0 restart $project"
+            ;;
+
+        *)
+            error "Sous-commande skill inconnue : ${action:-<vide>}"
+            echo
+            echo "Sous-commandes : list, info, enable, disable, generate"
+            exit 1
+            ;;
+    esac
+}
+
+# ============================================================
 # MAIN
 # ============================================================
 
@@ -1547,6 +1663,10 @@ case "$COMMAND" in
 
     module)
         module_cmd "${@:2}"
+        ;;
+
+    skill)
+        skill_cmd "${@:2}"
         ;;
 
     validate-context)
