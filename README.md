@@ -772,6 +772,10 @@ Ne pas afficher le contenu du fichier d'authentification.
 
 Le script `opencode-project` est l'interface principale pour gérer les instances OpenCode.
 
+Il existe en deux implémentations interchangeables — le bash historique et
+la version Python `./opencode-project-py` (voir
+[« Commande : bash et Python »](#commande-opencode-project-bash-et-python)).
+
 La syntaxe générale est :
 
 ```bash
@@ -790,6 +794,46 @@ status
 diagnose
 forget
 ```
+
+---
+
+# Commande `opencode-project` : bash et Python
+
+## En bref
+
+Deux implémentations coexistent pendant une transition : le script bash
+historique `./opencode-project`, et `./opencode-project-py`, réécriture
+Python modulaire qui le remplacera. Mêmes commandes, arguments, codes de
+retour et fichiers d'état : les deux se relaient sans problème sur une
+même instance.
+
+## En détail
+
+**Code.** Le bash reste la référence historique. La version Python vit
+dans `tools/`, découpé en domaines : `common` (noyau partagé), `instance`
+(identité, `.env.d`, ports, HOME), `compose` (unique frontière Docker),
+`runner` (runner MCP et diagnostics), `worktrees`, `cli` (commandes).
+Les outils `module_config`, `skill_config` et `project_context` sont des
+paquets partagés par les deux implémentations.
+
+**Tests.** `python3 -m unittest discover -s tools -p 'test_*.py'`
+(bibliothèque standard, aucun outillage supplémentaire).
+
+**À savoir.**
+
+* Un projet doit être géré par **un seul checkout du template à la fois** :
+  l'état (`.env.d/`, `opencode-home/`) est propre à chaque checkout, alors
+  que le conteneur Docker est identifié par le seul chemin du projet. En
+  cas de mélange, `start` avertit que le conteneur en marche ne correspond
+  pas à l'instance courante.
+* Le runner MCP exige son environnement Python propre à chaque checkout
+  (voir [INSTALL.md](INSTALL.md) § 2.2).
+* Divergence connue : quand Docker est absent, le libellé de l'erreur
+  diffère entre les deux commandes (les codes de sortie sont identiques).
+
+**Fin de transition.** La version bash sera supprimée lorsque la version
+Python aura fait ses preuves ; `./opencode-project` deviendra alors le
+lanceur Python.
 
 ---
 
