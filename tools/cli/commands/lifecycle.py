@@ -9,7 +9,7 @@ from pathlib import Path
 from common.console import error, info, success, warn
 from common.gitinfo import template_check_branch
 from common.paths import PROG
-from compose.client import compose_for
+from compose.client import Compose, active_module_names, compose_for, container_identity
 from instance.context import (
     init_project_context,
     show_context_state,
@@ -22,6 +22,24 @@ from runner.health import check_modules, wait_for_server
 from runner.lifecycle import start_runner, stop_runner
 
 from cli.commands.sync import sync_common_config
+
+
+def _warn_if_foreign_container(compose: Compose, inst) -> None:
+    """Avertit si le conteneur en marche vient d'un autre checkout du template."""
+    ident = container_identity(compose)
+    if ident is None:
+        return
+    port_differs = ident.port and ident.port != str(inst.port)
+    home_differs = ident.home and ident.home != str(inst.home)
+    if not (port_differs or home_differs):
+        return
+    warn("Le conteneur en marche ne correspond pas à cette instance :")
+    if port_differs:
+        info(f"  port du conteneur : {ident.port} (instance : {inst.port})")
+    if home_differs:
+        info(f"  HOME du conteneur : {ident.home} (instance : {inst.home})")
+    info("Un autre checkout de ce template gère peut-être ce projet :")
+    info(f"  stoppez-le depuis son checkout, ou lancez {PROG} forget depuis celui-ci.")
 
 
 def cmd_start(project_dir: Path) -> int:
@@ -39,13 +57,13 @@ def cmd_start(project_dir: Path) -> int:
     print()
 
     # Le runner n'existe que si son module est actif.
-    from compose.client import active_module_names
-
     if "project-runner" in active_module_names(inst):
-        start_runner(inst)
+        if not start_runner(inst):
+            return 1
 
     compose = compose_for(inst)
     if compose.service_running():
+        _warn_if_foreign_container(compose, inst)
         success("Le conteneur est déjà démarré.")
     else:
         info("Démarrage du conteneur OpenCode...")
@@ -105,6 +123,12 @@ def cmd_restart(project_dir: Path) -> int:
         info("Utilisation de start à la place...")
         return cmd_start(project_dir)
 
+    # Le runner n'existe que si son module est actif (comme dans start :
+    # le socket doit exister avant le montage Compose).
+    if "project-runner" in active_module_names(inst):
+        if not start_runner(inst):
+            return 1
+
     info("Redémarrage du conteneur OpenCode...")
 
     # Recrée le conteneur si la configuration Compose a changé
@@ -130,8 +154,6 @@ def cmd_build(project_dir: Path) -> int:
     # interpoler les variables de compose.yaml (volumes, environnement).
     inst = write_env(project_dir)
     template_check_branch()
-
-    from compose.client import active_module_names
 
     modules_list = " ".join(active_module_names(inst))
 

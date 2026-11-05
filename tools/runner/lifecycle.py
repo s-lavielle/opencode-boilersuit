@@ -23,6 +23,19 @@ def _pid_alive(pid: int) -> bool:
     return True
 
 
+def _remove_socket(socket_path: Path) -> None:
+    """Nettoie le chemin du socket, y compris le piège du bind-mount Docker.
+
+    Si le runner n'a jamais tourné quand le conteneur démarre, Docker crée
+    un RÉPERTOIRE root-owned à la place du fichier socket attendu : il faut
+    l'effacer avant de pouvoir créer le socket.
+    """
+    if socket_path.is_dir():
+        shutil.rmtree(socket_path, ignore_errors=True)
+    else:
+        socket_path.unlink(missing_ok=True)
+
+
 def _read_pid(pid_file) -> int | None:
     try:
         return int(pid_file.read_text(encoding="utf-8").strip())
@@ -41,20 +54,27 @@ def start_runner(instance: Instance) -> bool:
             return True
         pid_file.unlink(missing_ok=True)
 
-    instance.runner_socket.unlink(missing_ok=True)
+    _remove_socket(instance.runner_socket)
     info("Démarrage du runner MCP...")
 
     log = (instance.home / "project-runner.log").open("ab")
-    process = subprocess.Popen(
-        [
-            str(RUNNER_VENV_PYTHON),
-            str(RUNNER_SRC_DIR / "socket_server.py"),
-            str(instance.runner_socket),
-        ],
-        stdout=log,
-        stderr=log,
-        start_new_session=True,
-    )
+    try:
+        process = subprocess.Popen(
+            [
+                str(RUNNER_VENV_PYTHON),
+                str(RUNNER_SRC_DIR / "socket_server.py"),
+                str(instance.runner_socket),
+            ],
+            stdout=log,
+            stderr=log,
+            start_new_session=True,
+        )
+    except OSError as exc:
+        log.close()
+        error(f"Impossible de lancer le runner MCP : {exc}")
+        info("Créez son environnement : python3.13 -m venv project-runner/.venv"
+             " puis project-runner/.venv/bin/pip install -e ./project-runner (INSTALL.md § 2.2)")
+        return False
     pid_file.write_text(f"{process.pid}\n", encoding="utf-8")
 
     for _ in range(SOCKET_WAIT_ATTEMPTS):
@@ -72,7 +92,7 @@ def stop_runner(instance: Instance) -> None:
     pid_file = instance.runner_pid_file
 
     if not pid_file.is_file():
-        instance.runner_socket.unlink(missing_ok=True)
+        _remove_socket(instance.runner_socket)
         return
 
     pid = _read_pid(pid_file)
@@ -88,4 +108,4 @@ def stop_runner(instance: Instance) -> None:
             time.sleep(SOCKET_WAIT_DELAY)
 
     pid_file.unlink(missing_ok=True)
-    instance.runner_socket.unlink(missing_ok=True)
+    _remove_socket(instance.runner_socket)

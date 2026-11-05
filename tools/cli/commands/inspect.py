@@ -85,8 +85,18 @@ def cmd_status(project_dir: Path) -> int:
     return 0
 
 
+def _pad(text: str, width: int) -> str:
+    """Complète à `width` OCTETS — comme `printf '%-Ns'` du bash (UTF-8).
+
+    Les deux commandes produisent ainsi des colonnes identiques, y compris
+    sur les textes accentués (« ARRÊTÉ » tient sur 8 octets, pas 6).
+    """
+    missing = width - len(text.encode("utf-8"))
+    return text + " " * max(0, missing)
+
+
 def _colored(text: str, color: str, width: int = 10) -> str:
-    return f"{color}{text:<{width}}{NC}"
+    return f"{color}{_pad(text, width)}{NC}"
 
 
 def cmd_list() -> int:
@@ -102,8 +112,8 @@ def cmd_list() -> int:
         print()
         return 0
 
-    print(f"{'PROJET':<50} {'PORT':<6} {'CONTENEUR':<10} {'RUNNER':<10} {'SERVEUR':<10}")
-    print(f"{'------':<50} {'----':<6} {'---------':<10} {'------':<10} {'-------':<10}")
+    print(f"{_pad('PROJET', 50)} {_pad('PORT', 6)} {_pad('CONTENEUR', 10)} {_pad('RUNNER', 10)} {_pad('SERVEUR', 10)}")
+    print(f"{_pad('------', 50)} {_pad('----', 6)} {_pad('---------', 10)} {_pad('------', 10)} {_pad('-------', 10)}")
 
     count = 0
     for env_file in env_files:
@@ -125,7 +135,7 @@ def cmd_list() -> int:
             container_status = _colored("ARRÊTÉ", YELLOW)
         else:
             container_running = False
-            container_status = f"{'ABSENT':<10}"
+            container_status = _pad("ABSENT", 10)
 
         pid_file = home / "project-runner.pid"
         pid = None
@@ -144,7 +154,7 @@ def cmd_list() -> int:
         else:
             server_status = _colored("INACTIF", RED)
 
-        print(f"{project_dir:<50} {port:<6} {container_status} {runner_status} {server_status}")
+        print(f"{_pad(project_dir, 50)} {_pad(port, 6)} {container_status} {runner_status} {server_status}")
         count += 1
 
     print()

@@ -117,3 +117,49 @@ def compose_for(instance: Instance) -> Compose:
         project_name=instance.compose_project,
         files=[BASE_COMPOSE_FILE, *module_compose_files(instance)],
     )
+
+
+@dataclass
+class ContainerIdentity:
+    """Ce que le conteneur en marche sert réellement (port, HOME monté)."""
+
+    port: str = ""
+    home: str = ""
+
+
+def container_identity(compose: Compose) -> ContainerIdentity | None:
+    """Identité du conteneur en marche, None s'il n'y en a pas.
+
+    Un conteneur créé depuis un AUTRE checkout du template partage le nom
+    Compose mais pas l'état : le comparer à l'instance courante évite de
+    confondre deux installations.
+    """
+    result = compose.run("ps", "-q", SERVICE, capture_output=True, text=True)
+    lines = (result.stdout or "").strip().splitlines()
+    if not lines:
+        return None
+    cid = lines[0]
+
+    ident = ContainerIdentity()
+
+    cmd = subprocess.run(
+        ["docker", "inspect", "--format", "{{range .Config.Cmd}}{{println .}}{{end}}", cid],
+        capture_output=True, text=True, check=False,
+    )
+    cmd_lines = (cmd.stdout or "").splitlines()
+    if "--port" in cmd_lines:
+        idx = cmd_lines.index("--port")
+        if idx + 1 < len(cmd_lines):
+            ident.port = cmd_lines[idx + 1]
+
+    mounts = subprocess.run(
+        ["docker", "inspect", "--format",
+         r'{{range .Mounts}}{{printf "%s|%s\n" .Source .Destination}}{{end}}', cid],
+        capture_output=True, text=True, check=False,
+    )
+    for line in (mounts.stdout or "").splitlines():
+        src, sep, dst = line.partition("|")
+        if sep and dst == "/tmp/opencode-home":
+            ident.home = src
+
+    return ident

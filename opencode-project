@@ -497,6 +497,36 @@ container_exists() {
         | grep -Fxq "$SERVICE"
 }
 
+# Identité réelle du conteneur en marche : port servi et HOME monté.
+# Un conteneur créé depuis un AUTRE checkout du template partage le nom
+# Compose mais pas l'état (port, HOME) : on avertit au lieu de laisser
+# wait_for_server expirer sans explication.
+warn_if_foreign_container() {
+    local cid actual_port actual_home
+    cid="$(compose ps -q "$SERVICE" 2>/dev/null | head -n1)"
+    [[ -n "$cid" ]] || return 0
+
+    actual_port="$(docker inspect --format '{{range .Config.Cmd}}{{println .}}{{end}}' "$cid" 2>/dev/null \
+        | sed -n '/^--port$/{n;p;}')"
+    actual_home="$(docker inspect --format '{{range .Mounts}}{{printf "%s|%s\n" .Source .Destination}}{{end}}' "$cid" 2>/dev/null \
+        | awk -F'|' '$2 == "/tmp/opencode-home" { print $1 }')"
+
+    if [[ ( -n "$actual_port" && "$actual_port" != "$PORT" ) \
+       || ( -n "$actual_home" && "$actual_home" != "$OPENCODE_HOME" ) ]]; then
+        warn "Le conteneur en marche ne correspond pas à cette instance :"
+        if [[ -n "$actual_port" && "$actual_port" != "$PORT" ]]; then
+            info "  port du conteneur : $actual_port (instance : $PORT)"
+        fi
+        if [[ -n "$actual_home" && "$actual_home" != "$OPENCODE_HOME" ]]; then
+            info "  HOME du conteneur : $actual_home (instance : $OPENCODE_HOME)"
+        fi
+        info "Un autre checkout de ce template gère peut-être ce projet :"
+        info "  stoppez-le depuis son checkout, ou lancez $0 forget depuis celui-ci."
+    fi
+
+    return 0
+}
+
 # ============================================================
 # Serveur OpenCode
 # ============================================================
@@ -692,7 +722,10 @@ start_runner() {
         rm -f "$RUNNER_PID_FILE"
     fi
 
-    rm -f "$RUNNER_SOCKET"
+    # Le socket peut être devenu un répertoire si le conteneur a démarré
+    # avant le runner (Docker crée alors un répertoire root-owned à la
+    # place du fichier attendu) : `rm -rf` traite les deux cas.
+    rm -rf "$RUNNER_SOCKET"
 
     info "Démarrage du runner MCP..."
 
@@ -718,7 +751,7 @@ start_runner() {
 
 stop_runner() {
     if [[ ! -f "$RUNNER_PID_FILE" ]]; then
-        rm -f "$RUNNER_SOCKET"
+        rm -rf "$RUNNER_SOCKET"
         return 0
     fi
 
@@ -738,7 +771,8 @@ stop_runner() {
         done
     fi
 
-    rm -f "$RUNNER_PID_FILE" "$RUNNER_SOCKET"
+    rm -f "$RUNNER_PID_FILE"
+    rm -rf "$RUNNER_SOCKET"
 }
 
 # ============================================================
@@ -765,6 +799,7 @@ start() {
     fi
 
     if container_running; then
+        warn_if_foreign_container
         success "Le conteneur est déjà démarré."
     else
         info "Démarrage du conteneur OpenCode..."
@@ -884,6 +919,12 @@ restart() {
 
         start
         return
+    fi
+
+    # Le runner n'existe que si son module est actif (comme dans start :
+    # le socket doit exister avant le montage Compose).
+    if module_is_active project-runner; then
+        start_runner
     fi
 
     info "Redémarrage du conteneur OpenCode..."
