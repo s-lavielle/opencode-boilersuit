@@ -1,0 +1,197 @@
+#!/usr/bin/env python3
+"""Tests unaires de tools/module_config.py.
+
+Lancement :
+    python3 -m unittest discover -s tools -p 'test_*.py'
+ou
+    python3 tools/test_module_config.py
+"""
+
+import argparse
+import os
+import sys
+import tempfile
+import types
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import module_config as mc  # noqa: E402
+
+MODULE_ALPHA = """\
+id: alpha
+description: Module alpha de test
+image: image/install.sh
+compose: compose.yaml
+requires:
+  env:
+    - ALPHA_TOKEN
+"""
+
+MODULE_BETA = """\
+id: beta
+description: Module beta de test
+"""
+
+
+def fake_module(install=None, compose=None, env=(), files=(), bins=()):
+    """Module factice : post_action ne lit que ces attributs."""
+    return types.SimpleNamespace(
+        install_file=install,
+        compose_file=compose,
+        requires_env=list(env),
+        requires_files=list(files),
+        requires_bins=list(bins),
+    )
+
+
+class TruncateTest(unittest.TestCase):
+    def test_court_inchange(self):
+        self.assertEqual(mc.truncate("abc", 10), "abc")
+
+    def test_exact(self):
+        self.assertEqual(mc.truncate("abc", 3), "abc")
+
+    def test_tronque_avec_ellipsis(self):
+        out = mc.truncate("x" * 70, 60)
+        self.assertEqual(len(out), 60)
+        self.assertTrue(out.endswith("…"))
+
+
+class RenderTableTest(unittest.TestCase):
+    def test_alignement_et_separateur(self):
+        rows = [["aa", "b"], ["ccc", "dd"]]
+        self.assertEqual(
+            mc.render_table(["X", "Y"], rows, color=False),
+            ["X    Y", "---  --", "aa   b", "ccc  dd"],
+        )
+
+    def test_couleurs_seulement_si_demandees(self):
+        rows = [[("ok", "vert"), "x"]]
+        colorise = mc.render_table(["A", "B"], rows, color=True)[2]
+        neutre = mc.render_table(["A", "B"], rows, color=False)[2]
+        self.assertIn(mc.COLORS["vert"], colorise)
+        self.assertIn(mc.RESET, colorise)
+        self.assertNotIn("\x1b", neutre)
+
+    def test_sans_lignes(self):
+        self.assertEqual(
+            mc.render_table(["A", "B"], [], color=False),
+            ["A  B", "-  -"],
+        )
+
+
+class PostActionTest(unittest.TestCase):
+    def test_image_seule(self):
+        mod = fake_module(install=Path("install.sh"))
+        self.assertEqual(mc.post_action(mod), "rebuild image, restart")
+
+    def test_compose_seule(self):
+        mod = fake_module(compose=Path("compose.yaml"))
+        self.assertEqual(mc.post_action(mod), "restart")
+
+    def test_requires_seul(self):
+        self.assertEqual(mc.post_action(fake_module(env=["TOKEN"])), "prérequis")
+        self.assertEqual(mc.post_action(fake_module(files=["~/.x"])), "prérequis")
+
+    def test_binaires_couverts_par_le_build(self):
+        # Les binaires déclarés sont installés dans l'image (install.sh) :
+        # pas d'action utilisateur en plus du rebuild.
+        self.assertEqual(mc.post_action(fake_module(bins=["x"])), "—")
+
+    def test_rien(self):
+        self.assertEqual(mc.post_action(fake_module()), "—")
+
+    def test_ensemble_deduplique(self):
+        mod = fake_module(install=Path("install.sh"), compose=Path("compose.yaml"),
+                          env=["TOKEN"])
+        self.assertEqual(mc.post_action(mod), "rebuild image, restart, prérequis")
+
+
+class CmdListTest(unittest.TestCase):
+    def setUp(self):
+        # Les rendus doivent être déterministes : jamais de codes ANSI.
+        self._old_no_color = os.environ.get("NO_COLOR")
+        os.environ["NO_COLOR"] = "1"
+        self._tmp = tempfile.TemporaryDirectory()
+        root = Path(self._tmp.name)
+        self.modules_dir = root / "modules"
+        self.config_dir = root / "config"
+        self.modules_dir.mkdir()
+        self.config_dir.mkdir()
+
+        alpha = self.modules_dir / "alpha"
+        (alpha / "image").mkdir(parents=True)
+        (alpha / "module.yaml").write_text(MODULE_ALPHA)
+        (alpha / "image" / "install.sh").write_text("#!/bin/sh\n")
+        (alpha / "compose.yaml").write_text("services: {}\n")
+
+        beta = self.modules_dir / "beta"
+        beta.mkdir()
+        (beta / "module.yaml").write_text(MODULE_BETA)
+
+    def tearDown(self):
+        if self._old_no_color is None:
+            del os.environ["NO_COLOR"]
+        else:
+            os.environ["NO_COLOR"] = self._old_no_color
+        self._tmp.cleanup()
+
+    def list_args(self, with_config=True):
+        return argparse.Namespace(
+            config_dir=str(self.config_dir) if with_config else None,
+            json=False,
+        )
+
+    def test_tableau_avec_projet(self):
+        mc.write_manifest(self.config_dir, ["alpha"])
+        payload = mc.cmd_list(self.list_args(), mc.load_modules(self.modules_dir))
+        lines = payload["lines"]
+        self.assertEqual(lines[0].split(), ["MODULE", "ÉTAT", "APRÈS", "ACTIVATION", "DESCRIPTION"])
+        self.assertTrue(set(lines[1]) <= {"-", " "})
+        self.assertIn("alpha", lines[2])
+        self.assertIn("actif", lines[2])
+        self.assertIn("rebuild image, restart, prérequis", lines[2])
+        self.assertIn("beta", lines[3])
+        self.assertIn("inactif", lines[3])
+        self.assertEqual(lines[-1], "Actifs : alpha")
+        self.assertNotIn("\x1b", "\n".join(lines))
+
+    def test_sans_projet(self):
+        payload = mc.cmd_list(self.list_args(with_config=False),
+                              mc.load_modules(self.modules_dir))
+        self.assertEqual({r["state"] for r in payload["rows"]}, {"disponible"})
+        self.assertEqual(payload["lines"][-1],
+                         "(pas de projet : ajouter <projet> pour voir l'état d'activation)")
+
+    def test_etat_infere(self):
+        # Pas de manifeste : l'état est inféré du opencode.jsonc (absent ici).
+        payload = mc.cmd_list(self.list_args(), mc.load_modules(self.modules_dir))
+        self.assertEqual(payload["active"], [])
+        self.assertFalse(payload["explicit"])
+        self.assertIn("[état inféré du opencode.jsonc]", payload["lines"][-1])
+
+    def test_payload_json_structure(self):
+        mc.write_manifest(self.config_dir, ["alpha"])
+        payload = mc.cmd_list(self.list_args(), mc.load_modules(self.modules_dir))
+        self.assertEqual(sorted(payload), ["active", "explicit", "lines", "rows"])
+        self.assertEqual(payload["rows"][0],
+                         {"name": "alpha", "state": "actif",
+                          "post_action": "rebuild image, restart, prérequis",
+                          "description": "Module alpha de test"})
+        self.assertEqual(payload["rows"][1],
+                         {"name": "beta", "state": "inactif",
+                          "post_action": "—",
+                          "description": "Module beta de test"})
+
+    def test_aucun_module(self):
+        vide = Path(self._tmp.name) / "vide"
+        vide.mkdir()
+        payload = mc.cmd_list(self.list_args(), mc.load_modules(vide))
+        self.assertEqual(payload["lines"][0], "(aucun module)")
+        self.assertEqual(payload["rows"], [])
+
+
+if __name__ == "__main__":
+    unittest.main()

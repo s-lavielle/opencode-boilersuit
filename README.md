@@ -313,6 +313,27 @@ modules/
 ./opencode-project module generate <projet>         régénération de la config
 ```
 
+`module list` présente l'état sous forme de tableau. La colonne « APRÈS
+ACTIVATION » résume ce que l'activation de chaque module implique :
+
+```text
+MODULE          ÉTAT     APRÈS ACTIVATION                  DESCRIPTION
+--------------  -------  -------------------------------  -----------------------------
+gitlab          actif    rebuild image, restart, prérequis  Tickets, issues, MR et disc…
+gortex          inactif  rebuild image, restart             Graphe de connaissance du d…
+thunderbird     inactif  restart, prérequis                 Emails (lecture, recherche…
+```
+
+- `rebuild image` : le module s'installe dans l'image (`image/install.sh`)
+  — `build` puis `restart` après activation ;
+- `restart` : fragment Compose ou nouvelle image — `restart` après
+  activation ;
+- `prérequis` : variables et fichiers hôte à fournir (détail dans
+  `module info <nom>`).
+
+La colonne DESCRIPTION est tronquée à l'affichage ; `module info` donne le
+détail complet.
+
 L'activation met à jour, dans la copie de l'instance :
 
 - le bloc `mcp` du `opencode.jsonc` (régénéré entre marqueurs) ;

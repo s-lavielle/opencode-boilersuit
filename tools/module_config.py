@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import shutil
 import sys
@@ -434,25 +435,96 @@ def generate(config_dir: Path, modules: dict[str, Module], active: list[str]) ->
 
 # ----------------------------------------------------------------- CLI
 
-def _emit(payload: dict, as_json: bool) -> None:
-    if as_json:
-        print(json.dumps(payload, ensure_ascii=False, indent=2))
-        return
-    for line in payload.get("lines", []):
-        print(line)
+# --------------------------------------------------------------- rendu
+
+COLORS = {"vert": "\033[32m", "rouge": "\033[31m", "jaune": "\033[33m"}
+RESET = "\033[0m"
+
+DESC_MAX = 60  # largeur max de la colonne DESCRIPTION (tronquée avec …)
+
+
+def use_color() -> bool:
+    """Codes ANSI uniquement sur un terminal, jamais si NO_COLOR est défini."""
+    return sys.stdout.isatty() and not os.environ.get("NO_COLOR")
+
+
+def truncate(text: str, width: int) -> str:
+    return text if len(text) <= width else text[: width - 1].rstrip() + "…"
+
+
+def render_table(headers: list[str], rows: list[list], color: bool | None = None) -> list[str]:
+    """Tableau aligné : en-tête, séparateur tirets, une ligne par enregistrement.
+
+    Une cellule est un texte, ou un couple (texte, couleur) avec une clé de
+    COLORS. Les largeurs sont calculées sur le texte nu : les codes ANSI
+    n'ajoutent rien à la largeur affichée."""
+    if color is None:
+        color = use_color()
+
+    def cell(value):
+        return value if isinstance(value, tuple) else (value, None)
+
+    heads = [cell(h) for h in headers]
+    body = [[cell(c) for c in row] for row in rows]
+    widths = [
+        max([len(heads[i][0])] + [len(r[i][0]) for r in body])
+        for i in range(len(heads))
+    ]
+
+    def fmt(row):
+        parts = []
+        for i, (text, key) in enumerate(row):
+            padded = text.ljust(widths[i])
+            if key and color:
+                padded = COLORS[key] + padded + RESET
+            parts.append(padded)
+        return "  ".join(parts).rstrip()
+
+    lines = [fmt(heads), "  ".join("-" * w for w in widths)]
+    lines += [fmt(r) for r in body]
+    return lines
+
+
+# ---------------------------------------------------------- post-action
+
+def post_action(mod: Module) -> str:
+    """Ce que l'activation du module implique après la régénération de la config.
+
+    Dérivé de module.yaml : `image` impose un rebuild de l'image puis un
+    restart, `compose` un restart (fragment fusionné à l'exécution) ;
+    les variables et fichiers hôte attendus demandent des prérequis à
+    fournir (les binaires déclarés sont installés dans l'image, couverts
+    par le rebuild)."""
+    tokens: list[str] = []
+    if mod.install_file:
+        tokens += ["rebuild image", "restart"]
+    if mod.compose_file:
+        tokens.append("restart")
+    if mod.requires_env or mod.requires_files:
+        tokens.append("prérequis")
+    deduped = [t for i, t in enumerate(tokens) if t not in tokens[:i]]
+    return ", ".join(deduped) if deduped else "—"
 
 
 def cmd_list(args, modules: dict[str, Module]) -> dict:
     config_dir = Path(args.config_dir) if args.config_dir else None
     active = effective_active(config_dir, modules) if config_dir else None
     explicit = read_manifest(config_dir) is not None if config_dir else False
-    lines = []
+    state_color = {"actif": "vert", "inactif": "rouge", "disponible": "jaune"}
+    rows = []
+    table_rows = []
     for name, mod in modules.items():
-        if active is None:
-            mark = "disponible"
-        else:
-            mark = "actif    " if name in active else "inactif  "
-        lines.append(f"{mark} {name:16} {mod.description}")
+        state = "disponible" if active is None else ("actif" if name in active else "inactif")
+        action = post_action(mod)
+        rows.append({"name": name, "state": state,
+                     "post_action": action, "description": mod.description})
+        table_rows.append([name, (state, state_color[state]),
+                           action, truncate(mod.description, DESC_MAX)])
+    lines = (
+        render_table(["MODULE", "ÉTAT", "APRÈS ACTIVATION", "DESCRIPTION"],
+                     table_rows, color=use_color() and not args.json)
+        if rows else ["(aucun module)"]
+    )
     lines.append("")
     if active is None:
         lines.append("(pas de projet : ajouter <projet> pour voir l'état d'activation)")
@@ -461,7 +533,7 @@ def cmd_list(args, modules: dict[str, Module]) -> dict:
             f"Actifs : {', '.join(active) if active else '(aucun)'}"
             + ("" if explicit else "  [état inféré du opencode.jsonc]")
         )
-    return {"lines": lines, "active": active or [], "explicit": explicit}
+    return {"lines": lines, "rows": rows, "active": active or [], "explicit": explicit}
 
 
 def cmd_info(args, modules: dict[str, Module]) -> dict:
