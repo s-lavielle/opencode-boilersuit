@@ -1088,9 +1088,12 @@ forget = destructif pour l'instance
 
 # Worktrees et essais verrouillés
 
-Chaque projet peut être travaillé en parallèle par plusieurs sessions
-OpenCode via des worktrees git, sans jamais toucher à la stack Docker du
-projet applicatif :
+Chaque projet est travaillé en parallèle par plusieurs sessions OpenCode
+via des worktrees git — une session = un worktree = une feature — sans
+jamais toucher à la stack Docker du projet applicatif. Toute session qui
+modifie du code travaille dans son worktree ; le répertoire principal (la
+branche de travail) reste libre et propre pour les autres sessions, seul
+le verrou d'essai permet d'y rapatrier le code d'un worktree :
 
 ```text
 <projet>/.worktrees/<feature>     worktree git (branche <feature>)
@@ -1103,6 +1106,9 @@ projet applicatif :
 commit). La stack applicative (compose, Dockerfile, config) n'est jamais
 modifiée : seul le code de la feature est basculé dans le répertoire
 principal pendant la fenêtre d'essai.
+
+Règle simple : **tu as le verrou, ton code est dans la branche de travail ;
+tu n'as pas le verrou, tu travailles dans ton worktree.**
 
 ## Mécanisme d'activation
 
@@ -1166,7 +1172,10 @@ reserve → activate → tests → restore → release
   et opérations git restent libres.
 - Les agents utilisent les tools MCP `project-runner.webtest` et
   `project-runner.run` (flags `requires_lock` / `token`) — voir
-  `config/rules/worktrees.md`.
+  `modules/project-runner/rules/worktrees.md`.
+- `restore` puis `release` sont systématiques en fin d'essai (fin de
+  travail ou demande de l'utilisateur) : la branche de travail est rendue
+  libre et propre pour les autres sessions.
 - `force` n'est toléré que sur un verrou périmé (agent crashé).
 
 ## Remarques

@@ -1,16 +1,28 @@
 # Worktrees et essais verrouillés
 
-Chaque projet peut être travaillé en parallèle par plusieurs sessions via
-des worktrees git : `<projet>/.worktrees/<répertoire>`. Une session = un
-worktree = une feature (souvent liée à une issue GitLab). Le répertoire
-est déduit de la branche (`/` → `-`) : branche `v2/1234-fix-login` →
-répertoire `v2-1234-fix-login`. C'est le **nom du répertoire** qui est
-passé à `webtest(activate, feature=…)`.
+Chaque projet est travaillé en parallèle par plusieurs sessions via des
+worktrees git : `<projet>/.worktrees/<répertoire>`. **Une session = un
+worktree = une feature** (souvent liée à une issue GitLab) : toute session
+qui modifie du code travaille dans son worktree. Le répertoire est déduit
+de la branche (`/` → `-`) : branche `v2/1234-fix-login` → répertoire
+`v2-1234-fix-login`. C'est le **nom du répertoire** qui est passé à
+`webtest(activate, feature=…)`.
 
-Les worktrees se créent avec `opencode-project worktree add` (côté hôte,
-option `--base <réf>` pour choisir la branche de départ) ou
-`git worktree add` depuis cette session. **Jamais depuis le conteneur
-`app`** (`project-runner.run`) : le `gitdir` serait invalide côté hôte.
+Règle simple, en permanence :
+
+> **Tu as le verrou : ton code est dans la branche de travail.
+> Tu n'as pas le verrou : tu travailles dans ton worktree.**
+
+Le répertoire principal (la branche de travail) reste libre et propre pour
+les autres sessions. Seul le verrou d'essai autorise à y rapatrier le code
+d'un worktree ; libérer le verrou, c'est remettre le répertoire principal
+dans son état initial.
+
+Le worktree se crée dès qu'une session a du code à modifier, avec
+`opencode-project worktree add` (côté hôte, option `--base <réf>` pour
+choisir la branche de départ) ou `git worktree add` depuis cette session.
+**Jamais depuis le conteneur `app`** (`project-runner.run`) : le `gitdir`
+serait invalide côté hôte.
 
 ## Verrou d'essai (obligatoire)
 
@@ -43,7 +55,9 @@ Règles :
 - Si `OCCUPÉ par X` : attendre, ou s'arrêter en signalant explicitement
   que le verrou est détenu par un autre agent. Ne jamais voler un verrou
   actif (`force` n'est toléré que sur un verrou PÉRIMÉ, > 30 min).
-- `restore` puis `release` sont systématiques en fin d'essai.
+- `restore` puis `release` sont systématiques en fin d'essai (fin de
+  travail ou demande de l'utilisateur) : la branche de travail est rendue
+  libre et propre pour les autres sessions.
 - Conserver précieusement le jeton retourné par `reserve` : il est exigé
   par `activate`, `restore`, `release` et par les commandes verrouillées.
 
@@ -51,7 +65,7 @@ Règles :
 
 | Type d'exemple | Verrou |
 |---|---|
-| Lectures, inspection : `ls`, `cat`, `git status/diff/log`, édition de fichiers | jamais |
+| Lectures, inspection : `ls`, `cat`, `git status/diff/log`, édition de fichiers (dans son worktree) | jamais |
 | **Exécution/compilation du code modifié** : tests, `drush`, lint, build, `composer`/`npm run`, migrations, Playwright, toute commande via le code activé | **obligatoire** |
 
 Pour les commandes passées par `project-runner.run`, déclarer la
@@ -67,6 +81,8 @@ est déjà dans l'arbre principal : lancez les commandes depuis la racine.
 
 ## Interdits
 
+- Modifier du code dans le répertoire principal hors fenêtre de verrou :
+  sans verrou, le travail se fait dans son worktree.
 - Modifier les fichiers de la stack Docker du projet (compose, Dockerfile,
   config nginx, templates) : la stack ne doit jamais être affectée.
 - Créer ou supprimer un worktree **depuis le conteneur `app`** : le
