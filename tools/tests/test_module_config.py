@@ -193,5 +193,68 @@ class CmdListTest(unittest.TestCase):
         self.assertEqual(payload["rows"], [])
 
 
+class PluginsTest(unittest.TestCase):
+    """Génération des entrées `plugins` et copie des plugins de modules."""
+
+    MODULE_PLUG = """\
+id: plug
+description: Module avec plugin
+plugins:
+  - plugin/ticket-question
+"""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        root = Path(self.tmp.name)
+        self.modules_dir = root / "modules"
+        mod = self.modules_dir / "plug"
+        (mod / "plugin" / "ticket-question").mkdir(parents=True)
+        (mod / "module.yaml").write_text(self.MODULE_PLUG)
+        (mod / "mcp.jsonc").write_text('{"test": {"type": "local", "command": ["true"]}}')
+        (mod / "plugin" / "ticket-question" / "index.js").write_text("export default {}")
+        self.config_dir = root / "config"
+        self.config_dir.mkdir()
+        (self.config_dir / "opencode.jsonc").write_text(
+            '{\n  "instructions": [],\n  "mcp": { "servers": {} }\n}\n'
+        )
+
+    def test_plugins_targets(self):
+        mod = mc.load_modules(self.modules_dir)["plug"]
+        self.assertEqual(mc.plugins_targets(mod), ["./modules/plug/plugin/ticket-question"])
+
+    def test_generate_insere_plugins(self):
+        mod = mc.load_modules(self.modules_dir)
+        mc.generate(self.config_dir, mod, ["plug"])
+        text = (self.config_dir / "opencode.jsonc").read_text()
+        self.assertIn('"plugins"', text)
+        self.assertIn("./modules/plug/plugin/ticket-question", text)
+        self.assertIn('"mcp"', text)
+
+    def test_generate_sans_plugin(self):
+        text = mc.ensure_mcp_region('{"mcp": {"servers": {}}}', {"a": {}})
+        self.assertNotIn('"plugins"', text)
+
+    def test_sync_rules_copie_plugin(self):
+        mod = mc.load_modules(self.modules_dir)
+        mc.sync_rules(self.config_dir, mod, ["plug"])
+        copied = self.config_dir / "modules" / "plug" / "plugin" / "ticket-question" / "index.js"
+        self.assertTrue(copied.is_file())
+
+    def test_sync_rules_retire_plugin_module_inactif(self):
+        mod = mc.load_modules(self.modules_dir)
+        mc.sync_rules(self.config_dir, mod, ["plug"])
+        mc.sync_rules(self.config_dir, mod, [])
+        self.assertFalse((self.config_dir / "modules" / "plug").exists())
+
+    def test_generate_est_idempotent(self):
+        mod = mc.load_modules(self.modules_dir)
+        mc.generate(self.config_dir, mod, ["plug"])
+        mc.generate(self.config_dir, mod, ["plug"])
+        text = (self.config_dir / "opencode.jsonc").read_text()
+        self.assertEqual(text.count('"plugins"'), 1)
+        self.assertEqual(text.count("ticket-question"), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

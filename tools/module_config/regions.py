@@ -16,10 +16,16 @@ BEGIN_RULES = "// BEGIN module-rules — généré par `opencode-project module`
 END_RULES = "// END module-rules"
 
 
-def render_mcp_block(servers: dict, indent: str = "  ") -> str:
+def render_mcp_block(servers: dict, plugins: list[str] | None = None, indent: str = "  ") -> str:
     body = json.dumps({"servers": servers}, indent=2, ensure_ascii=False)
     body = "\n".join(indent + line for line in body.splitlines()).lstrip()
-    return f'{indent}{BEGIN_MCP}\n{indent}"mcp": {body},\n{indent}{END_MCP}'
+    lines = [f'{indent}{BEGIN_MCP}', f'{indent}"mcp": {body},']
+    if plugins:
+        plist = json.dumps(plugins, indent=2, ensure_ascii=False)
+        plist = "\n".join(indent + line for line in plist.splitlines()).lstrip()
+        lines.append(f'{indent}"plugins": {plist},')
+    lines.append(f'{indent}{END_MCP}')
+    return "\n".join(lines)
 
 
 def render_rules_lines(paths: list[str], indent: str = "    ") -> str:
@@ -45,9 +51,9 @@ def has_markers(text: str, begin: str, end: str) -> bool:
     return begin in text and end in text and text.index(begin) < text.index(end)
 
 
-def ensure_mcp_region(text: str, servers: dict) -> str:
+def ensure_mcp_region(text: str, servers: dict, plugins: list[str] | None = None) -> str:
     if has_markers(text, BEGIN_MCP, END_MCP):
-        return splice(text, render_mcp_block(servers), BEGIN_MCP, END_MCP)
+        return splice(text, render_mcp_block(servers, plugins), BEGIN_MCP, END_MCP)
     start, end = find_top_level_key(text, "mcp")
     line_start = text.rfind("\n", 0, start) + 1
     if not text[line_start:start].strip():
@@ -57,7 +63,7 @@ def ensure_mcp_region(text: str, servers: dict) -> str:
         j += 1
     if j < len(text) and text[j] == ",":
         end = j + 1
-    return text[:start] + render_mcp_block(servers) + text[end:]
+    return text[:start] + render_mcp_block(servers, plugins) + text[end:]
 
 
 def ensure_rules_region(text: str, paths: list[str]) -> str:
@@ -70,7 +76,14 @@ def ensure_rules_region(text: str, paths: list[str]) -> str:
     tail_ws = before[len(stripped):]
     if stripped.endswith(","):
         stripped = stripped[:-1]
-    region = ",\n" + render_rules_lines(paths) + tail_ws
+        sep = ",\n"
+    elif stripped.endswith("["):
+        sep = "\n"  # tableau vide : pas de virgule initiale
+    else:
+        sep = ",\n"
+    # La ] de fermeture ne doit jamais atterrir sur la ligne du marqueur
+    # de fin (le strip de commentaires l'avaleraient avec lui).
+    region = sep + render_rules_lines(paths) + (tail_ws or "\n")
     return stripped + region + text[insert_at:]
 
 

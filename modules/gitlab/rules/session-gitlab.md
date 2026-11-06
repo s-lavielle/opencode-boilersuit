@@ -1,5 +1,10 @@
 # Contexte de session GitLab
 
+> ⚠️ **OBLIGATOIRE — À FAIRE AVANT TOUTE ACTION**, dès le début de chaque
+> nouvelle session (après le contrôle du contexte projet) : si cette règle
+> s'applique (voir « Condition » ci-dessous), poser la question d'ouverture
+> et attendre la réponse avant de commencer quoi que ce soit d'autre.
+
 ## Condition
 
 Ne s'applique que si les deux conditions sont réunies :

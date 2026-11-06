@@ -280,6 +280,17 @@ Ces fichiers sont chargés en complément du noyau par le champ
   un changement de synchro s'applique aux sessions en cours sans
   redémarrage.
 
+> **Contournement OpenCode v2 (issue upstream #51341).** Le champ
+> `instructions` est accepté mais jamais chargé en session par OpenCode
+> v2 : seuls les `AGENTS.md` atteignent le modèle. Les règles listées dans
+> `instructions` sont donc **assemblées dans une région générée du
+> `AGENTS.md` de l'instance** (`<!-- BEGIN loaded-rules … -->`), par
+> `opencode-project sync`, `module generate` et `module refresh-rules`.
+> Le champ `instructions` reste la liste de référence ; le `AGENTS.md` n'en
+> est que le transport. Retour arrière à la montée de version corrective :
+> supprimer la région générée, les règles se rechargeront via
+> `instructions` sans double injection.
+
 ---
 
 # Modules (fonctionnalités activables)
@@ -297,7 +308,8 @@ modules/
 │   ├── compose.yaml     fragment Compose (jetons, montages, seccomp…)
 │   ├── image/install.sh installation dans l'image Docker (optionnel)
 │   ├── check.sh         vérifications spécifiques du diagnostic (optionnel)
-│   └── rules/           règles chargées avec le module
+│   ├── rules/           règles chargées avec le module
+│   └── plugin/          plugins OpenCode chargés avec le module
 ├── thunderbird/         sans image (binaire monté depuis l'hôte)
 ├── penpot/              sans image (MCP distant officiel, clé MCP)
 ├── playwright/          image + fragment X11/seccomp
@@ -337,10 +349,11 @@ détail complet.
 
 L'activation met à jour, dans la copie de l'instance :
 
-- le bloc `mcp` du `opencode.jsonc` (régénéré entre marqueurs) ;
+- le bloc `mcp` du `opencode.jsonc` (régénéré entre marqueurs), y compris
+  les entrées `plugins` des modules qui en portent ;
 - les entrées `instructions` des règles du module ;
-- la copie des règles dans `modules/<nom>/rules/` du répertoire de
-  configuration ;
+- la copie des règles dans `modules/<nom>/rules/` et des plugins dans
+  `modules/<nom>/plugin/` du répertoire de configuration ;
 - le manifeste `modules.yaml` (source de vérité de l'activation).
 
 `disable` refuse de retirer un module encore requis par un module actif ;
@@ -366,7 +379,7 @@ que les fragments `compose.yaml` des modules actifs
 
 1. Créer `modules/<nom>/` (s'inspirer d'un module existant) ;
 2. Renseigner `module.yaml` et `mcp.jsonc`, et au besoin `compose.yaml`,
-   `image/install.sh`, `check.sh`, `rules/` ;
+   `image/install.sh`, `check.sh`, `rules/`, `plugin/` ;
 3. `./opencode-project module enable <projet> <nom>`.
 
 ## Migrer une instance existante

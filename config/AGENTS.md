@@ -16,10 +16,19 @@ S'y ajoutent les règles des **modules activés** : chaque module
 en même temps que ses MCP (ex. `modules/gitlab/rules/session-gitlab.md`,
 `modules/project-runner/rules/worktrees.md`).
 
-Ces fichiers sont chargés en complément de ce noyau par le champ
-`instructions` du `opencode.jsonc` de l'instance. Chaque projet n'active
-que les règles qui le concernent : **seules les règles chargées
-s'appliquent**.
+Ces fichiers sont listés dans le champ `instructions` du `opencode.jsonc`
+de l'instance. Chaque projet n'active que les règles qui le concernent :
+**seules les règles listées s'appliquent**.
+
+> **Note technique.** OpenCode v2 accepte le champ `instructions` mais n'en
+> charge pas les entrées en session (issue upstream #51341). Les règles
+> listées sont donc **assemblées dans ce fichier**, en fin de document,
+> dans une région générée (`loaded-rules`) par `opencode-project sync`,
+> `module generate` et `module refresh-rules`. Le champ `instructions`
+> reste la liste de référence. Quand OpenCode chargera à nouveau
+> `instructions` (montée de version au-delà de la correction upstream),
+> supprimer la région générée : les règles se rechargeront via
+> `instructions`, sans double injection.
 
 ## Activation par instance
 

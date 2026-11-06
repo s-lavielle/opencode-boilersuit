@@ -35,6 +35,7 @@ from .model import (
     generate,
     infer_active,
     load_modules,
+    plugins_targets,
     read_manifest,
     resolve_depends,
     rules_targets,
