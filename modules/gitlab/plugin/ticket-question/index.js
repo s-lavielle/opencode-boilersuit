@@ -1,32 +1,40 @@
-// Question d'ouverture de session « ticket GitLab » — plugin OpenCode v2.
+// Question d'ouverture « ticket GitLab » — plugin OpenCode v2.
 //
-// Porté par le module gitlab (modules/gitlab/plugin/). Le module charge ce
-// plugin en même temps que son MCP ; il pose mécaniquement la question
-// d'ouverture dès la création de chaque session, sans saisie utilisateur.
+// Porté par le module gitlab (modules/gitlab/plugin/). Le plugin complète la
+// règle modules/gitlab/rules/session-gitlab.md (chargée via AGENTS.md) par un
+// rappel MÉCANIQUE au premier tour de session :
 //
-// Comportement :
-// - à la création d'une session (événement `session.created`), injecte un
-//   rappel qui force l'agent à poser la question d'ouverture ;
-// - filet de sécurité : hook `prompt`, si l'événement a été raté ;
+// - au premier prompt de l'utilisateur, si son message ne contient ni numéro
+//   de ticket ni « pas de ticket », un rappel (message synthétique, ou prompt
+//   de repli) enjoint l'agent de poser la question d'ouverture et d'attendre
+//   la réponse AVANT de commencer le travail demandé ;
+// - si la demande contient un numéro de ticket : aucun rappel, la session est
+//   renommée « #<iid> — <titre du ticket> » (API GitLab) ;
+// - si la demande contient « pas de ticket » : rien n'est injecté ;
 // - une seule fois par session (garde persistante `ctx.storage`) ;
-// - jamais pour les sous-sessions (agents explore/plan, fork) ni si la
-//   session hérite déjà d'un historique ;
-// - respecte la « Condition » de la règle session-gitlab.md : projet avec
-//   `repository.gitlab.url` renseigné ET serveur MCP `gitlab` actif.
+// - jamais pour les sous-sessions (agents explore/plan, fork) ;
+// - respecte la « Condition » de la règle : projet avec `repository.gitlab.url`
+//   renseigné ET serveur MCP `gitlab` actif.
 //
-// Le texte de la question est celui de la règle
-// modules/gitlab/rules/session-gitlab.md (les deux doivent rester alignés).
+// La question est posée par l'agent via son outil `question` : elle s'affiche
+// sous forme de liste de choix dans l'interface complète. Le texte de la
+// question est celui de la règle session-gitlab.md (les deux doivent rester
+// alignés).
+//
+// Renommage : outil `set_session_title` (pour l'agent, dès qu'il connaît le
+// ticket) + renommage direct quand le numéro figure dans le premier prompt.
+// Les deux écrivent le titre souhaité dans `ctx.storage` et le ré-imposent si
+// l'auto-titre d'OpenCode venait l'écraser (événement `session.renamed`).
 import { readFileSync } from "node:fs"
 
-const QUESTION =
-  "Cette session est-elle liée à un ticket GitLab ? Si oui, donne-moi son numéro. Sinon, dis-moi simplement qu'il n'y a pas de ticket."
+// La question d'ouverture n'est PAS dupliquée ici : son texte unique vit dans
+// la règle modules/gitlab/rules/session-gitlab.md (source de vérité).
 
-const DIRECTIVE =
-  "⚠️ Ouverture de session (rappel automatique) — AVANT toute autre action, " +
-  "pose à l'utilisateur la question d'ouverture ci-dessous (outil de question " +
-  "si disponible), puis attends sa réponse avant de commencer quoi que ce soit " +
-  "d'autre. Si l'utilisateur fournit déjà un ticket ou « pas de ticket » dans " +
-  "son message, ne re-pose pas la question.\n\n« " + QUESTION + " »"
+// La demande contient-elle déjà une réponse ? (numéro de ticket ou refus)
+const ANSWERED = /\bticket\b\D{0,6}\d|\bpas\s+de\s+ticket\b|\bsans\s+ticket\b|\baucun(e)?\s+ticket\b/i
+
+// Extraction du numéro de ticket depuis la demande.
+const TICKET_NUM = /\bticket\b\D{0,6}(\d+)/i
 
 function log(...args) {
   try {
@@ -35,21 +43,68 @@ function log(...args) {
 }
 
 // Condition 1 : le contexte projet référence un dépôt GitLab.
-function projectHasGitlab(location) {
-  try {
-    const dir = (location && location.directory) || (location && location.project && location.project.directory)
-    if (!dir) return false
-    const text = readFileSync(dir + "/agent/context/project-context.yaml", "utf8")
-    const idx = text.indexOf("\nrepository:")
-    if (idx === -1) return false
-    // Section `repository` : jusqu'à la prochaine clé de premier niveau.
-    const rest = text.slice(idx + 1)
-    const m = rest.match(/^repository:[\s\S]*?(?=\n\S|$)/)
-    const section = m ? m[0] : rest
-    return /gitlab:\s*\n(?:[^\n]*\n)*?\s*url:\s*["']?\S/.test(section)
-  } catch {
-    return false
+// Le contexte vit à la racine projet (`agent/context/` n'est pas tracké :
+// absent des worktrees) — on cherche donc depuis plusieurs racines
+// candidates, puis en remontant depuis la location courante.
+function findProjectContext(location) {
+  const candidates = []
+  if (process.env.OPENCODE_PROJECT) candidates.push(process.env.OPENCODE_PROJECT)
+  const proj = (location && location.project) || {}
+  if (proj.canonical) candidates.push(proj.canonical)
+  if (proj.directory) candidates.push(proj.directory)
+  let dir = (location && location.directory) || proj.directory
+  // Remonte jusqu'à la racine (les worktrees vivent dans <projet>/.worktrees/).
+  for (let i = 0; i < 6 && dir; i++) {
+    candidates.push(dir)
+    const parent = dir.replace(/\/[^/]+\/?$/, "")
+    if (parent === dir || !parent) break
+    dir = parent
   }
+  for (const c of candidates) {
+    try {
+      const p = c + "/agent/context/project-context.yaml"
+      return { path: p, text: readFileSync(p, "utf8") }
+    } catch {}
+  }
+  return null
+}
+
+function repositorySection(text) {
+  const idx = text.indexOf("\nrepository:")
+  if (idx === -1) return ""
+  const rest = text.slice(idx + 1)
+  const m = rest.match(/^repository:[\s\S]*?(?=\n\S|$)/)
+  return m ? m[0] : rest
+}
+
+function projectHasGitlab(text) {
+  return /gitlab:\s*\n(?:[^\n]*\n)*?\s*url:\s*["']?\S/.test(repositorySection(text))
+}
+
+// Condition 1 (tri-état : true / false / null = indéterminé).
+function gitlabContext(location) {
+  const found = findProjectContext(location)
+  if (!found) return null
+  return projectHasGitlab(found.text)
+}
+
+// Référence projet + base API depuis le contexte (project_id ou chemin d'URL).
+function gitlabTarget(location) {
+  const found = findProjectContext(location)
+  if (!found) return null
+  const sec = repositorySection(found.text)
+  const url = (sec.match(/url:\s*["']?(\S+?)["']?\s*$/m) || [])[1]
+  const id = (sec.match(/project_id:\s*["']?(\S+?)["']?\s*$/m) || [])[1]
+  if (!url && !id) return null
+  let base = "https://gitlab.makina-corpus.net/api/v4"
+  let ref = id
+  try {
+    const u = new URL(url)
+    base = u.origin + "/api/v4"
+    if (!ref) ref = decodeURIComponent(u.pathname.replace(/^\/+|\/+$/g, ""))
+  } catch {}
+  if (!ref) return null
+  return { base, ref }
 }
 
 export default {
@@ -68,22 +123,123 @@ export default {
       } catch {}
     }
 
-    // Garde : session « normale » uniquement (pas de sous-session ni fork).
-    const isEligible = async (sessionID) => {
+    // --- Renommage de session -------------------------------
+
+    const desiredTitle = async (sessionID) => {
       try {
-        const info = await ctx.session.get({ sessionID })
-        if (!info) return false
-        const parent = info.parentID || info.parent_id
-        if (parent) return false // sous-agent, session enfant
-        const history = await ctx.session.context({ sessionID })
-        if (history && history.length > 0) return false // fork / reprise
-        return true
+        return await ctx.storage.get("title:" + sessionID)
       } catch {
-        return true // en cas de doute, laisser la garde « une seule fois » trancher
+        return undefined
       }
     }
 
-    // Condition 2 : MCP gitlab disponible (nom « gitlab » dans la liste).
+    const setDesiredTitle = async (sessionID, title) => {
+      try {
+        await ctx.storage.set("title:" + sessionID, title)
+      } catch {}
+      try {
+        await ctx.session.update({ sessionID, title })
+        log("session renommée (" + sessionID + ") : " + title)
+      } catch (e) {
+        log("échec de renommage :", String(e))
+      }
+    }
+
+    // Titre du ticket via l'API GitLab (GET /projects/:ref/issues/:iid).
+    const ticketTitle = async (iid) => {
+      const target = gitlabTarget(ctx.location)
+      const token = process.env.MCP_GITLAB_TOKEN || process.env.GITLAB_PERSONAL_ACCESS_TOKEN
+      if (!target || !token) return null
+      try {
+        const res = await fetch(
+          target.base + "/projects/" + encodeURIComponent(target.ref) + "/issues/" + encodeURIComponent(iid),
+          { headers: { "PRIVATE-TOKEN": token } },
+        )
+        if (!res.ok) return null
+        const data = await res.json()
+        return data && data.title ? data.title : null
+      } catch {
+        return null
+      }
+    }
+
+    const renameFromTicket = async (sessionID, iid) => {
+      const title = await ticketTitle(iid)
+      const short = title && title.length > 56 ? title.slice(0, 55) + "…" : title
+      await setDesiredTitle(sessionID, "#" + iid + " — " + (short || "ticket GitLab"))
+    }
+
+    // Outil agent : renommage dès que le ticket est connu (couvre le cas
+    // « réponse à la question » où le numéro n'est pas dans un prompt).
+    // L'agent ne fournit que le NUMÉRO : le titre vient de l'API GitLab,
+    // jamais d'une invention de l'agent.
+    try {
+      await ctx.tool.transform((editor) => {
+        editor.add({
+          name: "set_session_title",
+          description:
+            "Renomme la session en cours (titre d'onglet) d'après le ticket GitLab. À utiliser dès qu'un ticket est identifié. Fournir uniquement le numéro (iid) du ticket : le titre est récupéré automatiquement.",
+          input: {
+            type: "object",
+            properties: { iid: { type: "string" } },
+            required: ["iid"],
+            additionalProperties: false,
+          },
+          execute: async (input, context) => {
+            const sid = context && context.sessionID
+            if (!sid) return { content: "Session inconnue." }
+            const iid = String(input.iid).replace(/^[#\s]+/, "")
+            await renameFromTicket(sid, iid)
+            return { content: "Session renommée d'après le ticket " + iid + "." }
+          },
+        })
+      })
+    } catch (e) {
+      log("enregistrement de l'outil impossible :", String(e))
+    }
+
+    // Garde anti-écrasement : l'auto-titre d'OpenCode peut renommer la session
+    // après nous ; on ré-impose le titre souhaité une fois.
+    const ctrl = new AbortController()
+    void (async () => {
+      try {
+        for await (const ev of ctx.event.subscribe({ signal: ctrl.signal })) {
+          if (String(ev && ev.type) !== "session.renamed") continue
+          const data = (ev && ev.data) || {}
+          const sid = data.sessionID || (ev.durable && ev.durable.aggregateID)
+          if (!sid) continue
+          const wanted = await desiredTitle(sid)
+          if (wanted && data.title !== wanted) {
+            log("auto-titre détecté (" + sid + ") : ré-imposition de « " + wanted + " »")
+            await setDesiredTitle(sid, wanted)
+          }
+        }
+      } catch (e) {
+        log("flux d'événements interrompu :", String(e))
+      }
+    })()
+
+    // --- Rappel d'ouverture (premier prompt) ----------------
+
+    // Garde : premier message d'une session « normale » uniquement
+    // (pas de sous-session ni fork, pas de session déjà en cours).
+    const isEligible = async (sessionID) => {
+      try {
+        const info = await ctx.session.get({ sessionID })
+        if (!info) return true
+        const parent = info.parentID || info.parent_id
+        if (parent) return false // sous-agent, session enfant
+        // Le hook tourne AVANT admission : si l'historique contient déjà des
+        // messages, ce n'est pas le premier tour de la session.
+        const history = await ctx.session.context({ sessionID })
+        if (history && history.length > 0) return false
+        return true
+      } catch {
+        return true
+      }
+    }
+
+    // Condition 2 : MCP gitlab disponible.
     const gitlabMcpActive = async () => {
       try {
         const out = await ctx.mcp.list()
@@ -95,54 +251,66 @@ export default {
       }
     }
 
-    const fire = async (sessionID, via) => {
-      if (!sessionID) return
-      if (await alreadyAsked(sessionID)) return
-      if (!(await isEligible(sessionID))) return
-      if (!(await gitlabMcpActive())) {
-        log("question ignorée (" + via + ", " + sessionID + ") : MCP gitlab inactif")
-        return
-      }
-      if (!projectHasGitlab(ctx.location)) {
-        log("question ignorée (" + via + ", " + sessionID + ") : pas de repository.gitlab.url")
-        return
-      }
-      await markAsked(sessionID)
+    // Rappel injecté au premier tour. Mécanisme : `synthetic` (message hors
+    // conversation utilisateur) si disponible, sinon `prompt` (repli visible).
+    const deliver = async (sid) => {
+      const note =
+        "⚠️ Rappel d'ouverture — applique maintenant la règle « Contexte de " +
+        "session GitLab » : si la demande de l'utilisateur ne contient ni numéro " +
+        "de ticket ni « pas de ticket », pose la question d'ouverture (outil de " +
+        "question si disponible) et attends sa réponse AVANT de commencer le " +
+        "travail. Sinon, ignore ce rappel."
       try {
-        await ctx.session.prompt({ sessionID, text: DIRECTIVE, delivery: "queue" })
-        log("question d'ouverture posée (" + via + ", " + sessionID + ")")
+        if (typeof ctx.session.synthetic === "function") {
+          await ctx.session.synthetic({ sessionID: sid, text: note })
+          return "synthetic"
+        }
       } catch (e) {
-        log("échec d'injection (" + via + "):", String(e))
+        log("synthetic échoué :", String(e))
+      }
+      try {
+        await ctx.session.prompt({ sessionID: sid, text: note, delivery: "queue" })
+        return "prompt"
+      } catch (e) {
+        log("échec d'injection :", String(e))
+        return "échec"
       }
     }
 
-    // 1) Déclenchement principal : création de session, sans saisie.
-    const ctrl = new AbortController()
-    void (async () => {
-      try {
-        for await (const ev of ctx.event.subscribe({ signal: ctrl.signal })) {
-          if (String(ev && ev.type) !== "session.created") continue
-          const sid = (ev.data && ev.data.sessionID) || (ev.durable && ev.durable.aggregateID)
-          await fire(sid, "session.created")
-        }
-      } catch (e) {
-        log("flux d'événements interrompu:", String(e))
-      }
-    })()
-
-    // 2) Filet : si l'événement de création a été raté, insérer le rappel
-    //    dans le premier prompt de la session (garantit la priorité de la
-    //    question sur la demande de l'utilisateur).
     await ctx.session.hook("prompt", async (event) => {
       const sid = event && event.sessionID
-      if (!sid || (await alreadyAsked(sid)) || !(await isEligible(sid))) return
-      if (!(await gitlabMcpActive()) || !projectHasGitlab(ctx.location)) return
-      await markAsked(sid)
-      const original = (event.prompt && event.prompt.text) || ""
-      event.prompt.text = DIRECTIVE + "\n\n---\n\n" + original
-      log("question d'ouverture posée (prompt, " + sid + ")")
-    })
+      if (!sid || !(await isEligible(sid))) return
+      const text = (event.prompt && event.prompt.text) || ""
 
-    return () => ctrl.abort()
+      // Ticket fourni dans la demande : renommage, aucun rappel.
+      const m = TICKET_NUM.exec(text)
+      if (m) {
+        if (!(await alreadyAsked(sid))) await markAsked(sid)
+        await renameFromTicket(sid, m[1])
+        log("ticket " + m[1] + " détecté dans la demande (" + sid + ") : rappel inutile")
+        return
+      }
+
+      // Refus explicite : rien à faire.
+      if (ANSWERED.test(text)) {
+        log("rappel ignoré (" + sid + ") : « pas de ticket » dans la demande")
+        return
+      }
+
+      // Sinon : rappel d'ouverture (si conditions réunies).
+      if (await alreadyAsked(sid)) return
+      if (!(await gitlabMcpActive())) {
+        log("rappel ignoré (" + sid + ") : MCP gitlab inactif")
+        return
+      }
+      const ctxGitlab = gitlabContext(ctx.location)
+      if (ctxGitlab === false) {
+        log("rappel ignoré (" + sid + ") : pas de repository.gitlab.url")
+        return
+      }
+      await markAsked(sid)
+      const via = await deliver(sid)
+      log("rappel d'ouverture injecté (" + sid + ") via " + via)
+    })
   },
 }

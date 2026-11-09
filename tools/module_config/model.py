@@ -140,7 +140,11 @@ def sync_rules(config_dir: Path, modules: dict[str, Module], active: list[str]) 
             for p in mod.plugins:
                 src = mod.dir / p
                 if src.is_dir():
-                    shutil.copytree(src, dest / p, dirs_exist_ok=True)
+                    # Copie propre : les fichiers retirés du plugin disparaissent
+                    # aussi de l'instance.
+                    if (dest / p).is_dir():
+                        shutil.rmtree(dest / p)
+                    shutil.copytree(src, dest / p)
                 elif src.is_file():
                     (dest / p).parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(src, dest / p)
