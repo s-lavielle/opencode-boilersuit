@@ -246,7 +246,8 @@ config/
     ├── contexte-projet.md    contexte projet (project-context.yaml)
     ├── choix-outils.md       choix de l'outil (noyau)
     ├── commits.md            approbation des commits
-    └── style-doc.md          style et lisibilité des contenus documentaires
+    ├── style-doc.md          style et lisibilité des contenus documentaires
+    └── pilotage-session.md   pilotage de session (visibilité, validation, blocages)
 ```
 
 Les règles propres à un module vivent avec lui

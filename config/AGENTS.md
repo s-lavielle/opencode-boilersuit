@@ -10,6 +10,7 @@ répertoire `rules/` du répertoire de configuration (template versionné :
 - `rules/choix-outils.md` — choix de l'outil / MCP (noyau)
 - `rules/commits.md` — approbation des commits
 - `rules/style-doc.md` — style et lisibilité des contenus documentaires
+- `rules/pilotage-session.md` — pilotage de session (visibilité, validation, blocages)
 
 S'y ajoutent les règles des **modules activés** : chaque module
 (`modules/<nom>/` à la racine du dépôt) porte ses propres règles, chargées
