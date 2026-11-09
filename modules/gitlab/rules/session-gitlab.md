@@ -1,5 +1,11 @@
 # Contexte de session GitLab
 
+> ⚠️ **OBLIGATOIRE — AVANT DE COMMENCER LE TRAVAIL DEMANDÉ**, au premier
+> message de l'utilisateur de la session : si cette règle s'applique (voir
+> « Condition » ci-dessous) et que la demande ne contient ni numéro de ticket
+> ni « pas de ticket », poser la question d'ouverture et attendre la réponse
+> avant de commencer quoi que ce soit d'autre.
+
 ## Condition
 
 Ne s'applique que si les deux conditions sont réunies :
@@ -13,17 +19,25 @@ la session.
 
 ## Ouverture de session
 
-Au début de chaque nouvelle session, après l'éventuel contrôle du contexte
-projet, demander à l'utilisateur :
+Au premier message de l'utilisateur de la session, avant de commencer le
+travail demandé :
+
+- Si la demande contient déjà un numéro de ticket GitLab ou la mention
+  « pas de ticket » : ne pas poser la question, appliquer directement la
+  branche correspondante ci-dessous.
+- Sinon, demander à l'utilisateur :
 
 « Cette session est-elle liée à un ticket GitLab ? Si oui, donne-moi son numéro. Sinon, dis-moi simplement qu'il n'y a pas de ticket. »
 
-Cette question ne doit être posée qu'une seule fois au début de la session.
+Cette question ne doit être posée qu'une seule fois par session.
 
 ## Si l'utilisateur fournit un ticket GitLab
 
 - Utiliser le MCP GitLab pour retrouver le ticket indiqué.
 - Lire les informations pertinentes du ticket : titre, description et, si nécessaire, commentaires/discussions.
+- **Renommer la session d'après le ticket** (outil `set_session_title`, y
+  fournir uniquement le numéro du ticket — le titre est récupéré
+  automatiquement) : le titre d'onglet devient descriptif.
 - Utiliser ces informations comme contexte de la session pour les actions suivantes.
 - Recharger le contexte sauvegardé du ticket s'il existe : lire le fichier
   `<projet>/agent/context/<issue-iid>.md`.

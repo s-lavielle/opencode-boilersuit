@@ -8,6 +8,7 @@ from pathlib import Path
 
 from project_context import load_yaml_file  # noqa: E402  (parseur YAML minimal)
 
+from .agents_md import write_agents_rules
 from .jsonc import jsonc_to_json, load_jsonc
 from .regions import ensure_mcp_region, ensure_rules_region, strip_legacy_rule_entries
 
@@ -27,6 +28,7 @@ class Module:
         self.rules = [str(r) for r in (meta.get("rules") or [])]
         self.image = str(meta.get("image") or "") or None
         self.compose = str(meta.get("compose") or "") or None
+        self.plugins = [str(p) for p in (meta.get("plugins") or [])]
         req = meta.get("requires") or {}
         self.requires_env = [str(e) for e in (req.get("env") or [])]
         self.requires_files = [str(f) for f in (req.get("host_files") or [])]
@@ -118,20 +120,36 @@ def rules_targets(mod: Module) -> list[str]:
     return [f"~/.config/opencode/modules/{mod.name}/{r}" for r in mod.rules]
 
 
+def plugins_targets(mod: Module) -> list[str]:
+    """Chemins relatifs au config-dir visés dans `plugins` pour le module."""
+    return [f"./modules/{mod.name}/{p}" for p in mod.plugins]
+
+
 def sync_rules(config_dir: Path, modules: dict[str, Module], active: list[str]) -> None:
-    """Copie les règles des modules actifs, retire celles des inactifs."""
+    """Copie règles et plugins des modules actifs, retire ceux des inactifs."""
     base = config_dir / "modules"
     wanted = set(active)
     for name, mod in modules.items():
-        dest = base / name / "rules"
+        dest = base / name
         if name in wanted:
-            dest.mkdir(parents=True, exist_ok=True)
             for r in mod.rules:
                 src = mod.dir / r
                 if src.is_file():
-                    shutil.copy2(src, dest / src.name)
-        elif (base / name).is_dir():
-            shutil.rmtree(base / name)
+                    (dest / "rules").mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(src, dest / "rules" / src.name)
+            for p in mod.plugins:
+                src = mod.dir / p
+                if src.is_dir():
+                    # Copie propre : les fichiers retirés du plugin disparaissent
+                    # aussi de l'instance.
+                    if (dest / p).is_dir():
+                        shutil.rmtree(dest / p)
+                    shutil.copytree(src, dest / p)
+                elif src.is_file():
+                    (dest / p).parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(src, dest / p)
+        elif dest.is_dir():
+            shutil.rmtree(dest)
 
 
 # --------------------------------------------------------------- état
@@ -149,11 +167,13 @@ def generate(config_dir: Path, modules: dict[str, Module], active: list[str]) ->
     text = path.read_text()
     servers: dict = {}
     rules: list[str] = []
+    plugins: list[str] = []
     for name in active:
         mod = modules[name]
         servers.update(mod.servers)
         rules.extend(rules_targets(mod))
-    text = ensure_mcp_region(text, servers)
+        plugins.extend(plugins_targets(mod))
+    text = ensure_mcp_region(text, servers, plugins)
     text = ensure_rules_region(text, rules)
     # Les règles de modules ne doivent jamais être chargées deux fois :
     # les entrées legacy pointant vers rules/<fichier> sont retirées.
@@ -161,4 +181,7 @@ def generate(config_dir: Path, modules: dict[str, Module], active: list[str]) ->
     text = strip_legacy_rule_entries(text, owned)
     path.write_text(text)
     sync_rules(config_dir, modules, active)
+    # Règles assemblées dans le AGENTS.md : seul canal de chargement
+    # fiable sous OpenCode v2 (champ `instructions` non consommé).
+    write_agents_rules(config_dir)
     return path

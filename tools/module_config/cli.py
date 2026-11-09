@@ -40,6 +40,7 @@ from .model import (
     sync_rules,
     write_manifest,
 )
+from .agents_md import write_agents_rules
 from .render import DESC_MAX, post_action, render_table, truncate, use_color
 from .requires import check_requires
 
@@ -159,11 +160,13 @@ def cmd_active(args, modules: dict[str, Module]) -> dict:
 
 
 def cmd_refresh_rules(args, modules: dict[str, Module]) -> dict:
-    """Re-copie les règles des modules actifs (sans toucher à la config)."""
+    """Re-copie les règles des modules actifs et réassemble le AGENTS.md."""
     config_dir = Path(args.config_dir)
     active = effective_active(config_dir, modules)
     sync_rules(config_dir, modules, active)
-    return {"lines": [f"Règles resynchronisées ({', '.join(active) if active else 'aucun module'})"],
+    warnings = write_agents_rules(config_dir)
+    return {"lines": [f"Règles resynchronisées ({', '.join(active) if active else 'aucun module'})"]
+            + [f"AVERTISSEMENT {w}" for w in warnings],
             "active": active}
 
 
