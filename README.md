@@ -1105,11 +1105,12 @@ forget = destructif pour l'instance
 Chaque projet est travaillé en parallèle par plusieurs sessions OpenCode
 via des worktrees git — une session = un worktree = une feature — sans
 jamais toucher à la stack Docker du projet applicatif. Toute session qui
-modifie du code travaille dans son worktree ; le répertoire principal (la
-branche de travail) reste libre et propre pour les autres sessions, seul
-le verrou d'essai permet d'y rapatrier le code d'un worktree :
+modifie du code travaille dans son worktree ; la branche de travail reste
+libre et propre pour les autres sessions, seul le verrou d'essai permet d'y
+rapatrier le code d'un worktree :
 
 ```text
+<projet>                        branche de travail (clone git principal)
 <projet>/.worktrees/<feature>     worktree git (branche <feature>)
 <projet>/.worktrees/.webtest.lock verrou d'essai (owner, jeton, horodatage)
 <projet>/.worktrees/.webroot-backup
@@ -1118,18 +1119,33 @@ le verrou d'essai permet d'y rapatrier le code d'un worktree :
 
 `.worktrees/` est exclu du suivi git via `.git/info/exclude` (local, aucun
 commit). La stack applicative (compose, Dockerfile, config) n'est jamais
-modifiée : seul le code de la feature est basculé dans le répertoire
-principal pendant la fenêtre d'essai.
+modifiée : seul le code de la feature est basculé dans la branche de
+travail pendant la fenêtre d'essai.
 
 Règle simple : **tu as le verrou, ton code est dans la branche de travail ;
 tu n'as pas le verrou, tu travailles dans ton worktree.**
+
+## Vocabulaire
+
+- **Branche de travail** : le clone git principal du projet (`<projet>`) et
+  la branche qui y est extraite (souvent `main`) — ce que l'IDE ouvre, ce
+  que la stack sert, ce sur quoi s'exécutent les tests. Les commandes
+  webtest l'appellent « répertoire principal ».
+- **Worktree de feature** : `<projet>/.worktrees/<répertoire>`, copie git
+  parallèle où une session édite et committe sa feature. Une session = un
+  worktree = une feature.
+- **Verrou d'essai** : `<projet>/.worktrees/.webtest.lock`, arbitre des
+  essais concurrents (un seul à la fois) : propriétaire, jeton, horodatage.
+- **Fenêtre d'essai** : `reserve → activate → tests → restore → release`.
+  Pendant la fenêtre, la branche de travail sert temporairement le code de
+  la feature ; à la libération, elle revient à son état initial.
 
 ## Mécanisme d'activation
 
 Deux modes, sélectionnés par `mode=` dans `opencode-home/<id>/worktree.conf` :
 
 - **`checkout` (défaut)** : `git checkout --detach <sha du worktree>` dans
-  l'arbre principal ; `restore` revient à la branche/SHA d'origine. Le
+  la branche de travail ; `restore` revient à la branche/SHA d'origine. Le
   contenu non tracké (core, vendor, settings…) reste en place — adapté aux
   docroots mixtes comme STGS où `public/` est en partie hors git. **Seul
   le code commité du worktree est testé** : committez avant `activate`.
@@ -1159,7 +1175,7 @@ worktree reserve <repo> --owner <session>
                                 prend le verrou, retourne un jeton
 worktree activate <repo> <nom> --token <jeton>
                                 le code commité du worktree <nom> est reporté
-                                dans le répertoire principal (<nom> = nom du
+                                dans la branche de travail (<nom> = nom du
                                 répertoire, ex. v2-1234-fix-login)
 worktree restore <repo> --token <jeton>
                                 remet le webroot à l'état initial

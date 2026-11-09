@@ -13,9 +13,10 @@ Règle simple, en permanence :
 > **Tu as le verrou : ton code est dans la branche de travail.
 > Tu n'as pas le verrou : tu travailles dans ton worktree.**
 
-Le répertoire principal (la branche de travail) reste libre et propre pour
-les autres sessions. Seul le verrou d'essai autorise à y rapatrier le code
-d'un worktree ; libérer le verrou, c'est remettre le répertoire principal
+La branche de travail — le clone git principal du projet, appelée «
+répertoire principal » dans les commandes webtest — reste libre et propre
+pour les autres sessions. Seul le verrou d'essai autorise à y rapatrier le
+code d'un worktree ; libérer le verrou, c'est remettre la branche de travail
 dans son état initial.
 
 Le worktree se crée dès qu'une session a du code à modifier, avec
@@ -33,7 +34,7 @@ tests. Protocole, via le tool `project-runner.webtest` :
 ```
 webtest(reserve, owner=ma-session)            → jeton (ou OCCUPÉ)
 webtest(activate, feature=..., token=jeton)   → le code commité du worktree
-                                                est reporté dans l'arbre principal
+                                                est reporté dans la branche de travail
 tests web (playwright) / exécution du code modifié
 webtest(restore, token=jeton)                 → retour à la branche/état initial
 webtest(release, token=jeton)                 → libération
@@ -41,16 +42,16 @@ webtest(release, token=jeton)                 → libération
 
 `webtest(status)` donne le détenteur du verrou, le worktree servi et le
 mode d'activation du projet (`checkout` par défaut — le code commité est
-reporté dans l'arbre principal — ou `symlink` pour les docroots complets).
+reporté dans la branche de travail — ou `symlink` pour les docroots complets).
 
 Règles :
 
 - **Committez avant `activate`** : seul le code commité du worktree est
-  reporté dans le répertoire principal pendant la fenêtre de test. Le
+  reporté dans la branche de travail pendant la fenêtre de test. Le
   worktree reste le lieu d'édition/commit ; pendant la fenêtre, les tests
   (CLI, drush, web) s'exécutent depuis la racine du projet, le code de la
   feature y étant déjà.
-- `activate` refuse si le répertoire principal a des changements trackés
+- `activate` refuse si la branche de travail a des changements trackés
   non commités — committez ou stash-les d'abord.
 - Si `OCCUPÉ par X` : attendre, ou s'arrêter en signalant explicitement
   que le verrou est détenu par un autre agent. Ne jamais voler un verrou
@@ -77,11 +78,11 @@ reste impérative. Les lectures et opérations git passent sans verrou
 `project_dir` accepte la racine du projet ou un sous-chemin (typiquement
 `<projet>/.worktrees/<feature>`) : la commande s'exécute depuis la racine,
 dans le conteneur `app`. Pendant une fenêtre de test, le code de la feature
-est déjà dans l'arbre principal : lancez les commandes depuis la racine.
+est déjà dans la branche de travail : lancez les commandes depuis la racine.
 
 ## Interdits
 
-- Modifier du code dans le répertoire principal hors fenêtre de verrou :
+- Modifier du code dans la branche de travail hors fenêtre de verrou :
   sans verrou, le travail se fait dans son worktree.
 - Modifier les fichiers de la stack Docker du projet (compose, Dockerfile,
   config nginx, templates) : la stack ne doit jamais être affectée.
