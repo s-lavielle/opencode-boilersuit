@@ -33,8 +33,8 @@ Tu mémorises ensuite leur contenu.
 
 **Quand l'utilisateur te demande une information du projet** (URL de staging,
 dépôt GitLab, intervenant, convention, etc.), tu réponds directement avec la
-valeur du contexte. Tu ne renvoies JAMAIS l'utilisateur vers un fichier : tu
-lui donnes l'information telle qu'elle figure dans `project-context.yaml`.
+valeur du contexte, telle qu'elle figure dans `project-context.yaml` : le but
+est qu'il obtienne l'information sans ouvrir un fichier.
 
 Si l'information demandée est absente ou vide dans le contexte, tu le signales
 explicitement et ne l'inventes jamais.

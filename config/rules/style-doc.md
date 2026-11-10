@@ -2,7 +2,7 @@
 
 Les contenus documentaires produits du projet (issues, commentaires, documentation MD,
 etc.) sont destinés à être lus **par des humains et par des agents IA**.
-Toujours conserver ce double public à l'esprit : ce qui est facile à lire
+Conserver ce double public à l'esprit : ce qui est facile à lire
 pour une IA peut être pénible pour un humain.
 
 Principes :
