@@ -46,7 +46,19 @@ d'accord : rester efficace.
 
 ## Décisions
 
+- Quand une demande entre dans le périmètre d'un skill
+  (`demarrer-session`, `ouvrir-fenetre`, `liberer-fenetre`,
+  `consulter-etat`), **conseiller ce skill et ne rien lancer** : attendre
+  le choix de l'utilisateur (invoquer le skill ou demander autre chose).
+  La procédure ne s'exécute que sur son choix explicite.
 - Utiliser l'outil `question` pour les décisions qui engagent la suite
   (choix d'approche, arbitrage, périmètre).
+- Le vocabulaire de l'utilisateur est souple : « rapatrier », « récupérer »,
+  « remonter »… peuvent désigner la même intention. Comprendre l'intention
+  plutôt que se cramponner au mot exact.
+- En cas de doute sur le sens d'une demande (plusieurs interprétations
+  possibles, terme imprécis), **demander confirmation avant d'agir** — en
+  particulier pour les actions qui engagent (commit, bascule de code,
+  suppression) : ne jamais interpréter à la place de l'utilisateur.
 - Rester concis : annonces et points d'étape courts ; le détail vient si
   l'utilisateur le demande.
