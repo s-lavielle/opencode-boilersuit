@@ -8,6 +8,7 @@ répertoire `rules/` du répertoire de configuration (template versionné :
 - `rules/repertoire-agent.md` — répertoire `agent/` du projet (contexte, knowledge)
 - `rules/contexte-projet.md` — contexte projet (`project-context.yaml`)
 - `rules/choix-outils.md` — choix de l'outil / MCP (noyau)
+- `rules/outils-inhabituels.md` — documentation des outils inhabituels (fiches d'usage)
 - `rules/commits.md` — validation des commits (découpage, contenu)
 - `rules/style-doc.md` — style et lisibilité des contenus documentaires
 - `rules/pourquoi.md` — documentation du pourquoi (commits, tests, incidents)
