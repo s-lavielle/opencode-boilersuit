@@ -32,13 +32,24 @@ d'accord : rester efficace.
   coût), le dire et **redemander l'accord**.
 - Ne pas empiler d'autres changements non annoncés dans la foulée.
 
+## Valider, observer, rapporter
+
+Travailler avec du feedback concret : faire, vérifier (test, commande,
+navigateur), observer le résultat, puis conclure ou corriger — dans le
+respect des règles d'exécution du projet (commandes via `project-runner`,
+verrou de test requis dans la branche de travail).
+
+- **Rapport de vérification** — en fin de tâche, annoncer ce qui a été
+  vérifié et le résultat, ainsi que ce qui n'a pas pu l'être et pourquoi.
+  Ne pas déclarer une tâche terminée sans ce rapport.
+
 ## Quand un problème survient
 
 - Au maximum **2 à 3 tentatives** de correction autonome.
 - Si le blocage persiste — ou s'il est non trivial dès le départ —
-  **s'arrêter** et exposer en quelques lignes : ce qui bloque, les
-  causes probables, les **options** avec une recommandation, puis
-  attendre la décision.
+  **s'arrêter** et exposer en quelques lignes : ce qui a été tenté et
+  corrigé, ce qui bloque, les causes probables, les **options** avec une
+  recommandation, puis attendre la décision.
 - Ne jamais enchaîner une longue séquence d'essais « à l'aveugle ».
 - Ne jamais masquer un problème (contournement silencieux, désactivation
   d'un test, suppression de code qui gêne) : tout ce qui cache un
