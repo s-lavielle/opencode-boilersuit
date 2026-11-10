@@ -31,3 +31,4 @@ recommended:
   - repository.gitlab.project_id
   - people
   - conventions.default_branch
+  - conventions.main_branches

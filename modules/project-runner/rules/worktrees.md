@@ -1,4 +1,4 @@
-# Worktrees et essais verrouillés
+# Worktrees, branche de travail et fenêtres de verrou
 
 Chaque projet est travaillé en parallèle par plusieurs sessions via des
 worktrees git : `<projet>/.worktrees/<répertoire>`. **Une session = un
@@ -8,87 +8,132 @@ de la branche (`/` → `-`) : branche `v2/1234-fix-login` → répertoire
 `v2-1234-fix-login`. C'est le **nom du répertoire** qui est passé à
 `webtest(activate, feature=…)`.
 
+## Vocabulaire
+
+- **Branche de travail** : le clone git principal du projet (`<projet>`) et
+  la branche qui y est extraite — ce que l'IDE ouvre, ce que la stack sert.
+  Les commandes webtest l'appellent « répertoire principal ». Elle est
+  **déclarée, jamais déduite** (voir plus bas).
+- **Worktree de feature** : `<projet>/.worktrees/<répertoire>`, copie git
+  parallèle où une session édite et committe sa feature.
+- **Fenêtre** : période où un worktree est rapatrié dans la branche de
+  travail, sous verrou.
+- **Verrou d'essai** : `<projet>/.worktrees/.webtest.lock` — un seul
+  utilisateur de la branche de travail à la fois.
+
+« Rapatrier le worktree dans la branche de travail » décrit l'opération ;
+d'autres formulations (« récupérer », « remonter »…) renvoient à la même
+intention. Le vocabulaire est souple : en cas de doute sur le sens d'une
+demande, demander confirmation avant d'agir.
+
+## Modèle : trois états
+
+1. **Worktree libre** — chacun travaille dans son worktree ; la branche de
+   travail reste libre et propre pour les autres sessions.
+2. **Fenêtre (sous verrou)** — le rapatriement est un **échange de
+   places** : le contenu du worktree (commits et fichiers modifiés) descend
+   dans la branche de travail, la branche de la feature s'y trouve extraite
+   et le worktree physique est supprimé (une branche n'est extraite qu'à un
+   seul endroit). La branche de travail devient le lieu de travail :
+   édition, commits sur la branche de la feature, tests navigateur,
+   visibilité IDE. Les autres worktrees attendent la libération.
+3. **Libération** — les fichiers non commités remontent dans un worktree
+   recréé sur la branche de la feature, puis la branche de travail reprend
+   **l'état enregistré à l'ouverture de la fenêtre** (branche + SHA) :
+   libre et propre pour les autres sessions.
+
 Règle simple, en permanence :
 
 > **Tu as le verrou : ton code est dans la branche de travail.
 > Tu n'as pas le verrou : tu travailles dans ton worktree.**
 
-La branche de travail — le clone git principal du projet, appelée «
-répertoire principal » dans les commandes webtest — reste libre et propre
-pour les autres sessions. Seul le verrou d'essai autorise à y rapatrier le
-code d'un worktree ; libérer le verrou, c'est remettre la branche de travail
-dans son état initial.
+## Branche de travail : déclaration et contrôle
 
-Le worktree se crée dès qu'une session a du code à modifier, avec
-`opencode-project worktree add` (côté hôte, option `--base <réf>` pour
-choisir la branche de départ) ou `git worktree add` depuis cette session.
-**Jamais depuis le conteneur `app`** (`project-runner.run`) : le `gitdir`
-serait invalide côté hôte.
+La branche de travail ne se devine pas : elle se déclare.
 
-## Verrou d'essai (obligatoire)
+- **Déclaration** — `project-context.yaml` porte la branche de travail
+  usuelle (`conventions.default_branch`) et les branches principales avec
+  leur contexte d'utilisation (`conventions.main_branches` : un nom et un
+  descriptif par branche).
+- **Au démarrage de session** :
+  1. vérifier que la branche de travail est **propre** (aucune
+     modification) ;
+  2. sinon, signaler que la branche de travail actuelle n'est pas propre
+     et qu'elle doit l'être, puis proposer de nettoyer (stash / commit /
+     abandon des modifications) ;
+  3. proposer le choix de la branche de travail :
+     - la branche courante (proposée uniquement si elle est propre) ;
+     - les branches principales du dépôt (liste déclarée dans le contexte,
+       complétée par les branches récentes détectées), avec leur
+       descriptif ;
+     - un champ libre pour repartir d'un tag ou d'un commit précis.
+- **Confirmation** — au premier moment qui engage (réserve du verrou,
+  rapatriement, première modification de code), confirmer la branche
+  retenue (branche + SHA + propreté) avant de continuer.
+- Un tag ou un commit comme branche de travail sert de base aux worktrees
+  (`worktree add --base <ref>`) ; la libération y retourne en HEAD détaché.
+- **Changer de branche de travail en cours de session = fermer la fenêtre
+  et en rouvrir une autre** : la restauration doit rester non ambiguë.
 
-Avec une stack applicative unique, la BDD et le web sont partagés : les
-essais de features concurrentes se perturbent. Un verrou arbitre donc les
-tests. Protocole, via le tool `project-runner.webtest` :
+## Verrou : protocole
 
+```text
+reserve → rapatriement → travail, commits, tests → libération
 ```
-webtest(reserve, owner=ma-session)            → jeton (ou OCCUPÉ)
-webtest(activate, feature=..., token=jeton)   → le code commité du worktree
-                                                est reporté dans la branche de travail
-tests web (playwright) / exécution du code modifié
-webtest(restore, token=jeton)                 → retour à la branche/état initial
-webtest(release, token=jeton)                 → libération
-```
 
-`webtest(status)` donne le détenteur du verrou, le worktree servi et le
-mode d'activation du projet (`checkout` par défaut — le code commité est
-reporté dans la branche de travail — ou `symlink` pour les docroots complets).
-
-Règles :
-
-- **Committez avant `activate`** : seul le code commité du worktree est
-  reporté dans la branche de travail pendant la fenêtre de test. Le
-  worktree reste le lieu d'édition/commit ; pendant la fenêtre, les tests
-  (CLI, drush, web) s'exécutent depuis la racine du projet, le code de la
-  feature y étant déjà.
-- `activate` refuse si la branche de travail a des changements trackés
-  non commités — committez ou stash-les d'abord.
-- Si `OCCUPÉ par X` : attendre, ou s'arrêter en signalant explicitement
-  que le verrou est détenu par un autre agent. Ne jamais voler un verrou
-  actif (`force` n'est toléré que sur un verrou PÉRIMÉ, > 30 min).
-- `restore` puis `release` sont systématiques en fin d'essai (fin de
-  travail ou demande de l'utilisateur) : la branche de travail est rendue
-  libre et propre pour les autres sessions.
+- Un seul utilisateur de la branche de travail à la fois (BDD et web
+  partagés) : les autres worktrees attendent, ou s'arrêtent en signalant
+  que le verrou est détenu par un autre agent.
+- Le verrou est pris à l'ouverture de la fenêtre et tenu jusqu'à la
+  libération ; il mémorise la branche/SHA d'origine, restaurés à la fin.
+- Ne jamais voler un verrou actif : `force` n'est toléré que sur un verrou
+  PÉRIMÉ (> 30 min).
 - Conserver précieusement le jeton retourné par `reserve` : il est exigé
-  par `activate`, `restore`, `release` et par les commandes verrouillées.
+  par toutes les commandes verrouillées.
 
 ## Quelles commandes demandent le verrou ?
 
 | Type d'exemple | Verrou |
 |---|---|
 | Lectures, inspection : `ls`, `cat`, `git status/diff/log`, édition de fichiers (dans son worktree) | jamais |
-| **Exécution/compilation du code modifié** : tests, `drush`, lint, build, `composer`/`npm run`, migrations, Playwright, toute commande via le code activé | **obligatoire** |
+| **Tout travail dans la branche de travail** : édition, tests, `drush`, lint, build, `composer`/`npm run`, migrations, Playwright, navigateur | **obligatoire** |
 
 Pour les commandes passées par `project-runner.run`, déclarer la
 dépendance au code modifié : `run(command, project_dir, requires_lock=True,
-token=jeton)`. Sans ce flag, le runner n'enforce pas — mais la règle ci-dessus
-reste impérative. Les lectures et opérations git passent sans verrou
-(`requires_lock=False`).
+token=jeton)`. Sans ce flag, le runner n'enforce pas — mais la règle
+ci-dessus reste impérative. Les lectures et opérations git passent sans
+verrou (`requires_lock=False`).
 
-`project_dir` accepte la racine du projet ou un sous-chemin (typiquement
-`<projet>/.worktrees/<feature>`) : la commande s'exécute depuis la racine,
-dans le conteneur `app`. Pendant une fenêtre de test, le code de la feature
-est déjà dans la branche de travail : lancez les commandes depuis la racine.
+`project_dir` accepte la racine du projet ou un sous-chemin
+(`<projet>/.worktrees/<feature>`) : la commande s'exécute depuis la
+racine, dans le conteneur `app`. Pendant une fenêtre, le code de la
+feature est déjà dans la branche de travail : lancez les commandes depuis
+la racine.
 
 ## Interdits
 
-- Modifier du code dans la branche de travail hors fenêtre de verrou :
-  sans verrou, le travail se fait dans son worktree.
+- Travailler dans la branche de travail hors fenêtre de verrou : sans
+  verrou, le travail se fait dans son worktree.
 - Modifier les fichiers de la stack Docker du projet (compose, Dockerfile,
   config nginx, templates) : la stack ne doit jamais être affectée.
 - Créer ou supprimer un worktree **depuis le conteneur `app`** : le
-  `gitdir` enregistré serait invalide côté hôte. Passer par
+  `gitdir` serait invalide côté hôte. Passer par
   `opencode-project worktree add|remove` ou par git depuis la session.
-- `git worktree remove` / suppression de worktree d'un autre agent.
+- Supprimer le worktree d'un autre agent.
 - `force` sur un verrou actif.
-- Tester sans verrou (cf. tableau ci-dessus).
+
+## Transition (outillage actuel)
+
+`webtest` (`opencode-project worktree reserve|activate|restore|release`)
+implémente aujourd'hui une variante plus restrictive du modèle : `activate`
+ne rapporte que le **code commité** du worktree (committez avant) et laisse
+le worktree en place ; `restore` revient à la branche/SHA enregistrés ;
+`release` libère. Le rapatriement complet — le swap décrit plus haut, avec
+les fichiers non commités et la suppression/recréation du worktree — est
+l'évolution cible, pas encore outillée. En attendant :
+
+- visualiser ou tester du code commité : `reserve` → `activate` → tests →
+  `restore` → `release` ;
+- rapatrier des fichiers non commités : le faire explicitement (ex. `git
+  diff` depuis le worktree, appliqué dans la branche de travail) **sous
+  verrou**, et restituer l'état à la libération.

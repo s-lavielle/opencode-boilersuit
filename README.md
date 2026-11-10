@@ -245,7 +245,7 @@ config/
     ├── repertoire-agent.md   répertoire agent/ du projet
     ├── contexte-projet.md    contexte projet (project-context.yaml)
     ├── choix-outils.md       choix de l'outil (noyau)
-    ├── commits.md            approbation des commits
+    ├── commits.md            validation des commits (découpage, contenu)
     ├── style-doc.md          style et lisibilité des contenus documentaires
     └── pilotage-session.md   pilotage de session (visibilité, validation, blocages)
 ```
@@ -1120,7 +1120,7 @@ rapatrier le code d'un worktree :
 `.worktrees/` est exclu du suivi git via `.git/info/exclude` (local, aucun
 commit). La stack applicative (compose, Dockerfile, config) n'est jamais
 modifiée : seul le code de la feature est basculé dans la branche de
-travail pendant la fenêtre d'essai.
+travail pendant la fenêtre.
 
 Règle simple : **tu as le verrou, ton code est dans la branche de travail ;
 tu n'as pas le verrou, tu travailles dans ton worktree.**
@@ -1136,13 +1136,64 @@ tu n'as pas le verrou, tu travailles dans ton worktree.**
   worktree = une feature.
 - **Verrou d'essai** : `<projet>/.worktrees/.webtest.lock`, arbitre des
   essais concurrents (un seul à la fois) : propriétaire, jeton, horodatage.
-- **Fenêtre d'essai** : `reserve → activate → tests → restore → release`.
-  Pendant la fenêtre, la branche de travail sert temporairement le code de
-  la feature ; à la libération, elle revient à son état initial.
+- **Fenêtre** : période où un worktree est rapatrié dans la branche de
+  travail, sous verrou — voir le modèle ci-dessous.
 
-## Mécanisme d'activation
+La terminologie est volontairement souple : d'autres formulations
+(« récupérer le worktree », « remonter le code »…) renvoient aux mêmes
+intentions. En cas de doute sur ce qui est demandé, l'agent demande
+confirmation plutôt que d'interpréter.
 
-Deux modes, sélectionnés par `mode=` dans `opencode-home/<id>/worktree.conf` :
+## Modèle : trois états
+
+1. **Worktree libre** — chacun travaille dans son worktree ; la branche de
+   travail reste libre et propre pour les autres sessions.
+2. **Fenêtre (sous verrou)** — « rapatrier le worktree dans la branche de
+   travail » est un **échange de places** : le contenu du worktree (commits
+   et fichiers modifiés) descend dans la branche de travail, la branche de
+   la feature s'y trouve extraite, et le worktree physique est supprimé
+   (une branche n'est extraite qu'à un seul endroit). La branche de travail
+   devient le lieu de travail : édition, commits sur la branche de la
+   feature, tests navigateur, visibilité IDE. Les autres worktrees
+   attendent la libération.
+3. **Libération** — les fichiers non commités remontent dans un worktree
+   recréé sur la branche de la feature, puis la branche de travail reprend
+   **l'état enregistré à l'ouverture de la fenêtre** (branche + SHA).
+
+## Branche de travail : déclaration et contrôle
+
+La branche de travail ne se devine pas : elle se déclare.
+
+- **Déclaration** — `project-context.yaml` porte la branche de travail
+  usuelle (`conventions.default_branch`) et les branches principales avec
+  leur contexte d'utilisation (`conventions.main_branches` : un nom et un
+  descriptif par branche).
+- **Au démarrage de session** :
+  1. vérifier que la branche de travail est **propre** (aucune
+     modification) ;
+  2. sinon, signaler que la branche de travail actuelle n'est pas propre et
+     qu'elle doit l'être, puis proposer de nettoyer (stash / commit /
+     abandon des modifications) ;
+  3. proposer le choix de la branche de travail : la branche courante
+     (proposée uniquement si elle est propre), les branches principales du
+     dépôt (liste déclarée, complétée par les branches récentes détectées,
+     avec leur descriptif), ou un champ libre pour repartir d'un tag ou
+     d'un commit précis.
+- **Confirmation** — au premier moment qui engage (réserve du verrou,
+  rapatriement, première modification de code), confirmer la branche retenue
+  (branche + SHA + propreté) avant de continuer.
+- Un tag ou un commit comme branche de travail sert de base aux worktrees
+  (`worktree add --base <ref>`) ; la libération y retourne en HEAD détaché.
+- **Changer de branche de travail en cours de session = fermer la fenêtre
+  et en rouvrir une autre** : la restauration doit rester non ambiguë.
+
+## Mécanisme actuel (transition)
+
+En attendant l'outillage complet du swap (fichiers non commités, worktree
+supprimé puis recréé), `webtest` implémente une variante plus restrictive :
+seul le **code commité** du worktree est rapporté dans la branche de
+travail, et le worktree reste en place. Deux modes, sélectionnés par
+`mode=` dans `opencode-home/<id>/worktree.conf` :
 
 - **`checkout` (défaut)** : `git checkout --detach <sha du worktree>` dans
   la branche de travail ; `restore` revient à la branche/SHA d'origine. Le
@@ -1192,6 +1243,11 @@ worktree force <repo> --owner <session>
 reserve → activate → tests → restore → release
 ```
 
+C'est la forme outillée aujourd'hui (code commité uniquement). La forme
+cible, une fois le swap implémenté, est
+`reserve → rapatriement → travail, commits, tests → libération`, avec
+remontée des fichiers non commités dans le worktree recréé.
+
 - Un seul essai à la fois par projet (BDD et web partagés).
 - **Committez avant `activate`** : seul le code commité est testé ; pendant
   la fenêtre, les tests s'exécutent depuis la racine (le code de la feature
@@ -1229,7 +1285,8 @@ Chaque instance OpenCode peut disposer d'un contexte projet structuré
 - URLs des environnements ;
 - dépôt GitLab et identifiants du projet ;
 - intervenants ;
-- conventions techniques.
+- conventions techniques (branche de travail, branches principales et leur
+  contexte d'utilisation).
 
 La validation est déterministe et repose sur un schéma de référence
 (`project-context.schema.yaml`) qui distingue les informations obligatoires

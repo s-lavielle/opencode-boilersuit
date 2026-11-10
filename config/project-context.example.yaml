@@ -47,3 +47,15 @@ people:
 
 conventions:
   default_branch: ""
+  # Branches principales du dépôt, avec leur contexte d'utilisation.
+  # Proposées au démarrage de session pour choisir la branche de travail.
+  # Exemple :
+  #
+  # main_branches:
+  #   - name: "main"
+  #     description: "Branche de livraison stable, déployée en production."
+  #   - name: "main-v2"
+  #     description: "Refonte v2 en cours de développement."
+  #
+  # Laisser vide tant que le choix n'est pas arrêté.
+  main_branches:
