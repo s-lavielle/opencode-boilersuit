@@ -6,11 +6,11 @@ dissimulé**. Ces règles priment sur l'envie d'aller vite.
 
 ## Avant une phase de travail longue
 
-Une **phase longue ou multi-étapes** est toute séquence engageante :
-exploration étendue, modification de nombreux fichiers, refactorisation,
-migration, installation de dépendances, série d'exécutions ou de tests,
-tâche qui dépasse quelques minutes ou dont le déroulement n'est pas
-évident d'avance.
+On appelle **phase longue ou multi-étapes** un morceau de travail qui
+demande du temps (plus que quelques minutes) ou se déroule en plusieurs
+temps, et dont le déroulement n'est pas évident d'avance : exploration
+étendue, modification de nombreux fichiers, refactorisation, migration,
+installation de dépendances, série d'exécutions ou de tests.
 
 Avant de la lancer :
 
@@ -22,6 +22,22 @@ Avant de la lancer :
 Une action simple et immédiate (une réponse, une lecture, une
 modification ciblée unique, une commande rapide) ne demande pas
 d'accord : rester efficace.
+
+## Planifier à la mesure du risque
+
+La planification est proportionnée au coût d'une erreur :
+
+- **Tâche courante, réversible** — plan à quelques lignes, ou pas de
+  plan : explorer, regarder le diff, garder ou jeter proprement la
+  tentative.
+- **Erreur coûteuse** (migration transverse, sécurité, produit ambigu,
+  plusieurs agents) — plan court mais structuré : hypothèses, questions
+  ouvertes, fichiers probables, commandes de validation — pas le détail
+  de chaque étape d'implémentation.
+
+Un plan accepté vaut consigne : le traiter comme tel, le garder court.
+Si le travail s'en écarte, ne pas diverger en silence : réévaluer le
+plan, le mettre à jour, et demander l'accord si le périmètre change.
 
 ## Pendant la phase
 
@@ -51,6 +67,9 @@ verrou de test requis dans la branche de travail).
   corrigé, ce qui bloque, les causes probables, les **options** avec une
   recommandation, puis attendre la décision.
 - Ne jamais enchaîner une longue séquence d'essais « à l'aveugle ».
+- Après une tentative ratée ou rejetée, **formaliser ce qui manquait**
+  (note, règle, doc, cible de check) avant de recommencer : la tentative
+  ratée indique le contexte absent (voir aussi `maj-knowledge`).
 - Ne jamais masquer un problème (contournement silencieux, désactivation
   d'un test, suppression de code qui gêne) : tout ce qui cache un
   problème est à signaler explicitement.
