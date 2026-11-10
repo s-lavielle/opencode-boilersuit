@@ -20,9 +20,8 @@ Règles :
   données, des fichiers ou un environnement (migration, import, synchronisation,
   nettoyage), lire la fiche ; en cas de doute, demander plutôt
   qu'expérimenter.
-- **Maintenir** — quand l'outillage change, mettre la fiche à jour :
-  supprimer ce qui est devenu faux, les doublons et les contournements
-  devenus inutiles.
+- **Maintenir** — quand l'outillage change, la fiche suit : mise à jour et
+  élagage selon `entretien-guides.md`.
 
 Le gabarit documente ainsi ses propres commandes (`opencode-project`,
 `webtest`…) ; chaque projet géré documente les siennes, dans son repo. Voir

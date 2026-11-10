@@ -246,6 +246,7 @@ config/
     ├── contexte-projet.md    contexte projet (project-context.yaml)
     ├── choix-outils.md       choix de l'outil (noyau)
     ├── outils-inhabituels.md documentation des outils inhabituels (fiches)
+    ├── entretien-guides.md   entretien des guides (mise à jour, élagage)
     ├── commits.md            validation des commits (découpage, contenu)
     ├── style-doc.md          style et lisibilité des contenus documentaires
     ├── pourquoi.md           documentation du pourquoi (commits, tests, incidents)
