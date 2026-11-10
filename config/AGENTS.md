@@ -10,6 +10,7 @@ répertoire `rules/` du répertoire de configuration (template versionné :
 - `rules/choix-outils.md` — choix de l'outil / MCP (noyau)
 - `rules/commits.md` — validation des commits (découpage, contenu)
 - `rules/style-doc.md` — style et lisibilité des contenus documentaires
+- `rules/pourquoi.md` — documentation du pourquoi (commits, tests, incidents)
 - `rules/pilotage-session.md` — pilotage de session (visibilité, validation, blocages)
 - `rules/perimetre-projet.md` — périmètre de session (un projet, un sujet)
 - `rules/fichiers-echange.md` — fichiers d'échange et de travail (répertoire `tmp/`)
