@@ -21,8 +21,16 @@ Règles :
   responsabilités distinctes entre guides, sans deux conseils voisins sur le
   même point.
 
-Ces règles valent pour les guides du gabarit (`skills/`, `config/rules/`,
-`modules/*/rules/`, `README.md`, `INSTALL.md`) comme pour ceux des projets
-gérés (`agent/knowledge/`, fiches décrites dans `outils-inhabituels.md`).
-Elles complètent `pourquoi.md` (garder la raison des décisions) et
+Ces règles valent pour deux niveaux de guides : ceux d'opencode-docker
+(`skills/`, `config/rules/`, `modules/*/rules/`, `README.md`, `INSTALL.md`)
+et ceux des projets gérés (`agent/knowledge/`, fiches décrites dans
+`outils-inhabituels.md`).
+
+Périmètre d'action : une session sur un projet géré entretient les guides du
+projet ; les guides d'opencode-docker lui sont hors de portée (copies non
+éditables, source non montée) : elle en signale les erreurs et les
+obsolescences pour correction dans opencode-docker, sans jamais les
+contourner. Sur opencode-docker lui-même, la session entretient l'ensemble.
+
+Ces règles complètent `pourquoi.md` (garder la raison des décisions) et
 `outils-inhabituels.md` (documenter ce qu'on ne peut pas deviner).
