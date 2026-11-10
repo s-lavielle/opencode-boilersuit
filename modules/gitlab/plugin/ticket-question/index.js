@@ -10,6 +10,10 @@
 //   la réponse AVANT de commencer le travail demandé ;
 // - si la demande contient un numéro de ticket : aucun rappel, la session est
 //   renommée « #<iid> — <titre du ticket> » (API GitLab) ;
+// - si le ticket ne ressortit pas du projet de la session (absence de dépôt
+//   GitLab dans le contexte projet, ou ticket introuvable dans ce dépôt) :
+//   pas de renommage et rappel « périmètre » injecté
+//   (règle config/rules/perimetre-projet.md) ;
 // - si la demande contient « pas de ticket » : rien n'est injecté ;
 // - une seule fois par session (garde persistante `ctx.storage`) ;
 // - jamais pour les sous-sessions (agents explore/plan, fork) ;
@@ -145,28 +149,75 @@ export default {
       }
     }
 
-    // Titre du ticket via l'API GitLab (GET /projects/:ref/issues/:iid).
-    const ticketTitle = async (iid) => {
+    // Vérifie le périmètre du ticket et retourne son titre (règle
+    // « Périmètre de session », config/rules/perimetre-projet.md) :
+    // - 'ok'        : le ticket appartient au projet de la session ;
+    // - 'no-repo'   : aucun dépôt GitLab n'est déclaré dans le contexte
+    //                 projet — un ticket n'a rien à faire ici ;
+    // - 'not-found' : le ticket n'existe pas dans le projet de la session ;
+    // - 'unverified': vérification impossible (absence de token, erreur API).
+    const checkTicket = async (iid) => {
       const target = gitlabTarget(ctx.location)
       const token = process.env.MCP_GITLAB_TOKEN || process.env.GITLAB_PERSONAL_ACCESS_TOKEN
-      if (!target || !token) return null
+      if (!target) return { status: "no-repo" }
+      if (!token) return { status: "unverified", ref: target.ref }
       try {
         const res = await fetch(
           target.base + "/projects/" + encodeURIComponent(target.ref) + "/issues/" + encodeURIComponent(iid),
           { headers: { "PRIVATE-TOKEN": token } },
         )
-        if (!res.ok) return null
+        if (res.status === 404) return { status: "not-found", ref: target.ref }
+        if (!res.ok) return { status: "unverified", ref: target.ref }
         const data = await res.json()
-        return data && data.title ? data.title : null
+        return {
+          status: "ok",
+          ref: target.ref,
+          title: data && data.title ? data.title : null,
+        }
       } catch {
-        return null
+        return { status: "unverified", ref: target.ref }
+      }
+    }
+
+    // Rappel « périmètre » quand le ticket ne ressortit pas du projet.
+    const deliverScopeWarning = async (sessionID, iid, status, ref) => {
+      const note = status === "no-repo"
+        ? "⚠️ Périmètre — aucun dépôt GitLab n’est déclaré dans le contexte " +
+          "projet de cette session : le ticket " + iid + " n’y a pas sa place. " +
+          "Ne traite pas ce sujet ici ; signale-le à l’utilisateur (règle " +
+          "« Périmètre de session »)."
+        : "⚠️ Périmètre — le ticket " + iid + " n’existe pas dans le projet de " +
+          "cette session (" + ref + ") : il concerne probablement un autre " +
+          "projet. Ne traite pas ce sujet ici ; signale-le à l’utilisateur " +
+          "(règle « Périmètre de session »)."
+      try {
+        if (typeof ctx.session.synthetic === "function") {
+          await ctx.session.synthetic({ sessionID, text: note })
+          return "synthetic"
+        }
+      } catch (e) {
+        log("synthetic échoué :", String(e))
+      }
+      try {
+        await ctx.session.prompt({ sessionID, text: note, delivery: "queue" })
+        return "prompt"
+      } catch (e) {
+        log("échec d’injection :", String(e))
+        return "échec"
       }
     }
 
     const renameFromTicket = async (sessionID, iid) => {
-      const title = await ticketTitle(iid)
+      const check = await checkTicket(iid)
+      if (check.status === "no-repo" || check.status === "not-found") {
+        const via = await deliverScopeWarning(sessionID, iid, check.status, check.ref)
+        log("ticket " + iid + " hors périmètre (" + check.status + ") : rappel injecté via " + via)
+        return check
+      }
+      const title = check.title
       const short = title && title.length > 56 ? title.slice(0, 55) + "…" : title
       await setDesiredTitle(sessionID, "#" + iid + " — " + (short || "ticket GitLab"))
+      return check
     }
 
     // Outil agent : renommage dès que le ticket est connu (couvre le cas
@@ -189,7 +240,25 @@ export default {
             const sid = context && context.sessionID
             if (!sid) return { content: "Session inconnue." }
             const iid = String(input.iid).replace(/^[#\s]+/, "")
-            await renameFromTicket(sid, iid)
+            const check = await renameFromTicket(sid, iid)
+            if (check.status === "no-repo") {
+              return {
+                content:
+                  "Aucun dépôt GitLab n’est déclaré dans le contexte projet : " +
+                  "le ticket " + iid + " ne peut pas être traité dans cette " +
+                  "session. Rappel « périmètre » injecté — signale-le à " +
+                  "l’utilisateur (règle « Périmètre de session »).",
+              }
+            }
+            if (check.status === "not-found") {
+              return {
+                content:
+                  "Le ticket " + iid + " n’existe pas dans le projet de cette " +
+                  "session (" + check.ref + ") : sujet probablement hors " +
+                  "projet. Rappel « périmètre » injecté — signale-le à " +
+                  "l’utilisateur (règle « Périmètre de session »).",
+              }
+            }
             return { content: "Session renommée d'après le ticket " + iid + "." }
           },
         })

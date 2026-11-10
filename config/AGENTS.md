@@ -11,6 +11,8 @@ répertoire `rules/` du répertoire de configuration (template versionné :
 - `rules/commits.md` — validation des commits (découpage, contenu)
 - `rules/style-doc.md` — style et lisibilité des contenus documentaires
 - `rules/pilotage-session.md` — pilotage de session (visibilité, validation, blocages)
+- `rules/perimetre-projet.md` — périmètre de session (un projet, un sujet)
+- `rules/fichiers-echange.md` — fichiers d'échange et de travail (répertoire `tmp/`)
 
 S'y ajoutent les règles des **modules activés** : chaque module
 (`modules/<nom>/` à la racine du dépôt) porte ses propres règles, chargées

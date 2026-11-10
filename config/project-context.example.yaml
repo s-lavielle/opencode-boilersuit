@@ -59,3 +59,7 @@ conventions:
   #
   # Laisser vide tant que le choix n'est pas arrêté.
   main_branches:
+  # Répertoire des fichiers d'échange et de travail de l'agent, à la
+  # racine du projet (briefs inter-sessions, patches, exports...).
+  # Doit figurer dans le .gitignore du projet. Défaut : tmp
+  exchange_dir: "tmp"
