@@ -1,0 +1,6 @@
+# Métadonnées du skill — voir skills/maj-knowledge/skill.yaml pour la description.
+id: demarrer-session
+default: true
+requires:
+  modules:
+    - project-runner
