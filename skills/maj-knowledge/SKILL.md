@@ -84,12 +84,33 @@ proposés et attends son accord avant d'écrire.
 
 Sinon, applique directement les changements.
 
-## Étape 5 — Rendre compte
+## Étape 5 — Promouvoir les leçons récurrentes
+
+Les frictions consignées par `sauve-context` (section « Frictions &
+corrections ») ne restent pas des notes. Règle de promotion : le même
+problème deux fois, ou 2 à 3 déblocages humains sur le même thème, devient
+une proposition concrète —
+
+- comportement récurrent à corriger → une règle ;
+- bug ou incident répété → un test de non-régression (avec sa docstring
+  « pourquoi », voir `pourquoi.md`) ;
+- contrôle mécaniquement détectable → un check.
+
+Les corrections de cas particuliers vont dans un errata
+(`agent/knowledge/project/errata.md`) et ne deviennent un principe général
+qu'après ratification explicite par une personne : le GC propose, l'humain
+ratifie. Présente la proposition dans le compte rendu ; n'écris le principe
+général qu'après accord. Ce qui concerne les guides d'opencode-docker hors
+de portée se signale (règle `entretien-guides.md`), sans rien modifier.
+
+## Étape 6 — Rendre compte
 
 Présente à l'utilisateur, de façon concise :
 
 - les fichiers créés ;
 - les fichiers mis à jour, avec la nature du changement ;
+- les promotions proposées (règle, test, check) et leur état : proposée ou
+  ratifiée ;
 - les informations ignorées et pourquoi (hors périmètre / déjà couvertes).
 
 Si rien n'était à faire, dis-le explicitement : ne crée ni ne modifie aucun

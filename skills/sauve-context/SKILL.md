@@ -41,6 +41,11 @@ N'y insère JAMAIS de contenu relatif à la manière de travailler de la session
 pas de méthodologie, pas d'organisation de la session, pas de ressenti sur
 l'échange, pas de commentaires sur le fonctionnement de l'agent ou de l'outil.
 
+La section « Frictions & corrections » est un **point de contrôle** : la
+remplis systématiquement (règle `frictions.md`). Même si rien n'a été noté
+au fil de l'eau, si du code a été modifié, pose-toi explicitement la
+question (« quoi d'étrange rencontré ? ») avant de clore.
+
 Structure le contexte ainsi :
 
     # Contexte — issue #<iid> : <titre de l'issue>
@@ -64,6 +69,16 @@ Structure le contexte ainsi :
 
     ## Points restants / prochaines étapes
     < Ce qui reste à faire sur le projet pour avancer sur ce ticket >
+
+    ## Frictions & corrections
+    < Ce qui a gêné le travail sur le projet pendant la session : abstraction
+      confuse, hypothèse fausse corrigée en route, test fragile ou qui affirme
+      la mauvaise chose, correction reçue de l'utilisateur. Une ligne par
+      entrée : étiquette (doc-gap, human-correction, brittle-test,
+      missing-test, inconsistent-impl, stale-todo, principle-violation,
+      duplication), l'incident, la leçon candidate quand elle est claire.
+      Une friction porte sur le projet ou sa doc, jamais sur la conduite de
+      la session. >
 
     ## Informations utiles
     < Commandes, chemins, URLs, identifiants non sensibles, tout contexte utile

@@ -250,6 +250,7 @@ config/
     ├── commits.md            validation des commits (découpage, contenu)
     ├── style-doc.md          style et lisibilité des contenus documentaires
     ├── pourquoi.md           documentation du pourquoi (commits, tests, incidents)
+    ├── frictions.md          frictions de session (capture, promotion)
     ├── pilotage-session.md   pilotage de session (visibilité, validation, blocages)
     ├── perimetre-projet.md   périmètre de session (un projet, un sujet)
     └── fichiers-echange.md   fichiers d'échange et de travail (tmp/)
