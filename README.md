@@ -245,6 +245,7 @@ config/
     ├── repertoire-agent.md   répertoire agent/ du projet
     ├── contexte-projet.md    contexte projet (project-context.yaml)
     ├── choix-outils.md       choix de l'outil (noyau)
+    ├── outils-inhabituels.md documentation des outils inhabituels (fiches)
     ├── commits.md            validation des commits (découpage, contenu)
     ├── style-doc.md          style et lisibilité des contenus documentaires
     ├── pourquoi.md           documentation du pourquoi (commits, tests, incidents)
