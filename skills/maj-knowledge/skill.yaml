@@ -2,8 +2,9 @@
 #
 # default  : true = socle, installé sur toute instance (sauf désactivation
 #            explicite via `skill disable`).
-# requires : prérequis bloquants — le skill n'est installé que s'ils sont
-#            satisfaits (ici : modules MCP actifs sur l'instance).
+# depends  : dépendances entre dispositifs (vocabulaire unifié de
+#            tools/deps : modules, skills). Le skill n'est installé que
+#            si elles sont satisfaites (« en attente » sinon) ; `enable`
+#            refuse sans `--cascade` si une dépendance manque.
 id: maj-knowledge
 default: true
-requires:

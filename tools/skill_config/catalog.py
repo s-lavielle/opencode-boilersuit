@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from deps.graph import parse_depends  # noqa: E402  (vocabulaire `depends`)
 from project_context import YamlError, load_yaml_file, parse_yaml  # noqa: E402
 
 # ------------------------------------------------------------- catalogue
@@ -38,8 +39,8 @@ class Skill:
         # Le parseur YAML minimal renvoie des chaînes : le booléen est
         # normalisé ici, `default: false` reste donc bien falsy.
         self.is_default = str(meta.get("default") or "").strip().lower() in TRUE
-        req = meta.get("requires") or {}
-        self.requires_modules = [str(m) for m in (req.get("modules") or [])]
+        # Vocabulaire unifié `depends` (forme historique : requires.modules).
+        self.depends = parse_depends(meta, "skill", f"skill {name}")
         self.description = frontmatter_description(self.dir / "SKILL.md")
 
     @property

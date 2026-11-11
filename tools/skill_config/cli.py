@@ -14,17 +14,20 @@ instance donnée :
 Règles :
 - l'absence de manifeste = état inféré des skills déjà installés
   (migration) ; socle pur si le répertoire est vide (instance neuve) ;
-- un skill dont `requires.modules` n'est pas satisfait n'est PAS
-  installé : signalé « en attente », il s'installe dès que le module
-  est actif (réévalué à chaque synchro) ;
-- `enable` refuse un skill dont la dépendance module n'est pas satisfaite ;
+- dépendances (vocabulaire `depends` : modules, skills — voir
+  tools/deps/) : un skill non satisfait n'est PAS installé, signalé
+  « en attente » ; il s'installe dès que la dépendance est satisfaite ;
+- sémantique `--cascade` : sans le flag, une dépendance manquante
+  (enable) ou un dépendant actif (disable) lève une erreur actionnable ;
+  avec le flag, la fermeture est propagée (y compris vers les modules
+  et les règles) ;
 - les répertoires hors catalogue ne sont jamais modifiés.
 
 Usage :
   skill_config.py list     --skills-dir S --modules-dir M [--config-dir C]
   skill_config.py info     --skills-dir S --modules-dir M <nom>
-  skill_config.py enable   --skills-dir S --modules-dir M --config-dir C [--json] <nom>...
-  skill_config.py disable  --skills-dir S --modules-dir M --config-dir C [--json] <nom>...
+  skill_config.py enable   --skills-dir S --modules-dir M --config-dir C [--cascade] [--json] <nom>...
+  skill_config.py disable  --skills-dir S --modules-dir M --config-dir C [--cascade] [--json] <nom>...
   skill_config.py generate --skills-dir S --modules-dir M --config-dir C [--json]
   skill_config.py active   --skills-dir S --modules-dir M [--config-dir C]
   skill_config.py check    --skills-dir S --modules-dir M --config-dir C
@@ -36,6 +39,10 @@ import argparse
 import json
 from pathlib import Path
 
+from deps.apply import Snapshot, apply_disable, apply_enable, load_snapshot, report_lines
+from deps.graph import DepError, fmt_depends
+from deps.plan import KINDS, resolvable
+
 from module_config import (  # noqa: E402  (état des modules, rendu des tableaux)
     DESC_MAX,
     render_table,
@@ -43,25 +50,32 @@ from module_config import (  # noqa: E402  (état des modules, rendu des tableau
     use_color,
 )
 
-from .catalog import Skill, load_skills
 from .state import (
-    active_module_names,
-    effective_state,
     installed_names,
-    missing_modules,
     read_manifest,
-    split_state,
-    write_manifest,
 )
 from .sync import sync_skills
+
+
+# ----------------------------------------------------------------- aide
+
+
+def _pending_map(snap: Snapshot, kind: str) -> dict[str, list[str]]:
+    """En attente du type : nom -> causes (« module gitlab »…)."""
+    actives = {k: snap.present[k] for k in KINDS}
+    _, pending_nodes = resolvable(snap.graph, kind, snap.wanted[kind], actives)
+    return {node[1]: causes for node, causes in pending_nodes.items()}
+
 
 # ----------------------------------------------------------------- CLI
 
 
-def cmd_list(args, skills: dict[str, Skill], active_modules: set[str]) -> dict:
-    config_dir = Path(args.config_dir) if args.config_dir else None
-    state = effective_state(config_dir, skills) if config_dir else None
+def cmd_list(args, snap: Snapshot) -> dict:
+    config_dir = snap.config_dir
+    skills = snap.skills
+    state = snap.wanted["skill"] if config_dir else None
     explicit = read_manifest(config_dir) is not None if config_dir else False
+    pending = _pending_map(snap, "skill") if config_dir else {}
 
     state_color = {"actif": "vert", "en attente": "jaune", "inactif": "rouge",
                    "disponible": "jaune"}
@@ -72,13 +86,13 @@ def cmd_list(args, skills: dict[str, Skill], active_modules: set[str]) -> dict:
             status = "disponible"
         elif name not in state:
             status = "inactif"
-        elif missing_modules(sk, active_modules):
+        elif name in pending:
             status = "en attente"
         else:
             status = "actif"
-        deps = ", ".join(sk.requires_modules) or "—"
+        deps = ", ".join(fmt_depends(sk.depends)) or "—"
         rows.append({"name": name, "state": status, "type": sk.type,
-                     "depends": sk.requires_modules, "description": sk.description})
+                     "depends": fmt_depends(sk.depends), "description": sk.description})
         table_rows.append([name, (status, state_color[status]), sk.type, deps,
                            truncate(sk.description, DESC_MAX)])
     lines = (
@@ -90,16 +104,14 @@ def cmd_list(args, skills: dict[str, Skill], active_modules: set[str]) -> dict:
     if state is None:
         lines.append("(pas de projet : ajouter <projet> pour voir l'état d'activation)")
     else:
-        actifs = sorted(n for n in state
-                        if n in skills and not missing_modules(skills[n], active_modules))
+        actifs = sorted(n for n in state if n in skills and n not in pending)
         lines.append(
             "Actifs : " + (", ".join(actifs) if actifs else "(aucun)")
             + ("" if explicit else "  [sans manifeste : socle et skills installés]")
         )
         for name in sorted(n for n in state if n in skills):
-            missing = missing_modules(skills[name], active_modules)
-            if missing:
-                lines.append(f"En attente : {name} (nécessite : {', '.join(missing)})")
+            if name in pending:
+                lines.append(f"En attente : {name} (nécessite : {', '.join(pending[name])})")
         hors = sorted(installed_names(config_dir) - set(skills)) if config_dir else []
         if hors:
             lines.append("Hors catalogue : " + ", ".join(hors) + " (non gérés par la synchro)")
@@ -107,94 +119,79 @@ def cmd_list(args, skills: dict[str, Skill], active_modules: set[str]) -> dict:
             "explicit": explicit}
 
 
-def cmd_info(args, skills: dict[str, Skill], active_modules: set[str]) -> dict:
+def cmd_info(args, snap: Snapshot) -> dict:
     name = args.names[0]
-    if name not in skills:
+    if name not in snap.skills:
         raise SystemExit(f"skill inconnu : {name}")
-    sk = skills[name]
+    sk = snap.skills[name]
     lines = [f"Skill : {sk.name}", f"  {sk.description}", f"  type : {sk.type}"]
-    if sk.requires_modules:
-        lines.append(f"  nécessite les modules : {', '.join(sk.requires_modules)}")
+    deps = fmt_depends(sk.depends)
+    if deps:
+        lines.append(f"  nécessite : {', '.join(deps)}")
     fichiers = sorted(p.name for p in sk.dir.iterdir())
     lines.append(f"  fichiers : {', '.join(fichiers)}")
     return {"lines": lines}
 
 
-def cmd_enable(args, skills: dict[str, Skill], active_modules: set[str]) -> dict:
-    config_dir = Path(args.config_dir)
-    unknown = [n for n in args.names if n not in skills]
+def cmd_enable(args, snap: Snapshot) -> dict:
+    unknown = [n for n in args.names if n not in snap.skills]
     if unknown:
         raise SystemExit(f"skill(s) inconnu(s) : {', '.join(unknown)}")
     if not args.names:
         raise SystemExit("nom de skill requis")
-
-    refused = {n: missing_modules(skills[n], active_modules) for n in args.names
-               if missing_modules(skills[n], active_modules)}
-    if refused:
-        raise SystemExit("\n".join(
-            f"refus : skill {n} : nécessite le module {', '.join(m)}"
-            f" — lancez ./opencode-project module enable <projet> {' '.join(m)}"
-            " puis recommencez"
-            for n, m in refused.items()))
-
-    state = effective_state(config_dir, skills) | set(args.names)
-    enabled, disabled = split_state(skills, state)
-    write_manifest(config_dir, enabled, disabled)
-    result = sync_skills(config_dir, skills, state, active_modules)
-    lines = [f"Skills actifs : {', '.join(sorted(state))}"]
-    return {"lines": lines, "active": sorted(state), "pending": result["pending"]}
+    try:
+        report = apply_enable(snap, {("skill", n) for n in args.names}, args.cascade)
+    except DepError as exc:
+        raise SystemExit(str(exc))
+    active = sorted(n for n in report["new_wanted"]["skill"] if n in snap.skills)
+    lines = [f"Skills actifs : {', '.join(active)}"]
+    lines += report_lines(report)
+    return {"lines": lines, "active": active}
 
 
-def cmd_disable(args, skills: dict[str, Skill], active_modules: set[str]) -> dict:
-    config_dir = Path(args.config_dir)
-    unknown = [n for n in args.names if n not in skills]
+def cmd_disable(args, snap: Snapshot) -> dict:
+    unknown = [n for n in args.names if n not in snap.skills]
     if unknown:
         raise SystemExit(f"skill(s) inconnu(s) : {', '.join(unknown)}")
     if not args.names:
         raise SystemExit("nom de skill requis")
+    try:
+        report = apply_disable(snap, {("skill", n) for n in args.names}, args.cascade)
+    except DepError as exc:
+        raise SystemExit(str(exc))
+    active = sorted(n for n in report["new_wanted"]["skill"] if n in snap.skills)
+    lines = [f"Skills actifs : {', '.join(active) if active else '(aucun)'}"]
+    lines += report_lines(report)
+    return {"lines": lines, "active": active}
 
-    state = effective_state(config_dir, skills) - set(args.names)
-    enabled, disabled = split_state(skills, state)
-    write_manifest(config_dir, enabled, disabled)
-    result = sync_skills(config_dir, skills, state, active_modules)
-    lines = [f"Skills actifs : {', '.join(sorted(state)) if state else '(aucun)'}"]
-    return {"lines": lines, "active": sorted(state), "pending": result["pending"]}
 
-
-def cmd_generate(args, skills: dict[str, Skill], active_modules: set[str]) -> dict:
-    config_dir = Path(args.config_dir)
-    state = effective_state(config_dir, skills)
-    result = sync_skills(config_dir, skills, state, active_modules)
-    connus = sorted(n for n in state if n in skills)
+def cmd_generate(args, snap: Snapshot) -> dict:
+    result = sync_skills(snap.config_dir, snap.skills, snap.wanted["skill"],
+                         {"module": snap.wanted["module"]})
+    connus = sorted(n for n in result["installed"] if n in snap.skills)
     lines = [f"Skills actifs : {', '.join(connus) if connus else '(aucun)'}"]
     for name in sorted(result["pending"]):
-        missing = result["pending"][name]
-        lines.append(f"EN ATTENTE {name} : nécessite le module {', '.join(missing)}"
-                     f" — ./opencode-project module enable <projet> {' '.join(missing)}")
+        lines.append(f"EN ATTENTE {name} : nécessite : {', '.join(result['pending'][name])}")
     return {"lines": lines, "active": connus, "pending": result["pending"]}
 
 
-def cmd_active(args, skills: dict[str, Skill], active_modules: set[str]) -> dict:
+def cmd_active(args, snap: Snapshot) -> dict:
     """Skills actifs et installables, un par ligne (consommé par les scripts)."""
-    config_dir = Path(args.config_dir) if args.config_dir else None
-    state = effective_state(config_dir, skills) if config_dir else set(skills)
-    names = sorted(n for n in state
-                   if n in skills and not missing_modules(skills[n], active_modules))
+    if snap.config_dir is None:
+        names = sorted(snap.skills)
+    else:
+        pending = _pending_map(snap, "skill")
+        names = sorted(n for n in snap.wanted["skill"] if n in snap.skills and n not in pending)
     return {"lines": names, "active": names}
 
 
-def cmd_check(args, skills: dict[str, Skill], active_modules: set[str]) -> dict:
-    """État des skills actifs — les dépendances manquantes sont informatives."""
-    config_dir = Path(args.config_dir)
-    state = effective_state(config_dir, skills)
+def cmd_check(args, snap: Snapshot) -> dict:
+    """État des skills voulus — les dépendances manquantes sont informatives."""
+    pending = _pending_map(snap, "skill")
     lines = []
-    pending: dict[str, list[str]] = {}
-    for name in sorted(n for n in state if n in skills):
-        missing = missing_modules(skills[name], active_modules)
-        if missing:
-            pending[name] = missing
-            lines.append(f"EN ATTENTE {name} : nécessite le module {', '.join(missing)}"
-                         f" — ./opencode-project module enable <projet> {' '.join(missing)}")
+    for name in sorted(n for n in snap.wanted["skill"] if n in snap.skills):
+        if name in pending:
+            lines.append(f"EN ATTENTE {name} : nécessite : {', '.join(pending[name])}")
         else:
             lines.append(f"OK {name}")
     return {"lines": lines, "pending": pending}
@@ -216,7 +213,10 @@ def main(argv=None) -> int:
     ap.add_argument("action", choices=sorted(COMMANDS))
     ap.add_argument("--skills-dir", required=True)
     ap.add_argument("--modules-dir", required=True)
+    ap.add_argument("--rules-dir",
+                    help="catalogue des règles (défaut : <skills-dir>/../rules)")
     ap.add_argument("--config-dir")
+    ap.add_argument("--cascade", action="store_true")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("names", nargs="*")
     args = ap.parse_intermixed_args(argv)
@@ -226,10 +226,13 @@ def main(argv=None) -> int:
     if args.action in ("info", "enable", "disable") and not args.names:
         raise SystemExit("nom de skill requis")
 
-    skills = load_skills(Path(args.skills_dir))
-    active_modules = (active_module_names(args.config_dir, args.modules_dir)
-                      if args.config_dir else set())
-    payload = COMMANDS[args.action](args, skills, active_modules)
+    snap = load_snapshot(
+        args.config_dir,
+        args.modules_dir,
+        args.skills_dir,
+        args.rules_dir or Path(args.skills_dir).parent / "rules",
+    )
+    payload = COMMANDS[args.action](args, snap)
 
     if args.json:
         print(json.dumps(payload, ensure_ascii=False, indent=2))

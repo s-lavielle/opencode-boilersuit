@@ -6,11 +6,6 @@ from pathlib import Path
 
 from project_context import load_yaml_file  # noqa: E402
 
-from module_config import (  # noqa: E402  (état des modules, rendu des tableaux)
-    effective_active,
-    load_modules,
-)
-
 from .catalog import Skill, socle_names
 
 MANIFEST = "skills.yaml"
@@ -71,15 +66,3 @@ def effective_state(config_dir: Path, skills: dict[str, Skill]) -> set[str]:
         return infer_state(config_dir, skills)
     enabled, disabled = manifest
     return (socle_names(skills) | set(enabled)) - set(disabled)
-
-
-# ------------------------------------------------------- dépendances
-
-
-def active_module_names(config_dir: Path, modules_dir: Path) -> set[str]:
-    modules = load_modules(Path(modules_dir))
-    return set(effective_active(Path(config_dir), modules))
-
-
-def missing_modules(skill: Skill, active_modules: set[str]) -> list[str]:
-    return [m for m in skill.requires_modules if m not in active_modules]
