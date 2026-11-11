@@ -1,0 +1,208 @@
+"""Graphe de dépendances entre dispositifs enfichables.
+
+Un dispositif est un couple (type, nom). Les dépendances suivent une
+arborescence de couches :
+
+    module <- skill <- règle
+
+un module ne dépend que de modules, un skill de modules et de skills,
+une règle de modules, de skills et de règles. Toute dépendance vers le
+haut est refusée ; les cycles ne sont possibles qu'à l'intérieur d'une
+couche (skill -> skill, règle -> règle) et sont toujours en erreur.
+"""
+
+from __future__ import annotations
+
+# Clé du vocabulaire `depends` -> type de dispositif cible.
+KEYS = {"modules": "module", "skills": "skill", "rules": "rule"}
+
+# Couches : un dispositif ne dépend que de sa couche ou des couches en dessous.
+ALLOWED = {
+    "module": {"modules"},
+    "skill": {"modules", "skills"},
+    "rule": {"modules", "skills", "rules"},
+}
+
+# (type, nom)
+Node = tuple[str, str]
+
+# Étiquettes d'affichage des types de dispositifs.
+KIND_LABEL = {"module": "module", "skill": "skill", "rule": "règle"}
+
+
+class DepError(Exception):
+    """Dépendance inconnue, bloquante ou cyclique."""
+
+
+def fmt(node: Node) -> str:
+    """Étiquette lisible d'un dispositif : « skill maj-knowledge »."""
+    return f"{KIND_LABEL.get(node[0], node[0])} {node[1]}"
+
+
+def fmt_depends(depends: dict[str, list[str]]) -> list[str]:
+    """Étiquettes des dépendances d'un dispositif : « module gitlab »…"""
+    return [fmt((KEYS[key], name)) for key, names in depends.items() for name in names]
+
+
+def parse_depends(meta: dict, kind: str, label: str) -> dict[str, list[str]]:
+    """Dépendances normalisées {clé: [noms]}, une entrée par clé de KEYS.
+
+    Formes acceptées :
+    - unifiée  : `depends: {modules: [], skills: [], rules: []}` ;
+    - historique module.yaml : `depends: [a, b]` (liste de modules) ;
+    - historique skill.yaml  : `requires: {modules: [...]}`.
+
+    Une clé inconnue ou hors couche lève DepError.
+    """
+    allowed = ALLOWED[kind]
+    out = {key: [] for key in KEYS}
+    raw = meta.get("depends")
+    if raw is None:
+        # Historique skill.yaml : `requires.modules` était une dépendance.
+        req = meta.get("requires")
+        if isinstance(req, dict) and req.get("modules"):
+            raw = {"modules": req.get("modules")}
+    if raw is None:
+        return out
+    if isinstance(raw, list):
+        raw = {"modules": raw}
+    if not isinstance(raw, dict):
+        raise DepError(f"{label}: `depends` invalide (attendu : mapping ou liste)")
+    for key, names in raw.items():
+        if key not in KEYS:
+            raise DepError(
+                f"{label}: clé `depends.{key}` inconnue "
+                f"(clés : {', '.join(sorted(KEYS))})"
+            )
+        if key not in allowed:
+            raise DepError(
+                f"{label}: un {kind} ne peut pas dépendre de {KEYS[key]}s "
+                f"(couches : module <- skill <- règle)"
+            )
+        out[key] = [str(n) for n in (names or [])]
+    return out
+
+
+class DepGraph:
+    """Graphe orienté des dépendances, cibles connues et inconnues.
+
+    Construit à partir de {Node: dépendances normalisées} (sortie de
+    parse_depends). Une cible absente du graphe est « inconnue » : elle
+    compte toujours comme dépendance non satisfaite.
+    """
+
+    def __init__(self, devices: dict[Node, dict[str, list[str]]]):
+        self.devices = dict(devices)
+        self._deps: dict[Node, set[Node]] = {}
+        self._unknown: dict[Node, list[Node]] = {}
+        self._dependents: dict[Node, set[Node]] = {n: set() for n in devices}
+        for node, depends in self.devices.items():
+            known: set[Node] = set()
+            unknown: list[Node] = []
+            for key, names in depends.items():
+                for name in names:
+                    target = (KEYS[key], name)
+                    if target in self.devices:
+                        known.add(target)
+                        self._dependents[target].add(node)
+                    else:
+                        unknown.append(target)
+            self._deps[node] = known
+            self._unknown[node] = unknown
+
+    def deps(self, node: Node) -> set[Node]:
+        """Dépendances directes connues."""
+        return self._deps.get(node, set())
+
+    def unknown(self, node: Node) -> list[Node]:
+        """Dépendances directes absentes du catalogue."""
+        return self._unknown.get(node, [])
+
+    def closure_down(self, seeds: set[Node]) -> set[Node]:
+        """Fermeture descendante (dépendances transitives), graines incluses."""
+        seen: set[Node] = set()
+        stack = list(seeds)
+        while stack:
+            node = stack.pop()
+            if node in seen:
+                continue
+            seen.add(node)
+            stack.extend(self.deps(node) - seen)
+        return seen
+
+    def closure_up(self, seeds: set[Node]) -> set[Node]:
+        """Fermeture montante (dépendants transitifs), graines incluses."""
+        seen: set[Node] = set()
+        stack = list(seeds)
+        while stack:
+            node = stack.pop()
+            if node in seen:
+                continue
+            seen.add(node)
+            stack.extend(self._dependents.get(node, set()) - seen)
+        return seen
+
+    def check_cycles(self, seeds: set[Node] | None = None) -> None:
+        """Lève DepError si un cycle est atteint.
+
+        Sans graines, tout le graphe est vérifié ; avec des graines,
+        leur fermeture descendante seulement.
+        """
+        scope = self.closure_down(seeds) if seeds is not None else set(self.devices)
+        state: dict[Node, bool] = {}
+        path: list[Node] = []
+
+        def visit(node: Node) -> None:
+            if state.get(node):
+                return
+            if node in path:
+                i = path.index(node)
+                cycle = path[i:] + [node]
+                raise DepError(
+                    "cycle de dépendances : "
+                    + " -> ".join(fmt(n) for n in cycle)
+                )
+            path.append(node)
+            for dep in sorted(self.deps(node)):
+                if dep in scope:
+                    visit(dep)
+            path.pop()
+            state[node] = True
+
+        for node in sorted(scope):
+            visit(node)
+
+    def topo(self, nodes: set[Node]) -> list[Node]:
+        """Ordre stable, dépendances d'abord (appeler check_cycles avant)."""
+        out: list[Node] = []
+        seen: set[Node] = set()
+
+        def visit(node: Node) -> None:
+            if node in seen:
+                return
+            seen.add(node)
+            for dep in sorted(self.deps(node)):
+                if dep in nodes:
+                    visit(dep)
+            out.append(node)
+
+        for node in sorted(nodes):
+            visit(node)
+        return out
+
+
+def graph_with_leaves(
+    devices: dict[Node, dict[str, list[str]]],
+    actives: dict[str, set[str]],
+) -> DepGraph:
+    """Graphe enrichi de feuilles pour les types actifs externes.
+
+    Une dépendance vers un type externe absent des actifs reste
+    « inconnue » : non satisfaite, avec la même étiquette
+    (« module gitlab ») qu'une dépendance connue mais inactive.
+    """
+    all_devices = dict(devices)
+    for kind, names in actives.items():
+        for name in names:
+            all_devices.setdefault((kind, name), {key: [] for key in KEYS})
+    return DepGraph(all_devices)
