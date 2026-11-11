@@ -147,9 +147,9 @@ Arborescence du dépôt :
 ├── compose.yaml
 ├── config/
 │   ├── AGENTS.md
-│   ├── opencode.jsonc
-│   └── rules/
-├── modules/
+│   └── opencode.jsonc
+├── modules/           catalogue des modules activables par projet
+├── rules/             catalogue des règles activables par projet
 ├── Dockerfile
 ├── .gitignore
 ├── README.md
@@ -204,7 +204,8 @@ générés dans chaque instance entre marqueurs :
   "$schema": "https://opencode.ai/config.json",
   // ...
   "instructions": [
-    "~/.config/opencode/rules/contexte-projet.md",
+    // BEGIN rules — généré par `opencode-project rule` (ne pas éditer)
+    // END rules
     // BEGIN module-rules — généré par `opencode-project module` (ne pas éditer)
     // END module-rules
   ],
@@ -218,8 +219,9 @@ générés dans chaque instance entre marqueurs :
 ```
 
 Le contenu entre marqueurs est **entièrement régénéré** par
-`opencode-project module enable|disable` : ne pas l'éditer à la main. Le
-reste du fichier reste libre (éditions manuelles préservées).
+`opencode-project rule generate` (règles du noyau) et `opencode-project
+module enable|disable` (règles de modules) : ne pas l'éditer à la main.
+Le reste du fichier reste libre (éditions manuelles préservées).
 
 Le fichier est copié dans le répertoire de configuration de chaque instance :
 
@@ -231,58 +233,106 @@ Le fichier du projet est donc une copie locale du template et n'est pas versionn
 
 ---
 
-# Règles thématiques (`config/rules/`)
+# Règles (`rules/`)
 
 Le noyau d'instructions des agents, `config/AGENTS.md`, ne contient que le
 mécanisme. Les règles elles-mêmes sont découpées, un thème par fichier,
-dans `config/rules/` :
+dans le catalogue `rules/` — **activables par projet**, comme les skills :
 
 ```text
-config/
-├── AGENTS.md          noyau commun
-├── opencode.jsonc     template de configuration (régions générées pour les modules)
-└── rules/
-    ├── repertoire-agent.md   répertoire agent/ du projet
-    ├── contexte-projet.md    contexte projet (project-context.yaml)
-    ├── choix-outils.md       choix de l'outil (noyau)
-    ├── outils-inhabituels.md documentation des outils inhabituels (fiches)
-    ├── entretien-guides.md   entretien des guides (mise à jour, élagage)
-    ├── commits.md            validation des commits (découpage, contenu)
-    ├── style-doc.md          style et lisibilité des contenus documentaires
-    ├── pourquoi.md           documentation du pourquoi (commits, tests, incidents)
-    ├── frictions.md          frictions de session (capture, promotion)
-    ├── pilotage-session.md   pilotage de session (visibilité, validation, blocages)
-    ├── perimetre-projet.md   périmètre de session (un projet, un sujet)
-    └── fichiers-echange.md   fichiers d'échange et de travail (tmp/)
+rules/
+├── repertoire-agent.md   répertoire agent/ du projet
+├── contexte-projet.md    contexte projet (project-context.yaml)
+├── choix-outils.md       choix de l'outil (noyau)
+├── outils-inhabituels.md documentation des outils inhabituels (fiches)
+├── entretien-guides.md   entretien des guides (mise à jour, élagage)
+├── commits.md            validation des commits (découpage, contenu)
+├── style-doc.md          style et lisibilité des contenus documentaires
+├── pourquoi.md           documentation du pourquoi (commits, tests, incidents)
+├── frictions.md          frictions de session (capture, promotion)
+├── pilotage-session.md   pilotage de session (visibilité, validation, blocages)
+├── perimetre-projet.md   périmètre de session (un projet, un sujet)
+└── fichiers-echange.md   fichiers d'échange et de travail (tmp/)
 ```
+
+Une règle est un fichier Markdown unique dont les métadonnées vivent dans
+un frontmatter YAML (source unique, comme le `SKILL.md` d'un skill,
+retiré à la copie) :
+
+```yaml
+---
+description: Contexte projet (project-context.yaml)
+default: true            # socle (installée d'office) ou optionnelle
+depends:                 # vocabulaire unifié (voir « Dépendances »)
+  modules:
+    - project-runner
+---
+```
+
+## Commandes
+
+```sh
+./opencode-project rule list [<projet>]          état des règles
+./opencode-project rule info <nom>               détail d'une règle
+./opencode-project rule enable <projet> <nom>…   activation (--cascade : + dépendances)
+./opencode-project rule disable <projet> <nom>…  désactivation (--cascade : + dépendants)
+./opencode-project rule generate <projet>        resynchronisation
+```
+
+L'installation copie la règle dans `rules/` du répertoire de configuration
+de l'instance, **sans son frontmatter** ; la désinstallation la retire. Le
+manifeste `rules.yaml` de l'instance est la source de vérité de l'état :
+
+```yaml
+enabled:                 # optionnelles explicitement activées
+  - frictions
+disabled:                # explicitement retirées (y compris du socle)
+  - style-doc
+```
+
+État effectif : `(socle ∪ enabled) − disabled`. Les règles du **socle**
+(`default: true`) sont installées d'office sur toute instance ; les
+optionnelles attendent un `rule enable`. Une désactivation explicite est
+stable : la règle ne revient pas à la synchro suivante. L'état s'infère
+des fichiers déjà présents en l'absence de manifeste (migration) ; le
+premier `rule enable|disable` l'écrit. Les fichiers présents dans
+l'instance mais absents du catalogue (règles personnelles) ne sont
+**jamais** modifiés.
 
 Les règles propres à un module vivent avec lui
 (`modules/<nom>/rules/`) et sont chargées en même temps que son MCP — par
 exemple `modules/gitlab/rules/session-gitlab.md` ou
 `modules/project-runner/rules/worktrees.md`.
 
-Ces fichiers sont chargés en complément du noyau par le champ
-`instructions` du `opencode.jsonc` de chaque instance :
+Les règles sont chargées en complément du noyau par le champ
+`instructions` du `opencode.jsonc` de chaque instance, entre marqueurs :
 
 ```jsonc
 {
   "instructions": [
+    // BEGIN rules — généré par `opencode-project rule` (ne pas éditer)
     "~/.config/opencode/rules/contexte-projet.md",
-    "~/.config/opencode/rules/session-gitlab.md"
+    // END rules
+    // BEGIN module-rules — généré par `opencode-project module` (ne pas éditer)
+    "~/.config/opencode/rules/session-gitlab.md",
+    // END module-rules
   ]
 }
 ```
 
-- **Seules les règles listées s'appliquent** : chaque instance décide des
-  règles applicables via ses modules actifs (`opencode-project module
-  enable|disable`) et, pour le noyau, en éditant sa propre copie de
-  `opencode.jsonc` (`opencode-home/<id>/.config/opencode/`).
+- **Seules les règles actives s'appliquent** : le noyau via
+  `opencode-project rule enable|disable <projet> …` (manifeste
+  `rules.yaml`, état `(socle ∪ enabled) − disabled`), les règles de
+  modules via les modules actifs (`opencode-project module
+  enable|disable`). Les entrées hors régions sont nettoyées à la
+  génération : pas de double chargement.
 - Les chemins passent par `~/` (résolu depuis `$HOME`, propre à chaque
   instance) : un chemin relatif serait résolu depuis le workspace du
   projet, pas depuis le répertoire de configuration.
-- `opencode-project start|restart|sync` resynchronise `AGENTS.md` et
-  `rules/` depuis le template, mais ne touche jamais au `opencode.jsonc`
-  local de l'instance ni à `project-context.yaml`.
+- `opencode-project start|restart|sync` resynchronise `AGENTS.md` et les
+  règles actives depuis les catalogues, mais ne touche jamais au
+  `opencode.jsonc` local de l'instance (hors régions générées) ni à
+  `project-context.yaml`.
 - OpenCode recharge automatiquement un fichier d'instructions modifié :
   un changement de synchro s'applique aux sessions en cours sans
   redémarrage.
@@ -292,11 +342,11 @@ Ces fichiers sont chargés en complément du noyau par le champ
 > v2 : seuls les `AGENTS.md` atteignent le modèle. Les règles listées dans
 > `instructions` sont donc **assemblées dans une région générée du
 > `AGENTS.md` de l'instance** (`<!-- BEGIN loaded-rules … -->`), par
-> `opencode-project sync`, `module generate` et `module refresh-rules`.
-> Le champ `instructions` reste la liste de référence ; le `AGENTS.md` n'en
-> est que le transport. Retour arrière à la montée de version corrective :
-> supprimer la région générée, les règles se rechargeront via
-> `instructions` sans double injection.
+> `opencode-project sync`, `rule generate`, `module generate` et
+> `module refresh-rules`. Le champ `instructions` reste la liste de
+> référence ; le `AGENTS.md` n'en est que le transport. Retour arrière à
+> la montée de version corrective : supprimer la région générée, les
+> règles se rechargeront via `instructions` sans double injection.
 
 ---
 
@@ -328,8 +378,8 @@ modules/
 ```sh
 ./opencode-project module list [<projet>]          état des modules
 ./opencode-project module info <nom>               détail d'un module
-./opencode-project module enable <projet> <nom>…   activation (+ dépendances)
-./opencode-project module disable <projet> <nom>…  désactivation (--cascade)
+./opencode-project module enable <projet> <nom>…   activation (--cascade : + dépendances)
+./opencode-project module disable <projet> <nom>…  désactivation (--cascade : + dépendants)
 ./opencode-project module generate <projet>         régénération de la config
 ```
 
@@ -363,10 +413,13 @@ L'activation met à jour, dans la copie de l'instance :
   `modules/<nom>/plugin/` du répertoire de configuration ;
 - le manifeste `modules.yaml` (source de vérité de l'activation).
 
-`disable` refuse de retirer un module encore requis par un module actif ;
-`--cascade` désactive aussi les dépendants. Les prérequis déclarés
-(`requires` dans `module.yaml`) sont vérifiés à l'activation et par le
-diagnostic.
+Sémantique `--cascade` (identique pour `module`, `skill` et `rule`,
+voir « Dépendances » plus bas) : sans le flag, `enable` refuse si une
+dépendance manque et `disable` si un actif dépend encore de ce qu'on
+retire — le message indique quoi lancer ; avec le flag, la fermeture est
+propagée (descendante pour `enable`, montante pour `disable`, y compris
+vers les skills et les règles). Les prérequis déclarés (`requires` dans
+`module.yaml`) sont vérifiés à l'activation et par le diagnostic.
 
 ## Image et Compose
 
@@ -430,8 +483,8 @@ unique) ; `skill.yaml` ne porte que le reste :
 ```yaml
 id: mail-synthese-client
 default: false          # true = socle, installé sur toute instance
-requires:
-  modules:              # modules MCP nécessaires — bloquant à l'activation
+depends:                # vocabulaire unifié (voir « Dépendances »)
+  modules:              # modules MCP nécessaires
     - gitlab
 ```
 
@@ -440,8 +493,8 @@ requires:
 ```sh
 ./opencode-project skill list [<projet>]          état des skills
 ./opencode-project skill info <nom>               détail d'un skill
-./opencode-project skill enable <projet> <nom>…   installation
-./opencode-project skill disable <projet> <nom>…  désinstallation
+./opencode-project skill enable <projet> <nom>…   installation (--cascade : + dépendances)
+./opencode-project skill disable <projet> <nom>…  désinstallation (--cascade : + dépendants)
 ./opencode-project skill generate <projet>        resynchronisation
 ```
 
@@ -462,16 +515,14 @@ disabled:                # explicitement retirés (y compris du socle)
 optionnels attendent un `skill enable`. Une désactivation explicite est
 stable : le skill ne revient pas à la synchro suivante.
 
-## Dépendances modules
+## Dépendances des skills
 
-Un skill dont `requires.modules` n'est pas satisfait **n'est pas
-installé** : `skill enable` refuse et indique le `module enable` à
-lancer. Un skill du socle bloqué est signalé « en attente » à chaque
-synchro et s'installe automatiquement une fois le module actif.
-
-Les skills déjà installés ne sont jamais supprimés pour ce motif ; les
-répertoires présents dans l'instance mais absents du catalogue (skills
-personnels) ne sont **jamais** modifiés.
+Voir « Dépendances (modules, skills, règles) » plus bas : un skill dont
+une dépendance n'est pas satisfaite **n'est pas installé**, signalé
+« en attente », et s'installe automatiquement une fois la dépendance
+satisfaite. Les skills déjà installés ne sont jamais supprimés pour ce
+motif ; les répertoires présents dans l'instance mais absents du
+catalogue (skills personnels) ne sont **jamais** modifiés.
 
 ## Ajouter un skill
 
@@ -491,6 +542,54 @@ nécessaire — ce ne sont que des fichiers :
 ./opencode-project skill disable <projet> …      # au besoin
 ./opencode-project restart <projet>
 ```
+
+---
+
+# Dépendances (modules, skills, règles)
+
+Les trois dispositifs enfichables partagent un **vocabulaire et une
+sémantique uniques** (`tools/deps/`). Les dépendances se déclarent avec
+`depends` :
+
+```yaml
+depends:
+  modules:    # modules MCP requis
+    - gitlab
+  skills:     # skills requis (skills et règles seulement)
+    - maj-knowledge
+  rules:      # règles requises (règles seulement)
+    - commits
+```
+
+Les dépendances suivent une arborescence de couches — **jamais vers le
+haut** :
+
+| Source | Cibles autorisées |
+|---|---|
+| module | module |
+| skill | module, skill |
+| règle | module, skill, règle |
+
+Un cycle à l'intérieur d'une couche (skill → skill, règle → règle) est
+toujours en erreur. Le vocabulaire historique reste lu pendant la
+transition (`depends: [a, b]` en liste pour les modules,
+`requires.modules` pour les skills) ; `requires` désigne désormais
+uniquement les **prérequis environnement** (`env`, `host_files`,
+`binaries`) des modules.
+
+Sémantique de `enable` / `disable`, identique pour les trois types :
+
+| Commande | Sans `--cascade` | Avec `--cascade` |
+|---|---|---|
+| `enable X` | active X seul ; **erreur actionnable** si une dépendance manque | **propage l'activation** : X + sa fermeture de dépendances |
+| `disable X` | retire X seul ; **erreur** si un actif dépend encore | **propage la désactivation** : X + ses dépendants voulus |
+
+Si rien ne bloque, la commande agit sur les seuls éléments nommés, flag
+ou pas. Une dépendance explicitement désactivée est un blocage normal ;
+avec `--cascade`, elle est réactivée (et retirée de `disabled`), signalée
+dans le rapport. Les éléments voulus mais bloqués sont « en attente » :
+ils s'installent dès que la dépendance est satisfaite, réévalués à chaque
+synchro et dès qu'une activation les débloque.
 
 ---
 
@@ -832,9 +931,10 @@ même instance.
 **Code.** Le bash reste la référence historique. La version Python vit
 dans `tools/`, découpé en domaines : `common` (noyau partagé), `instance`
 (identité, `.env.d`, ports, HOME), `compose` (unique frontière Docker),
-`runner` (runner MCP et diagnostics), `worktrees`, `cli` (commandes).
-Les outils `module_config`, `skill_config` et `project_context` sont des
-paquets partagés par les deux implémentations.
+`runner` (runner MCP et diagnostics), `worktrees`, `deps` (système de
+dépendances entre dispositifs), `cli` (commandes). Les outils
+`module_config`, `skill_config`, `rule_config` et `project_context` sont
+des paquets partagés par les deux implémentations.
 
 **Tests.** `python3 -m unittest discover -s tools -p 'test_*.py'`
 (bibliothèque standard, aucun outillage supplémentaire).
