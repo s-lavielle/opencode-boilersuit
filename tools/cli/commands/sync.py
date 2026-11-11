@@ -1,12 +1,14 @@
 """Commande `sync` + orchestration de la synchronisation commune.
 
 `sync_common_config` est appelé par `sync`, `start` et `restart` :
-- copie AGENTS.md, schémas de contexte et règles thématiques ;
+- copie AGENTS.md et schémas de contexte ;
 - resynchronise les skills actifs depuis le catalogue (`skill_config`) ;
-- recopie les règles des modules actifs (`module_config`).
+- recopie les règles des modules actifs (`module_config`) ;
+- resynchronise les règles actives du noyau (`rule_config`).
 
-Jamais touché : `opencode.jsonc` local, `project-context.yaml`,
-`modules.yaml`, `skills.yaml`, `service.json`.
+Jamais touché : `opencode.jsonc` local (hors régions générées),
+`project-context.yaml`, `modules.yaml`, `skills.yaml`, `rules.yaml`,
+`service.json`.
 """
 
 from __future__ import annotations
@@ -18,11 +20,12 @@ from pathlib import Path
 
 from common.console import success
 from common.gitinfo import template_check_branch
-from common.paths import CONFIG_TEMPLATE_DIR, MODULES_DIR, SKILLS_DIR
+from common.paths import CONFIG_TEMPLATE_DIR, MODULES_DIR, RULES_DIR, SKILLS_DIR
 from instance.context import init_project_context, show_context_state, sync_agent_context
 from instance.envfile import write_env
 from instance.identity import Instance
 from module_config.cli import main as module_main
+from rule_config.cli import main as rule_main
 from skill_config.cli import main as skill_main
 
 
@@ -62,25 +65,33 @@ def sync_common_config(instance: Instance) -> None:
 
     # Skills : seuls les skills actifs de l'instance sont copiés depuis le
     # catalogue `skills/` du dépôt. L'état est piloté par le manifeste
-    # skills.yaml ; les skills bloqués par une dépendance module non
-    # satisfaite sont signalés à chaque synchro.
+    # skills.yaml ; les skills dont une dépendance n'est pas satisfaite
+    # sont signalés à chaque synchro.
     _run_bested_effort(skill_main, [
         "generate",
         "--skills-dir", str(SKILLS_DIR),
         "--modules-dir", str(MODULES_DIR),
+        "--rules-dir", str(RULES_DIR),
         "--config-dir", str(config_dir),
     ])
-
-    # Règles thématiques (un thème par fichier), chargées via le champ
-    # `instructions` du opencode.jsonc de l'instance.
-    shutil.copytree(CONFIG_TEMPLATE_DIR / "rules", config_dir / "rules",
-                    dirs_exist_ok=True, symlinks=True)
 
     # Règles des modules actifs : re-copiées depuis les définitions du
     # dépôt à chaque synchro (sortie avalée, comme le bash).
     _run_silenced(module_main, [
         "refresh-rules",
         "--modules-dir", str(MODULES_DIR),
+        "--config-dir", str(config_dir),
+    ])
+
+    # Règles du noyau : seules les règles actives de l'instance sont
+    # copiées depuis le catalogue `rules/` (frontmatter retiré) ; la
+    # région `instructions` du opencode.jsonc et le AGENTS.md suivent.
+    # L'état est piloté par le manifeste rules.yaml.
+    _run_bested_effort(rule_main, [
+        "generate",
+        "--rules-dir", str(RULES_DIR),
+        "--modules-dir", str(MODULES_DIR),
+        "--skills-dir", str(SKILLS_DIR),
         "--config-dir", str(config_dir),
     ])
 
