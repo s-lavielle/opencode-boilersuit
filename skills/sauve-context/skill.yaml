@@ -1,6 +1,6 @@
 # Métadonnées du skill — voir skills/maj-knowledge/skill.yaml pour la description.
 id: sauve-context
 default: true
-requires:
+depends:
   modules:
     - gitlab

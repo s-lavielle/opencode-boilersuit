@@ -6,7 +6,7 @@ from pathlib import Path
 
 from common.console import error, info, success
 from common.errors import CommandError
-from common.paths import MODULES_DIR, PROG, SKILLS_DIR
+from common.paths import MODULES_DIR, PROG, RULES_DIR, SKILLS_DIR
 from instance.envfile import write_env
 from skill_config.cli import main as skill_main
 
@@ -20,7 +20,8 @@ def _run(argv: list[str]) -> int:
 
 def _base() -> list[str]:
     # skill_py préfixe toujours les répertoires catalogue et modules.
-    return ["--skills-dir", str(SKILLS_DIR), "--modules-dir", str(MODULES_DIR)]
+    return ["--skills-dir", str(SKILLS_DIR), "--modules-dir", str(MODULES_DIR),
+            "--rules-dir", str(RULES_DIR)]
 
 
 def cmd_skill(args: list[str]) -> int:
@@ -66,5 +67,5 @@ def cmd_skill(args: list[str]) -> int:
 
     error(f"Sous-commande skill inconnue : {action or '<vide>'}")
     print()
-    print("Sous-commandes : list, info, enable, disable, generate")
+    print("Sous-commandes : list, info, enable, disable, generate [--cascade]")
     return 1

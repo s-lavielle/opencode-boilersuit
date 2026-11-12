@@ -1,3 +1,8 @@
+---
+description: "Fichiers d'échange et de travail (répertoire tmp/)"
+default: true
+---
+
 # Fichiers d'échange et fichiers de travail
 
 Un agent produit parfois des fichiers pour des besoins d'échange ou de

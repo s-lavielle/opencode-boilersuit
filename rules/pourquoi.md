@@ -1,3 +1,8 @@
+---
+description: "Documentation du pourquoi (commits, tests, incidents)"
+default: true
+---
+
 # Documenter le pourquoi
 
 Le code montre ce qu'il fait, pas pourquoi il est fait comme ça. Les

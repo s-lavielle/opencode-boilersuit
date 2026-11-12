@@ -6,7 +6,7 @@ from pathlib import Path
 
 from common.console import error, info, success
 from common.errors import CommandError
-from common.paths import MODULES_DIR, PROG
+from common.paths import MODULES_DIR, PROG, RULES_DIR, SKILLS_DIR
 from instance.envfile import write_env
 from module_config.cli import main as module_main
 
@@ -56,6 +56,7 @@ def cmd_module(args: list[str]) -> int:
 
         rc = _run([
             action, "--modules-dir", str(MODULES_DIR),
+            "--skills-dir", str(SKILLS_DIR), "--rules-dir", str(RULES_DIR),
             "--config-dir", str(inst.config_dir), *names,
         ])
         if rc:
@@ -67,5 +68,5 @@ def cmd_module(args: list[str]) -> int:
 
     error(f"Sous-commande module inconnue : {action or '<vide>'}")
     print()
-    print("Sous-commandes : list, info, enable, disable, generate")
+    print("Sous-commandes : list, info, enable, disable, generate [--cascade]")
     return 1

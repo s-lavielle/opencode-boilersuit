@@ -21,10 +21,11 @@ from common.paths import PROG, RUNNER_SRC_DIR, RUNNER_VENV_PYTHON
 KNOWN_COMMANDS = {
     "start", "stop", "restart", "status", "diagnose", "sync", "forget",
     "list", "validate-context", "worktree", "pair", "build", "module", "skill",
+    "rule",
 }
 
 # Ces commandes gèrent elles-mêmes leurs arguments (pas de <projet> obligatoire).
-SELF_ARGV_COMMANDS = {"list", "worktree", "module", "skill"}
+SELF_ARGV_COMMANDS = {"list", "worktree", "module", "skill", "rule"}
 
 
 def usage() -> NoReturn:
@@ -41,22 +42,29 @@ Commandes:
   list              Liste tous les projets gérés et leur statut
   diagnose          Diagnostique Docker, jeton GitLab et MCP
   pair              Génère un lien d'appairage pour connecter un client (Desktop, app)
-  sync              Synchronise la configuration commune et les skills
+  sync              Synchronise la configuration commune, les skills et les règles
   validate-context  Valide le contexte projet (code de retour non nul si incomplet)
 
 Modules (fonctionnalités activables par projet) :
   module list [<projet>]            État des modules (disponibles/actifs)
   module info <nom>                 Détail d'un module
-  module enable <projet> <nom>...   Active des modules (+ dépendances)
-  module disable <projet> <nom>...  Désactive des modules (--cascade si dépendants)
+  module enable <projet> <nom>...   Active des modules (--cascade : + dépendances)
+  module disable <projet> <nom>...  Désactive des modules (--cascade : + dépendants)
   module generate <projet>          Régénère la config des modules actifs
 
 Skills (fonctionnalités activables par projet) :
   skill list [<projet>]             État des skills (disponibles/actifs)
   skill info <nom>                  Détail d'un skill
-  skill enable <projet> <nom>...    Installe des skills (refus si dépendance module manquante)
-  skill disable <projet> <nom>...   Désinstalle des skills
+  skill enable <projet> <nom>...    Installe des skills (--cascade : + dépendances)
+  skill disable <projet> <nom>...   Désinstalle des skills (--cascade : + dépendants)
   skill generate <projet>           Resynchronise les skills actifs depuis le catalogue
+
+Règles (fonctionnalités activables par projet) :
+  rule list [<projet>]              État des règles (disponibles/actives)
+  rule info <nom>                   Détail d'une règle
+  rule enable <projet> <nom>...     Active des règles (--cascade : + dépendances)
+  rule disable <projet> <nom>...    Désactive des règles (--cascade : + dépendants)
+  rule generate <projet>            Resynchronise les règles actives depuis le catalogue
 
 Worktrees (essais verrouillés, stack Docker du projet jamais modifiée):
   worktree add <repo> <branche> [répertoire] [--base <réf>]
@@ -179,6 +187,10 @@ def main(argv: list[str] | None = None) -> int:
             from cli.commands.skills import cmd_skill
 
             return cmd_skill(rest)
+        if command == "rule":
+            from cli.commands.rules import cmd_rule
+
+            return cmd_rule(rest)
         if command == "worktree":
             from cli.commands.worktree import cmd_worktree
 

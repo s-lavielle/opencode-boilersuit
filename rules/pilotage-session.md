@@ -1,3 +1,8 @@
+---
+description: "Pilotage de session (visibilité, validation, blocages)"
+default: true
+---
+
 # Pilotage de session : visibilité, validation, blocages
 
 L'utilisateur doit pouvoir suivre le travail sans être noyé : **pas de

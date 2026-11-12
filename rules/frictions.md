@@ -1,3 +1,8 @@
+---
+description: "Frictions de session : capturer, faire remonter, distiller"
+default: true
+---
+
 # Frictions de session : capturer, faire remonter, distiller
 
 Chaque session produit des frottements qui ne figurent jamais dans le diff :

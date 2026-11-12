@@ -1,3 +1,8 @@
+---
+description: "Contexte projet (project-context.yaml)"
+default: true
+---
+
 # Contexte projet
 
 Au début de chaque nouvelle session, vérifier l'état du contexte projet,

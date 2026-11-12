@@ -12,8 +12,10 @@ from .jsonc import find_top_level_key
 
 BEGIN_MCP = "// BEGIN modules — généré par `opencode-project module` (ne pas éditer)"
 END_MCP = "// END modules"
-BEGIN_RULES = "// BEGIN module-rules — généré par `opencode-project module` (ne pas éditer)"
-END_RULES = "// END module-rules"
+BEGIN_MODULE_RULES = "// BEGIN module-rules — généré par `opencode-project module` (ne pas éditer)"
+END_MODULE_RULES = "// END module-rules"
+BEGIN_CORE_RULES = "// BEGIN rules — généré par `opencode-project rule` (ne pas éditer)"
+END_CORE_RULES = "// END rules"
 
 
 def render_mcp_block(servers: dict, plugins: list[str] | None = None, indent: str = "  ") -> str:
@@ -28,11 +30,12 @@ def render_mcp_block(servers: dict, plugins: list[str] | None = None, indent: st
     return "\n".join(lines)
 
 
-def render_rules_lines(paths: list[str], indent: str = "    ") -> str:
-    lines = [f"{indent}{BEGIN_RULES}"]
+def render_rules_lines(paths: list[str], begin: str = BEGIN_MODULE_RULES,
+                       end: str = END_MODULE_RULES, indent: str = "    ") -> str:
+    lines = [f"{indent}{begin}"]
     for p in paths:
         lines.append(f'{indent}"{p}",')
-    lines.append(f"{indent}{END_RULES}")
+    lines.append(f"{indent}{end}")
     return "\n".join(lines)
 
 
@@ -66,11 +69,12 @@ def ensure_mcp_region(text: str, servers: dict, plugins: list[str] | None = None
     return text[:start] + render_mcp_block(servers, plugins) + text[end:]
 
 
-def ensure_rules_region(text: str, paths: list[str]) -> str:
-    if has_markers(text, BEGIN_RULES, END_RULES):
-        return splice(text, render_rules_lines(paths), BEGIN_RULES, END_RULES)
-    start, end = find_top_level_key(text, "instructions")
-    insert_at = end - 1
+def ensure_rules_region(text: str, paths: list[str], begin: str = BEGIN_MODULE_RULES,
+                        end: str = END_MODULE_RULES) -> str:
+    if has_markers(text, begin, end):
+        return splice(text, render_rules_lines(paths, begin, end), begin, end)
+    start, close = find_top_level_key(text, "instructions")
+    insert_at = close - 1
     before = text[:insert_at]
     stripped = before.rstrip()
     tail_ws = before[len(stripped):]
@@ -83,7 +87,7 @@ def ensure_rules_region(text: str, paths: list[str]) -> str:
         sep = ",\n"
     # La ] de fermeture ne doit jamais atterrir sur la ligne du marqueur
     # de fin (le strip de commentaires l'avaleraient avec lui).
-    region = sep + render_rules_lines(paths) + (tail_ws or "\n")
+    region = sep + render_rules_lines(paths, begin, end) + (tail_ws or "\n")
     return stripped + region + text[insert_at:]
 
 

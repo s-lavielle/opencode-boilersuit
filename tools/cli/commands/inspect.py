@@ -9,7 +9,7 @@ from pathlib import Path
 
 from common.console import GREEN, NC, RED, YELLOW, error, info, success, warn
 from common.gitinfo import template_source
-from common.paths import ENV_DIR, MODULES_DIR, SKILLS_DIR
+from common.paths import ENV_DIR, MODULES_DIR, RULES_DIR, SKILLS_DIR
 from compose.client import BASE_COMPOSE_FILE, Compose, compose_for
 from instance.context import show_context_state, sync_agent_context
 from instance.envfile import read_env_file, write_env
@@ -287,14 +287,33 @@ def cmd_diagnose(project_dir: Path) -> int:
     print("=== Skills actifs ===")
     print()
 
-    # Informationnel : un skill dont la dépendance module n'est pas
-    # satisfaite est signalé, mais ne fait pas échouer le diagnostic.
+    # Informationnel : un skill dont une dépendance n'est pas satisfaite
+    # est signalé, mais ne fait pas échouer le diagnostic.
     from skill_config.cli import main as skill_main
 
     try:
         skill_main([
             "--skills-dir", str(SKILLS_DIR),
             "--modules-dir", str(MODULES_DIR),
+            "--rules-dir", str(RULES_DIR),
+            "check",
+            "--config-dir", str(inst.config_dir),
+        ])
+    except (SystemExit, Exception):  # noqa: BLE001
+        pass
+
+    print()
+    print("=== Règles actives ===")
+    print()
+
+    # Informationnel, comme pour les skills.
+    from rule_config.cli import main as rule_main
+
+    try:
+        rule_main([
+            "--rules-dir", str(RULES_DIR),
+            "--modules-dir", str(MODULES_DIR),
+            "--skills-dir", str(SKILLS_DIR),
             "check",
             "--config-dir", str(inst.config_dir),
         ])

@@ -12,8 +12,12 @@
     }
   },
 
-  // Règles thématiques chargées en complément de AGENTS.md (noyau commun).
-  // Un thème par fichier dans rules/ (template versionné : config/rules/).
+  // Règles chargées en complément de AGENTS.md. Deux sources, activables
+  // par projet (catalogues du dépôt) :
+  // - le noyau commun, un thème par fichier dans rules/ — région générée
+  //   par `opencode-project rule enable|disable|generate` ;
+  // - les règles des modules activés — région générée par
+  //   `opencode-project module enable|disable|generate`.
   //
   // Chaque instance possède une copie locale de ce fichier : c'est là
   // qu'elle n'active que les règles applicables au projet concerné.
@@ -21,22 +25,9 @@
   // Les chemins passent par ~/ (résolu depuis $HOME, propre à chaque
   // instance) : un chemin relatif serait résolu depuis le workspace du
   // projet, pas depuis le répertoire de configuration.
-  // Règles. Le noyau commun est complété par les règles des modules
-  // activés — région générée par `opencode-project module enable|disable`
-  // (ne pas éditer).
   "instructions": [
-    "~/.config/opencode/rules/repertoire-agent.md",
-    "~/.config/opencode/rules/contexte-projet.md",
-    "~/.config/opencode/rules/choix-outils.md",
-    "~/.config/opencode/rules/outils-inhabituels.md",
-    "~/.config/opencode/rules/entretien-guides.md",
-    "~/.config/opencode/rules/commits.md",
-    "~/.config/opencode/rules/style-doc.md",
-    "~/.config/opencode/rules/pourquoi.md",
-    "~/.config/opencode/rules/frictions.md",
-    "~/.config/opencode/rules/pilotage-session.md",
-    "~/.config/opencode/rules/perimetre-projet.md",
-    "~/.config/opencode/rules/fichiers-echange.md",
+    // BEGIN rules — généré par `opencode-project rule` (ne pas éditer)
+    // END rules
     // BEGIN module-rules — généré par `opencode-project module` (ne pas éditer)
     // END module-rules
   ],

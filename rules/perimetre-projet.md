@@ -1,3 +1,8 @@
+---
+description: "Périmètre de session (un projet, un sujet)"
+default: true
+---
+
 # Périmètre de session : un projet, un sujet
 
 Une session travaille sur UN projet : celui de son répertoire de travail

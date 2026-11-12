@@ -14,12 +14,16 @@ Règles :
 - l'absence de manifeste = tous les modules actifs (comportement
   historique) pour les consommateurs (generate, build, compose) ;
 - enable/disable infèrent l'état initial depuis le bloc `mcp` existant
-  puis écrivent le manifeste (migration implicite).
+  puis écrivent le manifeste (migration implicite) ;
+- sémantique `--cascade` (vocabulaire `depends`, voir tools/deps/) :
+  sans le flag, une dépendance manquante (enable) ou un dépendant
+  actif (disable) lève une erreur actionnable ; avec le flag, la
+  fermeture est propagée.
 
 Usage :
   module_config.py list     --modules-dir D --config-dir C
   module_config.py info     --modules-dir D <nom>
-  module_config.py enable   --modules-dir D --config-dir C [--json] <nom>...
+  module_config.py enable   --modules-dir D --config-dir C [--cascade] [--json] <nom>...
   module_config.py disable  --modules-dir D --config-dir C [--cascade] [--json] <nom>...
   module_config.py generate --modules-dir D --config-dir C [--json]
 """
@@ -30,13 +34,15 @@ import argparse
 import json
 from pathlib import Path
 
+from deps.apply import Snapshot, apply_disable, apply_enable, load_snapshot, report_lines
+from deps.graph import KEYS, DepError, fmt
+
 from .model import (
     Module,
     effective_active,
     generate,
     load_modules,
     read_manifest,
-    resolve_depends,
     sync_rules,
     write_manifest,
 )
@@ -83,8 +89,9 @@ def cmd_info(args, modules: dict[str, Module]) -> dict:
         raise SystemExit(f"module inconnu : {name}")
     mod = modules[name]
     lines = [f"Module : {mod.name}", f"  {mod.description}"]
-    if mod.depends:
-        lines.append(f"  dépend de : {', '.join(mod.depends)}")
+    deps = [fmt((KEYS[k], n)) for k, names in mod.depends.items() for n in names]
+    if deps:
+        lines.append(f"  dépend de : {', '.join(deps)}")
     if mod.requires_env:
         lines.append(f"  variables attendues : {', '.join(mod.requires_env)}")
     if mod.requires_files:
@@ -97,51 +104,36 @@ def cmd_info(args, modules: dict[str, Module]) -> dict:
     return {"lines": lines}
 
 
-def cmd_enable(args, modules: dict[str, Module]) -> dict:
-    config_dir = Path(args.config_dir)
-    active = effective_active(config_dir, modules)
-    missing = [n for n in args.names if n not in modules]
+def cmd_enable(args, snap: Snapshot) -> dict:
+    missing = [n for n in args.names if n not in snap.modules]
     if missing:
         raise SystemExit(f"module(s) inconnu(s) : {', '.join(missing)}")
-    wanted = resolve_depends(modules, active + args.names)
-    warnings = []
-    for name in wanted:
-        warnings += check_requires(modules[name], Path.home())
-    write_manifest(config_dir, wanted)
-    generate(config_dir, modules, wanted)
-    to_build = [n for n in wanted if modules[n].install_file]
-    lines = [f"Modules actifs : {', '.join(wanted)}"]
-    lines += [f"AVERTISSEMENT {w}" for w in warnings]
-    if to_build:
-        lines.append(
-            "NOTE modules avec installation image : "
-            + ", ".join(to_build)
-            + " — un rebuild est nécessaire (`opencode-project build <projet>`)."
-        )
-    return {"lines": lines, "active": wanted, "warnings": warnings, "build": to_build}
+    if not args.names:
+        raise SystemExit("nom de module requis")
+    try:
+        report = apply_enable(snap, {("module", n) for n in args.names}, args.cascade)
+    except DepError as exc:
+        raise SystemExit(str(exc))
+    active = sorted(report["new_wanted"]["module"])
+    lines = [f"Modules actifs : {', '.join(active)}"]
+    lines += report_lines(report)
+    return {"lines": lines, "active": active}
 
 
-def cmd_disable(args, modules: dict[str, Module]) -> dict:
-    config_dir = Path(args.config_dir)
-    active = effective_active(config_dir, modules)
-    missing = [n for n in args.names if n not in modules]
+def cmd_disable(args, snap: Snapshot) -> dict:
+    missing = [n for n in args.names if n not in snap.modules]
     if missing:
         raise SystemExit(f"module(s) inconnu(s) : {', '.join(missing)}")
-    removed = set(args.names)
-    dependents = [
-        n for n in active
-        if n not in removed and not set(resolve_depends(modules, [n])).isdisjoint(removed)
-    ]
-    if dependents and not args.cascade:
-        raise SystemExit(
-            "refus : encore requis par " + ", ".join(dependents)
-            + " (utiliser --cascade pour désactiver aussi ces modules)"
-        )
-    kept = [n for n in active if n not in removed and n not in dependents]
-    write_manifest(config_dir, kept)
-    generate(config_dir, modules, kept)
-    return {"lines": [f"Modules actifs : {', '.join(kept) if kept else '(aucun)'}"],
-            "active": kept, "removed": sorted(removed | set(dependents))}
+    if not args.names:
+        raise SystemExit("nom de module requis")
+    try:
+        report = apply_disable(snap, {("module", n) for n in args.names}, args.cascade)
+    except DepError as exc:
+        raise SystemExit(str(exc))
+    active = sorted(report["new_wanted"]["module"])
+    lines = [f"Modules actifs : {', '.join(active) if active else '(aucun)'}"]
+    lines += report_lines(report)
+    return {"lines": lines, "active": active}
 
 
 def cmd_generate(args, modules: dict[str, Module]) -> dict:
@@ -204,6 +196,10 @@ def main(argv=None) -> int:
                     choices=["list", "info", "enable", "disable", "generate",
                              "active", "servers", "check", "refresh-rules"])
     ap.add_argument("--modules-dir", required=True)
+    ap.add_argument("--skills-dir",
+                    help="catalogue des skills (défaut : <modules-dir>/../skills)")
+    ap.add_argument("--rules-dir",
+                    help="catalogue des règles (défaut : <modules-dir>/../rules)")
     ap.add_argument("--config-dir")
     ap.add_argument("--cascade", action="store_true")
     ap.add_argument("--json", action="store_true")
@@ -216,10 +212,16 @@ def main(argv=None) -> int:
         payload = cmd_info(args, modules)
     elif args.action == "list":
         payload = cmd_list(args, modules)
-    elif args.action == "enable":
-        payload = cmd_enable(args, modules)
-    elif args.action == "disable":
-        payload = cmd_disable(args, modules)
+    elif args.action in ("enable", "disable"):
+        parent = Path(args.modules_dir).parent
+        snap = load_snapshot(
+            args.config_dir,
+            args.modules_dir,
+            args.skills_dir or parent / "skills",
+            args.rules_dir or parent / "rules",
+        )
+        cmd = cmd_enable if args.action == "enable" else cmd_disable
+        payload = cmd(args, snap)
     elif args.action == "active":
         payload = cmd_active(args, modules)
     elif args.action == "servers":

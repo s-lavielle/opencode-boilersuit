@@ -1,3 +1,8 @@
+---
+description: "Validation des commits (découpage, contenu)"
+default: true
+---
+
 # Commits
 
 Aucun commit — ni aucun ensemble de commits — n'est effectué sans que

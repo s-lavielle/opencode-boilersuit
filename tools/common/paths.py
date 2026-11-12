@@ -21,6 +21,7 @@ REPO_ROOT = TOOLS_DIR.parent
 # Fournisseurs de données du dépôt (jamais importés comme modules Python).
 MODULES_DIR = REPO_ROOT / "modules"
 SKILLS_DIR = REPO_ROOT / "skills"
+RULES_DIR = REPO_ROOT / "rules"
 CONFIG_TEMPLATE_DIR = REPO_ROOT / "config"
 
 # État des instances.

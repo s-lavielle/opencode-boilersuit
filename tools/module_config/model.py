@@ -6,6 +6,7 @@ import json
 import shutil
 from pathlib import Path
 
+from deps.graph import parse_depends  # noqa: E402  (vocabulaire `depends`)
 from project_context import load_yaml_file  # noqa: E402  (parseur YAML minimal)
 
 from .agents_md import write_agents_rules
@@ -24,7 +25,8 @@ class Module:
         self.dir = root / name
         meta = load_yaml_file(self.dir / "module.yaml") or {}
         self.description = str(meta.get("description", ""))
-        self.depends = [str(d) for d in (meta.get("depends") or [])]
+        # Vocabulaire unifié `depends` (forme historique : liste de modules).
+        self.depends = parse_depends(meta, "module", f"module {name}")
         self.rules = [str(r) for r in (meta.get("rules") or [])]
         self.image = str(meta.get("image") or "") or None
         self.compose = str(meta.get("compose") or "") or None
@@ -51,27 +53,11 @@ class Module:
 
 def load_modules(root: Path) -> dict[str, Module]:
     out: dict[str, Module] = {}
+    if not root.is_dir():
+        return out
     for d in sorted(p for p in root.iterdir() if p.is_dir() and (p / "module.yaml").is_file()):
         out[d.name] = Module(root, d.name)
     return out
-
-
-def resolve_depends(modules: dict[str, Module], names: list[str]) -> list[str]:
-    """Ferme transitivement les dépendances, ordre stable (dépendants après)."""
-    order: list[str] = []
-
-    def visit(name: str) -> None:
-        if name in order:
-            return
-        if name not in modules:
-            raise KeyError(f"module inconnu : {name}")
-        for dep in modules[name].depends:
-            visit(dep)
-        order.append(name)
-
-    for n in names:
-        visit(n)
-    return order
 
 
 # ------------------------------------------------------------ manifeste

@@ -1,3 +1,8 @@
+---
+description: "Style et lisibilité des contenus documentaires"
+default: true
+---
+
 # Documentation : style et lisibilité
 
 Les contenus documentaires produits du projet (issues, commentaires, documentation MD,

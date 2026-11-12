@@ -5,14 +5,6 @@ cli. La docstring historique de l'outil (règles, usage) vit dans cli.py,
 dont argparse s'en sert pour --help.
 """
 
-from module_config import (
-    DESC_MAX,
-    effective_active,
-    load_modules,
-    render_table,
-    truncate,
-    use_color,
-)
 from project_context import YamlError, load_yaml_file, parse_yaml
 
 from .catalog import (
@@ -36,11 +28,9 @@ from .cli import (
 from .state import (
     MANIFEST,
     SKILLS_SUBDIR,
-    active_module_names,
     effective_state,
     infer_state,
     installed_names,
-    missing_modules,
     read_manifest,
     split_state,
     write_manifest,

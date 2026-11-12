@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Tests unaires de tools/skill_config.py.
+"""Tests unaires de tools/skill_config/.
 
 Lancement :
     python3 -m unittest discover -s tools -p 'test_*.py'
 ou
-    python3 tools/test_skill_config.py
+    python3 tools/tests/test_skill_config.py
 """
 
 import argparse
@@ -17,6 +17,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import skill_config as sc  # noqa: E402
+from deps.apply import Snapshot  # noqa: E402
 
 SKILL_MD = """\
 ---
@@ -32,24 +33,55 @@ Corps du skill.
 SKILL_YAML = """\
 id: {name}
 default: {default}
+{depends}"""
+
+SKILL_YAML_LEGACY = """\
+id: {name}
+default: {default}
 {requires}"""
 
 
 def make_skill(root: Path, name: str, description="Description de " + "x",
-               default=False, modules=()):
+               default=False, modules=(), skills=(), legacy=False):
     d = root / name
     d.mkdir(parents=True)
     (d / "SKILL.md").write_text(
         SKILL_MD.format(name=name, description=description), encoding="utf-8")
-    req = ""
-    if modules:
-        req = "requires:\n  modules:\n" + "".join(f"    - {m}\n" for m in modules)
-    (d / "skill.yaml").write_text(
-        SKILL_YAML.format(name=name,
-                          default="true" if default else "false",
-                          requires=req),
-        encoding="utf-8")
+    if legacy:
+        req = ""
+        if modules:
+            req = "requires:\n  modules:\n" + "".join(f"    - {m}\n" for m in modules)
+        (d / "skill.yaml").write_text(
+            SKILL_YAML_LEGACY.format(name=name,
+                                     default="true" if default else "false",
+                                     requires=req),
+            encoding="utf-8")
+    else:
+        dep = ""
+        if modules or skills:
+            dep = "depends:\n"
+            if modules:
+                dep += "  modules:\n" + "".join(f"    - {m}\n" for m in modules)
+            if skills:
+                dep += "  skills:\n" + "".join(f"    - {s}\n" for s in skills)
+        (d / "skill.yaml").write_text(
+            SKILL_YAML.format(name=name,
+                              default="true" if default else "false",
+                              depends=dep),
+            encoding="utf-8")
     return d
+
+
+def make_snap(config_dir, skills, wanted_skill=(), present_skill=(), modules=()):
+    """Snapshot explicite pour les tests de commandes.
+
+    `modules` : modules actifs (état voulu = état présent, comme en production).
+    """
+    wanted = {"module": set(modules), "skill": set(wanted_skill),
+              "rule": set()}
+    present = {"module": set(modules), "skill": set(present_skill),
+               "rule": set()}
+    return Snapshot(config_dir, {}, skills, {}, wanted, present)
 
 
 class SkillTest(unittest.TestCase):
@@ -75,10 +107,17 @@ class SkillTest(unittest.TestCase):
         self.assertTrue(skills["socle"].is_default)
         self.assertFalse(skills["opt"].is_default)  # `default: false` n'est pas truthy
 
-    def test_requires_modules(self):
+    def test_depends_vocabulaire_unifie(self):
         skills = sc.load_skills(self.skills_dir)
-        self.assertEqual(skills["socle"].requires_modules, [])
-        self.assertEqual(skills["opt"].requires_modules, ["gitlab"])
+        self.assertEqual(skills["socle"].depends,
+                         {"modules": [], "skills": [], "rules": []})
+        self.assertEqual(skills["opt"].depends["modules"], ["gitlab"])
+
+    def test_depends_forme_historique_requires_modules(self):
+        # skill.yaml ancien format : `requires.modules` = dépendances.
+        make_skill(self.skills_dir, "vieux", modules=("gitlab",), legacy=True)
+        skills = sc.load_skills(self.skills_dir)
+        self.assertEqual(skills["vieux"].depends["modules"], ["gitlab"])
 
     def test_type(self):
         skills = sc.load_skills(self.skills_dir)
@@ -92,7 +131,7 @@ class SkillTest(unittest.TestCase):
                                    encoding="utf-8")
         skills = sc.load_skills(self.skills_dir)
         self.assertFalse(skills["nu"].is_default)
-        self.assertEqual(skills["nu"].requires_modules, [])
+        self.assertEqual(skills["nu"].depends["modules"], [])
 
     def test_sans_skill_md_ignore(self):
         (self.skills_dir / "pas-un-skill").mkdir()
@@ -189,27 +228,49 @@ class SyncSkillsTest(unittest.TestCase):
 
     def test_copie_des_actifs(self):
         result = sc.sync_skills(self.config_dir, self.skills,
-                                {"socle", "opt"}, {"gitlab"})
+                                {"socle", "opt"}, {"module": {"gitlab"}})
         self.assertEqual(result["installed"], ["opt", "socle"])
         self.assertEqual(result["pending"], {})
         self.assertTrue((self.dest / "socle" / "SKILL.md").is_file())
         self.assertTrue((self.dest / "opt" / "skill.yaml").is_file())
 
     def test_dependance_non_satisfaite_en_attente(self):
-        result = sc.sync_skills(self.config_dir, self.skills, {"socle", "opt"}, set())
+        result = sc.sync_skills(self.config_dir, self.skills,
+                                {"socle", "opt"}, {"module": set()})
         self.assertEqual(result["installed"], ["socle"])
-        self.assertEqual(result["pending"], {"opt": ["gitlab"]})
+        self.assertEqual(result["pending"], {"opt": ["module gitlab"]})
         self.assertFalse((self.dest / "opt").exists())
 
+    def test_dependance_skill_non_satisfaite_en_attente(self):
+        # opt2 dépend du skill opt, lui-même bloqué par gitlab.
+        make_skill(self.skills_dir, "opt2", skills=("opt",))
+        skills = sc.load_skills(self.skills_dir)
+        result = sc.sync_skills(self.config_dir, skills,
+                                {"socle", "opt", "opt2"}, {"module": set()})
+        self.assertEqual(result["installed"], ["socle"])
+        self.assertEqual(result["pending"]["opt"], ["module gitlab"])
+        self.assertEqual(result["pending"]["opt2"], ["skill opt"])
+
+    def test_dependance_skill_satisfaite(self):
+        make_skill(self.skills_dir, "opt2", skills=("opt",))
+        skills = sc.load_skills(self.skills_dir)
+        result = sc.sync_skills(self.config_dir, skills,
+                                {"socle", "opt", "opt2"}, {"module": {"gitlab"}})
+        self.assertEqual(result["installed"], ["opt", "opt2", "socle"])
+
     def test_bloque_deja_installe_conserve(self):
-        sc.sync_skills(self.config_dir, self.skills, {"socle", "opt"}, {"gitlab"})
-        result = sc.sync_skills(self.config_dir, self.skills, {"socle", "opt"}, set())
-        self.assertEqual(result["pending"], {"opt": ["gitlab"]})
+        sc.sync_skills(self.config_dir, self.skills,
+                       {"socle", "opt"}, {"module": {"gitlab"}})
+        result = sc.sync_skills(self.config_dir, self.skills,
+                                {"socle", "opt"}, {"module": set()})
+        self.assertEqual(result["pending"], {"opt": ["module gitlab"]})
         self.assertTrue((self.dest / "opt" / "SKILL.md").is_file())
 
     def test_purge_des_sortis_de_letat(self):
-        sc.sync_skills(self.config_dir, self.skills, {"socle", "opt"}, {"gitlab"})
-        result = sc.sync_skills(self.config_dir, self.skills, {"socle"}, {"gitlab"})
+        sc.sync_skills(self.config_dir, self.skills,
+                       {"socle", "opt"}, {"module": {"gitlab"}})
+        result = sc.sync_skills(self.config_dir, self.skills,
+                                {"socle"}, {"module": {"gitlab"}})
         self.assertEqual(result["removed"], ["opt"])
         self.assertFalse((self.dest / "opt").exists())
         self.assertTrue((self.dest / "socle" / "SKILL.md").is_file())
@@ -218,9 +279,9 @@ class SyncSkillsTest(unittest.TestCase):
         perso = self.dest / "mon-skill-perso"
         perso.mkdir(parents=True)
         (perso / "SKILL.md").write_text("perso")
-        sc.sync_skills(self.config_dir, self.skills, {"socle"}, set())
+        sc.sync_skills(self.config_dir, self.skills, {"socle"}, {"module": set()})
         self.assertTrue((perso / "SKILL.md").is_file())
-        result = sc.sync_skills(self.config_dir, self.skills, set(), set())
+        result = sc.sync_skills(self.config_dir, self.skills, set(), {"module": set()})
         self.assertTrue((perso / "SKILL.md").is_file())
         self.assertEqual(result["removed"], ["socle"])
 
@@ -246,37 +307,72 @@ class CmdTest(unittest.TestCase):
             os.environ["NO_COLOR"] = self._old_no_color
         self._tmp.cleanup()
 
-    def args(self, *names):
+    def args(self, *names, cascade=False):
         return argparse.Namespace(config_dir=str(self.config_dir), json=False,
-                                  names=list(names))
+                                  cascade=cascade, names=list(names))
+
+    def snap(self, wanted_skill=(), present_skill=(), modules=()):
+        return make_snap(self.config_dir, self.skills, wanted_skill, present_skill,
+                         modules)
 
     def test_enable_ecrit_le_manifeste(self):
-        sc.cmd_enable(self.args("opt"), self.skills, {"gitlab"})
+        sc.cmd_enable(self.args("opt"),
+                      self.snap(wanted_skill={"socle"}, modules={"gitlab"}))
         self.assertEqual(sc.read_manifest(self.config_dir), (["opt"], []))
         self.assertTrue((self.config_dir / "skills" / "opt" / "SKILL.md").is_file())
 
     def test_enable_refuse_dependance_non_satisfaite(self):
         with self.assertRaises(SystemExit) as ctx:
-            sc.cmd_enable(self.args("opt"), self.skills, set())
-        self.assertIn("nécessite le module gitlab", str(ctx.exception))
+            sc.cmd_enable(self.args("opt"), self.snap())
+        self.assertIn("nécessite module gitlab", str(ctx.exception))
         self.assertIn("module enable", str(ctx.exception))
+        self.assertIn("--cascade", str(ctx.exception))
         # Rien n'est installé ni enregistré.
         self.assertIsNone(sc.read_manifest(self.config_dir))
         self.assertFalse((self.config_dir / "skills" / "opt").exists())
 
     def test_enable_skill_inconnu(self):
         with self.assertRaises(SystemExit) as ctx:
-            sc.cmd_enable(self.args("fantome"), self.skills, set())
+            sc.cmd_enable(self.args("fantome"), self.snap())
         self.assertIn("inconnu", str(ctx.exception))
 
+    def test_disable_refuse_si_dependant_actif(self):
+        # opt (installé) dépend de gitlab : désactiver un socle dont
+        # dépend un skill actif est refusé sans --cascade.
+        make_skill(self.skills_dir, "opt2", skills=("opt",))
+        skills = sc.load_skills(self.skills_dir)
+        snap = make_snap(self.config_dir, skills,
+                         wanted_skill={"socle", "opt", "opt2"},
+                         present_skill={"socle", "opt", "opt2"},
+                         modules={"gitlab"})
+        with self.assertRaises(SystemExit) as ctx:
+            sc.cmd_disable(self.args("opt"), snap)
+        self.assertIn("encore requis par skill opt2", str(ctx.exception))
+
+    def test_disable_cascade_retire_les_dependants(self):
+        make_skill(self.skills_dir, "opt2", skills=("opt",))
+        skills = sc.load_skills(self.skills_dir)
+        snap = make_snap(self.config_dir, skills,
+                         wanted_skill={"socle", "opt", "opt2"},
+                         present_skill={"socle", "opt", "opt2"},
+                         modules={"gitlab"})
+        sc.cmd_disable(self.args("opt", cascade=True), snap)
+        # socle conservé ; les optionnels sortent simplement de l'état.
+        self.assertEqual(sc.read_manifest(self.config_dir), ([], []))
+        self.assertFalse((self.config_dir / "skills" / "opt").exists())
+        self.assertFalse((self.config_dir / "skills" / "opt2").exists())
+
     def test_disable_du_socle(self):
-        sc.cmd_disable(self.args("socle"), self.skills, set())
+        sc.cmd_disable(self.args("socle"),
+                       self.snap(wanted_skill={"socle"}, present_skill={"socle"}))
         self.assertEqual(sc.read_manifest(self.config_dir), ([], ["socle"]))
         self.assertFalse((self.config_dir / "skills" / "socle").exists())
 
     def test_list_avec_projet(self):
-        sc.cmd_enable(self.args("opt"), self.skills, {"gitlab"})
-        payload = sc.cmd_list(self.args(), self.skills, {"gitlab"})
+        sc.cmd_enable(self.args("opt"), self.snap(modules={"gitlab"}))
+        payload = sc.cmd_list(self.args(),
+                              self.snap(wanted_skill={"socle", "opt"},
+                                        modules={"gitlab"}))
         lines = payload["lines"]
         self.assertEqual(lines[0].split(),
                          ["SKILL", "ÉTAT", "TYPE", "DÉPENDANCES", "DESCRIPTION"])
@@ -284,34 +380,35 @@ class CmdTest(unittest.TestCase):
         self.assertNotIn("\x1b", "\n".join(lines))
 
     def test_list_signale_les_en_attente(self):
-        sc.write_manifest(self.config_dir, ["opt"], [])
-        payload = sc.cmd_list(self.args(), self.skills, set())
-        self.assertIn("En attente : opt (nécessite : gitlab)", payload["lines"])
+        payload = sc.cmd_list(self.args(),
+                              self.snap(wanted_skill={"opt"}))
+        self.assertIn("En attente : opt (nécessite : module gitlab)", payload["lines"])
 
     def test_list_hors_catalogue(self):
         perso = self.config_dir / "skills" / "mon-skill-perso"
         perso.mkdir(parents=True)
-        payload = sc.cmd_list(self.args(), self.skills, set())
+        payload = sc.cmd_list(self.args(), self.snap())
         self.assertIn("Hors catalogue : mon-skill-perso",
                       "\n".join(payload["lines"]))
 
     def test_generate_signale_les_en_attente(self):
-        sc.write_manifest(self.config_dir, ["opt"], [])
-        payload = sc.cmd_generate(self.args(), self.skills, set())
-        self.assertIn("EN ATTENTE opt : nécessite le module gitlab", payload["lines"][1])
-        self.assertEqual(payload["pending"], {"opt": ["gitlab"]})
+        payload = sc.cmd_generate(self.args(), self.snap(wanted_skill={"opt"}))
+        self.assertIn("EN ATTENTE opt : nécessite : module gitlab", payload["lines"][1])
+        self.assertEqual(payload["pending"], {"opt": ["module gitlab"]})
 
     def test_check(self):
-        sc.write_manifest(self.config_dir, ["opt"], [])
-        payload = sc.cmd_check(self.args(), self.skills, {"gitlab"})
+        payload = sc.cmd_check(self.args(),
+                               self.snap(wanted_skill={"opt", "socle"},
+                                         modules={"gitlab"}))
         self.assertEqual(payload["lines"], ["OK opt", "OK socle"])
         self.assertEqual(payload["pending"], {})
 
     def test_info(self):
-        payload = sc.cmd_info(self.args("opt"), self.skills, set())
+        payload = sc.cmd_info(self.args("opt"),
+                              self.snap(modules={"gitlab"}))
         sortie = "\n".join(payload["lines"])
         self.assertIn("type : optionnel", sortie)
-        self.assertIn("nécessite les modules : gitlab", sortie)
+        self.assertIn("nécessite : module gitlab", sortie)
 
 
 if __name__ == "__main__":

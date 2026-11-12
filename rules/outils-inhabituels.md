@@ -1,3 +1,8 @@
+---
+description: "Documentation des outils inhabituels (fiches d'usage)"
+default: true
+---
+
 # Documenter les outils inhabituels
 
 L'agent connaît les outils du quotidien (git, recherche dans le code,

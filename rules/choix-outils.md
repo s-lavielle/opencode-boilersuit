@@ -1,3 +1,8 @@
+---
+description: "Choix de l'outil / MCP (noyau)"
+default: true
+---
+
 # Choix de l'outil / MCP
 
 Utilise le bon outil dès le premier essai, sans essais infructueux :

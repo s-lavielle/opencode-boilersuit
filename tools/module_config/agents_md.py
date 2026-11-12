@@ -17,7 +17,7 @@ région générée du AGENTS.md — les règles se rechargeront via
 
 Règles :
 - la région entre marqueurs est entièrement régénérée à chaque sync /
-  module generate / module refresh-rules ;
+  module generate / module refresh-rules / rule generate ;
 - une entrée non résolue (URL, glob, fichier absent) est signalée en
   avertissement et ignorée : ne jamais inventer de contenu ;
 - le contenu hors région du AGENTS.md n'est jamais modifié.

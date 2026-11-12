@@ -1,3 +1,8 @@
+---
+description: "Répertoire agent/ du projet (contexte, knowledge)"
+default: true
+---
+
 # Répertoire agent du projet
 
 Chaque projet peut contenir un répertoire `agent/` à sa racine

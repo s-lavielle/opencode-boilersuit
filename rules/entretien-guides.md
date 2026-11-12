@@ -1,3 +1,8 @@
+---
+description: "Entretien des guides (mise à jour, élagage)"
+default: true
+---
+
 # Entretenir les guides
 
 Les guides (skills, règles, fiches, documentation) vieillissent : écrits
@@ -22,7 +27,7 @@ Règles :
   même point.
 
 Ces règles valent pour deux niveaux de guides : ceux d'opencode-docker
-(`skills/`, `config/rules/`, `modules/*/rules/`, `README.md`, `INSTALL.md`)
+(`skills/`, `rules/`, `modules/*/rules/`, `README.md`, `INSTALL.md`)
 et ceux des projets gérés (`agent/knowledge/`, fiches décrites dans
 `outils-inhabituels.md`).
 
