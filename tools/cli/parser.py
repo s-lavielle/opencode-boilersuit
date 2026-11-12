@@ -74,7 +74,11 @@ Worktrees (essais verrouillés, stack Docker du projet jamais modifiée):
                                  branche (main-v2, origin/main, un SHA…)
                                  sinon HEAD courant du dépôt principal
   worktree list <repo>           Liste les worktrees et l'état du verrou de test
+                                 (et signale les lots livrés, sans rien supprimer)
   worktree remove <repo> <nom>   Supprime un worktree (refusé si test en cours)
+  worktree close <repo> <nom>    Supprime un worktree de lot livré
+                                 (branche poussée, arbre strictement propre)
+  worktree prune <repo>          Balaye les worktrees de lots livrés
   worktree reserve <repo> --owner <session>
                                  Prend le verrou de test, retourne un jeton
   worktree activate <repo> <nom> --token <jeton>

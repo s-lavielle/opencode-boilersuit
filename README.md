@@ -1236,9 +1236,13 @@ tu n'as pas le verrou, tu travailles dans ton worktree.**
   la branche qui y est extraite (souvent `main`) — ce que l'IDE ouvre, ce
   que la stack sert, ce sur quoi s'exécutent les tests. Les commandes
   webtest l'appellent « répertoire principal ».
+- **Lot de travail** : ce qu'un worktree porte — une feature ou un
+  ensemble de changements livrés ensemble (une branche, un push). Un
+  worktree vit le temps de son lot.
 - **Worktree de feature** : `<projet>/.worktrees/<répertoire>`, copie git
-  parallèle où une session édite et committe sa feature. Une session = un
-  worktree = une feature.
+  parallèle où une session édite et committe son lot. Une session
+  enchaîne les worktrees au fil de ses lots ; plusieurs sessions
+  travaillent en parallèle, chacune dans son worktree.
 - **Verrou d'essai** : `<projet>/.worktrees/.webtest.lock`, arbitre des
   essais concurrents (un seul à la fois) : propriétaire, jeton, horodatage.
 - **Fenêtre** : période où un worktree est rapatrié dans la branche de
@@ -1264,6 +1268,20 @@ confirmation plutôt que d'interpréter.
 3. **Libération** — les fichiers non commités remontent dans un worktree
    recréé sur la branche de la feature, puis la branche de travail reprend
    **l'état enregistré à l'ouverture de la fenêtre** (branche + SHA).
+
+**Cycle de vie** : un worktree naît pour un lot de travail et ne lui
+survit pas — création (`worktree add`), travail (libre ou en fenêtre),
+puis **livraison** : le push de la branche clôt le lot (le commit seul ne
+suffit pas — fixup, amend et retours de revue ne sont pas des fins de
+travail), et le worktree est supprimé dès qu'il est strictement propre.
+Un fichier non tracké ou ignoré (`vendor`, `core`, `settings`, `.env`…)
+empêche la suppression automatique, qui est alors refusée : nettoyage
+manuel via `worktree remove`. Le lot suivant démarre dans un nouveau
+worktree. La suppression est balayée de façon opportuniste (`worktree
+close`, `worktree prune`, et après `worktree add` / `worktree release`) ;
+`worktree list` et `worktree status` signalent les lots livrés sans les
+supprimer. Voir `modules/project-runner/rules/worktrees.md` pour les
+garde-fous.
 
 ## Branche de travail : déclaration et contrôle
 
@@ -1325,7 +1343,12 @@ worktree add <repo> <branche> [répertoire] [--base <réf>]
                                 (main-v2, origin/main, un SHA…) ; sinon HEAD
                                 courant du dépôt principal
 worktree list <repo>            liste les worktrees et l'état du verrou
+                                (et signale les lots livrés, sans rien
+                                supprimer)
 worktree remove <repo> <nom>    supprime un worktree (refusé si essai en cours)
+worktree close <repo> <nom>     supprime un worktree de lot livré
+                                (branche poussée, arbre strictement propre)
+worktree prune <repo>           balaye les worktrees de lots livrés
 
 worktree reserve <repo> --owner <session>
                                 prend le verrou, retourne un jeton
@@ -1351,7 +1374,9 @@ reserve → activate → tests → restore → release
 C'est la forme outillée aujourd'hui (code commité uniquement). La forme
 cible, une fois le swap implémenté, est
 `reserve → rapatriement → travail, commits, tests → libération`, avec
-remontée des fichiers non commités dans le worktree recréé.
+remontée des fichiers non commités dans le worktree recréé — puis `push`
+(livraison) et suppression du worktree si strictement propre ; le lot
+suivant démarre dans un nouveau worktree.
 
 - Un seul essai à la fois par projet (BDD et web partagés).
 - **Committez avant `activate`** : seul le code commité est testé ; pendant
