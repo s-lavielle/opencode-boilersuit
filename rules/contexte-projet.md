@@ -25,9 +25,11 @@ Le fichier d'état contient notamment :
 - `state=complete` — contexte complet
 - `state=incomplete` — contexte incomplet
 - `state=absent` — fichier manquant
-- `state=invalid` — YAML illisible
+- `state=invalid` — YAML illisible ou violation de schéma (type, format,
+  propriété inconnue, structure)
 - `missing_required=` — chemins obligatoires manquants, séparés par des virgules
 - `missing_recommended=` — chemins recommandés manquants, séparés par des virgules
+- `errors=` — violations de schéma (`chemin : message`, séparées par ` ; `)
 - `project=` — nom du projet
 - `generated_at=` — horodatage de la dernière validation
 
@@ -82,7 +84,9 @@ Le fichier project-context.yaml n'est pas configuré.
 Je peux néanmoins continuer la session.
 ```
 
-Si `state=invalid` : signaler l'erreur du fichier d'état, puis continuer.
+Si `state=invalid` : signaler les erreurs listées dans le fichier d'état
+(`errors=`), puis continuer. Le détail complet est donné par
+`./opencode-project-py validate-context <projet>`.
 
 ## Règles
 

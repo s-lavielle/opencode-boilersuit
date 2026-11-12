@@ -13,7 +13,7 @@ STATE_ABSENT = "absent"
 STATE_INVALID = "invalid"
 
 
-def print_report(label, required, recommended):
+def print_report(label, required, recommended, violations=None):
     print("Contexte projet : %s" % label)
     print()
 
@@ -23,12 +23,19 @@ def print_report(label, required, recommended):
     for path, present in recommended:
         print("%s %s" % ("✓" if present else "⚠", path))
 
+    if violations:
+        print()
+        for path, message in violations:
+            print("✗ %s : %s" % (path, message))
+
     print()
 
     missing_required = [p for p, ok in required if not ok]
     missing_recommended = [p for p, ok in recommended if not ok]
 
-    if missing_required:
+    if violations:
+        print("Contexte projet invalide.")
+    elif missing_required:
         print("Contexte projet incomplet.")
     elif missing_recommended:
         print("Contexte projet valide avec avertissements.")
@@ -36,7 +43,7 @@ def print_report(label, required, recommended):
         print("Contexte projet complet.")
 
 
-def print_summary(state, missing_required=None, error=None):
+def print_summary(state, missing_required=None, violations=None, error=None):
     markers = {
         STATE_COMPLETE: "✓ valide",
         STATE_INCOMPLETE: "⚠ incomplet",
@@ -51,11 +58,21 @@ def print_summary(state, missing_required=None, error=None):
         for path in missing_required or []:
             print("  - %s" % path)
 
+    for path, message in violations or []:
+        print("  - %s : %s" % (path, message))
+
     if state == STATE_INVALID and error:
         print("  %s" % error)
 
 
-def write_status_file(path, state, project, missing_required, missing_recommended):
+def write_status_file(
+    path,
+    state,
+    project,
+    missing_required,
+    missing_recommended,
+    violations=None,
+):
     directory = os.path.dirname(path)
     if directory:
         os.makedirs(directory, exist_ok=True)
@@ -69,6 +86,10 @@ def write_status_file(path, state, project, missing_required, missing_recommende
         "project=%s\n" % project,
         "missing_required=%s\n" % ",".join(missing_required),
         "missing_recommended=%s\n" % ",".join(missing_recommended),
+        "errors=%s\n" % " ; ".join(
+            "%s: %s" % (item_path, message)
+            for item_path, message in (violations or [])
+        ),
         "generated_at=%s\n" % generated_at,
     ])
 

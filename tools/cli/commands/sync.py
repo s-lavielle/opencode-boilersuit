@@ -55,13 +55,16 @@ def sync_common_config(instance: Instance) -> None:
 
     shutil.copyfile(CONFIG_TEMPLATE_DIR / "AGENTS.md", config_dir / "AGENTS.md")
     shutil.copyfile(
-        CONFIG_TEMPLATE_DIR / "project-context.schema.yaml",
-        config_dir / "project-context.schema.yaml",
+        CONFIG_TEMPLATE_DIR / "project-context.schema.json",
+        config_dir / "project-context.schema.json",
     )
     shutil.copyfile(
         CONFIG_TEMPLATE_DIR / "project-context.example.yaml",
         config_dir / "project-context.example.yaml",
     )
+    # Le schéma YAML (listes de chemins) a été remplacé par le JSON
+    # Schema : retirer l'ancienne copie des instances existantes.
+    (config_dir / "project-context.schema.yaml").unlink(missing_ok=True)
 
     # Skills : seuls les skills actifs de l'instance sont copiés depuis le
     # catalogue `skills/` du dépôt. L'état est piloté par le manifeste

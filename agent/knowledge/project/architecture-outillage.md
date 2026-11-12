@@ -25,13 +25,13 @@ un sens unique d'import, les imports croisés vers le haut étant
 | `worktrees/` | worktrees et verrou d'essai |
 | `deps/` | système de dépendances (graph, plan, apply) |
 | `module_config/`, `skill_config/`, `rule_config/` | les trois catalogues de dispositifs |
-| `project_context/` | contexte projet + parseur YAML minimal |
+| `project_context/` | contexte projet (présence + validation JSON Schema) + parseur YAML minimal |
 | `cli/` | commandes Python (`opencode-project-py`) |
 
 Chaque catalogue a un shim `tools/<nom>.py` qui exécute le paquet
 `tools/<nom>/` (le bash appelle le shim). Les tests vivent dans
-`tools/tests/` (`python3 -m unittest discover -s tools -p 'test_*.py'`,
-bibliothèque standard uniquement).
+`tools/tests/` (`python3 -m unittest discover -s tools -p 'test_*.py'`),
+sans dépendance externe hormis `jsonschema` (validation du contexte projet).
 
 ### Pile d'imports (sens unique)
 
@@ -76,7 +76,9 @@ OpenCode rechargera `instructions`.
 
 ### Conventions de tests
 
-- unittest, sans dépendance externe ; fixtures en `tempfile` ;
+- unittest, sans dépendance externe hormis `jsonschema` (tests de validation
+  du contexte projet, ignorés si la bibliothèque est absente) ; fixtures
+  en `tempfile` ;
 - un fichier de test par paquet (`test_deps*.py`, `test_skill_config.py`,
   `test_rule_config.py`, `test_module_config.py`, …) ;
 - les tests de commandes construisent un `Snapshot` explicite

@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Contexte projet OpenCode",
+  "description": "Schéma de référence du contexte projet (project-context.yaml de chaque instance OpenCode). Il décrit la structure, les types et les formats attendus. La présence est portée par les extensions x-required (obligatoire) et x-recommended (recommandé), listes de chemins points contrôlées par opencode-project : une valeur vide (null, chaîne vide, collection vide) est considérée comme absente. Une violation de schéma rend le contexte invalide (code de sortie 3) ; un chemin x-required absent le rend incomplet (code 1) ; un chemin x-recommended absent est un simple avertissement (code 0). L'ajout d'une catégorie (services, documentation, domains, technical, ...) ne demande aucune modification de code : déclarer sa structure ici. Ne jamais placer de secret, token ou mot de passe dans le contexte projet.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "project": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": ["string", "null"],
+          "description": "Nom du projet."
+        },
+        "description": {
+          "type": ["string", "null"],
+          "description": "Description courte du projet."
+        }
+      }
+    },
+    "urls": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "local": {
+          "type": ["string", "null"],
+          "format": "uri",
+          "description": "URL d'accès en environnement local."
+        },
+        "staging": {
+          "type": ["string", "null"],
+          "format": "uri",
+          "description": "URL d'accès en recette / staging."
+        },
+        "production": {
+          "type": ["string", "null"],
+          "format": "uri",
+          "description": "URL d'accès en production."
+        }
+      }
+    },
+    "repository": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "gitlab": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "properties": {
+            "url": {
+              "type": ["string", "null"],
+              "format": "uri",
+              "description": "URL du dépôt GitLab du projet."
+            },
+            "project_id": {
+              "type": ["string", "null"],
+              "description": "Identifiant numérique ou chemin du projet GitLab."
+            }
+          }
+        }
+      }
+    },
+    "environments": {
+      "type": ["object", "null"],
+      "description": "Environnements du projet, par nom libre (local, staging, production, preprod, ...).",
+      "additionalProperties": {
+        "type": ["object", "null"],
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": ["string", "null"],
+            "description": "Description de l'environnement."
+          }
+        }
+      }
+    },
+    "people": {
+      "type": ["array", "null"],
+      "description": "Intervenants du projet.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Nom de l'intervenant."
+          },
+          "role": {
+            "type": ["string", "null"],
+            "description": "Rôle dans le projet."
+          },
+          "email": {
+            "type": ["string", "null"],
+            "format": "email",
+            "description": "Adresse email."
+          },
+          "gitlab_username": {
+            "type": ["string", "null"],
+            "description": "Nom d'utilisateur GitLab."
+          }
+        }
+      }
+    },
+    "conventions": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "default_branch": {
+          "type": ["string", "null"],
+          "description": "Branche de travail usuelle du projet."
+        },
+        "main_branches": {
+          "type": ["array", "null"],
+          "description": "Branches principales du dépôt, avec leur contexte d'utilisation.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "description"],
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Nom de la branche."
+              },
+              "description": {
+                "type": "string",
+                "description": "Contexte d'utilisation de la branche."
+              }
+            }
+          }
+        },
+        "exchange_dir": {
+          "type": ["string", "null"],
+          "description": "Répertoire des fichiers d'échange de l'agent, à la racine du projet (défaut : tmp)."
+        }
+      }
+    }
+  },
+  "x-required": [
+    "project.name",
+    "urls.local",
+    "urls.staging",
+    "urls.production",
+    "repository.gitlab.url"
+  ],
+  "x-recommended": [
+    "project.description",
+    "repository.gitlab.project_id",
+    "people",
+    "conventions.default_branch",
+    "conventions.main_branches"
+  ]
+}

@@ -1393,15 +1393,25 @@ Chaque instance OpenCode peut disposer d'un contexte projet structuré
 - conventions techniques (branche de travail, branches principales et leur
   contexte d'utilisation).
 
-La validation est déterministe et repose sur un schéma de référence
-(`project-context.schema.yaml`) qui distingue les informations obligatoires
-des recommandées.
+La validation est déterministe et repose sur un schéma de référence en
+**JSON Schema** (`config/project-context.schema.json`), validé par la
+bibliothèque `jsonschema` : structure, types et formats (URI, email),
+propriétés inconnues refusées. Les informations obligatoires et
+recommandées sont portées par les extensions `x-required` /
+`x-recommended` du schéma (listes de chemins) ; une valeur vide est
+considérée comme absente.
+
+L'ajout d'une catégorie (services, documentation, domains, technical, ...)
+ne demande aucune modification de code : sa structure se déclare dans le
+schéma. Le schéma sert aussi d'aide à la saisie dans les IDE (extension
+`yaml-language-server`) : le squelette et le contexte de chaque instance
+le référencent et le trouvent à côté d'eux.
 
 ## Fichiers
 
 ```text
 config/
-├── project-context.schema.yaml       # modèle de référence (commun)
+├── project-context.schema.json       # schéma JSON Schema (commun)
 └── project-context.example.yaml      # squelette commenté
 
 opencode-home/
@@ -1409,9 +1419,9 @@ opencode-home/
     └── .config/
         └── opencode/
             ├── project-context.yaml        # contexte propre au projet
-            ├── project-context.schema.yaml # copie synchronisée
-            ├── project-context.example.yaml# squelette de référence
-            └── project-context.status      # état validé (généré)
+            ├── project-context.schema.json  # copie synchronisée
+            ├── project-context.example.yaml # squelette de référence
+            └── project-context.status       # état validé (généré)
 ```
 
 ## Initialisation
@@ -1432,7 +1442,8 @@ Codes de sortie :
 - `0` — contexte complet (avertissements éventuels sur éléments recommandés) ;
 - `1` — contexte incomplet (information obligatoire manquante) ;
 - `2` — contexte absent ;
-- `3` — YAML illisible ou erreur interne.
+- `3` — contexte invalide (YAML illisible, violation de schéma : type,
+  format, propriété inconnue, structure).
 
 Le fichier `project-context.status` est régénéré à chaque `start`, `restart`,
 `sync` et `validate-context`.

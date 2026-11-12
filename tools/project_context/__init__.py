@@ -24,6 +24,7 @@ from .report import (
 )
 from .schema import (
     check_paths,
+    check_schema,
     is_present,
     load_schema,
     project_label,
