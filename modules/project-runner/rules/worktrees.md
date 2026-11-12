@@ -1,12 +1,13 @@
 # Worktrees, branche de travail et fenêtres de verrou
 
 Chaque projet est travaillé en parallèle par plusieurs sessions via des
-worktrees git : `<projet>/.worktrees/<répertoire>`. **Une session = un
-worktree = une feature** (souvent liée à une issue GitLab) : toute session
-qui modifie du code travaille dans son worktree. Le répertoire est déduit
-de la branche (`/` → `-`) : branche `v2/1234-fix-login` → répertoire
-`v2-1234-fix-login`. C'est le **nom du répertoire** qui est passé à
-`webtest(activate, feature=…)`.
+worktrees git : `<projet>/.worktrees/<répertoire>`. **Un worktree = un lot
+de travail** (souvent une feature liée à une issue GitLab) : toute session
+qui modifie du code travaille dans un worktree, et **enchaîne les
+worktrees au fil de ses lots** — un nouveau lot démarre dans un nouveau
+worktree. Le répertoire est déduit de la branche (`/` → `-`) : branche
+`v2/1234-fix-login` → répertoire `v2-1234-fix-login`. C'est le **nom du
+répertoire** qui est passé à `webtest(activate, feature=…)`.
 
 ## Vocabulaire
 
@@ -14,8 +15,11 @@ de la branche (`/` → `-`) : branche `v2/1234-fix-login` → répertoire
   la branche qui y est extraite — ce que l'IDE ouvre, ce que la stack sert.
   Les commandes webtest l'appellent « répertoire principal ». Elle est
   **déclarée, jamais déduite** (voir plus bas).
+- **Lot de travail** : ce qu'un worktree porte — une feature ou un
+  ensemble de changements livrés ensemble (une branche, un push). Un
+  worktree vit le temps de son lot.
 - **Worktree de feature** : `<projet>/.worktrees/<répertoire>`, copie git
-  parallèle où une session édite et committe sa feature.
+  parallèle où une session édite et committe son lot.
 - **Fenêtre** : période où un worktree est rapatrié dans la branche de
   travail, sous verrou.
 - **Verrou d'essai** : `<projet>/.worktrees/.webtest.lock` — un seul
@@ -46,6 +50,48 @@ Règle simple, en permanence :
 
 > **Tu as le verrou : ton code est dans la branche de travail.
 > Tu n'as pas le verrou : tu travailles dans ton worktree.**
+
+## Cycle de vie du worktree
+
+Un worktree naît pour un lot et ne lui survit pas :
+
+1. **Création** — `worktree add` (côté hôte) pour un nouveau lot, branché
+   sur la branche de travail.
+2. **Travail** — édition et commits dans le worktree, fenêtres de verrou
+   au besoin (modèle ci-dessus).
+3. **Livraison** — le **push de la branche** clôt le lot. Le commit seul
+   ne suffit pas : WIP, fixup, amend et retours de revue ne sont pas des
+   fins de travail. Le push, lui, marque le travail enregistré upstream,
+   donc récupérable sans le worktree.
+4. **Suppression automatique** — dès que le worktree est **strictement
+   propre** (aucune modification, ni fichier non tracké, ni fichier
+   ignoré). `vendor`, `core`, `settings`, `.env`… comptent comme des
+   empêchements : s'il en reste, la suppression automatique est
+   **refusée**, et le nettoyage reste manuel (`worktree remove`, avec
+   confirmation).
+5. **Lot suivant** — les changements suivants démarrent dans un nouveau
+   worktree (une branche n'est extraite qu'à un seul endroit).
+
+**Outillage** (balayage opportuniste) : git n'a pas de hook post-push —
+la suppression a lieu au prochain moment d'action, via `worktree close
+<repo> <nom>`, `worktree prune <repo>`, et automatiquement après
+`worktree add` et `worktree release`. `worktree list` et `worktree
+status` **signalent** les lots livrés sans rien supprimer (lecture
+seule). Le MCP `project-runner.webtest` ne balaye pas : `worktree prune`
+ou le prochain `worktree add` comblent.
+
+Garde-fous :
+
+- jamais de suppression automatique pendant une fenêtre ou avec un verrou
+  tenu sur le worktree ;
+- jamais depuis le conteneur `app` (`gitdir` invalide côté hôte), ni sur le
+  worktree d'un autre agent ;
+- la suppression emporte le répertoire de travail de la session : la
+  session doit être déplacée (branche de travail ou worktree suivant),
+  jamais laissée dans un répertoire supprimé ;
+- à la libération d'une fenêtre : si la branche est déjà poussée et que le
+  worktree recréé serait strictement propre, ne pas le recréer — le lot
+  est déjà livré.
 
 ## Branche de travail : déclaration et contrôle
 
@@ -130,7 +176,9 @@ ne rapporte que le **code commité** du worktree (committez avant) et laisse
 le worktree en place ; `restore` revient à la branche/SHA enregistrés ;
 `release` libère. Le rapatriement complet — le swap décrit plus haut, avec
 les fichiers non commités et la suppression/recréation du worktree — est
-l'évolution cible, pas encore outillée. En attendant :
+l'évolution cible, pas encore outillée. La suppression des lots livrés,
+elle, est outillée (« Cycle de vie du worktree » ci-dessus). En
+attendant :
 
 - visualiser ou tester du code commité : `reserve` → `activate` → tests →
   `restore` → `release` ;

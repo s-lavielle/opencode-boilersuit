@@ -22,7 +22,9 @@ sessions. Voir `modules/project-runner/rules/worktrees.md` pour le modèle.
      passer par `worktree force <repo> --owner <session>` (toléré
      uniquement sur un verrou périmé), puis libérer.
 5. **Vérifier l'état final** : branche de travail propre et à l'état
-   initial, worktree en place. Signaler toute anomalie.
+   initial ; le worktree est en place, ou supprimé s'il s'agit d'un lot
+   livré (balayage de `release` — jamais le répertoire courant de la
+   session, qui est alors conservé et signalé). Signaler toute anomalie.
 
 ## Rappels
 

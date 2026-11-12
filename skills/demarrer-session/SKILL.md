@@ -36,6 +36,10 @@ fenêtres. Voir `modules/project-runner/rules/worktrees.md` pour le modèle.
 
 ## Rappels
 
+- Un worktree = un lot de travail : la livraison (push) d'un lot le rend
+  supprimable (`worktree close`, ou balayage automatique après
+  `worktree add` / `worktree release`) ; le lot suivant démarre dans un
+  nouveau worktree. Voir `worktrees.md` pour les garde-fous.
 - Changer de branche de travail en cours de session = fermer la fenêtre
   (si ouverte) et en rouvrir une autre : la restauration doit rester non
   ambiguë.

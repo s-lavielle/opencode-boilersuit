@@ -17,7 +17,9 @@ avant `ouvrir-fenetre` ou `liberer-fenetre` en cas de doute.
    (`git -C <projet> branch --show-current`, `git log --oneline -1`,
    `git status --short`).
 3. **Worktrees** : `git worktree list` (+ `opencode-project-py worktree list
-   <repo>`) — chaque worktree, sa branche, son HEAD.
+   <repo>`) — chaque worktree, sa branche, son HEAD. Noter les **lots
+   livrés** signalés : supprimables via `worktree close <repo> <nom>` ou
+   `worktree prune <repo>` (jamais le worktree courant de la session).
 4. **Synthèse courte** : où en est le travail, qui occupe la branche de
    travail, et la prochaine action naturelle (ouvrir / libérer / rien).
 
