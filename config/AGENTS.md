@@ -29,7 +29,7 @@ de l'instance. Chaque projet n'active que les règles qui le concernent :
 > **Note technique.** OpenCode v2 accepte le champ `instructions` mais n'en
 > charge pas les entrées en session (issue upstream #51341). Les règles
 > listées sont donc **assemblées dans ce fichier**, en fin de document,
-> dans une région générée (`loaded-rules`) par `opencode-project sync`,
+> dans une région générée (`loaded-rules`) par `opencode-project-py sync`,
 > `rule generate`, `module generate` et `module refresh-rules`. Le champ
 > `instructions` reste la liste de référence. Quand OpenCode chargera à
 > nouveau `instructions` (montée de version au-delà de la correction
@@ -38,10 +38,10 @@ de l'instance. Chaque projet n'active que les règles qui le concernent :
 
 ## Activation par instance
 
-Le noyau de règles s'active par projet : `opencode-project rule
+Le noyau de règles s'active par projet : `opencode-project-py rule
 enable|disable <projet> …` décide quelles règles sont copiées dans
 l'instance (manifeste `rules.yaml`, état `(socle ∪ enabled) − disabled`).
-Les modules s'activent de même avec `opencode-project module
+Les modules s'activent de même avec `opencode-project-py module
 enable|disable`, qui maintient à la fois le bloc `mcp` et les entrées
 `instructions` des règles de modules. Ces sections sont générées entre
 marqueurs : ne pas les éditer à la main.
@@ -51,11 +51,11 @@ instance) : un chemin relatif serait résolu depuis le workspace du projet,
 pas depuis le répertoire de configuration.
 
 Les **skills** suivent le même principe : le catalogue vit dans `skills/`
-à la racine du dépôt, et `opencode-project skill enable|disable` décide
+à la racine du dépôt, et `opencode-project-py skill enable|disable` décide
 quels skills sont copiés dans l'instance. Seuls les skills installés sont
 disponibles dans la session.
 
-`opencode-project start|restart|sync` resynchronise `AGENTS.md` et les
+`opencode-project-py start|restart|sync` resynchronise `AGENTS.md` et les
 règles actives depuis les catalogues, mais ne touche jamais au
 `opencode.jsonc` local de l'instance (hors régions générées) ni à
 `project-context.yaml`.

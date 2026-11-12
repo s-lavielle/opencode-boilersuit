@@ -22,7 +22,7 @@ processus, ni outil, ni consigne.
 ## Activation par projet
 
 Chaque projet n'active que les dispositifs dont il a besoin, par les
-commandes `opencode-project module|skill|rule enable|disable <projet>`.
+commandes `opencode-project-py module|skill|rule enable|disable <projet>`.
 Par famille, un dispositif est :
 
 - **socle** — installé d'office sur tout projet ;

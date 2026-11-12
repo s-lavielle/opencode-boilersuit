@@ -1,4 +1,4 @@
-# Métadonnées du module — consommées par `opencode-project module`.
+# Métadonnées du module — consommées par `opencode-project-py module`.
 #
 # depends   : dépendances entre dispositifs (vocabulaire unifié de
 #             tools/deps : modules, skills, rules). Sans `--cascade`,

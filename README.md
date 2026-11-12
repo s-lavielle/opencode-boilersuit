@@ -2,7 +2,7 @@
 
 Configuration locale permettant d'utiliser **OpenCode Desktop** comme interface graphique, avec le serveur OpenCode exécuté dans un conteneur Docker dédié à chaque projet.
 
-Le script `opencode-project` permet de gérer plusieurs projets OpenCode **simultanément**, avec pour chaque projet :
+Le script `opencode-project-py` permet de gérer plusieurs projets OpenCode **simultanément**, avec pour chaque projet :
 
 * un conteneur Docker dédié ;
 * un port HTTP dédié ;
@@ -153,7 +153,8 @@ Arborescence du dépôt :
 ├── Dockerfile
 ├── .gitignore
 ├── README.md
-├── opencode-project
+├── opencode-project-py   commande principale (Python)
+├── opencode-project      ancien script bash (déprécié)
 ├── opencode-home/
 │   └── .gitkeep
 ├── project-runner/
@@ -204,13 +205,13 @@ générés dans chaque instance entre marqueurs :
   "$schema": "https://opencode.ai/config.json",
   // ...
   "instructions": [
-    // BEGIN rules — généré par `opencode-project rule` (ne pas éditer)
+    // BEGIN rules — généré par `opencode-project-py rule` (ne pas éditer)
     // END rules
-    // BEGIN module-rules — généré par `opencode-project module` (ne pas éditer)
+    // BEGIN module-rules — généré par `opencode-project-py module` (ne pas éditer)
     // END module-rules
   ],
 
-  // BEGIN modules — généré par `opencode-project module` (ne pas éditer)
+  // BEGIN modules — généré par `opencode-project-py module` (ne pas éditer)
   "mcp": {
     "servers": {}
   },
@@ -219,7 +220,7 @@ générés dans chaque instance entre marqueurs :
 ```
 
 Le contenu entre marqueurs est **entièrement régénéré** par
-`opencode-project rule generate` (règles du noyau) et `opencode-project
+`opencode-project-py rule generate` (règles du noyau) et `opencode-project
 module enable|disable` (règles de modules) : ne pas l'éditer à la main.
 Le reste du fichier reste libre (éditions manuelles préservées).
 
@@ -272,11 +273,11 @@ depends:                 # vocabulaire unifié (voir « Dépendances »)
 ## Commandes
 
 ```sh
-./opencode-project rule list [<projet>]          état des règles
-./opencode-project rule info <nom>               détail d'une règle
-./opencode-project rule enable <projet> <nom>…   activation (--cascade : + dépendances)
-./opencode-project rule disable <projet> <nom>…  désactivation (--cascade : + dépendants)
-./opencode-project rule generate <projet>        resynchronisation
+./opencode-project-py rule list [<projet>]          état des règles
+./opencode-project-py rule info <nom>               détail d'une règle
+./opencode-project-py rule enable <projet> <nom>…   activation (--cascade : + dépendances)
+./opencode-project-py rule disable <projet> <nom>…  désactivation (--cascade : + dépendants)
+./opencode-project-py rule generate <projet>        resynchronisation
 ```
 
 L'installation copie la règle dans `rules/` du répertoire de configuration
@@ -310,10 +311,10 @@ Les règles sont chargées en complément du noyau par le champ
 ```jsonc
 {
   "instructions": [
-    // BEGIN rules — généré par `opencode-project rule` (ne pas éditer)
+    // BEGIN rules — généré par `opencode-project-py rule` (ne pas éditer)
     "~/.config/opencode/rules/contexte-projet.md",
     // END rules
-    // BEGIN module-rules — généré par `opencode-project module` (ne pas éditer)
+    // BEGIN module-rules — généré par `opencode-project-py module` (ne pas éditer)
     "~/.config/opencode/rules/session-gitlab.md",
     // END module-rules
   ]
@@ -321,15 +322,15 @@ Les règles sont chargées en complément du noyau par le champ
 ```
 
 - **Seules les règles actives s'appliquent** : le noyau via
-  `opencode-project rule enable|disable <projet> …` (manifeste
+  `opencode-project-py rule enable|disable <projet> …` (manifeste
   `rules.yaml`, état `(socle ∪ enabled) − disabled`), les règles de
-  modules via les modules actifs (`opencode-project module
+  modules via les modules actifs (`opencode-project-py module
   enable|disable`). Les entrées hors régions sont nettoyées à la
   génération : pas de double chargement.
 - Les chemins passent par `~/` (résolu depuis `$HOME`, propre à chaque
   instance) : un chemin relatif serait résolu depuis le workspace du
   projet, pas depuis le répertoire de configuration.
-- `opencode-project start|restart|sync` resynchronise `AGENTS.md` et les
+- `opencode-project-py start|restart|sync` resynchronise `AGENTS.md` et les
   règles actives depuis les catalogues, mais ne touche jamais au
   `opencode.jsonc` local de l'instance (hors régions générées) ni à
   `project-context.yaml`.
@@ -342,7 +343,7 @@ Les règles sont chargées en complément du noyau par le champ
 > v2 : seuls les `AGENTS.md` atteignent le modèle. Les règles listées dans
 > `instructions` sont donc **assemblées dans une région générée du
 > `AGENTS.md` de l'instance** (`<!-- BEGIN loaded-rules … -->`), par
-> `opencode-project sync`, `rule generate`, `module generate` et
+> `opencode-project-py sync`, `rule generate`, `module generate` et
 > `module refresh-rules`. Le champ `instructions` reste la liste de
 > référence ; le `AGENTS.md` n'en est que le transport. Retour arrière à
 > la montée de version corrective : supprimer la région générée, les
@@ -376,11 +377,11 @@ modules/
 ## Commandes
 
 ```sh
-./opencode-project module list [<projet>]          état des modules
-./opencode-project module info <nom>               détail d'un module
-./opencode-project module enable <projet> <nom>…   activation (--cascade : + dépendances)
-./opencode-project module disable <projet> <nom>…  désactivation (--cascade : + dépendants)
-./opencode-project module generate <projet>         régénération de la config
+./opencode-project-py module list [<projet>]          état des modules
+./opencode-project-py module info <nom>               détail d'un module
+./opencode-project-py module enable <projet> <nom>…   activation (--cascade : + dépendances)
+./opencode-project-py module disable <projet> <nom>…  désactivation (--cascade : + dépendants)
+./opencode-project-py module generate <projet>         régénération de la config
 ```
 
 `module list` présente l'état sous forme de tableau. La colonne « APRÈS
@@ -427,7 +428,7 @@ Un module dont `image/install.sh` existe s'installe dans l'image : après
 un changement d'activation, un rebuild est nécessaire.
 
 ```sh
-./opencode-project build <projet> && ./opencode-project restart <projet>
+./opencode-project-py build <projet> && ./opencode-project-py restart <projet>
 ```
 
 `build` ne construit que les modules actifs (build arg `MODULES`), ce qui
@@ -440,7 +441,7 @@ que les fragments `compose.yaml` des modules actifs
 1. Créer `modules/<nom>/` (s'inspirer d'un module existant) ;
 2. Renseigner `module.yaml` et `mcp.jsonc`, et au besoin `compose.yaml`,
    `image/install.sh`, `check.sh`, `rules/`, `plugin/` ;
-3. `./opencode-project module enable <projet> <nom>`.
+3. `./opencode-project-py module enable <projet> <nom>`.
 
 ## Migrer une instance existante
 
@@ -453,11 +454,11 @@ Procédure conseillée, instance par instance :
 
 ```sh
 cp opencode-home/<id>/.config/opencode/opencode.jsonc ~/opencode.jsonc.bak
-./opencode-project module list <projet>          # vérifier l'inférence
-./opencode-project module disable <projet> …     # au besoin
-./opencode-project build <projet>                # si modules avec image
-./opencode-project restart <projet>
-./opencode-project diagnose <projet>
+./opencode-project-py module list <projet>          # vérifier l'inférence
+./opencode-project-py module disable <projet> …     # au besoin
+./opencode-project-py build <projet>                # si modules avec image
+./opencode-project-py restart <projet>
+./opencode-project-py diagnose <projet>
 ```
 
 ---
@@ -491,11 +492,11 @@ depends:                # vocabulaire unifié (voir « Dépendances »)
 ## Commandes
 
 ```sh
-./opencode-project skill list [<projet>]          état des skills
-./opencode-project skill info <nom>               détail d'un skill
-./opencode-project skill enable <projet> <nom>…   installation (--cascade : + dépendances)
-./opencode-project skill disable <projet> <nom>…  désinstallation (--cascade : + dépendants)
-./opencode-project skill generate <projet>        resynchronisation
+./opencode-project-py skill list [<projet>]          état des skills
+./opencode-project-py skill info <nom>               détail d'un skill
+./opencode-project-py skill enable <projet> <nom>…   installation (--cascade : + dépendances)
+./opencode-project-py skill disable <projet> <nom>…  désinstallation (--cascade : + dépendants)
+./opencode-project-py skill generate <projet>        resynchronisation
 ```
 
 L'installation copie le répertoire du skill dans `skills/` du répertoire de
@@ -528,7 +529,7 @@ catalogue (skills personnels) ne sont **jamais** modifiés.
 
 1. Créer `skills/<nom>/` avec `SKILL.md` (frontmatter `name` +
    `description`) et `skill.yaml` ;
-2. `./opencode-project skill enable <projet> <nom>`.
+2. `./opencode-project-py skill enable <projet> <nom>`.
 
 ## Migrer une instance existante
 
@@ -538,9 +539,9 @@ Le premier `skill enable|disable` écrit le manifeste. Aucun rebuild n'est
 nécessaire — ce ne sont que des fichiers :
 
 ```sh
-./opencode-project skill list <projet>           # vérifier l'inférence
-./opencode-project skill disable <projet> …      # au besoin
-./opencode-project restart <projet>
+./opencode-project-py skill list <projet>           # vérifier l'inférence
+./opencode-project-py skill disable <projet> …      # au besoin
+./opencode-project-py restart <projet>
 ```
 
 ---
@@ -650,14 +651,14 @@ Une instance conserve sa réservation de port lorsqu'elle est arrêtée.
 Le port est libéré uniquement lorsque l'instance est supprimée avec :
 
 ```bash
-./opencode-project forget /chemin/du/projet
+./opencode-project-py forget /chemin/du/projet
 ```
 
 ---
 
 # `.env`
 
-Le fichier `.env` est généré automatiquement par `opencode-project`.
+Le fichier `.env` est généré automatiquement par `opencode-project-py`.
 
 Il contient notamment :
 
@@ -723,7 +724,7 @@ Dockerfile : le build arg `MODULES` sélectionne les `image/install.sh`
 des modules actifs, exécutés après le cœur. Par défaut, tous les modules
 sont installés (voir [Modules](#modules-fonctionnalités-activables)).
 
-Le port et le projet réellement utilisés sont fournis par `compose.yaml` et `opencode-project`.
+Le port et le projet réellement utilisés sont fournis par `compose.yaml` et `opencode-project-py`.
 
 ---
 
@@ -781,7 +782,7 @@ OPENCODE_HOME
 ```
 
 Les skills ne sont pas montés : les skills actifs du projet sont **copiés**
-dans le `HOME` de l'instance par `opencode-project skill enable|disable`
+dans le `HOME` de l'instance par `opencode-project-py skill enable|disable`
 (voir [Skills](#skills-fonctionnalités-activables)). OpenCode les découvre
 dans le répertoire `skills/` de sa configuration.
 
@@ -889,16 +890,14 @@ Ne pas afficher le contenu du fichier d'authentification.
 
 # Gestion des projets
 
-Le script `opencode-project` est l'interface principale pour gérer les instances OpenCode.
-
-Il existe en deux implémentations interchangeables — le bash historique et
-la version Python `./opencode-project-py` (voir
-[« Commande : bash et Python »](#commande-opencode-project-bash-et-python)).
+La commande `./opencode-project-py` est l'interface principale pour gérer
+les instances OpenCode. L'ancien script bash `./opencode-project-py` est
+déprécié (voir [« Commande : Python »](#commande-opencode-project-py)).
 
 La syntaxe générale est :
 
 ```bash
-./opencode-project <commande> <projet>
+./opencode-project-py <commande> <projet>
 ```
 
 Le chemin du projet est obligatoire.
@@ -916,25 +915,25 @@ forget
 
 ---
 
-# Commande `opencode-project` : bash et Python
+# Commande `opencode-project-py`
 
 ## En bref
 
-Deux implémentations coexistent pendant une transition : le script bash
-historique `./opencode-project`, et `./opencode-project-py`, réécriture
-Python modulaire qui le remplacera. Mêmes commandes, arguments, codes de
-retour et fichiers d'état : les deux se relaient sans problème sur une
-même instance.
+La commande à utiliser est **`./opencode-project-py`** (implémentation
+Python, `tools/`). L'ancienne commande `./opencode-project-py` (script
+bash) est **dépréciée** : conservée pour compatibilité, elle sera
+supprimée. Les deux implémentations partagent les mêmes commandes,
+arguments, codes de retour et fichiers d'état.
 
 ## En détail
 
-**Code.** Le bash reste la référence historique. La version Python vit
-dans `tools/`, découpé en domaines : `common` (noyau partagé), `instance`
-(identité, `.env.d`, ports, HOME), `compose` (unique frontière Docker),
-`runner` (runner MCP et diagnostics), `worktrees`, `deps` (système de
+**Code.** La version Python est la référence. Elle vit dans `tools/`,
+découpé en domaines : `common` (noyau partagé), `instance` (identité,
+`.env.d/`, ports, HOME), `compose` (unique frontière Docker), `runner`
+(runner MCP et diagnostics), `worktrees`, `deps` (système de
 dépendances entre dispositifs), `cli` (commandes). Les outils
 `module_config`, `skill_config`, `rule_config` et `project_context` sont
-des paquets partagés par les deux implémentations.
+des paquets partagés avec l'ancien script bash.
 
 **Tests.** `python3 -m unittest discover -s tools -p 'test_*.py'`
 (bibliothèque standard, aucun outillage supplémentaire).
@@ -951,16 +950,16 @@ des paquets partagés par les deux implémentations.
 * Divergence connue : quand Docker est absent, le libellé de l'erreur
   diffère entre les deux commandes (les codes de sortie sont identiques).
 
-**Fin de transition.** La version bash sera supprimée lorsque la version
-Python aura fait ses preuves ; `./opencode-project` deviendra alors le
-lanceur Python.
+**Fin de transition.** Le script bash déprécié sera supprimé ; le nom
+`./opencode-project-py` ne sera conservé, le cas échéant, que comme lanceur
+de la version Python.
 
 ---
 
 # Démarrer un projet
 
 ```bash
-./opencode-project start /home/slavielle/workspace/refonte-stgs
+./opencode-project-py start /home/slavielle/workspace/refonte-stgs
 ```
 
 Le script :
@@ -989,13 +988,13 @@ Plusieurs projets peuvent être démarrés simultanément.
 Par exemple :
 
 ```bash
-./opencode-project start /home/slavielle/workspace/refonte-stgs
+./opencode-project-py start /home/slavielle/workspace/refonte-stgs
 ```
 
 puis :
 
 ```bash
-./opencode-project start /home/slavielle/workspace/selectour
+./opencode-project-py start /home/slavielle/workspace/selectour
 ```
 
 Chaque instance possède :
@@ -1026,7 +1025,7 @@ fichier hôte `~/.config/opencode/gitlab-mcp.env`, commun à toutes les instance
 # Arrêter un projet
 
 ```bash
-./opencode-project stop /home/slavielle/workspace/refonte-stgs
+./opencode-project-py stop /home/slavielle/workspace/refonte-stgs
 ```
 
 La commande arrête le conteneur avec :
@@ -1048,7 +1047,7 @@ Sont conservés :
 Le projet peut donc être redémarré ultérieurement avec :
 
 ```bash
-./opencode-project start /home/slavielle/workspace/refonte-stgs
+./opencode-project-py start /home/slavielle/workspace/refonte-stgs
 ```
 
 ---
@@ -1056,7 +1055,7 @@ Le projet peut donc être redémarré ultérieurement avec :
 # Redémarrer un projet
 
 ```bash
-./opencode-project restart /home/slavielle/workspace/refonte-stgs
+./opencode-project-py restart /home/slavielle/workspace/refonte-stgs
 ```
 
 La commande redémarre le conteneur puis vérifie :
@@ -1070,7 +1069,7 @@ La commande redémarre le conteneur puis vérifie :
 # Vérifier l'état
 
 ```bash
-./opencode-project status /home/slavielle/workspace/refonte-stgs
+./opencode-project-py status /home/slavielle/workspace/refonte-stgs
 ```
 
 La commande affiche :
@@ -1108,7 +1107,7 @@ Projet : /home/slavielle/workspace/refonte-stgs
 La commande `diagnose` permet de vérifier l'état d'une instance sans modifier sa configuration.
 
 ```bash
-./opencode-project diagnose /home/slavielle/workspace/refonte-stgs
+./opencode-project-py diagnose /home/slavielle/workspace/refonte-stgs
 ```
 
 Elle vérifie notamment :
@@ -1131,7 +1130,7 @@ Cette commande est recommandée en premier en cas de problème.
 La commande `forget` supprime complètement **l'instance OpenCode**, sans supprimer le projet source.
 
 ```bash
-./opencode-project forget /home/slavielle/workspace/refonte-stgs
+./opencode-project-py forget /home/slavielle/workspace/refonte-stgs
 ```
 
 Une confirmation explicite est demandée avant suppression.
@@ -1154,7 +1153,7 @@ Le projet source reste donc intact.
 Après `forget`, un nouveau :
 
 ```bash
-./opencode-project start /home/slavielle/workspace/refonte-stgs
+./opencode-project-py start /home/slavielle/workspace/refonte-stgs
 ```
 
 recréera une nouvelle instance OpenCode.
@@ -1425,7 +1424,7 @@ Les données propres au projet ne sont jamais écrasées par une synchronisation
 ## Validation
 
 ```bash
-./opencode-project validate-context /home/slavielle/workspace/selectour
+./opencode-project-py validate-context /home/slavielle/workspace/selectour
 ```
 
 Codes de sortie :
@@ -1460,7 +1459,7 @@ L'agent lit l'état validé (`project-context.status`) et le contexte structuré
 (`project-context.yaml`) au début de chaque session.
 
 Il ne juge jamais lui-même la complétude du fichier : il se fie à l'état
-généré par `opencode-project`.
+généré par `opencode-project-py`.
 
 ---
 
@@ -1484,7 +1483,7 @@ http://127.0.0.1:4755
 
 OpenCode Desktop doit être configuré pour utiliser le serveur correspondant au projet que l'on souhaite utiliser.
 
-Le port est déterminé automatiquement par `opencode-project`.
+Le port est déterminé automatiquement par `opencode-project-py`.
 
 Il ne faut donc pas supposer que le serveur écoute toujours sur `4096`.
 
@@ -1529,9 +1528,9 @@ Résultat attendu :
 uid=1000 gid=1000 groups=1000
 ```
 
-Lorsqu'une instance spécifique est manipulée manuellement avec Docker Compose, utiliser le même projet Compose que celui affiché par `opencode-project`.
+Lorsqu'une instance spécifique est manipulée manuellement avec Docker Compose, utiliser le même projet Compose que celui affiché par `opencode-project-py`.
 
-Dans l'utilisation courante, il est préférable d'utiliser `opencode-project`.
+Dans l'utilisation courante, il est préférable d'utiliser `opencode-project-py`.
 
 ---
 
@@ -1587,7 +1586,7 @@ Ne pas utiliser `cat` ou une commande équivalente sur ce fichier.
 
 Les commandes Docker Compose restent disponibles pour le diagnostic manuel.
 
-Cependant, comme chaque instance possède son propre nom de projet Compose, il est préférable d'utiliser `opencode-project`.
+Cependant, comme chaque instance possède son propre nom de projet Compose, il est préférable d'utiliser `opencode-project-py`.
 
 Commandes génériques :
 
@@ -1615,7 +1614,7 @@ docker compose down
 d'environnement de l'instance (`--env-file .env.d/<instance>.env` et
 `-p <nom projet Compose>`), sans quoi Compose ne peut pas interpoler les
 variables de `compose.yaml` (erreur du type « empty section between
-colons »). Préférez `./opencode-project build`, `restart`, `status`, etc.
+colons »). Préférez `./opencode-project-py build`, `restart`, `status`, etc.
 qui passent toujours le bon environnement.
 
 Pour une instance donnée, le nom du projet Compose est calculé à partir du nom du projet et du hash de son chemin.
@@ -1633,13 +1632,13 @@ opencode-refonte-stgs-985d7c
 Après une modification du `Dockerfile` ou une mise à jour d'OpenCode :
 
 ```bash
-./opencode-project build /home/slavielle/workspace/mon-projet
+./opencode-project-py build /home/slavielle/workspace/mon-projet
 ```
 
 Puis redémarrer l'instance concernée :
 
 ```bash
-./opencode-project restart /home/slavielle/workspace/mon-projet
+./opencode-project-py restart /home/slavielle/workspace/mon-projet
 ```
 
 Le script utilise le même fichier `compose.yaml` pour toutes les
@@ -1732,13 +1731,13 @@ curl -s -o /dev/null -w '%{http_code}\n' \
 ## Vérifier son état
 
 ```bash
-./opencode-project status /home/slavielle/workspace/refonte-stgs
+./opencode-project-py status /home/slavielle/workspace/refonte-stgs
 ```
 
 ou :
 
 ```bash
-./opencode-project diagnose /home/slavielle/workspace/refonte-stgs
+./opencode-project-py diagnose /home/slavielle/workspace/refonte-stgs
 ```
 
 Le `diagnose` vérifie notamment le jeton (présence du fichier, test
@@ -1747,7 +1746,7 @@ contre l'API GitLab).
 Après un changement de jeton :
 
 ```bash
-./opencode-project restart /home/slavielle/workspace/refonte-stgs
+./opencode-project-py restart /home/slavielle/workspace/refonte-stgs
 ```
 
 Le `restart` recrée le conteneur avec le nouveau jeton.
@@ -1824,13 +1823,13 @@ et redémarrer l'instance.
 ## Vérifier son état
 
 ```bash
-./opencode-project status /home/slavielle/workspace/<projet>
+./opencode-project-py status /home/slavielle/workspace/<projet>
 ```
 
 ou :
 
 ```bash
-./opencode-project diagnose /home/slavielle/workspace/<projet>
+./opencode-project-py diagnose /home/slavielle/workspace/<projet>
 ```
 
 Le `diagnose` vérifie notamment la clé (présence du fichier, poignée de
@@ -1839,7 +1838,7 @@ main `initialize` contre le serveur MCP Penpot).
 Après un changement de clé :
 
 ```bash
-./opencode-project restart /home/slavielle/workspace/<projet>
+./opencode-project-py restart /home/slavielle/workspace/<projet>
 ```
 
 Le `restart` recrée le conteneur avec la nouvelle clé.
@@ -1958,6 +1957,7 @@ Dockerfile
 README.md
 .gitignore
 opencode-project
+opencode-project-py
 config/opencode.jsonc
 skills/
 ```
@@ -1998,7 +1998,7 @@ est également situé en dehors du dépôt.
 Pour démarrer un projet :
 
 ```bash
-./opencode-project start /home/slavielle/workspace/mon-projet
+./opencode-project-py start /home/slavielle/workspace/mon-projet
 ```
 
 Le script :
@@ -2027,31 +2027,31 @@ OpenCode Desktop
 Pour arrêter :
 
 ```bash
-./opencode-project stop /home/slavielle/workspace/mon-projet
+./opencode-project-py stop /home/slavielle/workspace/mon-projet
 ```
 
 Pour redémarrer :
 
 ```bash
-./opencode-project restart /home/slavielle/workspace/mon-projet
+./opencode-project-py restart /home/slavielle/workspace/mon-projet
 ```
 
 Pour vérifier :
 
 ```bash
-./opencode-project status /home/slavielle/workspace/mon-projet
+./opencode-project-py status /home/slavielle/workspace/mon-projet
 ```
 
 Pour diagnostiquer :
 
 ```bash
-./opencode-project diagnose /home/slavielle/workspace/mon-projet
+./opencode-project-py diagnose /home/slavielle/workspace/mon-projet
 ```
 
 Pour supprimer l'instance OpenCode tout en conservant le projet source :
 
 ```bash
-./opencode-project forget /home/slavielle/workspace/mon-projet
+./opencode-project-py forget /home/slavielle/workspace/mon-projet
 ```
 
 ---
