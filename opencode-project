@@ -74,6 +74,8 @@ template_check_branch() {
 usage() {
     cat <<EOF
 
+Attention : cette commande est dépréciée — utiliser ./opencode-project-py.
+
 Utilisation :
   $0 <commande> <projet>
 
@@ -163,6 +165,10 @@ case "$COMMAND" in
         usage
         ;;
 esac
+
+# Le script bash est déprécié : la commande de référence est ./opencode-project-py.
+warn "Commande dépréciée : utilisez ./opencode-project-py (le script bash sera supprimé)."
+export OPENCODE_PROJECT_PROG="$0"
 
 if [[ "$COMMAND" != "mcp" && "$COMMAND" != "list" && "$COMMAND" != "worktree" && "$COMMAND" != "module" && "$COMMAND" != "skill" && "$COMMAND" != "rule" && -z "$PROJECT_DIR" ]]; then
     error "Le chemin du projet est obligatoire."

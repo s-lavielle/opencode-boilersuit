@@ -32,9 +32,9 @@ Prérequis sur l'hôte :
 3. Créer les fichiers de jetons dans ~/.config/opencode/
 4. Vérifier la session graphique (X11)
 5. (Optionnel) Installer Thunderbird MCP
-6. Démarrer un premier projet : ./opencode-project start <projet>
-7. Connecter OpenCode Desktop : ./opencode-project pair <projet>
-8. Vérifier : ./opencode-project diagnose <projet>
+6. Démarrer un premier projet : ./opencode-project-py start <projet>
+7. Connecter OpenCode Desktop : ./opencode-project-py pair <projet>
+8. Vérifier : ./opencode-project-py diagnose <projet>
 ```
 
 ---
@@ -55,7 +55,7 @@ avec X11 conviennent, à adapter aux paquets.
 | curl | sondage du serveur OpenCode | `sudo apt install curl` | `curl --version` |
 | iproute2 (`ss`) | allocation des ports | `sudo apt install iproute2` | `ss -ltn` |
 | Python 3.13+ et `venv` | runner MCP (hôte) | `sudo add-apt-repository ppa:deadsnakes/ppa && sudo apt install python3.13 python3.13-venv` | `python3.13 --version` |
-| bash, coreutils, gawk | script `opencode-project` | installés par défaut | — |
+| bash, coreutils, gawk | commande `opencode-project-py` (et ancien script bash) | installés par défaut | — |
 
 Points à ne pas oublier :
 
@@ -102,7 +102,7 @@ OpenCode Desktop est l'interface graphique utilisée pour discuter avec les
 instances. L'installer sur l'hôte depuis [opencode.ai](https://opencode.ai).
 
 Il ne se connecte pas automatiquement : chaque instance se connecte via un
-lien d'appairage généré par `opencode-project pair` (voir § 3.3).
+lien d'appairage généré par `opencode-project-py pair` (voir § 3.3).
 
 ### 1.4 Fichiers de jetons sur l'hôte
 
@@ -150,7 +150,8 @@ rien à créer) : les skills actifs de chaque projet y sont copiés dans le
 ### 2.2 Créer l'environnement Python du runner MCP
 
 Le runner MCP s'exécute sur l'hôte via `project-runner/.venv/bin/python` (chemin
-codé en dur dans `opencode-project`, ses deux implémentations, et `socket_server.py`).
+codé en dur dans les deux implémentations de la commande
+(`opencode-project-py` et l'ancien script bash déprécié) et dans `socket_server.py`).
 Le créer une fois **par checkout** (y compris les worktrees de test) :
 
 ```bash
@@ -266,7 +267,7 @@ curl -s -o /dev/null -w '%{http_code}\n' \
 ### 3.1 Démarrer une instance
 
 ```bash
-./opencode-project start /chemin/absolu/du/projet
+./opencode-project-py start /chemin/absolu/du/projet
 ```
 
 Le script crée l'instance (port, `HOME` isolé, `.env.d/<instance>.env`,
@@ -298,7 +299,7 @@ progressivement dans
 `opencode-home/<instance>/.config/opencode/project-context.yaml`, puis :
 
 ```bash
-./opencode-project validate-context /chemin/absolu/du/projet
+./opencode-project-py validate-context /chemin/absolu/du/projet
 ```
 
 ### 3.3 Connecter OpenCode Desktop
@@ -306,7 +307,7 @@ progressivement dans
 Avec le conteneur démarré :
 
 ```bash
-./opencode-project pair /chemin/absolu/du/projet
+./opencode-project-py pair /chemin/absolu/du/projet
 ```
 
 Un lien d'appairage à usage unique est affiché : le copier dans OpenCode
@@ -316,7 +317,7 @@ l'instance. Répéter l'opération pour chaque projet.
 ## 4. Vérifications
 
 ```bash
-./opencode-project diagnose /chemin/absolu/du/projet
+./opencode-project-py diagnose /chemin/absolu/du/projet
 ```
 
 `diagnose` contrôle Docker, le conteneur, le serveur, le `HOME` de l'instance,
@@ -327,14 +328,14 @@ Contrôles complémentaires :
 
 ```bash
 # État de synthèse
-./opencode-project status /chemin/absolu/du/projet
+./opencode-project-py status /chemin/absolu/du/projet
 
 # Santé du serveur (adapter le port)
 source .env.d/<instance>.env
 curl -s -u "opencode:$OPENCODE_PASSWORD" http://127.0.0.1:$OPENCODE_PORT/api/info
 
 # Toutes les instances gérées (port, conteneur, runner, serveur)
-./opencode-project list
+./opencode-project-py list
 ```
 
 Résultat attendu pour `status` :
@@ -376,7 +377,7 @@ Sans fournisseur OVHcloud (ou MiMo) :
 
 Pour les instances déjà créées, appliquer les mêmes modifications dans la
 copie locale `opencode-home/<instance>/.config/opencode/opencode.jsonc` puis
-`./opencode-project restart <projet>`.
+`./opencode-project-py restart <projet>`.
 
 ## 6. Mises à jour
 
@@ -386,11 +387,11 @@ git pull
 
 # Reconfigurer une instance existante (AGENTS.md, rules/, skills actifs,
 # project-context.* — jamais opencode.jsonc ni project-context.yaml)
-./opencode-project sync /chemin/absolu/du/projet
+./opencode-project-py sync /chemin/absolu/du/projet
 
 # Après modification du Dockerfile ou mise à jour d'OpenCode
-./opencode-project build /chemin/absolu/du/projet
-./opencode-project restart /chemin/absolu/du/projet
+./opencode-project-py build /chemin/absolu/du/projet
+./opencode-project-py restart /chemin/absolu/du/projet
 ```
 
 La version d'OpenCode Server est fixée par `OPENCODE_VERSION` dans le
@@ -401,11 +402,11 @@ pour changer de version.
 
 ```bash
 # Supprimer une instance (jamais le projet source)
-./opencode-project forget /chemin/absolu/du/projet
+./opencode-project-py forget /chemin/absolu/du/projet
 
 # Arrêter les autres instances
-./opencode-project list
-./opencode-project stop /chemin/absolu/du/projet
+./opencode-project-py list
+./opencode-project-py stop /chemin/absolu/du/projet
 
 # Supprimer le dépôt et l'image
 rm -rf ~/opencode-docker
@@ -424,12 +425,12 @@ l'instance sont perdues.
 
 | Symptôme | Cause probable | Remède |
 |---|---|---|
-| `open .env.d/….env: no such file` ou « empty section between colons » | commande `docker compose` tapée à la main sans environnement | utiliser `./opencode-project` (ou `--env-file .env.d/<instance>.env -p <projet>`) |
+| `open .env.d/….env: no such file` ou « empty section between colons » | commande `docker compose` tapée à la main sans environnement | utiliser `./opencode-project-py` (ou `--env-file .env.d/<instance>.env -p <projet>`) |
 | `env file … mimo-token-plan.env not found` | fichier de jeton absent | § 1.4 |
 | erreur de montage `:/tmp/.Xauthority` | `XAUTHORITY` non défini | § 1.2 |
 | `permission denied` sur le socket Docker | utilisateur hors du groupe `docker` | ajouter au groupe, re-login |
 | `Démarrage du runner MCP…` puis échec | venv absent ou Python < 3.13 | § 2.2 |
-| `MCP GitLab n'est pas connecté` | jeton absent/expiré ou image non reconstruite | `./opencode-project diagnose <projet>` ; puis `build` + `restart` |
+| `MCP GitLab n'est pas connecté` | jeton absent/expiré ou image non reconstruite | `./opencode-project-py diagnose <projet>` ; puis `build` + `restart` |
 | Thunderbird MCP `disconnected` | extension inactive ou binaire/fichier d'authentification absents | § 2.3, puis `restart` |
 | port déjà attribué inattendu | réservation conservée dans `opencode-home/.ports` | normal : `forget` libère le port |
 | Chromium ne s'affiche pas | pas de session X11 / droits X | § 1.2 ; vérifier `xhost` et `/tmp/.X11-unix` |
@@ -442,7 +443,7 @@ docker compose --env-file .env.d/<instance>.env -p <projet Compose> logs -f open
 ```
 
 Le nom du projet Compose est `opencode-<nom>-<hash>` (affiché par
-`opencode-project status`).
+`opencode-project-py status`).
 
 ## 9. Rappels de sécurité
 

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Point d'entrée de la commande Python `opencode-project`.
+"""Point d'entrée de la commande Python `opencode-project-py`.
 
-Équivalent modulaire du script bash `./opencode-project` : mêmes
-commandes, mêmes arguments, mêmes codes de sortie. Pendant la
-transition, les deux commandes coexistent et partagent les mêmes
-fichiers d'état (`.env.d/`, `opencode-home/`, …).
+C'est la commande de référence : mêmes commandes, mêmes arguments, mêmes
+codes de sortie que l'ancien script bash `./opencode-project`, aujourd'hui
+déprécié. Les deux partagent les mêmes fichiers d'état (`.env.d/`,
+`opencode-home/`, …).
 """
 
 from __future__ import annotations

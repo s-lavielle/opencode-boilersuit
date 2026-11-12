@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Lanceur de la version Python de opencode-project (transition).
-# La version bash historique reste disponible : ./opencode-project
+# Lanceur de la version Python de opencode-project — commande de référence.
+# L'ancien script bash ./opencode-project est déprécié (conservé pour
+# compatibilité, suppression à venir).
 # Voir tools/cli/ pour l'implémentation.
 set -euo pipefail
 

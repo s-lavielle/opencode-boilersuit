@@ -14,12 +14,12 @@ visibilité IDE. Les autres worktrees attendent la libération. Voir
 
 1. **Prérequis** : branche de travail connue et confirmée — sinon jouer
    d'abord `demarrer-session`.
-2. **Vérifier le verrou** (`opencode-project worktree status <repo>` ou
+2. **Vérifier le verrou** (`opencode-project-py worktree status <repo>` ou
    `webtest status`) :
    - `OCCUPÉ par X` : attendre, ou s'arrêter en signalant que le verrou
      est détenu par un autre agent. Ne jamais voler un verrou actif ;
    - `Libre` : continuer.
-3. **Réserver** : `opencode-project worktree reserve <repo> --owner
+3. **Réserver** : `opencode-project-py worktree reserve <repo> --owner
    <session>` (ou `webtest reserve`). **Conserver précieusement le jeton**
    — exigé par toutes les commandes suivantes. Le verrou mémorise la
    branche/SHA d'origine : c'est l'état restauré à la libération.

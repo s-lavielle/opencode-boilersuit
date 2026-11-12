@@ -4,12 +4,13 @@
 
 ## En bref
 
-Deux implémentations de la commande `opencode-project` coexistent (bash
-historique, Python `tools/`), partageant les mêmes fichiers d'état. Le
-code Python est découpé en paquets par domaine ; les catalogues
-(module_config, skill_config, rule_config) s'empilent dans un sens
-unique d'import, les imports croisés vers le haut étant **différés**
-pour éviter les cycles.
+La commande de référence est **`./opencode-project-py`** (Python,
+`tools/`) ; l'ancien script bash `./opencode-project` est **déprécié**
+(conservé pour compatibilité). Les deux partagent les mêmes fichiers
+d'état. Le code Python est découpé en paquets par domaine ; les
+catalogues (module_config, skill_config, rule_config) s'empilent dans
+un sens unique d'import, les imports croisés vers le haut étant
+**différés** pour éviter les cycles.
 
 ## En détail
 

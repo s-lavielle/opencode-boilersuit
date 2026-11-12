@@ -118,13 +118,13 @@ la racine.
   config nginx, templates) : la stack ne doit jamais être affectée.
 - Créer ou supprimer un worktree **depuis le conteneur `app`** : le
   `gitdir` serait invalide côté hôte. Passer par
-  `opencode-project worktree add|remove` ou par git depuis la session.
+  `opencode-project-py worktree add|remove` ou par git depuis la session.
 - Supprimer le worktree d'un autre agent.
 - `force` sur un verrou actif.
 
 ## Transition (outillage actuel)
 
-`webtest` (`opencode-project worktree reserve|activate|restore|release`)
+`webtest` (`opencode-project-py worktree reserve|activate|restore|release`)
 implémente aujourd'hui une variante plus restrictive du modèle : `activate`
 ne rapporte que le **code commité** du worktree (committez avant) et laisse
 le worktree en place ; `restore` revient à la branche/SHA enregistrés ;

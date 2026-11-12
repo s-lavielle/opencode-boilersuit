@@ -55,14 +55,14 @@ def plan_enable(
             ]
             if missing:
                 cmds = ", ".join(
-                    f"`./opencode-project {ENABLE_CMD[d[0]]} <projet> {d[1]}`"
+                    f"`./opencode-project-py {ENABLE_CMD[d[0]]} <projet> {d[1]}`"
                     for d in missing
                 )
                 raise DepError(
                     f"refus : {fmt(node)} nécessite "
                     f"{', '.join(fmt(d) for d in missing)}"
                     f" — lancer {cmds}"
-                    f" ou `./opencode-project {ENABLE_CMD[node[0]]} <projet> --cascade {node[1]}`"
+                    f" ou `./opencode-project-py {ENABLE_CMD[node[0]]} <projet> --cascade {node[1]}`"
                 )
 
     pulled = graph.closure_down(requests) - present_total - requests

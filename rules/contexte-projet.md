@@ -15,7 +15,7 @@ Les fichiers de contexte sont dupliqués dans le répertoire du projet,
 
 - Faits structurés (URLs, dépôt GitLab, intervenants, conventions) :
   `<projet>/agent/context/project-context.yaml`
-- État validé (généré par `opencode-project`) :
+- État validé (généré par `opencode-project-py`) :
   `<projet>/agent/context/project-context.status`
 
 `<projet>` est la racine du projet courant (OPENCODE_PROJECT).
