@@ -22,7 +22,7 @@ un sens unique d'import, les imports croisés vers le haut étant
 | `instance/` | identité d'instance (hash du chemin), `.env.d/`, ports, HOME |
 | `compose/` | unique frontière Docker |
 | `runner/` | runner MCP, diagnostics |
-| `worktrees/` | worktrees et verrou d'essai |
+| `worktrees/` | worktrees, lots de travail et verrou d'essai (voir `knowledge/project/worktrees.md`) |
 | `deps/` | système de dépendances (graph, plan, apply) |
 | `module_config/`, `skill_config/`, `rule_config/` | les trois catalogues de dispositifs |
 | `project_context/` | contexte projet (présence + validation JSON Schema) + parseur YAML minimal |
