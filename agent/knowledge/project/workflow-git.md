@@ -1,0 +1,25 @@
+# Workflow git du dépôt
+
+> Première rédaction : 2026-11-12 (pratique observée sur l'historique du
+> dépôt et confirmée en session).
+
+## En bref
+
+Chaque session de développement travaille sur une branche
+`feature/<sujet>` (ou `fix/<sujet>`), créée depuis `main` dans son
+worktree. La livraison dans `main` se fait par un **commit de merge
+explicite**. Découpage et contenu des commits sont validés par
+l'utilisateur avant toute création (règle `commits.md`).
+
+## En détail
+
+- **Une session = une branche = un sujet**, nommée en minuscules avec
+  des tirets (`feature/contexte-json-schema`, `fix/regles-chargees-agents-md`).
+- **Base : `main`** (dernier sommet). La branche est créée dans le
+  worktree de la session ; le répertoire principal reste sur `main`.
+- **Livraison : `git merge --no-ff feature/<sujet>`** depuis le
+  répertoire principal, message par défaut « Merge branch
+  'feature/<sujet>' ». L'historique de `main` est ainsi composé de
+  commits de merge — les contenus vivent sur les branches de feature.
+- Le travail non committé d'autrui présent dans le répertoire principal
+  n'est jamais touché par un merge qui ne le concerne pas.
