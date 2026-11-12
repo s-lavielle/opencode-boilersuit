@@ -1,8 +1,9 @@
 """Validation déterministe du contexte projet OpenCode (paquet).
 
 Le code de tools/project_context.py est découpé ici : yaml (parseur
-sous-ensemble), schema (validation par chemins), report (sorties) et cli
-(argparse, exécution). La docstring historique de l'outil vit dans cli.py.
+sous-ensemble), schema (presence x-required/x-recommended + conformite
+JSON Schema), report (sorties) et cli (argparse, execution). La
+docstring historique de l'outil vit dans cli.py.
 """
 
 from .cli import (
