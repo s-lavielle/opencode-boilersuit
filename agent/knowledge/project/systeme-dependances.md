@@ -1,0 +1,99 @@
+# Système de dépendances (`tools/deps/`)
+
+> Première rédaction : 2026-11-12. Concerne le dispositif « dispositifs
+> enfichables » (modules, skills, règles) — voir le modèle conceptuel
+> dans `business/dispositifs-enfichables.md`.
+
+## En bref
+
+Un seul moteur de dépendances sert aux trois catalogues. Vocabulaire
+unifié `depends` (modules, skills, rules), couches
+`module <- skill <- règle`, sémantique `--cascade` symétrique pour
+`enable`/`disable`, états voulu/actif/installé, file d'attente
+« en attente » réévaluée à chaque synchro.
+
+## En détail
+
+### Vocabulaire des métadonnées
+
+```yaml
+depends:          # dépendances entre dispositifs
+  modules:        #   (forme bloc OBLIGATOIRE, voir « Contraintes »)
+    - gitlab
+  skills:         #   vide plutôt que []
+requires:         # prérequis environnement (modules) : env,
+  env:            #   host_files, binaries — jamais des dépendances
+    - MCP_GITLAB_TOKEN
+```
+
+Formes historiques lues pendant la transition, à supprimer un jour :
+`depends: [a, b]` en liste (module.yaml), `requires.modules`
+(skill.yaml) qui désignait en fait des dépendances.
+
+### Couches et validation
+
+| Source | Cibles autorisées |
+|---|---|
+| module | module |
+| skill | module, skill |
+| règle | module, skill, règle |
+
+Toute dépendance vers le haut lève `DepError` à la lecture du catalogue.
+Les cycles ne sont possibles qu'à l'intérieur d'une couche (skill →
+skill, règle → règle) : ils sont toujours en erreur, `--cascade` ou pas.
+
+### Sémantique `--cascade` (décision validée)
+
+| Commande | Sans `--cascade` | Avec `--cascade` |
+|---|---|---|
+| `enable X` | erreur actionnable si une dépendance directe manque | tire la fermeture descendante |
+| `disable X` | erreur si un actif dépend encore de X | retire la fermeture montante (voulue) |
+
+Si rien ne bloque, la commande agit sur les seuls éléments nommés, flag
+ou pas. Pourquoi ce choix (et non l'activation automatique) : tirer un
+module a un coût infrastructure (rebuild, restart, prérequis) — l'erreur
+actionnable garde la main, `--cascade` assume la propagation. Les
+dépendances croisées sont propagées : `rule enable --cascade` peut
+activer skills et modules ; `module disable --cascade` désactive les
+skills et règles qui en dépendent.
+
+### États
+
+- **voulu** (manifeste `modules.yaml` / `skills.yaml` / `rules.yaml`) ;
+- **actif / installé** — pour les skills et règles, le fichier présent
+  dans l'instance fait foi, **y compris hors catalogue** (dispositifs
+  personnels) : « installé = actif » ;
+- **« en attente »** : voulu mais dépendance non satisfaite → pas
+  installé, signalé, installé automatiquement une fois satisfait
+  (réévalué à chaque synchro et à chaque activation).
+
+État effectif skills/règles : `(socle ∪ enabled) − disabled`.
+Les manifestes sont écrits au premier `enable`/`disable` ; avant,
+l'état est **inféré** (fichiers présents dans l'instance, socle si
+vide). Attention : cette inférence est figée dès le premier manifeste —
+un socle non encore installé bascule en `disabled` explicite et ne
+revient qu'à un `enable` (constaté sur refonte-stgs en test).
+
+### Contraintes techniques à connaître
+
+- **Listes YAML toujours en forme bloc.** Le parseur YAML minimal
+  (`project_context/yaml.py`) refuse les listes en ligne : `modules: []`
+  lève `YamlError`. Écrire `modules:` (vide) ou `modules:\n  - x`.
+- **Marqueurs de régions stables.** Les chaînes `// BEGIN rules …`,
+  `// BEGIN module-rules …`, `// BEGIN modules …` et
+  `<!-- BEGIN loaded-rules … -->` identifient les régions générées :
+  les renommer casserait le `splice` sur les instances existantes.
+- **Frontmatter retiré à la copie.** Les métadonnées d'une règle
+  (frontmatter YAML) ne doivent jamais atteindre le texte chargé :
+  `rule_config.sync` les retire, la copie dans l'instance reste pure.
+- **Régions : deux écrivains, deux régions.** `rule generate` écrit la
+  région `rules`, `module generate` la région `module-rules` : jamais
+  deux écrivains sur une même région.
+
+### Migration d'une instance historique
+
+Les entrées manuscrites de `instructions` pointant vers
+`~/.config/opencode/rules/<fichier>` sont retirées (hors régions) puis
+réécrites par la région générée — un seul chargement. Les entrées dont
+le nom est hors catalogue ne sont pas touchées. Validé sur une copie de
+l'instance réelle de refonte-stgs (2026-11-11).
