@@ -341,8 +341,10 @@ sync_common_config() {
         "$config_dir/rules"
 
     cp "$template_dir/AGENTS.md" "$config_dir/AGENTS.md"
-    cp "$template_dir/project-context.schema.yaml" "$config_dir/project-context.schema.yaml"
+    cp "$template_dir/project-context.schema.json" "$config_dir/project-context.schema.json"
     cp "$template_dir/project-context.example.yaml" "$config_dir/project-context.example.yaml"
+    # Le schéma YAML (listes de chemins) a été remplacé par le JSON Schema.
+    rm -f "$config_dir/project-context.schema.yaml"
 
     # Skills : seuls les skills actifs de l'instance sont copiés depuis le
     # catalogue `skills/` du dépôt (voir tools/skill_config.py). L'état est
@@ -385,7 +387,7 @@ sync_common_config() {
 # CONTEXTE PROJET
 # ============================================================
 
-CONTEXT_SCHEMA="$SCRIPT_DIR/config/project-context.schema.yaml"
+CONTEXT_SCHEMA="$SCRIPT_DIR/config/project-context.schema.json"
 CONTEXT_EXAMPLE="$SCRIPT_DIR/config/project-context.example.yaml"
 CONTEXT_FILE=""
 CONTEXT_STATUS_FILE=""

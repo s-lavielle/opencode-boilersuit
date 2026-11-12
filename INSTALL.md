@@ -55,6 +55,7 @@ avec X11 conviennent, à adapter aux paquets.
 | curl | sondage du serveur OpenCode | `sudo apt install curl` | `curl --version` |
 | iproute2 (`ss`) | allocation des ports | `sudo apt install iproute2` | `ss -ltn` |
 | Python 3.13+ et `venv` | runner MCP (hôte) | `sudo add-apt-repository ppa:deadsnakes/ppa && sudo apt install python3.13 python3.13-venv` | `python3.13 --version` |
+| `jsonschema` (Python) | validation du contexte projet (`validate-context`) | `python3 -m pip install --user 'jsonschema[format]'` | `python3 -c "import jsonschema"` |
 | bash, coreutils, gawk | commande `opencode-project-py` (et ancien script bash) | installés par défaut | — |
 
 Points à ne pas oublier :
@@ -62,8 +63,9 @@ Points à ne pas oublier :
 * l'utilisateur doit pouvoir lancer `docker` (groupe `docker` ou équivalent) ;
 * Docker doit être démarré ;
 * Python **3.13 minimum** est requis par `project-runner/pyproject.toml` ;
-  le `python3` système sert aussi de repli pour la validation du contexte
-  projet (bibliothèque standard uniquement).
+  le `python3` système exécute la commande `opencode-project-py`, dont la
+  validation du contexte projet requiert la bibliothèque `jsonschema`
+  (l'extra `format` active les contrôles URI et email) ;
 
 Node.js n'est **pas** nécessaire sur l'hôte : il est installé dans l'image
 Docker.
@@ -294,9 +296,10 @@ auth `opencode:<mot-de-passe>` ; le mot de passe est celui de
 ### 3.2 État du contexte projet
 
 Au démarrage, l'état de `project-context.yaml` est affiché (valide / incomplet
-/ absent). Un contexte incomplet n'interrompt jamais le démarrage. Le remplir
-progressivement dans
-`opencode-home/<instance>/.config/opencode/project-context.yaml`, puis :
+/ absent / invalide). Un contexte incomplet n'interrompt jamais le démarrage.
+Le remplir progressivement dans
+`opencode-home/<instance>/.config/opencode/project-context.yaml` (le schéma
+JSON voisin guide la saisie dans les IDE), puis :
 
 ```bash
 ./opencode-project-py validate-context /chemin/absolu/du/projet

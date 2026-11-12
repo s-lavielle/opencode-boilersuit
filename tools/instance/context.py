@@ -20,7 +20,7 @@ from common.paths import CONFIG_TEMPLATE_DIR
 from instance.identity import Instance
 from project_context.cli import main as context_main
 
-CONTEXT_SCHEMA = CONFIG_TEMPLATE_DIR / "project-context.schema.yaml"
+CONTEXT_SCHEMA = CONFIG_TEMPLATE_DIR / "project-context.schema.json"
 CONTEXT_EXAMPLE = CONFIG_TEMPLATE_DIR / "project-context.example.yaml"
 
 

@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
-"""Tests unaires de tools/project_context.py.
+"""Tests unaires de tools/project_context/.
 
 Lancement :
     python3 -m unittest discover -s tools -p 'test_*.py'
 ou
-    python3 tools/test_project_context.py
+    python3 tools/tests/test_project_context.py
+
+Les tests de validation (schéma JSON Schema) nécessitent la bibliothèque
+`jsonschema` (pip install 'jsonschema[format]') et sont ignorés sinon ;
+les tests du parseur YAML et de la présence restent sans dépendance.
 """
 
+import importlib.util
 import io
+import json
 import os
 import sys
 import tempfile
@@ -18,18 +24,86 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import project_context as pc  # noqa: E402
 
-SCHEMA = """
-version: 1
+HAS_JSONSCHEMA = importlib.util.find_spec("jsonschema") is not None
 
-required:
-  - project.name
-  - urls.local
-  - repository.gitlab.url
+REPO_ROOT = os.path.dirname(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+)
+REAL_SCHEMA = os.path.join(REPO_ROOT, "config", "project-context.schema.json")
+REAL_EXAMPLE = os.path.join(
+    REPO_ROOT, "config", "project-context.example.yaml"
+)
 
-recommended:
-  - project.description
-  - people
-"""
+# Schéma minimal de test du moteur : couvre les champs des fixtures et
+# garde les mêmes extensions x-required / x-recommended que l'ancien
+# schéma par chemins.
+SCHEMA_JSON = json.dumps({
+    "type": "object",
+    "additionalProperties": False,
+    "properties": {
+        "project": {
+            "type": ["object", "null"],
+            "additionalProperties": False,
+            "properties": {
+                "name": {"type": ["string", "null"]},
+                "description": {"type": ["string", "null"]},
+            },
+        },
+        "urls": {
+            "type": ["object", "null"],
+            "additionalProperties": False,
+            "properties": {
+                "local": {"type": ["string", "null"], "format": "uri"},
+                "staging": {"type": ["string", "null"], "format": "uri"},
+                "production": {"type": ["string", "null"], "format": "uri"},
+            },
+        },
+        "repository": {
+            "type": ["object", "null"],
+            "additionalProperties": False,
+            "properties": {
+                "gitlab": {
+                    "type": ["object", "null"],
+                    "additionalProperties": False,
+                    "properties": {
+                        "url": {"type": ["string", "null"], "format": "uri"},
+                        "project_id": {"type": ["string", "null"]},
+                    },
+                },
+            },
+        },
+        "people": {
+            "type": ["array", "null"],
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["name"],
+                "properties": {
+                    "name": {"type": "string"},
+                    "role": {"type": ["string", "null"]},
+                    "email": {"type": ["string", "null"], "format": "email"},
+                    "gitlab_username": {"type": ["string", "null"]},
+                },
+            },
+        },
+        "conventions": {
+            "type": ["object", "null"],
+            "additionalProperties": False,
+            "properties": {
+                "default_branch": {"type": ["string", "null"]},
+            },
+        },
+    },
+    "x-required": [
+        "project.name",
+        "urls.local",
+        "repository.gitlab.url",
+    ],
+    "x-recommended": [
+        "project.description",
+        "people",
+    ],
+})
 
 COMPLETE_CONTEXT = """
 project:
@@ -56,6 +130,42 @@ people:
 
 conventions:
   default_branch: "main"
+"""
+
+# Contexte complet et conforme au schéma de référence réel.
+REAL_CONTEXT = """
+project:
+  name: "Selectour"
+  description: "Refonte du site Selectour"
+
+urls:
+  local: "http://localhost:4755"
+  staging: "https://staging.example.com"
+  production: "https://www.example.com"
+
+repository:
+  gitlab:
+    url: "https://gitlab.makina-corpus.net/group/selectour"
+    project_id: "1234"
+
+environments:
+  local:
+    description: "Poste de developpement"
+  staging:
+    description: "Recette client"
+
+people:
+  - name: "Jean Dupont"
+    role: "Chef de projet"
+    email: "jean@example.com"
+    gitlab_username: "jdupont"
+
+conventions:
+  default_branch: "main"
+  main_branches:
+    - name: "main"
+      description: "Branche de livraison stable"
+  exchange_dir: "tmp"
 """
 
 
@@ -147,6 +257,12 @@ class PathValidationTest(unittest.TestCase):
         self.assertEqual(pc.resolve_path(data, "urls.prod"), (False, None))
         self.assertEqual(pc.resolve_path(data, "a.b.c"), (False, None))
 
+    def test_resolve_path_list_index(self):
+        data = {"people": [{"name": "A"}]}
+        self.assertEqual(pc.resolve_path(data, "people.0.name"), (True, "A"))
+        self.assertEqual(pc.resolve_path(data, "people.1.name"), (False, None))
+        self.assertEqual(pc.resolve_path(data, "people.x"), (False, None))
+
     def test_presence_rules(self):
         self.assertFalse(pc.is_present(None))
         self.assertFalse(pc.is_present(""))
@@ -158,11 +274,12 @@ class PathValidationTest(unittest.TestCase):
         self.assertTrue(pc.is_present({"a": 1}))
 
 
+@unittest.skipUnless(HAS_JSONSCHEMA, "jsonschema requis pour la validation")
 class CliTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        self.schema = self.write("schema.yaml", SCHEMA)
+        self.schema = self.write("schema.json", SCHEMA_JSON)
 
     def write(self, name, content):
         path = os.path.join(self.tmp.name, name)
@@ -213,13 +330,27 @@ class CliTest(unittest.TestCase):
         self.assertIn("valide avec avertissements", out)
 
     def test_empty_required_value_counts_as_missing(self):
+        # Une valeur vide est absente : incomplet, jamais une violation.
         code, out = self.run_cli(
             "context.yaml",
-            'project:\n  name: ""\nurls:\n  local: x\n'
-            'repository:\n  gitlab:\n    url: y\n',
+            'project:\n  name: ""\nurls:\n  local: http://x\n'
+            'repository:\n  gitlab:\n    url: http://y\n',
         )
         self.assertEqual(code, pc.EXIT_INCOMPLETE)
         self.assertIn("✗ project.name", out)
+        self.assertNotIn("format invalide", out)
+
+    def test_empty_value_on_formatted_path_is_not_a_violation(self):
+        # urls.local vide (squelette) : pas d'erreur de format uri,
+        # seulement un chemin obligatoire manquant.
+        code, out = self.run_cli(
+            "context.yaml",
+            'project:\n  name: X\nurls:\n  local: ""\n'
+            'repository:\n  gitlab:\n    url: http://y\n',
+        )
+        self.assertEqual(code, pc.EXIT_INCOMPLETE)
+        self.assertIn("✗ urls.local", out)
+        self.assertNotIn("format invalide", out)
 
     def test_absent_context(self):
         code, out = self.run_cli("missing.yaml", None)
@@ -229,7 +360,53 @@ class CliTest(unittest.TestCase):
     def test_invalid_yaml(self):
         code, out = self.run_cli("context.yaml", "a: 1\na: 2\n")
         self.assertEqual(code, pc.EXIT_ERROR)
-        self.assertIn("Contexte projet illisible.", out)
+        self.assertIn("Contexte projet invalide.", out)
+
+    def test_unknown_property_is_invalid(self):
+        code, out = self.run_cli(
+            "context.yaml",
+            "project:\n  name: X\nurls:\n  local: http://x\nfoo: 1\n",
+        )
+        self.assertEqual(code, pc.EXIT_ERROR)
+        self.assertIn("Contexte projet invalide.", out)
+        self.assertIn("propriété inconnue : foo", out)
+
+    def test_type_violation_is_invalid(self):
+        code, out = self.run_cli(
+            "context.yaml",
+            "project:\n  name:\n    - a\nurls:\n  local: http://x\n",
+        )
+        self.assertEqual(code, pc.EXIT_ERROR)
+        self.assertIn("Contexte projet invalide.", out)
+
+    def test_format_violation_is_invalid(self):
+        code, out = self.run_cli(
+            "context.yaml",
+            "project:\n  name: X\nurls:\n  local: pas d'url\n",
+        )
+        self.assertEqual(code, pc.EXIT_ERROR)
+        self.assertIn("format invalide (attendu : uri)", out)
+
+    def test_nested_required_missing_is_invalid(self):
+        code, out = self.run_cli(
+            "context.yaml",
+            "people:\n  - role: X\n",
+        )
+        self.assertEqual(code, pc.EXIT_ERROR)
+        self.assertIn("clé requise absente : name", out)
+
+    def test_nested_format_violation_is_invalid(self):
+        code, out = self.run_cli(
+            "context.yaml",
+            "people:\n  - name: A\n    email: pasunemail\n",
+        )
+        self.assertEqual(code, pc.EXIT_ERROR)
+        self.assertIn("people.0.email : format invalide (attendu : email)", out)
+
+    def test_violations_dominate_incomplete(self):
+        code, out = self.run_cli("context.yaml", "foo: 1\n")
+        self.assertEqual(code, pc.EXIT_ERROR)
+        self.assertIn("Contexte projet invalide.", out)
 
     def test_summary_output(self):
         code, out = self.run_cli(
@@ -247,6 +424,16 @@ class CliTest(unittest.TestCase):
         self.assertEqual(code, pc.EXIT_ABSENT)
         self.assertIn("✗ absent", out)
 
+    def test_summary_invalid(self):
+        code, out = self.run_cli(
+            "context.yaml",
+            "project:\n  name: X\nurls:\n  local: http://x\nfoo: 1\n",
+            extra=["--summary"],
+        )
+        self.assertEqual(code, pc.EXIT_ERROR)
+        self.assertIn("✗ invalide", out)
+        self.assertIn("propriété inconnue : foo", out)
+
     def test_status_file_written(self):
         status = os.path.join(self.tmp.name, "sub", "ctx.status")
         code, _ = self.run_cli(
@@ -263,7 +450,23 @@ class CliTest(unittest.TestCase):
         self.assertIn("project=Selectour\n", content)
         self.assertIn("missing_required=urls.local,repository.gitlab.url\n", content)
         self.assertIn("missing_recommended=project.description,people\n", content)
+        self.assertIn("errors=\n", content)
         self.assertIn("generated_at=", content)
+
+    def test_status_file_errors_line(self):
+        status = os.path.join(self.tmp.name, "ctx.status")
+        code, _ = self.run_cli(
+            "context.yaml",
+            "project:\n  name: X\nurls:\n  local: http://x\nfoo: 1\n",
+            extra=["--status-file", status],
+        )
+        self.assertEqual(code, pc.EXIT_ERROR)
+
+        with open(status, encoding="utf-8") as handle:
+            content = handle.read()
+
+        self.assertIn("state=invalid\n", content)
+        self.assertIn("errors=(racine): propriété inconnue : foo", content)
 
     def test_status_file_for_absent_context(self):
         status = os.path.join(self.tmp.name, "ctx.status")
@@ -280,10 +483,60 @@ class CliTest(unittest.TestCase):
         out = io.StringIO()
         with redirect_stdout(out):
             code = pc.main([
-                "--schema", os.path.join(self.tmp.name, "nope.yaml"),
+                "--schema", os.path.join(self.tmp.name, "nope.json"),
                 "--context", context,
             ])
         self.assertEqual(code, pc.EXIT_ERROR)
+        self.assertIn("schéma illisible", out.getvalue())
+
+    def test_broken_schema_json_is_an_error(self):
+        schema = self.write("broken.json", "{pas du json")
+        context = self.write("context.yaml", COMPLETE_CONTEXT)
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = pc.main(["--schema", schema, "--context", context])
+        self.assertEqual(code, pc.EXIT_ERROR)
+        self.assertIn("schéma JSON invalide", out.getvalue())
+
+
+@unittest.skipUnless(HAS_JSONSCHEMA, "jsonschema requis pour la validation")
+class RealSchemaTest(unittest.TestCase):
+    """Cohérence entre le schéma de référence, l'exemple et un contexte réel."""
+
+    def run_real(self, context_path):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = pc.main([
+                "--schema", REAL_SCHEMA,
+                "--context", context_path,
+            ])
+        return code, out.getvalue()
+
+    def test_real_schema_loads(self):
+        schema, required, recommended = pc.load_schema(REAL_SCHEMA)
+        self.assertEqual(schema["$schema"],
+                         "https://json-schema.org/draft/2020-12/schema")
+        self.assertIn("project.name", required)
+        self.assertIn("conventions.main_branches", recommended)
+
+    def test_real_example_is_incomplete_but_valid(self):
+        # Le squelette : valeurs vides = absentes, aucune violation.
+        code, out = self.run_real(REAL_EXAMPLE)
+        self.assertEqual(code, pc.EXIT_INCOMPLETE)
+        self.assertIn("Contexte projet incomplet.", out)
+        self.assertNotIn("Contexte projet invalide.", out)
+
+    def test_real_context_is_complete(self):
+        with tempfile.NamedTemporaryFile(
+            "w", suffix=".yaml", delete=False, encoding="utf-8"
+        ) as handle:
+            handle.write(REAL_CONTEXT)
+            path = handle.name
+        self.addCleanup(os.remove, path)
+
+        code, out = self.run_real(path)
+        self.assertEqual(code, pc.EXIT_COMPLETE)
+        self.assertIn("Contexte projet complet.", out)
 
 
 if __name__ == "__main__":
