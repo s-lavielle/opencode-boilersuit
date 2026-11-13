@@ -1,0 +1,47 @@
+# Image d'outillage opencode-docker — environnement d'exécution Python.
+#
+# Cette image ne contient QUE l'environnement d'exécution (interpréteur,
+# librairies, outils système) : le code de `tools/` et `project-runner/`
+# est toujours exécuté depuis le checkout du dépôt, monté aux MÊMES
+# chemins absolus que sur l'hôte. Aucune reconstruction n'est nécessaire
+# quand le code change — garantie essentielle pendant la transition vers
+# le mode container : le mode classique (hôte) et le mode container
+# exécutent strictement le même code.
+#
+# Rôle des composants :
+# - python:3.13-slim : interpréteur de la CLI et du runner MCP (remplace
+#   le PPA deadsnakes + venv de l'INSTALL § 2.2 du mode classique) ;
+# - docker-ce-cli + docker-compose-plugin : la CLI et le runner pilotent
+#   la stack des projets (`docker compose` / `docker exec`) via le socket
+#   Docker monté à l'exécution — ce socket n'est jamais accessible au
+#   conteneur OpenCode, le runner reste la frontière ;
+# - git, openssh-client, bash, coreutils, curl, iproute2 : outils appelés
+#   par la CLI et le runner (worktrees, sondage du serveur, ports).
+#
+# Les dépendances Python (`mcp[cli]`) sont celles de `project-runner`
+# (project-runner/pyproject.toml) : garder les deux en phase.
+FROM python:3.13-slim
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+       ca-certificates \
+       curl \
+       git \
+       openssh-client \
+       bash \
+       coreutils \
+       iproute2 \
+       gnupg \
+    && install -m 0755 -d /etc/apt/keyrings \
+    && curl -fsSL https://download.docker.com/linux/debian/gpg \
+       -o /etc/apt/keyrings/docker.asc \
+    && chmod a+r /etc/apt/keyrings/docker.asc \
+    && echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian $(. /etc/os-release && echo "$VERSION_CODENAME") stable" \
+       > /etc/apt/sources.list.d/docker.list \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends \
+       docker-ce-cli \
+       docker-compose-plugin \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN pip install --no-cache-dir "mcp[cli]>=1,<2"

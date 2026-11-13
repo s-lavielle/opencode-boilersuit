@@ -34,6 +34,11 @@ RUNNER_DIR = REPO_ROOT / "project-runner"
 RUNNER_VENV_PYTHON = RUNNER_DIR / ".venv" / "bin" / "python"
 RUNNER_SRC_DIR = RUNNER_DIR / "src"
 
+# Image d'outillage (mode container, voir Dockerfile.outillage) : environnement
+# d'exécution Python de la CLI et du runner, hors stack Compose des projets.
+OUTILLAGE_DOCKERFILE = REPO_ROOT / "Dockerfile.outillage"
+OUTILLAGE_IMAGE = "opencode-outillage:latest"
+
 # Constantes d'instance.
 SERVICE = "opencode"
 BASE_PORT = 4096

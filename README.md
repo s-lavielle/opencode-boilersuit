@@ -1649,6 +1649,24 @@ vides).
 
 ---
 
+# Image d'outillage (mode container)
+
+L'image d'outillage (`Dockerfile.outillage`) porte l'environnement
+d'exécution Python du mode container : Python 3.13, les dépendances du
+runner MCP et les outils système (docker-cli, git…). Le code de `tools/`
+et `project-runner/` n'y est pas copié : il est monté depuis le checkout,
+aux mêmes chemins que sur l'hôte.
+
+```bash
+./opencode-project-py outillage build
+```
+
+Le mode classique (Python installé sur l'hôte) reste le fonctionnement
+par défaut ; cette image prépare le mode container, en cours de
+stabilisation.
+
+---
+
 # GitLab MCP
 
 Le MCP GitLab est fourni par le serveur tiers
