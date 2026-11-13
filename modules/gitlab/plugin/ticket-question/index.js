@@ -82,7 +82,14 @@ function repositorySection(text) {
 }
 
 function projectHasGitlab(text) {
-  return /gitlab:\s*\n(?:[^\n]*\n)*?\s*url:\s*["']?\S/.test(repositorySection(text))
+  return fieldValue((repositorySection(text).match(/^\s*url:\s*(\S+)/m) || [])[1]) !== ''
+}
+
+// Valeur d'un champ YAML : guillemets retirés, chaîne vide si absente.
+// Le squelette de contexte porte `url: ""` : une valeur vide vaut absence
+// de dépôt GitLab déclaré.
+function fieldValue(value) {
+  return (value || '').trim().replace(/^["']+|["']+$/g, '')
 }
 
 // Condition 1 (tri-état : true / false / null = indéterminé).
@@ -97,8 +104,8 @@ function gitlabTarget(location) {
   const found = findProjectContext(location)
   if (!found) return null
   const sec = repositorySection(found.text)
-  const url = (sec.match(/url:\s*["']?(\S+?)["']?\s*$/m) || [])[1]
-  const id = (sec.match(/project_id:\s*["']?(\S+?)["']?\s*$/m) || [])[1]
+  const url = fieldValue((sec.match(/url:\s*(\S+)/) || [])[1])
+  const id = fieldValue((sec.match(/project_id:\s*(\S+)/) || [])[1])
   if (!url && !id) return null
   let base = "https://gitlab.makina-corpus.net/api/v4"
   let ref = id
