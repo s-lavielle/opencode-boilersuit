@@ -10,7 +10,9 @@ La commande de référence est **`./opencode-project-py`** (Python,
 d'état. Le code Python est découpé en paquets par domaine ; les
 catalogues (module_config, skill_config, rule_config) s'empilent dans
 un sens unique d'import, les imports croisés vers le haut étant
-**différés** pour éviter les cycles.
+**différés** pour éviter les cycles. Le code s'exécute sur l'hôte (mode
+classique, défaut) ou dans l'image d'outillage (mode container, en
+stabilisation) — voir « Deux modes d'exécution » plus bas.
 
 ## En détail
 
@@ -18,10 +20,10 @@ un sens unique d'import, les imports croisés vers le haut étant
 
 | Paquet | Rôle |
 |---|---|
-| `common/` | noyau partagé (console, chemins, git, erreurs) |
+| `common/` | noyau partagé (console, chemins, git, erreurs, choix du runtime) |
 | `instance/` | identité d'instance (hash du chemin), `.env.d/`, ports, HOME |
-| `compose/` | unique frontière Docker |
-| `runner/` | runner MCP, diagnostics |
+| `compose/` | unique frontière Docker (stacks projet + image d'outillage) |
+| `runner/` | runner MCP (backends hôte et container), diagnostics |
 | `worktrees/` | worktrees et verrou d'essai |
 | `deps/` | système de dépendances (graph, plan, apply) |
 | `module_config/`, `skill_config/`, `rule_config/` | les trois catalogues de dispositifs |
@@ -46,6 +48,32 @@ importe **en différé** (à l'intérieur des fonctions) — un import de
 module créerait un cycle, `skill_config` important déjà `module_config`.
 Règle à respecter quand on ajoute un code qui en touche un autre : ou
 bien suivre le sens de la pile, ou bien importer en différé.
+
+### Deux modes d'exécution (transition)
+
+`OPENCODE_PROJECT_RUNTIME` choisit où s'exécute le code (sélecteur dans
+`common/runtime.py`, lu par le lanceur bash et par `runner/lifecycle.py`) :
+
+- `host` (défaut, **mode classique**) : `python3` de l'hôte, venv du
+  runner pour le runner MCP ;
+- `container` (**mode container**) : image `Dockerfile.outillage`
+  (Python 3.13, `mcp[cli]`, docker-cli + plugin compose, git), le code
+  restant monté depuis le checkout **aux mêmes chemins absolus** — les
+  deux modes exécutent donc strictement le même code, et les fichiers
+  d'état sont interchangeables.
+
+`outillage build` construit l'image ; le lanceur ré-exécute la CLI dans
+un conteneur `docker run --rm` (montages : checkout, `$HOME`, `/tmp`,
+socket Docker ; `OPENCODE_TOOLS_MOUNTS` ajoute des `-v src:dst` pour les
+projets hors de ces racines) et le runner devient un conteneur
+long-lived `opencode-runner-<instance>` (socket dans l'instance home,
+comme en mode classique). Le marqueur `OPENCODE_OUTILLAGE=1` (posé par
+l'image) empêche la récursion du lanceur.
+
+Le mode classique reste la référence tant que le mode container n'est
+pas stabilisé ; la vague de suppression du mode classique viendra
+ensuite, une fois les critères de stabilisation atteints (smoke
+start/status/diagnose, MCP runner, verrou webtest).
 
 ### Régions générées du `opencode.jsonc`
 

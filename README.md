@@ -945,8 +945,9 @@ des paquets partagés avec l'ancien script bash.
   que le conteneur Docker est identifié par le seul chemin du projet. En
   cas de mélange, `start` avertit que le conteneur en marche ne correspond
   pas à l'instance courante.
-* Le runner MCP exige son environnement Python propre à chaque checkout
-  (voir [INSTALL.md](INSTALL.md) § 2.2).
+* Le runner MCP du mode classique exige son environnement Python propre
+  à chaque checkout (voir [INSTALL.md](INSTALL.md) § 2.2) ; le mode
+  container s'en passe (image d'outillage, voir plus bas).
 * Divergence connue : quand Docker est absent, le libellé de l'erreur
   diffère entre les deux commandes (les codes de sortie sont identiques).
 
