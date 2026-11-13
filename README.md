@@ -945,8 +945,9 @@ des paquets partagés avec l'ancien script bash.
   que le conteneur Docker est identifié par le seul chemin du projet. En
   cas de mélange, `start` avertit que le conteneur en marche ne correspond
   pas à l'instance courante.
-* Le runner MCP exige son environnement Python propre à chaque checkout
-  (voir [INSTALL.md](INSTALL.md) § 2.2).
+* Le runner MCP du mode classique exige son environnement Python propre
+  à chaque checkout (voir [INSTALL.md](INSTALL.md) § 2.2) ; le mode
+  container s'en passe (image d'outillage, voir plus bas).
 * Divergence connue : quand Docker est absent, le libellé de l'erreur
   diffère entre les deux commandes (les codes de sortie sont identiques).
 
@@ -1686,6 +1687,38 @@ instances. Il passe systématiquement le fichier d'environnement de
 l'instance à Docker Compose : une commande `docker compose …` tapée à la
 main, sans `--env-file`, échouera (variables `OPENCODE_HOME` etc.
 vides).
+
+---
+
+# Image d'outillage (mode container)
+
+L'image d'outillage (`Dockerfile.outillage`) porte l'environnement
+d'exécution Python du mode container : Python 3.13, les dépendances des
+composants (runner MCP : `mcp[cli]` ; contexte projet : `jsonschema`) et
+les outils système (docker-cli, git…). Le code de `tools/`
+et `project-runner/` n'y est pas copié : il est monté depuis le checkout,
+aux mêmes chemins que sur l'hôte.
+
+```bash
+./opencode-project-py outillage build
+```
+
+Passage en mode container, par invocation ou en exportant la variable :
+
+```bash
+OPENCODE_PROJECT_RUNTIME=container ./opencode-project-py start /chemin/du/projet
+```
+
+`OPENCODE_PROJECT_RUNTIME` vaut `host` (défaut) ou `container`. En mode
+container, le runner MCP est lui aussi lancé dans l'image (conteneur
+`opencode-runner-<instance>`). Les chemins sont montés identiques
+(checkout, `$HOME`, `/tmp`, socket Docker) ; pour un projet situé hors de
+ces racines, ajouter ses montages avec
+`OPENCODE_TOOLS_MOUNTS="-v /chemin:/chemin"`.
+
+Le mode classique (Python installé sur l'hôte) reste le fonctionnement
+par défaut ; cette image prépare le mode container, en cours de
+stabilisation.
 
 ---
 

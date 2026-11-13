@@ -8,10 +8,16 @@ SOCKET_PATH = Path(
 )
 SERVER_PATH = Path(__file__).resolve().parent / "server.py"
 
+# Interpréteur du serveur par connexion : le venv du runner (mode
+# classique), sinon l'interpréteur courant (mode container : l'image
+# d'outillage porte déjà la dépendance `mcp`).
+VENV_PYTHON = Path(__file__).resolve().parent.parent / ".venv" / "bin" / "python"
+PYTHON = str(VENV_PYTHON) if VENV_PYTHON.is_file() else sys.executable
+
 
 async def handle_client(reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
     process = await asyncio.create_subprocess_exec(
-        str(Path(__file__).resolve().parent.parent / ".venv/bin/python"),
+        PYTHON,
         str(SERVER_PATH),
         stdin=asyncio.subprocess.PIPE,
         stdout=asyncio.subprocess.PIPE,

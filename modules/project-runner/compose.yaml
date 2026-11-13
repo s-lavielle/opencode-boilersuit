@@ -7,5 +7,5 @@ services:
       - ./project-runner/src/proxy.js:/opt/opencode-project-runner/proxy.js:ro
 
       # Socket Unix permettant au proxy MCP du conteneur de communiquer
-      # avec le runner projet exécuté sur l'hôte.
+      # avec le runner projet (sur l'hôte ou dans l'image d'outillage).
       - ${RUNNER_SOCKET}:/tmp/opencode-project-runner.sock

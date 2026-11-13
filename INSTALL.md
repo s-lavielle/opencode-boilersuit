@@ -18,7 +18,7 @@ Prérequis sur l'hôte :
 | Linux avec serveur graphique X11 (ou XWayland) | Ubuntu 22.04 | oui |
 | Docker Engine + plugin Compose v2 | Docker 29.7.2 / Compose 5.5.0 | oui |
 | Git, curl, bash, coreutils, iproute2 (`ss`) | — | oui |
-| Python 3.13+ (venv) | — | oui (runner MCP) |
+| Python 3.13+ (venv) | — | mode classique (runner MCP) — inutile en mode container |
 | OpenCode Desktop | — | oui (client graphique) |
 | Thunderbird + extension « MCP Server » + binaire `thunderbird-mcp` | Thunderbird 140 ESR / MCP 0.1.1 | non (voir § 2.3 et § 5) |
 | Jeton d'accès GitLab (PAT, scope `api`) | — | non (voir § 5) |
@@ -28,7 +28,8 @@ Prérequis sur l'hôte :
 
 ```text
 1. Cloner le dépôt
-2. Créer l'environnement Python du runner MCP
+2. Créer l'environnement Python du runner MCP (mode classique ; inutile
+   en mode container)
 3. Créer les fichiers de jetons dans ~/.config/opencode/
 4. Vérifier la session graphique (X11)
 5. (Optionnel) Installer Thunderbird MCP
@@ -54,7 +55,7 @@ avec X11 conviennent, à adapter aux paquets.
 | Git | projets, worktrees | `sudo apt install git` | `git --version` |
 | curl | sondage du serveur OpenCode | `sudo apt install curl` | `curl --version` |
 | iproute2 (`ss`) | allocation des ports | `sudo apt install iproute2` | `ss -ltn` |
-| Python 3.13+ et `venv` | runner MCP (hôte) | `sudo add-apt-repository ppa:deadsnakes/ppa && sudo apt install python3.13 python3.13-venv` | `python3.13 --version` |
+| Python 3.13+ et `venv` | runner MCP du mode classique | `sudo add-apt-repository ppa:deadsnakes/ppa && sudo apt install python3.13 python3.13-venv` | `python3.13 --version` |
 | `jsonschema` (Python) | validation du contexte projet (`validate-context`) | `python3 -m pip install --user 'jsonschema[format]'` | `python3 -c "import jsonschema"` |
 | bash, coreutils, gawk | commande `opencode-project-py` (et ancien script bash) | installés par défaut | — |
 
@@ -63,9 +64,13 @@ Points à ne pas oublier :
 * l'utilisateur doit pouvoir lancer `docker` (groupe `docker` ou équivalent) ;
 * Docker doit être démarré ;
 * Python **3.13 minimum** est requis par `project-runner/pyproject.toml` ;
+* Python **3.13 minimum** est requis par `project-runner/pyproject.toml` ;
   le `python3` système exécute la commande `opencode-project-py`, dont la
   validation du contexte projet requiert la bibliothèque `jsonschema`
   (l'extra `format` active les contrôles URI et email) ;
+* Ces prérequis Python ne concernent que le **mode classique** (défaut) :
+  le **mode container** (§ 2.2) exécute la CLI et le runner dans l'image
+  d'outillage (jsonschema compris), sans Python sur l'hôte.
 
 Node.js n'est **pas** nécessaire sur l'hôte : il est installé dans l'image
 Docker.
@@ -151,9 +156,10 @@ rien à créer) : les skills actifs de chaque projet y sont copiés dans le
 
 ### 2.2 Créer l'environnement Python du runner MCP
 
-Le runner MCP s'exécute sur l'hôte via `project-runner/.venv/bin/python` (chemin
-codé en dur dans les deux implémentations de la commande
-(`opencode-project-py` et l'ancien script bash déprécié) et dans `socket_server.py`).
+Le runner MCP du **mode classique** s'exécute sur l'hôte via
+`project-runner/.venv/bin/python` : ce chemin est préféré par la commande
+`opencode-project-py`, par `socket_server.py` et par l'ancien script bash
+déprécié, avec repli sur le `python3` courant si le venv est absent.
 Le créer une fois **par checkout** (y compris les worktrees de test) :
 
 ```bash
@@ -168,6 +174,22 @@ project-runner/.venv/bin/python -c 'import mcp; print("runner OK")'
 ```
 
 Sans ce venv, la commande `start` échoue au démarrage du runner MCP.
+
+#### Alternative : mode container (expérimental)
+
+Le venv ci-dessus n'est nécessaire qu'au **mode classique** (défaut). Le
+**mode container** exécute la CLI et le runner MCP dans l'image
+d'outillage, sans Python sur l'hôte — les librairies nécessaires
+(`jsonschema` compris) y sont déjà installées :
+
+```bash
+./opencode-project-py outillage build
+OPENCODE_PROJECT_RUNTIME=container ./opencode-project-py start /chemin/du/projet
+```
+
+La variable `OPENCODE_PROJECT_RUNTIME` vaut `host` (défaut) ou
+`container` ; les deux modes exécutent le même code, monté depuis le
+checkout. Détail des montages : README, « Image d'outillage ».
 
 ### 2.3 Thunderbird MCP (optionnel)
 
@@ -432,7 +454,7 @@ l'instance sont perdues.
 | `env file … mimo-token-plan.env not found` | fichier de jeton absent | § 1.4 |
 | erreur de montage `:/tmp/.Xauthority` | `XAUTHORITY` non défini | § 1.2 |
 | `permission denied` sur le socket Docker | utilisateur hors du groupe `docker` | ajouter au groupe, re-login |
-| `Démarrage du runner MCP…` puis échec | venv absent ou Python < 3.13 | § 2.2 |
+| `Démarrage du runner MCP…` puis échec | mode classique : venv absent ou Python < 3.13 ; mode container : image d'outillage absente | § 2.2 |
 | `MCP GitLab n'est pas connecté` | jeton absent/expiré ou image non reconstruite | `./opencode-project-py diagnose <projet>` ; puis `build` + `restart` |
 | Thunderbird MCP `disconnected` | extension inactive ou binaire/fichier d'authentification absents | § 2.3, puis `restart` |
 | port déjà attribué inattendu | réservation conservée dans `opencode-home/.ports` | normal : `forget` libère le port |

@@ -3,7 +3,8 @@
   // dans le conteneur applicatif du projet courant.
   //
   // Le proxy Node tourne dans le conteneur OpenCode et relaie
-  // les échanges MCP vers le runner Python exécuté sur l'hôte.
+  // les échanges MCP vers le runner Python (sur l'hôte ou dans
+  // l'image d'outillage, selon le mode d'exécution).
   //
   // Le socket est monté dans chaque instance OpenCode à ce chemin
   // fixe côté conteneur ; le chemin côté hôte est propre à chaque

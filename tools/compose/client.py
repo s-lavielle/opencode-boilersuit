@@ -11,7 +11,7 @@ import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from common.paths import MODULES_DIR, REPO_ROOT, SERVICE
+from common.paths import MODULES_DIR, OUTILLAGE_DOCKERFILE, OUTILLAGE_IMAGE, REPO_ROOT, SERVICE
 from instance.identity import Instance
 
 BASE_COMPOSE_FILE = REPO_ROOT / "compose.yaml"
@@ -117,6 +117,25 @@ def compose_for(instance: Instance) -> Compose:
         project_name=instance.compose_project,
         files=[BASE_COMPOSE_FILE, *module_compose_files(instance)],
     )
+
+
+def build_outillage() -> subprocess.CompletedProcess:
+    """Construit l'image d'outillage (`Dockerfile.outillage`), hors stack Compose.
+
+    Image d'exécution du mode container : le code reste monté depuis le
+    checkout, l'image ne porte que l'interpréteur et les dépendances.
+    """
+    command = [
+        "docker", "build",
+        "-f", str(OUTILLAGE_DOCKERFILE),
+        "-t", OUTILLAGE_IMAGE,
+        str(REPO_ROOT),
+    ]
+    try:
+        return subprocess.run(command, check=False)
+    except OSError as exc:
+        # Docker absent : équivalent du "command not found" du bash.
+        return subprocess.CompletedProcess(command, 127, stdout="", stderr=str(exc))
 
 
 @dataclass

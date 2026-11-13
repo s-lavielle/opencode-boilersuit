@@ -16,16 +16,16 @@ from typing import NoReturn
 
 from common.console import error
 from common.errors import CommandError, SilentExit
-from common.paths import PROG, RUNNER_SRC_DIR, RUNNER_VENV_PYTHON
+from common.paths import PROG, RUNNER_SRC_DIR
 
 KNOWN_COMMANDS = {
     "start", "stop", "restart", "status", "diagnose", "sync", "forget",
     "list", "validate-context", "worktree", "pair", "build", "module", "skill",
-    "rule",
+    "rule", "outillage",
 }
 
 # Ces commandes gèrent elles-mêmes leurs arguments (pas de <projet> obligatoire).
-SELF_ARGV_COMMANDS = {"list", "worktree", "module", "skill", "rule"}
+SELF_ARGV_COMMANDS = {"list", "worktree", "module", "skill", "rule", "outillage"}
 
 
 def usage() -> NoReturn:
@@ -66,6 +66,10 @@ Règles (fonctionnalités activables par projet) :
   rule disable <projet> <nom>...    Désactive des règles (--cascade : + dépendants)
   rule generate <projet>            Resynchronise les règles actives depuis le catalogue
 
+Image d'outillage (mode container) :
+  outillage build                   Construit l'image d'exécution du mode
+                                    container (Python 3.13 + dépendances)
+
 Worktrees (essais verrouillés, stack Docker du projet jamais modifiée):
   worktree add <repo> <branche> [répertoire] [--base <réf>]
                                  Crée <repo>/.worktrees/<répertoire> sur <branche>
@@ -100,9 +104,16 @@ Exemple:
 
 
 def exec_mcp() -> int:
-    """`mcp` : remplace le processus par le serveur MCP stdio du runner."""
+    """`mcp` : remplace le processus par le serveur MCP stdio du runner.
+
+    L'interpréteur suit la politique de `common.python` : venv du runner
+    (mode classique), interpréteur courant en repli (mode container).
+    """
+    from common.python import python_bin
+
+    python = python_bin()
     try:
-        os.execv(str(RUNNER_VENV_PYTHON), [str(RUNNER_VENV_PYTHON), str(RUNNER_SRC_DIR / "server.py")])
+        os.execv(python, [python, str(RUNNER_SRC_DIR / "server.py")])
     except OSError as exc:
         error(f"Impossible de lancer le serveur MCP : {exc}")
         return 127
@@ -195,6 +206,10 @@ def main(argv: list[str] | None = None) -> int:
             from cli.commands.rules import cmd_rule
 
             return cmd_rule(rest)
+        if command == "outillage":
+            from cli.commands.outillage import cmd_outillage
+
+            return cmd_outillage(rest)
         if command == "worktree":
             from cli.commands.worktree import cmd_worktree
 
