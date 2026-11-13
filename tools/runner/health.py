@@ -22,6 +22,12 @@ from instance.identity import Instance
 SERVER_WAIT_ATTEMPTS = 30
 MCP_WAIT_ATTEMPTS = 20
 
+# Délai de grâce par MCP avant de conclure « n'est pas connecté » : les
+# serveurs se connectent en asynchrone après le démarrage du serveur
+# (~1 à 5 s), une photo unique au premier coup d'œil criait trop tôt.
+MCP_GRACE_ATTEMPTS = 5
+MCP_GRACE_DELAY = 1.0
+
 
 def _http_ok(url: str, timeout: float = 2.0) -> bool:
     try:
@@ -151,12 +157,21 @@ def check_modules(instance: Instance, compose: Compose) -> int:
         problems = 1
 
     for name in expected_servers(instance):
-        fresh = mcp_list_output(compose)
-        line = mcp_status_line(fresh, name)
+        line = ""
+        fresh = out
+        for attempt in range(MCP_GRACE_ATTEMPTS):
+            fresh = mcp_list_output(compose)
+            line = mcp_status_line(fresh, name)
+            if mcp_connected(line) or mcp_needs_auth(line):
+                break
+            if not re.search(name, fresh, re.IGNORECASE):
+                break  # absent de la configuration : inutile d'attendre
+            if attempt < MCP_GRACE_ATTEMPTS - 1:
+                time.sleep(MCP_GRACE_DELAY)
 
         if mcp_connected(line):
             success(f"MCP {name} connecté.")
-        elif not re.search(name, out, re.IGNORECASE):
+        elif not re.search(name, fresh, re.IGNORECASE):
             error(f"Le serveur MCP '{name}' est absent de la configuration chargée.")
             info(f"Régénérez la config : {PROG} module generate {instance.project_dir}")
             problems = 1
@@ -167,7 +182,7 @@ def check_modules(instance: Instance, compose: Compose) -> int:
         else:
             warn(f"MCP {name} n'est pas connecté.")
             info("État MCP :")
-            print("\n".join(f"    {ln}" for ln in out.splitlines()))
+            print("\n".join(f"    {ln}" for ln in fresh.splitlines()))
             problems = 1
 
     # Vérifications spécifiques portées par les modules, exécutées dans
