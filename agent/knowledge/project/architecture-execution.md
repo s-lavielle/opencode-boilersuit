@@ -7,7 +7,9 @@
 
 Trois contextes d'exécution : le **conteneur OpenCode** (où vit
 l'agent), le **conteneur `app`** (la stack du projet géré) et
-l'**hôte** (CLI `opencode-project-py` et runner MCP). Les opérations
+l'**hôte** (CLI `opencode-project-py` et runner MCP) — qui, en **mode
+container**, devient l'image d'outillage (même montage, mêmes chemins ;
+voir `architecture-outillage.md`, « Deux modes d'exécution »). Les opérations
 git sur les worktrees doivent voir les chemins hôte : elles
 s'exécutent côté hôte, jamais depuis `app`.
 
@@ -30,14 +32,15 @@ de projet géré (elle y est remplacée par le MCP `project-runner` et par
 ### Le MCP `project-runner`
 
 ```text
-agent (conteneur OpenCode) → proxy Node (conteneur) → socket Unix → runner Python (hôte)
+agent (conteneur OpenCode) → proxy Node (conteneur) → socket Unix → runner Python (hôte ou image d'outillage)
 ```
 
 - `project-runner.run` exécute la commande dans le conteneur `app`
   (`docker exec`) — `requires_lock` / `token` y déclarent la dépendance
   au code modifié ;
 - `project-runner.webtest` (reserve / activate / restore / release /
-  status / force) s'exécute **sur l'hôte** : c'est le seul canal de
+  status / force) s'exécute **côté runner** (hôte en mode classique,
+  conteneur d'outillage en mode container) : c'est le seul canal de
   verrou depuis une session de projet géré.
 
 ### Conséquences pour les agents

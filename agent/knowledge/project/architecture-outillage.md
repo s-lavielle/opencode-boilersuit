@@ -78,6 +78,17 @@ pas stabilisé ; la vague de suppression du mode classique viendra
 ensuite, une fois les critères de stabilisation atteints (smoke
 start/status/diagnose, MCP runner, verrou webtest).
 
+### Diagnostics MCP (`check_modules`)
+
+Les serveurs MCP se connectent **en asynchrone** après le démarrage du
+serveur OpenCode (1 à 5 s) : un `opencode mcp list` précoce montre
+`pending`, pas une panne. Le diagnostic laisse donc une grâce (5 × 1 s)
+par serveur avant de conclure « n'est pas connecté », hors cas « absent
+de la configuration », et affiche toujours la photo d'état qui a servi
+au jugement. États rencontrés : `connected`, `pending`, `failed: …`,
+`needs authentication` (à traiter depuis `/mcps`). La classification est
+verrouillée par `tools/tests/test_runner_health.py`.
+
 ### Régions générées du `opencode.jsonc`
 
 Le fichier de l'instance n'est jamais écrasé ; seules des régions entre
