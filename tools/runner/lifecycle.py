@@ -117,22 +117,11 @@ def _container_running(name: str) -> bool:
     return result.returncode == 0 and result.stdout.strip() == "true"
 
 
-def _start_runner_container(instance: Instance) -> bool:
-    name = _runner_container_name(instance)
-
-    if _container_running(name):
-        success("Runner MCP déjà démarré.")
-        return True
-
-    # Restes d'un démarrage précédent : conteneur arrêté, socket orphelin.
-    subprocess.run(["docker", "rm", "-f", name], capture_output=True, check=False)
-    _remove_socket(instance.runner_socket)
-    info("Démarrage du runner MCP (mode container)...")
-
-    home = Path.home()
+def _container_start_command(instance: Instance, home: Path) -> list[str]:
+    """Commande `docker run` du runner en mode container (pure, testable)."""
     command = [
         "docker", "run", "-d",
-        "--name", name,
+        "--name", _runner_container_name(instance),
         "--user", f"{os.getuid()}:{os.getgid()}",
         "--network", "host",
         "-e", f"HOME={home}",
@@ -151,9 +140,26 @@ def _start_runner_container(instance: Instance) -> bool:
         OUTILLAGE_IMAGE,
         "python3", str(RUNNER_SRC_DIR / "socket_server.py"), str(instance.runner_socket),
     ]
+    return command
+
+
+def _start_runner_container(instance: Instance) -> bool:
+    name = _runner_container_name(instance)
+
+    if _container_running(name):
+        success("Runner MCP déjà démarré.")
+        return True
+
+    # Restes d'un démarrage précédent : conteneur arrêté, socket orphelin.
+    subprocess.run(["docker", "rm", "-f", name], capture_output=True, check=False)
+    _remove_socket(instance.runner_socket)
+    info("Démarrage du runner MCP (mode container)...")
 
     try:
-        result = subprocess.run(command, capture_output=True, text=True, check=False)
+        result = subprocess.run(
+            _container_start_command(instance, Path.home()),
+            capture_output=True, text=True, check=False,
+        )
     except OSError as exc:
         error(f"Impossible de lancer le runner MCP : {exc}")
         return False
