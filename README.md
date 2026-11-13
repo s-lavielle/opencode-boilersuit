@@ -1714,7 +1714,9 @@ container, le runner MCP est lui aussi lancé dans l'image (conteneur
 `opencode-runner-<instance>`). Les chemins sont montés identiques
 (checkout, `$HOME`, `/tmp`, socket Docker — ouvert avec le groupe du
 socket hôte via `--group-add`, car les droits de l'utilisateur ne se
-transmettent pas au conteneur) ; pour un projet situé hors de
+transmettent pas au conteneur) ; `DISPLAY` et `XAUTHORITY` sont
+transmis pour l'interpolation Compose de la stack OpenCode. Pour un
+projet situé hors de
 ces racines, ajouter ses montages avec
 `OPENCODE_TOOLS_MOUNTS="-v /chemin:/chemin"`.
 

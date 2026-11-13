@@ -41,9 +41,13 @@ case "$RUNTIME" in
       GROUP_ARGS=()
       if [ -n "$DOCKER_GID" ]; then
         GROUP_ARGS=(--group-add "$DOCKER_GID")
+      else
+        echo "Avertissement : groupe du socket Docker introuvable — les appels docker dans le conteneur risquent d'échouer." >&2
       fi
       # Parité des chemins : les montages reprennent les mêmes chemins
       # absolus que sur l'hôte (checkout, HOME, /tmp, socket Docker).
+      # DISPLAY/XAUTHORITY sont transmis pour l'interpolation Compose de
+      # la stack OpenCode (session graphique de l'hôte).
       # OPENCODE_TOOLS_MOUNTS ajoute des `-v src:dst` espacés pour les
       # projets hors de ces racines. Les mots ne sont pas quotés exprès :
       # la variable est une liste d'arguments.
@@ -52,6 +56,8 @@ case "$RUNTIME" in
         ${GROUP_ARGS[@]+"${GROUP_ARGS[@]}"} \
         --network host \
         -e HOME="$HOME" \
+        -e DISPLAY \
+        -e XAUTHORITY \
         -e OPENCODE_PROJECT_RUNTIME=container \
         -v "$SCRIPT_DIR:$SCRIPT_DIR" \
         -v "$HOME:$HOME" \
