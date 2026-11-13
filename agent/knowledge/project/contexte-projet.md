@@ -36,6 +36,16 @@ listes (`missing_*`) et y ajoute les violations (`errors=`).
   (`additionalProperties: false`, strictesse validée — elle attrape les
   fautes de frappe) — plus l'aide à la saisie dans les IDE
   (`yaml-language-server`).
+- **`urls` ouvert aux noms d'environnements libres** : un projet peut
+  avoir un environnement hors triptyque local/staging/production (ex.
+  `pre-production`) et doit pouvoir donner son URL ; `environments`
+  accepte déjà les noms libres. Les clés de `urls` sont donc validées
+  par un motif (minuscules, chiffres, tirets) et non par une liste
+  fermée ; les trois clés canoniques restent exigées en présence
+  (`x-required`). Le motif les exclut explicitement (lookahead) : elles
+  sont décrites dans `properties` (aide à la saisie des IDE) et, le
+  motif les couvrant aussi sinon, une valeur fautive produirait deux
+  violations identiques pour un même chemin.
 - **Extensions `x-required` / `x-recommended`** : JSON Schema ne connaît
   que `required` (clés directes d'un objet), alors que la sémantique
   historique obligatoire/recommandée s'exprime en chemins points

@@ -512,6 +512,15 @@ class RealSchemaTest(unittest.TestCase):
             ])
         return code, out.getvalue()
 
+    def real_context_file(self, text):
+        with tempfile.NamedTemporaryFile(
+            "w", suffix=".yaml", delete=False, encoding="utf-8"
+        ) as handle:
+            handle.write(text)
+            path = handle.name
+        self.addCleanup(os.remove, path)
+        return path
+
     def test_real_schema_loads(self):
         schema, required, recommended = pc.load_schema(REAL_SCHEMA)
         self.assertEqual(schema["$schema"],
@@ -527,16 +536,45 @@ class RealSchemaTest(unittest.TestCase):
         self.assertNotIn("Contexte projet invalide.", out)
 
     def test_real_context_is_complete(self):
-        with tempfile.NamedTemporaryFile(
-            "w", suffix=".yaml", delete=False, encoding="utf-8"
-        ) as handle:
-            handle.write(REAL_CONTEXT)
-            path = handle.name
-        self.addCleanup(os.remove, path)
-
-        code, out = self.run_real(path)
+        code, out = self.run_real(self.real_context_file(REAL_CONTEXT))
         self.assertEqual(code, pc.EXIT_COMPLETE)
         self.assertIn("Contexte projet complet.", out)
+
+    def test_real_schema_accepts_named_env_urls(self):
+        # urls accepte les noms d'environnements libres (pre-production,
+        # preprod, ...), comme la section environments.
+        context = REAL_CONTEXT.replace(
+            '  production: "https://www.example.com"\n',
+            '  production: "https://www.example.com"\n'
+            '  pre-production: "https://preprod.example.com"\n',
+        )
+        code, out = self.run_real(self.real_context_file(context))
+        self.assertEqual(code, pc.EXIT_COMPLETE)
+        self.assertIn("Contexte projet complet.", out)
+
+    def test_real_schema_rejects_bad_env_name(self):
+        # Un nom d'environnement hors motif (tiret bas) reste refusé.
+        context = REAL_CONTEXT.replace(
+            '  production: "https://www.example.com"\n',
+            '  production: "https://www.example.com"\n'
+            '  pre_production: "https://preprod.example.com"\n',
+        )
+        code, out = self.run_real(self.real_context_file(context))
+        self.assertEqual(code, pc.EXIT_ERROR)
+        self.assertIn("propriété inconnue : pre_production", out)
+
+    def test_real_schema_validates_named_env_url_format(self):
+        # La valeur d'une URL d'environnement libre reste validée en uri.
+        context = REAL_CONTEXT.replace(
+            '  production: "https://www.example.com"\n',
+            '  production: "https://www.example.com"\n'
+            '  pre-production: "pas d\'url"\n',
+        )
+        code, out = self.run_real(self.real_context_file(context))
+        self.assertEqual(code, pc.EXIT_ERROR)
+        self.assertIn(
+            "urls.pre-production : format invalide (attendu : uri)", out
+        )
 
 
 if __name__ == "__main__":

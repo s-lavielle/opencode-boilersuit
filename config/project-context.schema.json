@@ -21,7 +21,15 @@
     },
     "urls": {
       "type": ["object", "null"],
+      "description": "URLs d'accès par environnement. Les clés local, staging et production sont attendues ; tout autre nom d'environnement est accepté (pre-production, preprod, ...), au format minuscules, chiffres et tirets.",
       "additionalProperties": false,
+      "patternProperties": {
+        "^(?!(?:local|staging|production)$)[a-z0-9]+(?:-[a-z0-9]+)*$": {
+          "type": ["string", "null"],
+          "format": "uri",
+          "description": "URL d'accès à l'environnement nommé par la clé. Nom d'environnement libre (minuscules, chiffres, tirets)."
+        }
+      },
       "properties": {
         "local": {
           "type": ["string", "null"],
