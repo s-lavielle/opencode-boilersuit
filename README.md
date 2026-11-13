@@ -1653,8 +1653,9 @@ vides).
 # Image d'outillage (mode container)
 
 L'image d'outillage (`Dockerfile.outillage`) porte l'environnement
-d'exécution Python du mode container : Python 3.13, les dépendances du
-runner MCP et les outils système (docker-cli, git…). Le code de `tools/`
+d'exécution Python du mode container : Python 3.13, les dépendances des
+composants (runner MCP : `mcp[cli]` ; contexte projet : `jsonschema`) et
+les outils système (docker-cli, git…). Le code de `tools/`
 et `project-runner/` n'y est pas copié : il est monté depuis le checkout,
 aux mêmes chemins que sur l'hôte.
 

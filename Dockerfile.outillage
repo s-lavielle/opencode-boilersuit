@@ -18,8 +18,10 @@
 # - git, openssh-client, bash, coreutils, curl, iproute2 : outils appelés
 #   par la CLI et le runner (worktrees, sondage du serveur, ports).
 #
-# Les dépendances Python (`mcp[cli]`) sont celles de `project-runner`
-# (project-runner/pyproject.toml) : garder les deux en phase.
+# Les dépendances Python sont celles des composants exécutés :
+# - `mcp[cli]` (project-runner/pyproject.toml) — garder en phase ;
+# - `jsonschema[format]` (validation du contexte projet, IDEA-010) —
+#   même contrat que le mode classique (INSTALL.md).
 FROM python:3.13-slim
 
 RUN apt-get update \
@@ -44,7 +46,7 @@ RUN apt-get update \
        docker-compose-plugin \
     && rm -rf /var/lib/apt/lists/*
 
-RUN pip install --no-cache-dir "mcp[cli]>=1,<2"
+RUN pip install --no-cache-dir "mcp[cli]>=1,<2" "jsonschema[format]"
 
 # Marque l'exécution dans l'image : le lanceur s'en sert pour éviter la
 # récursion `docker run` (voir opencode-project-py et common/runtime.py).

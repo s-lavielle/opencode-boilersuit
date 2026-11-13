@@ -48,6 +48,18 @@ class CommandeOutillageTest(unittest.TestCase):
 
 
 class DependancesTest(unittest.TestCase):
+    def test_dockerfile_installe_jsonschema(self):
+        """L'image porte `jsonschema[format]`, comme le mode classique.
+
+        IDEA-010 : la validation du contexte projet (`validate-context`)
+        dépend de `jsonschema`. Le mode container doit offrir les mêmes
+        capacités que l'hôte ; la contrainte exacte vit du côté de la
+        validation du contexte projet (INSTALL.md, schema.py), le test
+        vérifie que l'image ne l'a pas perdue.
+        """
+        dockerfile = OUTILLAGE_DOCKERFILE.read_text(encoding="utf-8")
+        self.assertIn("jsonschema[format]", dockerfile)
+
     def test_dockerfile_et_pyproject_en_phase(self):
         """La contrainte `mcp[cli]` du Dockerfile suit project-runner/pyproject.toml.
 

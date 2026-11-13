@@ -176,7 +176,8 @@ Sans ce venv, la commande `start` échoue au démarrage du runner MCP.
 
 Le venv ci-dessus n'est nécessaire qu'au **mode classique** (défaut). Le
 **mode container** exécute la CLI et le runner MCP dans l'image
-d'outillage, sans Python sur l'hôte :
+d'outillage, sans Python sur l'hôte — les librairies nécessaires
+(`jsonschema` compris) y sont déjà installées :
 
 ```bash
 ./opencode-project-py outillage build
