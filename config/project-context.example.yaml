@@ -26,6 +26,9 @@ urls:
   local: ""
   staging: ""
   production: ""
+  # Tout autre nom d'environnement est accepté (minuscules, chiffres,
+  # tirets), comme dans environments :
+  # pre-production: ""
 
 repository:
   gitlab:

@@ -1426,6 +1426,10 @@ recommandées sont portées par les extensions `x-required` /
 `x-recommended` du schéma (listes de chemins) ; une valeur vide est
 considérée comme absente.
 
+Sous `urls`, les clés `local`, `staging` et `production` sont attendues ;
+tout autre nom d'environnement y est accepté (minuscules, chiffres,
+tirets — `pre-production`, `preprod`, ...), comme dans `environments`.
+
 L'ajout d'une catégorie (services, documentation, domains, technical, ...)
 ne demande aucune modification de code : sa structure se déclare dans le
 schéma. Le schéma sert aussi d'aide à la saisie dans les IDE (extension
