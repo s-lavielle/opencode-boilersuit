@@ -11,7 +11,10 @@ et contrôlé par la bibliothèque `jsonschema`. Deux validations
 complémentaires : la **présence** (extensions `x-required` /
 `x-recommended`, listes de chemins points) et la **conformité** (types,
 formats, structure). Une valeur vide est une valeur absente : elle
-relève de la présence, jamais de la typisation.
+relève de la présence, jamais de la typisation. La bibliothèque est
+portée par l'hôte (`pip install --user 'jsonschema[format]'`, mode
+classique) ou par l'image d'outillage (mode container) — voir
+`architecture-outillage.md`.
 
 ## En détail
 
