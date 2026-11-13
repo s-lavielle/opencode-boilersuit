@@ -1672,7 +1672,9 @@ OPENCODE_PROJECT_RUNTIME=container ./opencode-project-py start /chemin/du/projet
 `OPENCODE_PROJECT_RUNTIME` vaut `host` (défaut) ou `container`. En mode
 container, le runner MCP est lui aussi lancé dans l'image (conteneur
 `opencode-runner-<instance>`). Les chemins sont montés identiques
-(checkout, `$HOME`, `/tmp`, socket Docker) ; pour un projet situé hors de
+(checkout, `$HOME`, `/tmp`, socket Docker — ouvert avec le groupe du
+socket hôte via `--group-add`, car les droits de l'utilisateur ne se
+transmettent pas au conteneur) ; pour un projet situé hors de
 ces racines, ajouter ses montages avec
 `OPENCODE_TOOLS_MOUNTS="-v /chemin:/chemin"`.
 

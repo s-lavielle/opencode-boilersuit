@@ -33,6 +33,15 @@ case "$RUNTIME" in
         echo "construisez-la avec $0 outillage build" >&2
         exit 1
       fi
+      # Le socket Docker est accessible par son groupe (docker sur l'hôte) :
+      # en --user uid:gid, l'appartenance à ce groupe ne se transmet pas au
+      # conteneur — sans --group-add <gid du socket>, tout appel docker y
+      # sort en "permission denied".
+      DOCKER_GID="$(stat -c %g /var/run/docker.sock 2>/dev/null || true)"
+      GROUP_ARGS=()
+      if [ -n "$DOCKER_GID" ]; then
+        GROUP_ARGS=(--group-add "$DOCKER_GID")
+      fi
       # Parité des chemins : les montages reprennent les mêmes chemins
       # absolus que sur l'hôte (checkout, HOME, /tmp, socket Docker).
       # OPENCODE_TOOLS_MOUNTS ajoute des `-v src:dst` espacés pour les
@@ -40,6 +49,7 @@ case "$RUNTIME" in
       # la variable est une liste d'arguments.
       exec docker run --rm -i \
         --user "$(id -u):$(id -g)" \
+        ${GROUP_ARGS[@]+"${GROUP_ARGS[@]}"} \
         --network host \
         -e HOME="$HOME" \
         -e OPENCODE_PROJECT_RUNTIME=container \

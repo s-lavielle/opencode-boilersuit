@@ -117,12 +117,34 @@ def _container_running(name: str) -> bool:
     return result.returncode == 0 and result.stdout.strip() == "true"
 
 
-def _container_start_command(instance: Instance, home: Path) -> list[str]:
+DOCKER_SOCKET = Path("/var/run/docker.sock")
+
+
+def _docker_gid(socket_path: Path = DOCKER_SOCKET) -> str | None:
+    """GID du groupe du socket Docker (droits typiques : root:<gid>, 660).
+
+    En `--user uid:gid`, l'appartenance au groupe `docker` de l'hôte ne se
+    transmet pas au conteneur : il faut ajouter ce groupe explicitement
+    (--group-add), sinon tout appel docker sort en "permission denied".
+    """
+    try:
+        return str(socket_path.stat().st_gid)
+    except OSError:
+        return None
+
+
+def _container_start_command(
+    instance: Instance, home: Path, docker_gid: str | None,
+) -> list[str]:
     """Commande `docker run` du runner en mode container (pure, testable)."""
     command = [
         "docker", "run", "-d",
         "--name", _runner_container_name(instance),
         "--user", f"{os.getuid()}:{os.getgid()}",
+    ]
+    if docker_gid is not None:
+        command += ["--group-add", docker_gid]
+    command += [
         "--network", "host",
         "-e", f"HOME={home}",
         "-e", "OPENCODE_PROJECT_RUNTIME=container",
@@ -157,7 +179,7 @@ def _start_runner_container(instance: Instance) -> bool:
 
     try:
         result = subprocess.run(
-            _container_start_command(instance, Path.home()),
+            _container_start_command(instance, Path.home(), _docker_gid()),
             capture_output=True, text=True, check=False,
         )
     except OSError as exc:
