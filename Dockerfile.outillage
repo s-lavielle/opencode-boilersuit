@@ -45,3 +45,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 RUN pip install --no-cache-dir "mcp[cli]>=1,<2"
+
+# Marque l'exécution dans l'image : le lanceur s'en sert pour éviter la
+# récursion `docker run` (voir opencode-project-py et common/runtime.py).
+ENV OPENCODE_OUTILLAGE=1

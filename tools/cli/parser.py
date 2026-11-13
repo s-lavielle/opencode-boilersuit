@@ -16,7 +16,7 @@ from typing import NoReturn
 
 from common.console import error
 from common.errors import CommandError, SilentExit
-from common.paths import PROG, RUNNER_SRC_DIR, RUNNER_VENV_PYTHON
+from common.paths import PROG, RUNNER_SRC_DIR
 
 KNOWN_COMMANDS = {
     "start", "stop", "restart", "status", "diagnose", "sync", "forget",
@@ -100,9 +100,16 @@ Exemple:
 
 
 def exec_mcp() -> int:
-    """`mcp` : remplace le processus par le serveur MCP stdio du runner."""
+    """`mcp` : remplace le processus par le serveur MCP stdio du runner.
+
+    L'interpréteur suit la politique de `common.python` : venv du runner
+    (mode classique), interpréteur courant en repli (mode container).
+    """
+    from common.python import python_bin
+
+    python = python_bin()
     try:
-        os.execv(str(RUNNER_VENV_PYTHON), [str(RUNNER_VENV_PYTHON), str(RUNNER_SRC_DIR / "server.py")])
+        os.execv(python, [python, str(RUNNER_SRC_DIR / "server.py")])
     except OSError as exc:
         error(f"Impossible de lancer le serveur MCP : {exc}")
         return 127

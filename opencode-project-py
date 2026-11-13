@@ -1,10 +1,62 @@
 #!/usr/bin/env bash
-# Lanceur de la version Python de opencode-project — commande de référence.
+# Lanceur de la version Python de opencode-project-py — commande de référence.
 # L'ancien script bash ./opencode-project est déprécié (conservé pour
 # compatibilité, suppression à venir).
 # Voir tools/cli/ pour l'implémentation.
+#
+# Mode d'exécution (transition vers le mode container) :
+#   OPENCODE_PROJECT_RUNTIME=host       Python de l'hôte (défaut, classique)
+#   OPENCODE_PROJECT_RUNTIME=container  image d'outillage (Dockerfile.outillage)
+# OPENCODE_OUTILLAGE=1 (posé par l'image) indique qu'on exécute déjà dans
+# l'image : sans quoi la ré-exécution docker se relancerait en boucle.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 export OPENCODE_PROJECT_PROG="$0"
+
+# Garder en phase avec OUTILLAGE_IMAGE (tools/common/paths.py).
+OUTILLAGE_IMAGE="${OPENCODE_OUTILLAGE_IMAGE:-opencode-outillage:latest}"
+
+RUNTIME="${OPENCODE_PROJECT_RUNTIME:-host}"
+
+case "$RUNTIME" in
+  host)
+    ;;
+  container)
+    if [ "${OPENCODE_OUTILLAGE:-}" != "1" ]; then
+      if ! command -v docker >/dev/null 2>&1; then
+        echo "docker est introuvable : impossible d'utiliser le mode container." >&2
+        exit 127
+      fi
+      if ! docker image inspect "$OUTILLAGE_IMAGE" >/dev/null 2>&1; then
+        echo "Image d'outillage absente ($OUTILLAGE_IMAGE) :" >&2
+        echo "construisez-la avec $0 outillage build" >&2
+        exit 1
+      fi
+      # Parité des chemins : les montages reprennent les mêmes chemins
+      # absolus que sur l'hôte (checkout, HOME, /tmp, socket Docker).
+      # OPENCODE_TOOLS_MOUNTS ajoute des `-v src:dst` espacés pour les
+      # projets hors de ces racines. Les mots ne sont pas quotés exprès :
+      # la variable est une liste d'arguments.
+      exec docker run --rm -i \
+        --user "$(id -u):$(id -g)" \
+        --network host \
+        -e HOME="$HOME" \
+        -e OPENCODE_PROJECT_RUNTIME=container \
+        -v "$SCRIPT_DIR:$SCRIPT_DIR" \
+        -v "$HOME:$HOME" \
+        -v /tmp:/tmp \
+        -v /var/run/docker.sock:/var/run/docker.sock \
+        ${OPENCODE_TOOLS_MOUNTS:-} \
+        -w "$SCRIPT_DIR" \
+        "$OUTILLAGE_IMAGE" \
+        python3 "$SCRIPT_DIR/tools/cli/__main__.py" "$@"
+    fi
+    ;;
+  *)
+    echo "OPENCODE_PROJECT_RUNTIME doit valoir host ou container (reçu : $RUNTIME)" >&2
+    exit 1
+    ;;
+esac
+
 exec python3 "$SCRIPT_DIR/tools/cli/__main__.py" "$@"

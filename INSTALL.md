@@ -167,6 +167,21 @@ project-runner/.venv/bin/python -c 'import mcp; print("runner OK")'
 
 Sans ce venv, la commande `start` échoue au démarrage du runner MCP.
 
+#### Alternative : mode container (expérimental)
+
+Le venv ci-dessus n'est nécessaire qu'au **mode classique** (défaut). Le
+**mode container** exécute la CLI et le runner MCP dans l'image
+d'outillage, sans Python sur l'hôte :
+
+```bash
+./opencode-project-py outillage build
+OPENCODE_PROJECT_RUNTIME=container ./opencode-project-py start /chemin/du/projet
+```
+
+La variable `OPENCODE_PROJECT_RUNTIME` vaut `host` (défaut) ou
+`container` ; les deux modes exécutent le même code, monté depuis le
+checkout. Détail des montages : README, « Image d'outillage ».
+
 ### 2.3 Thunderbird MCP (optionnel)
 
 Configuration par défaut : Thunderbird et son MCP sont attendus. Voir § 5 pour

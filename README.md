@@ -1661,6 +1661,19 @@ aux mêmes chemins que sur l'hôte.
 ./opencode-project-py outillage build
 ```
 
+Passage en mode container, par invocation ou en exportant la variable :
+
+```bash
+OPENCODE_PROJECT_RUNTIME=container ./opencode-project-py start /chemin/du/projet
+```
+
+`OPENCODE_PROJECT_RUNTIME` vaut `host` (défaut) ou `container`. En mode
+container, le runner MCP est lui aussi lancé dans l'image (conteneur
+`opencode-runner-<instance>`). Les chemins sont montés identiques
+(checkout, `$HOME`, `/tmp`, socket Docker) ; pour un projet situé hors de
+ces racines, ajouter ses montages avec
+`OPENCODE_TOOLS_MOUNTS="-v /chemin:/chemin"`.
+
 Le mode classique (Python installé sur l'hôte) reste le fonctionnement
 par défaut ; cette image prépare le mode container, en cours de
 stabilisation.
