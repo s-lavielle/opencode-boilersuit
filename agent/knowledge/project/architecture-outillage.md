@@ -64,7 +64,9 @@ bien suivre le sens de la pile, ou bien importer en différé.
 
 `outillage build` construit l'image ; le lanceur ré-exécute la CLI dans
 un conteneur `docker run --rm` (montages : checkout, `$HOME`, `/tmp`,
-socket Docker ; `OPENCODE_TOOLS_MOUNTS` ajoute des `-v src:dst` pour les
+socket Docker — ouvert avec le groupe du socket hôte, `--group-add`,
+car les droits de l'utilisateur ne se transmettent pas au conteneur ;
+`OPENCODE_TOOLS_MOUNTS` ajoute des `-v src:dst` pour les
 projets hors de ces racines) et le runner devient un conteneur
 long-lived `opencode-runner-<instance>` (socket dans l'instance home,
 comme en mode classique). Le marqueur `OPENCODE_OUTILLAGE=1` (posé par

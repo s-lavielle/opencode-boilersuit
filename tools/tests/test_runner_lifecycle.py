@@ -38,6 +38,21 @@ class RemoveSocketTest(unittest.TestCase):
             self.assertFalse(socket_path.exists())
 
 
+class DockerGidTest(unittest.TestCase):
+    def test_gid_du_socket(self):
+        """Le GID du socket doit être celui du fichier réel (groupe d'accès)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            socket_path = Path(tmp) / "docker.sock"
+            socket_path.write_text("")
+            self.assertEqual(
+                lifecycle._docker_gid(socket_path),
+                str(socket_path.stat().st_gid),
+            )
+
+    def test_socket_absent(self):
+        self.assertIsNone(lifecycle._docker_gid(Path("/inexistant/docker.sock")))
+
+
 class ContainerCommandTest(unittest.TestCase):
     def setUp(self):
         self.addCleanup(os.environ.pop, "OPENCODE_TOOLS_MOUNTS", None)
@@ -52,11 +67,15 @@ class ContainerCommandTest(unittest.TestCase):
         )
 
     def test_commande_conteneur(self):
-        cmd = lifecycle._container_start_command(self.inst, self.home)
+        cmd = lifecycle._container_start_command(self.inst, self.home, "988")
 
         self.assertEqual(cmd[:4], ["docker", "run", "-d", "--name"])
         self.assertIn(f"opencode-runner-{self.inst.instance_id}", cmd)
         self.assertIn(f"{os.getuid()}:{os.getgid()}", cmd)
+        # Groupe du socket Docker : sans lui, "permission denied" en
+        # --user uid:gid (l'appartenance hôte ne se transmet pas).
+        self.assertIn("--group-add", cmd)
+        self.assertEqual(cmd[cmd.index("--group-add") + 1], "988")
         self.assertIn("--network", cmd)
 
         # Parité des chemins : chaque racine est montée à l'identique.
@@ -74,9 +93,13 @@ class ContainerCommandTest(unittest.TestCase):
 
     def test_mounts_additionnels(self):
         os.environ["OPENCODE_TOOLS_MOUNTS"] = "-v /data:/data"
-        cmd = lifecycle._container_start_command(self.inst, self.home)
+        cmd = lifecycle._container_start_command(self.inst, self.home, "988")
         index = cmd.index("/data:/data")
         self.assertEqual(cmd[index - 1], "-v")
+
+    def test_sans_groupe_si_socket_inconnu(self):
+        cmd = lifecycle._container_start_command(self.inst, self.home, None)
+        self.assertNotIn("--group-add", cmd)
 
 
 if __name__ == "__main__":
