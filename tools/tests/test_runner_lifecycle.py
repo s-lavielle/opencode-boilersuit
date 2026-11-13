@@ -77,6 +77,10 @@ class ContainerCommandTest(unittest.TestCase):
         self.assertIn("--group-add", cmd)
         self.assertEqual(cmd[cmd.index("--group-add") + 1], "988")
         self.assertIn("--network", cmd)
+        # Session graphique : variables transmises pour l'interpolation
+        # Compose de la stack OpenCode (DISPLAY, XAUTHORITY).
+        self.assertIn("DISPLAY", cmd)
+        self.assertIn("XAUTHORITY", cmd)
 
         # Parité des chemins : chaque racine est montée à l'identique.
         for src in (REPO_ROOT, self.inst.project_dir, self.home):

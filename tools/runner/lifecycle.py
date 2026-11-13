@@ -147,6 +147,8 @@ def _container_start_command(
     command += [
         "--network", "host",
         "-e", f"HOME={home}",
+        "-e", "DISPLAY",
+        "-e", "XAUTHORITY",
         "-e", "OPENCODE_PROJECT_RUNTIME=container",
         # Parité des chemins : le checkout (tools/, project-runner/,
         # .env.d/, opencode-home/) et le projet gardent leurs chemins
@@ -177,9 +179,13 @@ def _start_runner_container(instance: Instance) -> bool:
     _remove_socket(instance.runner_socket)
     info("Démarrage du runner MCP (mode container)...")
 
+    docker_gid = _docker_gid()
+    if docker_gid is None:
+        error("Groupe du socket Docker introuvable : les appels docker du runner risquent d'échouer.")
+
     try:
         result = subprocess.run(
-            _container_start_command(instance, Path.home(), _docker_gid()),
+            _container_start_command(instance, Path.home(), docker_gid),
             capture_output=True, text=True, check=False,
         )
     except OSError as exc:
