@@ -17,7 +17,22 @@ export OPENCODE_PROJECT_PROG="$0"
 # Garder en phase avec OUTILLAGE_IMAGE (tools/common/paths.py).
 OUTILLAGE_IMAGE="${OPENCODE_OUTILLAGE_IMAGE:-opencode-outillage:latest}"
 
-RUNTIME="${OPENCODE_PROJECT_RUNTIME:-host}"
+# `runtime` pilote le sélecteur lui-même : toujours exécuté sur l'hôte.
+# Sinon, le mode container empêcherait de le désactiver précisément quand
+# il est cassé (docker absent, image absente) — et son effet est local
+# (fichier de préférence), l'exécution dans l'image n'apporterait rien.
+if [ "${1:-}" = "runtime" ]; then
+  exec python3 "$SCRIPT_DIR/tools/cli/__main__.py" "$@"
+fi
+
+# Mode d'exécution : OPENCODE_PROJECT_RUNTIME (forcage ponctuel) prime,
+# puis la préférence enregistrée du checkout (commande `runtime`), puis
+# host. Garder en phase avec common/runtime.py (RUNTIME_FILE).
+RUNTIME="${OPENCODE_PROJECT_RUNTIME:-}"
+if [ -z "$RUNTIME" ] && [ -f "$SCRIPT_DIR/opencode-home/.runtime" ]; then
+  RUNTIME="$(tr -d '[:space:]' < "$SCRIPT_DIR/opencode-home/.runtime")"
+fi
+RUNTIME="${RUNTIME:-host}"
 
 case "$RUNTIME" in
   host)

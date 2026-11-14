@@ -184,12 +184,15 @@ d'outillage, sans Python sur l'hôte — les librairies nécessaires
 
 ```bash
 ./opencode-project-py outillage build
-OPENCODE_PROJECT_RUNTIME=container ./opencode-project-py start /chemin/du/projet
+./opencode-project-py runtime container
+./opencode-project-py start /chemin/du/projet
 ```
 
-La variable `OPENCODE_PROJECT_RUNTIME` vaut `host` (défaut) ou
-`container` ; les deux modes exécutent le même code, monté depuis le
-checkout. Détail des montages : README, « Image d'outillage ».
+`runtime container` enregistre le mode pour ce checkout (`runtime host`
+pour revenir au classique, `runtime` pour l'état) ; la variable
+`OPENCODE_PROJECT_RUNTIME=host|container` reste le forçage par commande
+et prime sur l'enregistré. Les deux modes exécutent le même code, monté
+depuis le checkout. Détail des montages : README, « Image d'outillage ».
 
 ### 2.3 Thunderbird MCP (optionnel)
 
