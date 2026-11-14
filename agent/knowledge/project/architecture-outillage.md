@@ -57,10 +57,15 @@ bien suivre le sens de la pile, ou bien importer en différé.
 - `host` (défaut, **mode classique**) : `python3` de l'hôte, venv du
   runner pour le runner MCP ;
 - `container` (**mode container**) : image `Dockerfile.outillage`
-  (Python 3.13, `mcp[cli]`, docker-cli + plugin compose, git), le code
-  restant monté depuis le checkout **aux mêmes chemins absolus** — les
-  deux modes exécutent donc strictement le même code, et les fichiers
-  d'état sont interchangeables.
+  (Python 3.13, `mcp[cli]`, `jsonschema[format]`, docker-cli + plugin
+  compose, git), le code restant monté depuis le checkout **aux mêmes
+  chemins absolus** — les deux modes exécutent donc strictement le même
+  code, et les fichiers d'état sont interchangeables.
+
+La commande `runtime host|container|status` enregistre la préférence du
+checkout (fichier `opencode-home/.runtime`, comme `.ports`) ;
+`OPENCODE_PROJECT_RUNTIME` reste le forçage par commande et prime sur
+le fichier.
 
 `outillage build` construit l'image ; le lanceur ré-exécute la CLI dans
 un conteneur `docker run --rm` (montages : checkout, `$HOME`, `/tmp`,

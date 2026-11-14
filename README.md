@@ -1703,14 +1703,24 @@ aux mêmes chemins que sur l'hôte.
 ./opencode-project-py outillage build
 ```
 
-Passage en mode container, par invocation ou en exportant la variable :
+Passage en mode container — commande dédiée (enregistrée pour le
+checkout) ou variable par commande :
+
+```bash
+./opencode-project-py runtime container     # active durablement
+./opencode-project-py runtime               # mode effectif et sa source
+./opencode-project-py runtime host          # revient au mode classique
+```
 
 ```bash
 OPENCODE_PROJECT_RUNTIME=container ./opencode-project-py start /chemin/du/projet
 ```
 
-`OPENCODE_PROJECT_RUNTIME` vaut `host` (défaut) ou `container`. En mode
-container, le runner MCP est lui aussi lancé dans l'image (conteneur
+`OPENCODE_PROJECT_RUNTIME` vaut `host` (défaut) ou `container` et **prime**
+sur la préférence enregistrée (forçage ponctuel) ; puis la préférence du
+checkout (`runtime container|host`, fichier `opencode-home/.runtime`) ;
+puis `host`. En
+mode container, le runner MCP est lui aussi lancé dans l'image (conteneur
 `opencode-runner-<instance>`). Les chemins sont montés identiques
 (checkout, `$HOME`, `/tmp`, socket Docker — ouvert avec le groupe du
 socket hôte via `--group-add`, car les droits de l'utilisateur ne se

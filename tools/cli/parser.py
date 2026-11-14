@@ -21,11 +21,11 @@ from common.paths import PROG, RUNNER_SRC_DIR
 KNOWN_COMMANDS = {
     "start", "stop", "restart", "status", "diagnose", "sync", "forget",
     "list", "validate-context", "worktree", "pair", "build", "module", "skill",
-    "rule", "outillage",
+    "rule", "outillage", "runtime",
 }
 
 # Ces commandes gèrent elles-mêmes leurs arguments (pas de <projet> obligatoire).
-SELF_ARGV_COMMANDS = {"list", "worktree", "module", "skill", "rule", "outillage"}
+SELF_ARGV_COMMANDS = {"list", "worktree", "module", "skill", "rule", "outillage", "runtime"}
 
 
 def usage() -> NoReturn:
@@ -69,6 +69,10 @@ Règles (fonctionnalités activables par projet) :
 Image d'outillage (mode container) :
   outillage build                   Construit l'image d'exécution du mode
                                     container (Python 3.13 + dépendances)
+  runtime [host|container|status]   Affiche (status, défaut) ou enregistre le
+                                    mode d'exécution du checkout. La variable
+                                    OPENCODE_PROJECT_RUNTIME prime, puis la
+                                    préférence enregistrée, puis host.
 
 Worktrees (essais verrouillés, stack Docker du projet jamais modifiée):
   worktree add <repo> <branche> [répertoire] [--base <réf>]
@@ -210,6 +214,10 @@ def main(argv: list[str] | None = None) -> int:
             from cli.commands.outillage import cmd_outillage
 
             return cmd_outillage(rest)
+        if command == "runtime":
+            from cli.commands.runtime import cmd_runtime
+
+            return cmd_runtime(rest)
         if command == "worktree":
             from cli.commands.worktree import cmd_worktree
 
