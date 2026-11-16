@@ -1455,7 +1455,12 @@ Chaque instance OpenCode peut disposer d'un contexte projet structuré
 - dépôt GitLab et identifiants du projet ;
 - intervenants ;
 - conventions techniques (branche de travail, branches principales et leur
-  contexte d'utilisation).
+  contexte d'utilisation) ;
+- suivi des tickets (tags du board GitLab, dans l'ordre d'avancement).
+
+Le suivi des tickets est **strictement optionnel** : sans la liste
+`tickets.labels`, l'agent ignore le suivi des tags (règle du module
+gitlab).
 
 La validation est déterministe et repose sur un schéma de référence en
 **JSON Schema** (`config/project-context.schema.json`), validé par la
