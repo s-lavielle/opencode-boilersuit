@@ -576,6 +576,50 @@ class RealSchemaTest(unittest.TestCase):
             "urls.pre-production : format invalide (attendu : uri)", out
         )
 
+    def test_real_schema_accepts_ticket_labels(self):
+        # tickets.labels : tags du board GitLab, dans l'ordre d'avancement.
+        context = REAL_CONTEXT.replace(
+            "conventions:\n",
+            "tickets:\n"
+            "  labels:\n"
+            '    - name: "À faire"\n'
+            '      description: "Ticket à prendre en charge."\n'
+            '    - name: "En cours"\n'
+            '      description: "Pris en charge dans une session."\n'
+            "\n"
+            "conventions:\n",
+        )
+        code, out = self.run_real(self.real_context_file(context))
+        self.assertEqual(code, pc.EXIT_COMPLETE)
+        self.assertIn("Contexte projet complet.", out)
+
+    def test_ticket_labels_are_strictly_optional(self):
+        # Contrainte non évidente : le suivi des tags du board est
+        # strictement optionnel. Absent, il ne doit déclencher aucun
+        # avertissement (ni x-required ni x-recommended) : la règle de
+        # suivi des tags du board (module gitlab) est alors ignorée.
+        schema, required, recommended = pc.load_schema(REAL_SCHEMA)
+        self.assertIn("tickets", schema["properties"])
+        self.assertNotIn("tickets", required)
+        self.assertNotIn("tickets.labels", required)
+        self.assertNotIn("tickets", recommended)
+        self.assertNotIn("tickets.labels", recommended)
+
+    def test_real_schema_rejects_label_without_name(self):
+        # Un tag sans nom reste refusé : la structure du vocabulaire
+        # est stricte (clé name requise).
+        context = REAL_CONTEXT.replace(
+            "conventions:\n",
+            "tickets:\n"
+            "  labels:\n"
+            '    - description: "Sans nom."\n'
+            "\n"
+            "conventions:\n",
+        )
+        code, out = self.run_real(self.real_context_file(context))
+        self.assertEqual(code, pc.EXIT_ERROR)
+        self.assertIn("clé requise absente : name", out)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

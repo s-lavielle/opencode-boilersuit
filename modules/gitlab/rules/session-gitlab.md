@@ -47,6 +47,30 @@ Cette question ne doit être posée qu'une seule fois par session.
     n'a été trouvé pour ce ticket, puis continuer normalement la session.
 - Ne pas demander à nouveau si la session est liée à un ticket.
 
+## Suivi de l'avancement (tags du board)
+
+Le board suit l'avancement des tickets par ses tags (les labels GitLab).
+Ce suivi n'a lieu que si le contexte projet déclare le vocabulaire :
+`tickets.labels` dans `project-context.yaml` (tags ordonnés, avec leur
+sens). **Absent : ignorer totalement ce suivi** — ne rien proposer, ne
+rien inventer.
+
+Quand le vocabulaire est déclaré, pour le ticket traité :
+
+- **Relever le tag courant** du ticket à sa lecture et le conserver à
+  l'esprit pendant la session.
+- **Proposer la mise à jour du tag aux moments clés** :
+  - la prise en charge du ticket (passage au tag de travail, ex.
+    « en cours ») ;
+  - un blocage ou une attente (client, validation, dépendance) ;
+  - la fin de travail (tag de sortie, ex. « à valider »).
+- **Proposer, jamais appliquer silencieusement** : énoncer la transition
+  (« le ticket est en "X", je propose de passer à "Y" ») et n'appliquer
+  le changement via le MCP GitLab qu'après l'accord de l'utilisateur.
+- Un seul tag du vocabulaire à la fois : la transition **remplace** le
+  tag d'avancement précédent et laisse les autres labels du ticket
+  intacts. Seuls les tags du vocabulaire déclaré sont proposés.
+
 ## Si l'utilisateur indique qu'il n'y a pas de ticket
 
 - Ne pas interroger GitLab pour rechercher un ticket.
