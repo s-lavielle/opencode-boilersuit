@@ -72,3 +72,19 @@ conventions:
   # racine du projet (briefs inter-sessions, patches, exports...).
   # Doit figurer dans le .gitignore du projet. Défaut : tmp
   exchange_dir: "tmp"
+
+# Suivi des tickets : tags du board GitLab, dans l'ordre d'avancement.
+# Strictement optionnel : sans cette liste, l'agent ignore le suivi des
+# tags. Exemple :
+#
+# tickets:
+#   labels:
+#     - name: "À faire"
+#       description: "Ticket à prendre en charge."
+#     - name: "En cours"
+#       description: "Pris en charge dans une session de travail."
+#     - name: "À valider"
+#       description: "Développement terminé, en attente de validation."
+#
+# Laisser vide tant que le board n'est pas cadré.
+tickets:

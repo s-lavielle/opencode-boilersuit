@@ -35,7 +35,8 @@ listes (`missing_*`) et y ajoute les violations (`errors=`).
 
 - **JSON Schema plutôt qu'une liste de chemins** : types, formats
   (uri, email), structure des sous-éléments (`people`,
-  `conventions.main_branches`), propriétés inconnues refusées
+  `conventions.main_branches`, `tickets.labels`), propriétés inconnues
+  refusées
   (`additionalProperties: false`, strictesse validée — elle attrape les
   fautes de frappe) — plus l'aide à la saisie dans les IDE
   (`yaml-language-server`).
