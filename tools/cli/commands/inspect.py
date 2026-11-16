@@ -15,6 +15,7 @@ from compose.client import BASE_COMPOSE_FILE, Compose, compose_for
 from instance.context import show_context_state, sync_agent_context
 from instance.envfile import read_env_file, write_env
 from runner.health import _http_ok, check_modules, mcp_list_output
+from runner.lifecycle import runner_container_name, runner_running
 
 
 def _banner_status() -> None:
@@ -138,14 +139,10 @@ def cmd_list() -> int:
             container_running = False
             container_status = _pad("ABSENT", 10)
 
+        # Le runner tourne sur deux backends : pid (hôte) ou conteneur
+        # `opencode-runner-<id>` (mode container, sans pid file).
         pid_file = home / "project-runner.pid"
-        pid = None
-        if pid_file.is_file():
-            try:
-                pid = int(pid_file.read_text(encoding="utf-8").strip())
-            except ValueError:
-                pid = None
-        if pid is not None and _pid_alive(pid):
+        if runner_running(pid_file, runner_container_name(env_file.stem)):
             runner_status = _colored("EN MARCHE", GREEN)
         else:
             runner_status = _colored("ARRÊTÉ", RED)
@@ -162,16 +159,6 @@ def cmd_list() -> int:
     info(f"{count} projet(s) enregistré(s).")
     print()
     return 0
-
-
-def _pid_alive(pid: int) -> bool:
-    import os
-
-    try:
-        os.kill(pid, 0)
-    except (ProcessLookupError, PermissionError):
-        return False
-    return True
 
 
 def check_agents_rules(inst) -> int:
