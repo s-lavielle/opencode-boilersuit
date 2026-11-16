@@ -64,6 +64,15 @@ verrou de test requis dans la branche de travail).
   vérifié et le résultat, ainsi que ce qui n'a pas pu l'être et pourquoi.
   Ne pas déclarer une tâche terminée sans ce rapport.
 
+## Fin de demande
+
+Quand la demande est achevée et qu'il n'y a plus rien à faire — le
+parcours type est traité ou refusé (plan, implémentation, commit, merge,
+sauvegarde du contexte, sauvegarde des knowledge) et le rapport de
+vérification est donné — invoquer le skill `fin-session` : il confirme la
+fin à l'utilisateur et pose la question « autre demande », laissée
+ouverte comme marqueur de fin.
+
 ## Quand un problème survient
 
 - Au maximum **2 à 3 tentatives** de correction autonome.
