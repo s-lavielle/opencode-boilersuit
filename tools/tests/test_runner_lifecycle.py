@@ -1,10 +1,12 @@
 """Tests de tools/runner/lifecycle.py (backends hôte et container)."""
 
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -62,7 +64,7 @@ class ContainerCommandTest(unittest.TestCase):
 
     def test_nom_conteneur(self):
         self.assertEqual(
-            lifecycle._runner_container_name(self.inst),
+            lifecycle.runner_container_name(self.inst.instance_id),
             f"opencode-runner-{self.inst.instance_id}",
         )
 
@@ -104,6 +106,52 @@ class ContainerCommandTest(unittest.TestCase):
     def test_sans_groupe_si_socket_inconnu(self):
         cmd = lifecycle._container_start_command(self.inst, self.home, None)
         self.assertNotIn("--group-add", cmd)
+
+
+class RunnerRunningTest(unittest.TestCase):
+    """État du runner sur ses deux backends (hôte par pid, container par docker)."""
+
+    def _pid_file(self, tmp: str, content: str | None) -> Path:
+        pid_file = Path(tmp) / "project-runner.pid"
+        if content is not None:
+            pid_file.write_text(content, encoding="utf-8")
+        return pid_file
+
+    def test_pid_vivant(self):
+        """Backend hôte : le pid du fichier suffit (celui du test, vivant)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            pid_file = self._pid_file(tmp, f"{os.getpid()}\n")
+            with mock.patch.object(lifecycle, "_container_running", return_value=False):
+                self.assertTrue(lifecycle.runner_running(pid_file, "opencode-runner-x"))
+
+    def test_pid_perime_tombe_sur_le_conteneur(self):
+        """Un pid mort ou illisible ne compte pas : seul le conteneur décide."""
+        process = subprocess.Popen([sys.executable, "-c", "pass"])
+        process.wait()  # pid récolté : os.kill lèvera ProcessLookupError
+        with tempfile.TemporaryDirectory() as tmp:
+            pid_file = self._pid_file(tmp, f"{process.pid}\n")
+            with mock.patch.object(lifecycle, "_container_running", return_value=True):
+                self.assertTrue(lifecycle.runner_running(pid_file, "opencode-runner-x"))
+            with mock.patch.object(lifecycle, "_container_running", return_value=False):
+                self.assertFalse(lifecycle.runner_running(pid_file, "opencode-runner-x"))
+
+    def test_conteneur_sans_pid(self):
+        """Non-régression : le backend container n'écrit pas de pid file.
+
+        `list` jugeait le runner sur le seul pid file : en mode container il
+        n'y en a pas, et « ARRÊTÉ » s'affichait pour un runner vivant
+        (constaté sur refonte-stgs, dont le socket acceptait les connexions).
+        """
+        with tempfile.TemporaryDirectory() as tmp:
+            pid_file = self._pid_file(tmp, None)
+            with mock.patch.object(lifecycle, "_container_running", return_value=True):
+                self.assertTrue(lifecycle.runner_running(pid_file, "opencode-runner-x"))
+
+    def test_aucun_backend(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pid_file = self._pid_file(tmp, None)
+            with mock.patch.object(lifecycle, "_container_running", return_value=False):
+                self.assertFalse(lifecycle.runner_running(pid_file, "opencode-runner-x"))
 
 
 if __name__ == "__main__":

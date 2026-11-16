@@ -9,8 +9,9 @@ Deux backends d'exécution, choisis par OPENCODE_PROJECT_RUNTIME
   dans l'image d'outillage (`Dockerfile.outillage`) avec le checkout et
   le projet montés aux mêmes chemins que sur l'hôte.
 
-Un seul runner peut tenir le socket : le contrôle du pid s'applique aux
-deux modes, et `stop_runner` nettoie les deux formes (un arrêt après un
+Un seul runner peut tenir le socket : `runner_running` considère les deux
+formes (le backend container n'écrit pas de pid file, son état vient de
+`docker inspect`) et `stop_runner` nettoie les deux (un arrêt après un
 changement de mode ne laisse pas de conteneur orphelin).
 """
 
@@ -102,8 +103,9 @@ def _start_runner_host(instance: Instance) -> bool:
 # --- backend container (mode container) ---
 
 
-def _runner_container_name(instance: Instance) -> str:
-    return f"opencode-runner-{instance.instance_id}"
+def runner_container_name(instance_id: str) -> str:
+    """Nom du conteneur du runner en mode container (par identifiant d'instance)."""
+    return f"opencode-runner-{instance_id}"
 
 
 def _container_running(name: str) -> bool:
@@ -139,7 +141,7 @@ def _container_start_command(
     """Commande `docker run` du runner en mode container (pure, testable)."""
     command = [
         "docker", "run", "-d",
-        "--name", _runner_container_name(instance),
+        "--name", runner_container_name(instance.instance_id),
         "--user", f"{os.getuid()}:{os.getgid()}",
     ]
     if docker_gid is not None:
@@ -168,7 +170,7 @@ def _container_start_command(
 
 
 def _start_runner_container(instance: Instance) -> bool:
-    name = _runner_container_name(instance)
+    name = runner_container_name(instance.instance_id)
 
     if _container_running(name):
         success("Runner MCP déjà démarré.")
@@ -205,16 +207,29 @@ def _start_runner_container(instance: Instance) -> bool:
 # --- interface publique ---
 
 
+def runner_running(pid_file: Path, container_name: str) -> bool:
+    """Vrai si un runner tient l'instance, backend hôte ou container.
+
+    Les deux formes sont contrôlées sans regarder le mode courant : le
+    backend container n'écrit pas de pid file (son état vient de
+    `docker inspect`), et un changement de mode peut laisser tourner un
+    runner de l'autre backend. Même règle que `stop_runner`, qui nettoie
+    les deux formes.
+    """
+    pid = _read_pid(pid_file)
+    if pid is not None and _pid_alive(pid):
+        return True
+    return _container_running(container_name)
+
+
 def start_runner(instance: Instance) -> bool:
     """Démarre `socket_server.py` si besoin ; attend que le socket existe."""
-    pid_file = instance.runner_pid_file
+    if runner_running(instance.runner_pid_file, runner_container_name(instance.instance_id)):
+        success("Runner MCP déjà démarré.")
+        return True
 
-    if pid_file.is_file():
-        pid = _read_pid(pid_file)
-        if pid is not None and _pid_alive(pid):
-            success("Runner MCP déjà démarré.")
-            return True
-        pid_file.unlink(missing_ok=True)
+    # Reste d'un démarrage précédent : pid périmé.
+    instance.runner_pid_file.unlink(missing_ok=True)
 
     if runtime_mode() == MODE_CONTAINER:
         return _start_runner_container(instance)
@@ -225,7 +240,7 @@ def _stop_runner_container(instance: Instance) -> None:
     """Supprime le conteneur du runner s'il existe (silencieux sinon)."""
     try:
         subprocess.run(
-            ["docker", "rm", "-f", _runner_container_name(instance)],
+            ["docker", "rm", "-f", runner_container_name(instance.instance_id)],
             capture_output=True, check=False,
         )
     except OSError:
