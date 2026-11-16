@@ -7,6 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import instance.context as context_mod  # noqa: E402
 import instance.identity as identity  # noqa: E402
 import instance.ports as ports_mod  # noqa: E402
 
@@ -81,6 +82,37 @@ class EnvFileTest(unittest.TestCase):
             self.assertEqual(values["OPENCODE_PROJECT"], "/p")
             self.assertEqual(values["OPENCODE_PASSWORD"], "abc=def")
             self.assertNotIn("MALFORMED", values)
+
+
+class ValidateContextReportTest(unittest.TestCase):
+    """validate_context_report : le code du validateur est rendu tel quel.
+
+    Non-régression : un `SystemExit(message)` plantait l'appelant dans
+    `int(exc.code)` — même défaut que l'adaptateur des commandes
+    (`run_shim`), rencontré une seconde fois dans la session et durci
+    plutôt que noté (règle frictions.md : promotion après récidive).
+    """
+
+    def setUp(self):
+        self.instance = identity.make_instance(Path("/home/alice/projet"), port=4096)
+        self.addCleanup(setattr, context_mod, "context_main", context_mod.context_main)
+
+    def report(self, code):
+        def fake_main(argv):
+            raise SystemExit(code)
+
+        context_mod.context_main = fake_main
+        return context_mod.validate_context_report(self.instance)
+
+    def test_code_entier_rendu_tel_quel(self):
+        self.assertEqual(self.report(0), 0)
+        self.assertEqual(self.report(2), 2)
+
+    def test_sans_code_rend_zero(self):
+        self.assertEqual(self.report(None), 0)
+
+    def test_message_rend_erreur_sans_crash(self):
+        self.assertEqual(self.report("usage : validateur"), 3)
 
 
 if __name__ == "__main__":
