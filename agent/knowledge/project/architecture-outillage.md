@@ -20,7 +20,7 @@ stabilisation) — voir « Deux modes d'exécution » plus bas.
 
 | Paquet | Rôle |
 |---|---|
-| `common/` | noyau partagé (console, chemins, git, erreurs, choix du runtime) |
+| `common/` | noyau partagé (console, chemins, sources de catalogue, git, erreurs, choix du runtime) |
 | `instance/` | identité d'instance (hash du chemin), `.env.d/`, ports, HOME |
 | `compose/` | unique frontière Docker (stacks projet + image d'outillage) |
 | `runner/` | runner MCP (backends hôte et container), diagnostics |
@@ -34,6 +34,17 @@ Chaque catalogue a un shim `tools/<nom>.py` qui exécute le paquet
 `tools/<nom>/` (le bash appelle le shim). Les tests vivent dans
 `tools/tests/` (`python3 -m unittest discover -s tools -p 'test_*.py'`),
 sans dépendance externe hormis `jsonschema` (validation du contexte projet).
+
+### Catalogues multi-sources
+
+Les catalogues de règles et de skills se chargent depuis **plusieurs
+racines** (« sources ») : `generique` (le dépôt lui-même) et
+`entreprise/` (couche entreprise). `common/sources.py` normalise des
+paires `(id, répertoire)` (valeurs CLI `id=chemin` répétables, un chemin
+nu rattaché à `generique` pour l'interface historique) ; un nom présent
+dans deux sources lève `SourceError`, les manifestes restant indexés par
+nom. Les modules restent mono-source (`--modules-dir`). Voir README
+« Sources de contenu » et `entreprise/README.md`.
 
 ### Pile d'imports (sens unique)
 

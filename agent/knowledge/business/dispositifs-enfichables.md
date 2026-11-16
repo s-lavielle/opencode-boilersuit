@@ -62,3 +62,19 @@ dépendance est satisfaite — sans intervention.
 
 Règle simple : sans `--cascade`, on ne casse rien et on ne tire rien ;
 avec, on aligne tout l'ensemble sur la demande.
+
+## Deux espaces de contenu
+
+Les dispositifs viennent de deux espaces, distingués par leur **source** :
+
+- **générique** (`rules/`, `skills/` du dépôt) — ce qui sert à n'importe
+  qui, quelle que soit l'entreprise ;
+- **entreprise** (`entreprise/`) — ce qui est transverse à tous les
+  projets de l'entreprise mais propre à celle-ci (workflow interne,
+  vocabulaire, procédures internes).
+
+Les deux espaces se gèrent de la même façon (activation par projet,
+dépendances, socle) ; seule la source change, affichée par `rule list` /
+`skill list`. Un nom est **unique entre les espaces** : un conflit est
+refusé au chargement. Le spécifique projet n'y va pas : il vit dans
+`agent/knowledge/` du projet concerné.

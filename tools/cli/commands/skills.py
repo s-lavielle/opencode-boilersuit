@@ -6,22 +6,23 @@ from pathlib import Path
 
 from common.console import error, info, success
 from common.errors import CommandError
-from common.paths import MODULES_DIR, PROG, RULES_DIR, SKILLS_DIR
+from common.paths import MODULES_DIR, PROG
+from common.sources import source_flags
 from instance.envfile import write_env
 from skill_config.cli import main as skill_main
 
+from . import run_shim
+
 
 def _run(argv: list[str]) -> int:
-    try:
-        return skill_main(argv)
-    except SystemExit as exc:
-        return int(exc.code or 0)
+    return run_shim(skill_main, argv)
 
 
 def _base() -> list[str]:
-    # skill_py préfixe toujours les répertoires catalogue et modules.
-    return ["--skills-dir", str(SKILLS_DIR), "--modules-dir", str(MODULES_DIR),
-            "--rules-dir", str(RULES_DIR)]
+    # skill_py préfixe toujours les catalogues (toutes sources) et modules.
+    return [*source_flags("--skills-dir", "skills"),
+            "--modules-dir", str(MODULES_DIR),
+            *source_flags("--rules-dir", "rules")]
 
 
 def cmd_skill(args: list[str]) -> int:

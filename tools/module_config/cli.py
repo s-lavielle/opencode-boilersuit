@@ -34,6 +34,7 @@ import argparse
 import json
 from pathlib import Path
 
+from common.sources import SourceError
 from deps.apply import Snapshot, apply_disable, apply_enable, load_snapshot, report_lines
 from deps.graph import KEYS, DepError, fmt
 
@@ -196,10 +197,12 @@ def main(argv=None) -> int:
                     choices=["list", "info", "enable", "disable", "generate",
                              "active", "servers", "check", "refresh-rules"])
     ap.add_argument("--modules-dir", required=True)
-    ap.add_argument("--skills-dir",
-                    help="catalogue des skills (défaut : <modules-dir>/../skills)")
-    ap.add_argument("--rules-dir",
-                    help="catalogue des règles (défaut : <modules-dir>/../rules)")
+    ap.add_argument("--skills-dir", action="append",
+                    help="catalogues des skills, « id=chemin » (répétable ; "
+                         "défaut : <modules-dir>/../skills)")
+    ap.add_argument("--rules-dir", action="append",
+                    help="catalogues des règles, « id=chemin » (répétable ; "
+                         "défaut : <modules-dir>/../rules)")
     ap.add_argument("--config-dir")
     ap.add_argument("--cascade", action="store_true")
     ap.add_argument("--json", action="store_true")
@@ -214,12 +217,15 @@ def main(argv=None) -> int:
         payload = cmd_list(args, modules)
     elif args.action in ("enable", "disable"):
         parent = Path(args.modules_dir).parent
-        snap = load_snapshot(
-            args.config_dir,
-            args.modules_dir,
-            args.skills_dir or parent / "skills",
-            args.rules_dir or parent / "rules",
-        )
+        try:
+            snap = load_snapshot(
+                args.config_dir,
+                args.modules_dir,
+                args.skills_dir or parent / "skills",
+                args.rules_dir or parent / "rules",
+            )
+        except SourceError as exc:
+            raise SystemExit(str(exc))
         cmd = cmd_enable if args.action == "enable" else cmd_disable
         payload = cmd(args, snap)
     elif args.action == "active":

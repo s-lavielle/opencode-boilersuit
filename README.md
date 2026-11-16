@@ -148,6 +148,7 @@ Arborescence du dépôt :
 ├── config/
 │   ├── AGENTS.md
 │   └── opencode.jsonc
+├── entreprise/        couche entreprise (règles et skills transverses)
 ├── modules/           catalogue des modules activables par projet
 ├── rules/             catalogue des règles activables par projet
 ├── Dockerfile
@@ -234,11 +235,47 @@ Le fichier du projet est donc une copie locale du template et n'est pas versionn
 
 ---
 
+# Sources de contenu : `generique` et `entreprise`
+
+Règles et skills sont chargés depuis plusieurs **sources** : une racine
+dont la mise en page reprend celle du dépôt (`rules/`, `skills/`), et
+d'où chaque dispositif tire sa provenance — affichée en colonne SOURCE
+par `rule list` / `skill list`.
+
+```text
+rules/  skills/         source generique : le dépôt lui-même —
+                        conventions utiles à n'importe qui
+entreprise/             source entreprise : règles et skills transverses
+                        à l'entreprise (voir entreprise/README.md)
+```
+
+- **Noms uniques entre les sources** : un même nom dans deux sources est
+  refusé au chargement, les deux fichiers étant nommés. Les manifestes
+  restant indexés par nom, `rule|skill enable|disable <projet> <nom>`
+  est inchangé ; pour « remplacer » un dispositif générique, le
+  désactiver et activer le sien sous un autre nom.
+- Les **dépendances** (`depends`) traversent les sources : une règle
+  entreprise peut exiger un skill générique. Le socle (`default: true`)
+  reste une propriété du dispositif.
+- Côté outils de catalogue, chaque `--rules-dir` / `--skills-dir` est
+  **répétable** et vaut `id=chemin` (un chemin nu est rattaché à la
+  source `generique`, compatibilité historique). L'ancien script bash
+  déprécié ne voit que la source `generique` : les dispositifs
+  `entreprise` déjà installés sont alors traités comme personnels —
+  jamais modifiés, simplement non gérés.
+- `entreprise/` reprend la mise en page d'un **dépôt de source** : sa
+  migration future vers un dépôt propre (source déclarée, checkout
+  externe) ne changera pas le chargement.
+
+---
+
 # Règles (`rules/`)
 
 Le noyau d'instructions des agents, `config/AGENTS.md`, ne contient que le
 mécanisme. Les règles elles-mêmes sont découpées, un thème par fichier,
-dans le catalogue `rules/` — **activables par projet**, comme les skills :
+dans les catalogues `rules/` (source `generique`) et `entreprise/rules/`
+(source `entreprise`, voir « Sources de contenu ») — **activables par
+projet**, comme les skills :
 
 ```text
 rules/
@@ -466,8 +503,9 @@ cp opencode-home/<id>/.config/opencode/opencode.jsonc ~/opencode.jsonc.bak
 # Skills (fonctionnalités activables)
 
 Un skill (procedurale, lisible par l'agent) est packagé en répertoire
-autonome de `skills/`, installé ou non **par projet**. Un skill non
-installé n'existe pas pour l'instance.
+autonome de `skills/` (et `entreprise/skills/` pour la couche
+entreprise, voir « Sources de contenu »), installé ou non **par
+projet**. Un skill non installé n'existe pas pour l'instance.
 
 ```text
 skills/

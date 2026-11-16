@@ -9,7 +9,8 @@ from pathlib import Path
 
 from common.console import GREEN, NC, RED, YELLOW, error, info, success, warn
 from common.gitinfo import template_source
-from common.paths import ENV_DIR, MODULES_DIR, RULES_DIR, SKILLS_DIR
+from common.paths import ENV_DIR, MODULES_DIR
+from common.sources import source_flags
 from compose.client import BASE_COMPOSE_FILE, Compose, compose_for
 from instance.context import show_context_state, sync_agent_context
 from instance.envfile import read_env_file, write_env
@@ -293,9 +294,9 @@ def cmd_diagnose(project_dir: Path) -> int:
 
     try:
         skill_main([
-            "--skills-dir", str(SKILLS_DIR),
+            *source_flags("--skills-dir", "skills"),
             "--modules-dir", str(MODULES_DIR),
-            "--rules-dir", str(RULES_DIR),
+            *source_flags("--rules-dir", "rules"),
             "check",
             "--config-dir", str(inst.config_dir),
         ])
@@ -311,9 +312,9 @@ def cmd_diagnose(project_dir: Path) -> int:
 
     try:
         rule_main([
-            "--rules-dir", str(RULES_DIR),
+            *source_flags("--rules-dir", "rules"),
             "--modules-dir", str(MODULES_DIR),
-            "--skills-dir", str(SKILLS_DIR),
+            *source_flags("--skills-dir", "skills"),
             "check",
             "--config-dir", str(inst.config_dir),
         ])

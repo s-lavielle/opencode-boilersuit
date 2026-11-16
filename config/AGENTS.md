@@ -22,6 +22,12 @@ S'y ajoutent les règles des **modules activés** : chaque module
 en même temps que ses MCP (ex. `modules/gitlab/rules/session-gitlab.md`,
 `modules/project-runner/rules/worktrees.md`).
 
+Règles et skills proviennent de deux **sources** : `rules/` et `skills/`
+à la racine du dépôt (source `generique`, conventions utiles à
+n'importe qui) et `entreprise/` (source `entreprise`, règles et skills
+transverses à l'entreprise). Un nom de dispositif est unique entre les
+sources ; `rule list` / `skill list` indiquent la source de chacun.
+
 Ces fichiers sont listés dans le champ `instructions` du `opencode.jsonc`
 de l'instance. Chaque projet n'active que les règles qui le concernent :
 **seules les règles listées s'appliquent**.
@@ -51,9 +57,10 @@ instance) : un chemin relatif serait résolu depuis le workspace du projet,
 pas depuis le répertoire de configuration.
 
 Les **skills** suivent le même principe : le catalogue vit dans `skills/`
-à la racine du dépôt, et `opencode-project-py skill enable|disable` décide
-quels skills sont copiés dans l'instance. Seuls les skills installés sont
-disponibles dans la session.
+(source `generique`) et `entreprise/skills/` (source `entreprise`), et
+`opencode-project-py skill enable|disable` décide quels skills sont
+copiés dans l'instance. Seuls les skills installés sont disponibles dans
+la session.
 
 `opencode-project-py start|restart|sync` resynchronise `AGENTS.md` et les
 règles actives depuis les catalogues, mais ne touche jamais au
