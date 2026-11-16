@@ -12,12 +12,19 @@ dans le frontmatter YAML (source unique, comme le SKILL.md d'un skill) :
 
 Le frontmatter est retiré à la copie : la règle livrée dans l'instance
 reste du texte pur (instructions / AGENTS.md).
+
+Chargement multi-sources : le catalogue peut venir de plusieurs racines
+(paires (id, répertoire), valeurs « id=chemin », ou répertoire seul —
+voir common/sources.py). La source d'une règle est sa provenance
+affichée ; un nom présent dans deux sources est refusé (SourceError) :
+les manifestes étant indexés par nom, l'état doit rester univoque.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
 
+from common.sources import SourceError, as_sources
 from deps.graph import parse_depends  # noqa: E402  (vocabulaire `depends`)
 from project_context import YamlError, parse_yaml  # noqa: E402
 from skill_config.catalog import TRUE  # noqa: E402  (normalisation des booléens)
@@ -52,8 +59,9 @@ def strip_frontmatter(text: str) -> str:
 
 
 class Rule:
-    def __init__(self, root: Path, name: str):
+    def __init__(self, root: Path, name: str, source: str = ""):
         self.name = name
+        self.source = source
         self.file = root / f"{name}{SUFFIX}"
         meta = frontmatter(self.file)
         self.description = str(meta.get("description") or "")
@@ -67,13 +75,24 @@ class Rule:
         return "socle" if self.is_default else "optionnel"
 
 
-def load_rules(root: Path) -> dict[str, Rule]:
-    """Règles du catalogue : fichiers <nom>.md de rules/."""
+def load_rules(roots) -> dict[str, Rule]:
+    """Règles du catalogue : fichiers <nom>.md de chaque source.
+
+    `roots` : répertoire seul, valeurs « id=chemin », ou paires
+    (id, répertoire) — voir common/sources.py. Un nom présent dans
+    deux sources lève SourceError.
+    """
     out: dict[str, Rule] = {}
-    if not root.is_dir():
-        return out
-    for p in sorted(root.glob(f"*{SUFFIX}")):
-        out[p.stem] = Rule(root, p.stem)
+    for sid, root in as_sources(roots):
+        if not root.is_dir():
+            continue
+        for p in sorted(root.glob(f"*{SUFFIX}")):
+            rule = Rule(root, p.stem, source=sid)
+            if rule.name in out:
+                raise SourceError(
+                    f"règle {rule.name} présente dans deux sources : "
+                    f"{out[rule.name].file} et {rule.file}")
+            out[rule.name] = rule
     return out
 
 

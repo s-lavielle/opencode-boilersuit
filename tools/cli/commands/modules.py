@@ -6,16 +6,16 @@ from pathlib import Path
 
 from common.console import error, info, success
 from common.errors import CommandError
-from common.paths import MODULES_DIR, PROG, RULES_DIR, SKILLS_DIR
+from common.paths import MODULES_DIR, PROG
+from common.sources import source_flags
 from instance.envfile import write_env
 from module_config.cli import main as module_main
 
+from . import run_shim
+
 
 def _run(argv: list[str]) -> int:
-    try:
-        return module_main(argv)
-    except SystemExit as exc:
-        return int(exc.code or 0)
+    return run_shim(module_main, argv)
 
 
 def cmd_module(args: list[str]) -> int:
@@ -56,7 +56,8 @@ def cmd_module(args: list[str]) -> int:
 
         rc = _run([
             action, "--modules-dir", str(MODULES_DIR),
-            "--skills-dir", str(SKILLS_DIR), "--rules-dir", str(RULES_DIR),
+            *source_flags("--skills-dir", "skills"),
+            *source_flags("--rules-dir", "rules"),
             "--config-dir", str(inst.config_dir), *names,
         ])
         if rc:

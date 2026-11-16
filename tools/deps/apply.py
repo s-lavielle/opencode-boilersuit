@@ -40,6 +40,8 @@ class Snapshot:
 def load_snapshot(config_dir, modules_dir, skills_dir, rules_dir) -> Snapshot:
     """Charge les trois catalogues et l'état de l'instance.
 
+    skills_dir / rules_dir : répertoire seul, valeurs « id=chemin » ou
+    paires (id, répertoire) — catalogues multi-sources (common/sources).
     config_dir=None : catalogue seul (aucun état), pour les commandes
     sans projet (`list`, `info`).
     """
@@ -56,8 +58,8 @@ def load_snapshot(config_dir, modules_dir, skills_dir, rules_dir) -> Snapshot:
     )
 
     modules = load_modules(Path(modules_dir))
-    skills = load_skills(Path(skills_dir))
-    rules = load_rules(Path(rules_dir))
+    skills = load_skills(skills_dir)
+    rules = load_rules(rules_dir)
     if config_dir is None:
         wanted = {kind: set() for kind in KINDS}
         return Snapshot(None, modules, skills, rules, wanted,

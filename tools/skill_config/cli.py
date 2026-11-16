@@ -24,21 +24,25 @@ Règles :
 - les répertoires hors catalogue ne sont jamais modifiés.
 
 Usage :
-  skill_config.py list     --skills-dir S --modules-dir M [--config-dir C]
+  skill_config.py list     --skills-dir S [--skills-dir id=S2] --modules-dir M [--config-dir C]
   skill_config.py info     --skills-dir S --modules-dir M <nom>
   skill_config.py enable   --skills-dir S --modules-dir M --config-dir C [--cascade] [--json] <nom>...
   skill_config.py disable  --skills-dir S --modules-dir M --config-dir C [--cascade] [--json] <nom>...
   skill_config.py generate --skills-dir S --modules-dir M --config-dir C [--json]
   skill_config.py active   --skills-dir S --modules-dir M [--config-dir C]
   skill_config.py check    --skills-dir S --modules-dir M --config-dir C
+
+Catalogues multi-sources : chaque `--skills-dir` / `--rules-dir` est
+répétable et vaut « id=chemin » (un chemin nu est rattaché à la source
+`generique`) — voir common/sources.py.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
 
+from common.sources import SourceError, parse_sources, sibling_sources
 from deps.apply import Snapshot, apply_disable, apply_enable, load_snapshot, report_lines
 from deps.graph import DepError, fmt_depends
 from deps.plan import KINDS, resolvable
@@ -91,12 +95,14 @@ def cmd_list(args, snap: Snapshot) -> dict:
         else:
             status = "actif"
         deps = ", ".join(fmt_depends(sk.depends)) or "—"
-        rows.append({"name": name, "state": status, "type": sk.type,
+        rows.append({"name": name, "source": sk.source, "state": status,
+                     "type": sk.type,
                      "depends": fmt_depends(sk.depends), "description": sk.description})
-        table_rows.append([name, (status, state_color[status]), sk.type, deps,
+        table_rows.append([name, sk.source or "—", (status, state_color[status]),
+                           sk.type, deps,
                            truncate(sk.description, DESC_MAX)])
     lines = (
-        render_table(["SKILL", "ÉTAT", "TYPE", "DÉPENDANCES", "DESCRIPTION"],
+        render_table(["SKILL", "SOURCE", "ÉTAT", "TYPE", "DÉPENDANCES", "DESCRIPTION"],
                      table_rows, color=use_color() and not args.json)
         if rows else ["(aucun skill)"]
     )
@@ -124,7 +130,8 @@ def cmd_info(args, snap: Snapshot) -> dict:
     if name not in snap.skills:
         raise SystemExit(f"skill inconnu : {name}")
     sk = snap.skills[name]
-    lines = [f"Skill : {sk.name}", f"  {sk.description}", f"  type : {sk.type}"]
+    lines = [f"Skill : {sk.name}", f"  {sk.description}", f"  type : {sk.type}",
+             f"  source : {sk.source or '—'}"]
     deps = fmt_depends(sk.depends)
     if deps:
         lines.append(f"  nécessite : {', '.join(deps)}")
@@ -211,10 +218,13 @@ COMMANDS = {
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("action", choices=sorted(COMMANDS))
-    ap.add_argument("--skills-dir", required=True)
+    ap.add_argument("--skills-dir", required=True, action="append",
+                    help="catalogue des skills, « id=chemin » (répétable ; "
+                         "chemin nu = source generique)")
     ap.add_argument("--modules-dir", required=True)
-    ap.add_argument("--rules-dir",
-                    help="catalogue des règles (défaut : <skills-dir>/../rules)")
+    ap.add_argument("--rules-dir", action="append",
+                    help="catalogues des règles, « id=chemin » (répétable ; "
+                         "défaut : <skills-dir>/../rules)")
     ap.add_argument("--config-dir")
     ap.add_argument("--cascade", action="store_true")
     ap.add_argument("--json", action="store_true")
@@ -226,12 +236,19 @@ def main(argv=None) -> int:
     if args.action in ("info", "enable", "disable") and not args.names:
         raise SystemExit("nom de skill requis")
 
-    snap = load_snapshot(
-        args.config_dir,
-        args.modules_dir,
-        args.skills_dir,
-        args.rules_dir or Path(args.skills_dir).parent / "rules",
-    )
+    try:
+        skills_sources = parse_sources(args.skills_dir)
+        rules_sources = (parse_sources(args.rules_dir)
+                         if args.rules_dir
+                         else sibling_sources(skills_sources, "rules"))
+        snap = load_snapshot(
+            args.config_dir,
+            args.modules_dir,
+            skills_sources,
+            rules_sources,
+        )
+    except SourceError as exc:
+        raise SystemExit(str(exc))
     payload = COMMANDS[args.action](args, snap)
 
     if args.json:

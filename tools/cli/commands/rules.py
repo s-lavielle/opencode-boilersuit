@@ -6,22 +6,23 @@ from pathlib import Path
 
 from common.console import error, info, success
 from common.errors import CommandError
-from common.paths import MODULES_DIR, PROG, RULES_DIR, SKILLS_DIR
+from common.paths import MODULES_DIR, PROG
+from common.sources import source_flags
 from instance.envfile import write_env
 from rule_config.cli import main as rule_main
 
+from . import run_shim
+
 
 def _run(argv: list[str]) -> int:
-    try:
-        return rule_main(argv)
-    except SystemExit as exc:
-        return int(exc.code or 0)
+    return run_shim(rule_main, argv)
 
 
 def _base() -> list[str]:
-    # rule_py préfixe toujours les répertoires catalogue et modules.
-    return ["--rules-dir", str(RULES_DIR), "--modules-dir", str(MODULES_DIR),
-            "--skills-dir", str(SKILLS_DIR)]
+    # rule_py préfixe toujours les catalogues (toutes sources) et modules.
+    return [*source_flags("--rules-dir", "rules"),
+            "--modules-dir", str(MODULES_DIR),
+            *source_flags("--skills-dir", "skills")]
 
 
 def cmd_rule(args: list[str]) -> int:

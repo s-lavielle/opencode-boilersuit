@@ -290,7 +290,7 @@ class CmdTest(unittest.TestCase):
         payload = rc.cmd_list(self.args(),
                               self.snap(wanted={"socle", "opt"}, skills={"socle"}))
         self.assertEqual(payload["lines"][0].split(),
-                         ["RÈGLE", "ÉTAT", "TYPE", "DÉPENDANCES", "DESCRIPTION"])
+                         ["RÈGLE", "SOURCE", "ÉTAT", "TYPE", "DÉPENDANCES", "DESCRIPTION"])
         self.assertIn("Actives : opt, socle", payload["lines"][-1])
 
     def test_enable_refuse_dependance_manquante(self):

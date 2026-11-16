@@ -20,7 +20,8 @@ from pathlib import Path
 
 from common.console import success
 from common.gitinfo import template_check_branch
-from common.paths import CONFIG_TEMPLATE_DIR, MODULES_DIR, RULES_DIR, SKILLS_DIR
+from common.paths import CONFIG_TEMPLATE_DIR, MODULES_DIR
+from common.sources import source_flags
 from instance.context import init_project_context, show_context_state, sync_agent_context
 from instance.envfile import write_env
 from instance.identity import Instance
@@ -72,9 +73,9 @@ def sync_common_config(instance: Instance) -> None:
     # sont signalés à chaque synchro.
     _run_bested_effort(skill_main, [
         "generate",
-        "--skills-dir", str(SKILLS_DIR),
+        *source_flags("--skills-dir", "skills"),
         "--modules-dir", str(MODULES_DIR),
-        "--rules-dir", str(RULES_DIR),
+        *source_flags("--rules-dir", "rules"),
         "--config-dir", str(config_dir),
     ])
 
@@ -92,9 +93,9 @@ def sync_common_config(instance: Instance) -> None:
     # L'état est piloté par le manifeste rules.yaml.
     _run_bested_effort(rule_main, [
         "generate",
-        "--rules-dir", str(RULES_DIR),
+        *source_flags("--rules-dir", "rules"),
         "--modules-dir", str(MODULES_DIR),
-        "--skills-dir", str(SKILLS_DIR),
+        *source_flags("--skills-dir", "skills"),
         "--config-dir", str(config_dir),
     ])
 

@@ -27,21 +27,25 @@ Règles :
 - les fichiers hors catalogue ne sont jamais modifiés.
 
 Usage :
-  rule_config.py list     --rules-dir R --modules-dir M [--config-dir C]
+  rule_config.py list     --rules-dir R [--rules-dir id=R2] --modules-dir M [--config-dir C]
   rule_config.py info     --rules-dir R --modules-dir M <nom>
   rule_config.py enable   --rules-dir R --modules-dir M --config-dir C [--cascade] [--json] <nom>...
   rule_config.py disable  --rules-dir R --modules-dir M --config-dir C [--cascade] [--json] <nom>...
   rule_config.py generate --rules-dir R --modules-dir M --config-dir C [--json]
   rule_config.py active   --rules-dir R --modules-dir M [--config-dir C]
   rule_config.py check    --rules-dir R --modules-dir M --config-dir C
+
+Catalogues multi-sources : chaque `--rules-dir` / `--skills-dir` est
+répétable et vaut « id=chemin » (un chemin nu est rattaché à la source
+`generique`) — voir common/sources.py.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
 
+from common.sources import SourceError, parse_sources, sibling_sources
 from deps.apply import Snapshot, apply_disable, apply_enable, load_snapshot, report_lines
 from deps.graph import DepError, fmt_depends
 from deps.plan import KINDS, resolvable
@@ -94,13 +98,15 @@ def cmd_list(args, snap: Snapshot) -> dict:
         else:
             status = "actif"
         deps = ", ".join(fmt_depends(rule.depends)) or "—"
-        rows.append({"name": name, "state": status, "type": rule.type,
+        rows.append({"name": name, "source": rule.source, "state": status,
+                     "type": rule.type,
                      "depends": fmt_depends(rule.depends),
                      "description": rule.description})
-        table_rows.append([name, (status, state_color[status]), rule.type, deps,
+        table_rows.append([name, rule.source or "—", (status, state_color[status]),
+                           rule.type, deps,
                            truncate(rule.description, DESC_MAX)])
     lines = (
-        render_table(["RÈGLE", "ÉTAT", "TYPE", "DÉPENDANCES", "DESCRIPTION"],
+        render_table(["RÈGLE", "SOURCE", "ÉTAT", "TYPE", "DÉPENDANCES", "DESCRIPTION"],
                      table_rows, color=use_color() and not args.json)
         if rows else ["(aucune règle)"]
     )
@@ -128,11 +134,13 @@ def cmd_info(args, snap: Snapshot) -> dict:
     if name not in snap.rules:
         raise SystemExit(f"règle inconnue : {name}")
     rule = snap.rules[name]
-    lines = [f"Règle : {rule.name}", f"  {rule.description}", f"  type : {rule.type}"]
+    lines = [f"Règle : {rule.name}", f"  {rule.description}", f"  type : {rule.type}",
+             f"  source : {rule.source or '—'}"]
     deps = fmt_depends(rule.depends)
     if deps:
         lines.append(f"  nécessite : {', '.join(deps)}")
-    lines.append(f"  fichier : rules/{rule.name}.md")
+    prefix = "" if rule.source in ("", "generique") else f"{rule.source}/"
+    lines.append(f"  fichier : {prefix}rules/{rule.name}.md")
     return {"lines": lines}
 
 
@@ -216,10 +224,13 @@ COMMANDS = {
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("action", choices=sorted(COMMANDS))
-    ap.add_argument("--rules-dir", required=True)
+    ap.add_argument("--rules-dir", required=True, action="append",
+                    help="catalogue des règles, « id=chemin » (répétable ; "
+                         "chemin nu = source generique)")
     ap.add_argument("--modules-dir", required=True)
-    ap.add_argument("--skills-dir",
-                    help="catalogue des skills (défaut : <rules-dir>/../skills)")
+    ap.add_argument("--skills-dir", action="append",
+                    help="catalogues des skills, « id=chemin » (répétable ; "
+                         "défaut : <rules-dir>/../skills)")
     ap.add_argument("--config-dir")
     ap.add_argument("--cascade", action="store_true")
     ap.add_argument("--json", action="store_true")
@@ -231,12 +242,19 @@ def main(argv=None) -> int:
     if args.action in ("info", "enable", "disable") and not args.names:
         raise SystemExit("nom de règle requis")
 
-    snap = load_snapshot(
-        args.config_dir,
-        args.modules_dir,
-        args.skills_dir or Path(args.rules_dir).parent / "skills",
-        args.rules_dir,
-    )
+    try:
+        rules_sources = parse_sources(args.rules_dir)
+        skills_sources = (parse_sources(args.skills_dir)
+                          if args.skills_dir
+                          else sibling_sources(rules_sources, "skills"))
+        snap = load_snapshot(
+            args.config_dir,
+            args.modules_dir,
+            skills_sources,
+            rules_sources,
+        )
+    except SourceError as exc:
+        raise SystemExit(str(exc))
     payload = COMMANDS[args.action](args, snap)
 
     if args.json:

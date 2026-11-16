@@ -375,7 +375,7 @@ class CmdTest(unittest.TestCase):
                                         modules={"gitlab"}))
         lines = payload["lines"]
         self.assertEqual(lines[0].split(),
-                         ["SKILL", "ÉTAT", "TYPE", "DÉPENDANCES", "DESCRIPTION"])
+                         ["SKILL", "SOURCE", "ÉTAT", "TYPE", "DÉPENDANCES", "DESCRIPTION"])
         self.assertIn("Actifs : opt, socle", lines[-1])
         self.assertNotIn("\x1b", "\n".join(lines))
 
