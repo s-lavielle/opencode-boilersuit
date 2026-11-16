@@ -70,6 +70,11 @@ def validate_context_report(instance: Instance) -> int:
             "--status-file", str(instance.context_status_file),
         ])
     except SystemExit as exc:  # argparse du validateur
-        return int(exc.code or 0)
+        code = exc.code
+        if code is None:
+            return 0
+        if isinstance(code, int):
+            return code
+        return 3  # SystemExit(message) : erreur, jamais un crash
     except Exception as exc:  # noqa: BLE001
         raise CommandError(str(exc), exit_code=3) from exc
