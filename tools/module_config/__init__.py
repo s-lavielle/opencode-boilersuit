@@ -1,24 +1,13 @@
-"""Gestion des modules activables d'une instance OpenCode (paquet).
+"""Famille « module » : catalogue, état, génération de la config.
 
-Le code de tools/module_config.py est découpé ici : jsonc, regions, model,
-render, requires, cli. La docstring historique de l'outil (règles, usage)
-vit dans cli.py, dont argparse s'en sert pour --help.
+Adaptateur de la famille sur le moteur commun (`assets/`) ; la
+commande unique est `assets.cli` (`asset … --type module`). Ce module
+conserve la mécanique propre aux modules : parseur JSONC, régions
+générées du opencode.jsonc (`regions`), assemblage du AGENTS.md
+(`agents_md`), prérequis (`requires`).
 """
 
-from project_context import load_yaml_file
-
-from .cli import (
-    cmd_active,
-    cmd_check,
-    cmd_disable,
-    cmd_enable,
-    cmd_generate,
-    cmd_info,
-    cmd_list,
-    cmd_refresh_rules,
-    cmd_servers,
-    main,
-)
+from .agents_md import write_agents_rules
 from .jsonc import (
     _mask_comments,
     _scan,
@@ -27,6 +16,7 @@ from .jsonc import (
     load_jsonc,
     strip_jsonc,
 )
+from .kind import MODULE_KIND
 from .model import (
     CFG,
     MANIFEST,
@@ -36,7 +26,9 @@ from .model import (
     infer_active,
     load_modules,
     plugins_targets,
+    post_action,
     read_manifest,
+    has_manifest,
     rules_targets,
     sync_rules,
     write_manifest,
@@ -56,13 +48,45 @@ from .regions import (
     splice,
     strip_legacy_rule_entries,
 )
-from .render import (
-    COLORS,
-    DESC_MAX,
-    RESET,
-    post_action,
-    render_table,
-    truncate,
-    use_color,
-)
 from .requires import check_requires
+
+KIND = MODULE_KIND
+
+__all__ = [
+    "BEGIN_CORE_RULES",
+    "BEGIN_MCP",
+    "BEGIN_MODULE_RULES",
+    "CFG",
+    "END_CORE_RULES",
+    "END_MCP",
+    "END_MODULE_RULES",
+    "KIND",
+    "MANIFEST",
+    "Module",
+    "_mask_comments",
+    "_scan",
+    "check_requires",
+    "effective_active",
+    "ensure_mcp_region",
+    "ensure_rules_region",
+    "find_top_level_key",
+    "generate",
+    "has_manifest",
+    "has_markers",
+    "infer_active",
+    "jsonc_to_json",
+    "load_jsonc",
+    "load_modules",
+    "plugins_targets",
+    "post_action",
+    "read_manifest",
+    "render_mcp_block",
+    "render_rules_lines",
+    "rules_targets",
+    "splice",
+    "strip_jsonc",
+    "strip_legacy_rule_entries",
+    "sync_rules",
+    "write_agents_rules",
+    "write_manifest",
+]

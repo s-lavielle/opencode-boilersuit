@@ -16,6 +16,7 @@ import urllib.request
 
 from common.console import error, info, success, warn
 from common.paths import MODULES_DIR, PROG, SERVICE
+from common.sources import asset_flags
 from compose.client import Compose, active_module_names
 from instance.identity import Instance
 
@@ -87,9 +88,10 @@ def mcp_connected(status_line: str) -> bool:
 def expected_servers(instance: Instance) -> list[str]:
     """Noms des serveurs MCP attendus (modules actifs de l'instance)."""
     try:
+        from common.sources import family_sources
         from module_config import load_modules
 
-        modules = load_modules(MODULES_DIR)
+        modules = load_modules(family_sources("modules"))
         names: list[str] = []
         for name in active_module_names(instance):
             names.extend(modules[name].servers)
@@ -121,12 +123,13 @@ def check_modules(instance: Instance, compose: Compose) -> int:
     problems = 0
 
     # Prérequis déclarés (fichiers hôte, variables, binaires).
-    from module_config.cli import main as module_main
+    from assets.cli import main as asset_main
 
     try:
-        if module_main([
+        if asset_main([
             "check",
-            "--modules-dir", str(MODULES_DIR),
+            "--type", "module",
+            *asset_flags(),
             "--config-dir", str(instance.config_dir),
         ]) != 0:
             problems = 1
@@ -173,7 +176,7 @@ def check_modules(instance: Instance, compose: Compose) -> int:
             success(f"MCP {name} connecté.")
         elif not re.search(name, fresh, re.IGNORECASE):
             error(f"Le serveur MCP '{name}' est absent de la configuration chargée.")
-            info(f"Régénérez la config : {PROG} module generate {instance.project_dir}")
+            info(f"Régénérez la config : {PROG} asset generate {instance.project_dir}")
             problems = 1
         elif mcp_needs_auth(line):
             error(f"MCP {name} en attente d'authentification.")
@@ -187,8 +190,15 @@ def check_modules(instance: Instance, compose: Compose) -> int:
 
     # Vérifications spécifiques portées par les modules, exécutées dans
     # le conteneur (contrat : le script lit l'environnement du service).
+    try:
+        from compose.client import module_catalog
+
+        catalog = module_catalog()
+    except Exception:  # noqa: BLE001 — diagnostic, jamais bloquant
+        catalog = {}
     for mod in active:
-        check_sh = MODULES_DIR / mod / "check.sh"
+        mod_dir = catalog[mod].dir if mod in catalog else MODULES_DIR / mod
+        check_sh = mod_dir / "check.sh"
         if not check_sh.is_file():
             continue
         if compose.service_running() and _run_check_sh(compose, check_sh):

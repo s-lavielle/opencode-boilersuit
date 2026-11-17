@@ -1,48 +1,40 @@
-"""Synchronisation des skills dans l'instance (code déplacé de tools/skill_config.py)."""
+"""Installation des skills dans l'instance : copie de l'arborescence.
+
+Un skill actif est copié tel quel dans `<config-dir>/skills/<nom>/`.
+Le squelette de synchro est commun (`assets.sync`).
+"""
 
 from __future__ import annotations
 
 import shutil
 from pathlib import Path
 
-from deps.graph import DepGraph, KEYS, Node, graph_with_leaves
-from deps.plan import resolvable
+from assets.sync import sync_copies
 
 from .catalog import Skill
-from .state import SKILLS_SUBDIR, installed_names
+from .state import SKILLS_SUBDIR
 
-# ------------------------------------------------------------- synchro
+
+def _install(name: str, skill: Skill, base: Path) -> None:
+    dest = base / name
+    if dest.is_dir():
+        shutil.rmtree(dest)
+    shutil.copytree(skill.dir, dest)
+
+
+def _remove(name: str, base: Path) -> None:
+    shutil.rmtree(base / name)
 
 
 def sync_skills(config_dir: Path, skills: dict[str, Skill], state: set[str],
                 actives: dict[str, set[str]]) -> dict:
-    """Copie les skills installables de l'instance, retire les inactifs.
+    """Copie les skills installables, retire les sortis de l'état.
 
-    `actives` : ensembles actifs des autres types (« module »…). Un skill
-    dont une dépendance (module ou skill) n'est pas satisfaite n'est pas
-    copié, mais n'est jamais supprimé s'il est déjà installé : il rejoint
-    l'instance dès que la dépendance est satisfaite. Les répertoires hors
-    catalogue ne sont jamais touchés.
+    `actives` : ensembles actifs des familles (« module »…). Un skill
+    dont une dépendance n'est pas satisfaite n'est pas copié, mais
+    n'est jamais supprimé s'il est déjà installé : il rejoint
+    l'instance dès que la dépendance est satisfaite. Les répertoires
+    hors catalogue ne sont jamais touchés.
     """
-    base = config_dir / SKILLS_SUBDIR
-    base.mkdir(parents=True, exist_ok=True)
-
-    devices: dict[Node, dict[str, list[str]]] = {
-        ("skill", name): sk.depends for name, sk in skills.items()
-    }
-    graph = graph_with_leaves(devices, actives)
-    installable, pending_nodes = resolvable(graph, "skill", set(state), actives)
-    pending = {node[1]: causes for node, causes in pending_nodes.items()}
-    wanted = {name for _, name in installable} & set(skills)
-
-    for name in sorted(wanted):
-        dest = base / name
-        if dest.is_dir():
-            shutil.rmtree(dest)
-        shutil.copytree(skills[name].dir, dest)
-
-    removed = sorted((installed_names(config_dir) & set(skills)) - state)
-    for name in removed:
-        shutil.rmtree(base / name)
-
-    return {"installed": sorted(wanted), "pending": pending, "removed": removed}
+    return sync_copies("skill", config_dir, skills, state, actives,
+                       _install, _remove, SKILLS_SUBDIR)

@@ -6,10 +6,10 @@
 
 ## Virgule avalée dans le commentaire de fin de région (cosmétique)
 
-**Constaté** : 2026-11-11 (session dispositifs enfichables, test sur
+**Constaté** : 2026-11-11 (session assets enfichables, test sur
 copie de l'instance refonte-stgs).
 
-Quand `rule generate` crée la région `rules` **après** une région
+Quand `asset generate --type rule` crée la région `rules` **après** une région
 `module-rules` existante, la virgule séparatrice atterrit dans le
 commentaire de fin de la région précédente :
 
@@ -45,3 +45,23 @@ moyens (données, médias, dumps).
 uploads) ; seuils ajustables `GORTEX_MAX_FILE_SIZE` et
 `GORTEX_MEMLIMIT`. Session dédiée à venir ; si le point revient →
 proposition de check ou de garde-fou.
+
+## Dépendance vers un fragment non satisfaite à la génération (corrigé)
+
+**Constaté** : 2026-11-17 (refactorisation « assets », lecture de
+`_generate_rules` / `sync_skills`).
+
+Les générateurs de règles et de skills passaient aux actives un
+ensemble **partiel** (sans les fragments de contexte) : une règle ou un
+skill dont la dépendance était un fragment actif (ex.
+`rules/fichiers-echange.md` → `exchange-dir`) était classée « en
+attente » et **jamais installée sur une instance neuve**, alors que
+`list` l'affichait installable (`_pending_map`, lui, passait toutes les
+familles). Les actifs déjà en place n'étaient pas purgés : le défaut ne
+se voyait pas sur une instance existante.
+
+**Corrigé** par la refactorisation : les actives sont désormais les
+ensembles présents de **toutes** les familles, pour l'affichage comme
+pour la synchro — les deux calculs coïncident par construction.
+Non-régression : `tools/tests/test_assets_cli.py`
+(`test_dependance_fragment_active_installe_la_regle`).

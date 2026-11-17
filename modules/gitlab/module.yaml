@@ -1,8 +1,8 @@
-# Métadonnées du module — consommées par `opencode-project-py module`.
+# Métadonnées du module — consommées par `opencode-project-py asset`.
 #
-# depends   : dépendances entre dispositifs (vocabulaire unifié de
+# depends   : dépendances entre assets (vocabulaire unifié de
 #             tools/deps : modules, skills, rules). Sans `--cascade`,
-#             `module enable` refuse si une dépendance manque.
+#             `asset enable` refuse si une dépendance manque.
 # requires  : prérequis vérifiés à l'activation et par `diagnose`
 #             (niveau avertissement : l'absence est signalée, pas bloquante).
 # image     : script d'installation dans l'image Docker (exécuté en root

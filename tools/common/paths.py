@@ -28,7 +28,7 @@ CONFIG_TEMPLATE_DIR = REPO_ROOT / "config"
 # Sources de catalogue (voir common/sources.py) : racines dont la mise en
 # page reprend celle du dépôt (rules/, skills/). `generique` = le dépôt
 # lui-même ; `entreprise/` = la couche entreprise, transverse. Un nom de
-# dispositif est unique entre les sources.
+# asset est unique entre les sources.
 SOURCES = (
     ("generique", REPO_ROOT),
     ("entreprise", REPO_ROOT / "entreprise"),

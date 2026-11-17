@@ -17,23 +17,35 @@ from instance.identity import Instance
 BASE_COMPOSE_FILE = REPO_ROOT / "compose.yaml"
 
 
+def module_catalog() -> dict:
+    """Catalogue modules du dépôt (toutes sources). Jamais bloquant."""
+    from common.sources import family_sources
+    from module_config import load_modules
+
+    return load_modules(family_sources("modules"))
+
+
 def active_module_names(instance: Instance) -> list[str]:
     """Modules actifs de l'instance (manifeste, sinon inférés du opencode.jsonc)."""
     try:
-        from module_config import effective_active, load_modules
+        from module_config import effective_active
 
-        modules = load_modules(MODULES_DIR)
-        return list(effective_active(instance.config_dir, modules))
+        return list(effective_active(instance.config_dir, module_catalog()))
     except Exception:  # noqa: BLE001 — jamais bloquant pour docker
         return []
 
 
 def module_compose_files(instance: Instance) -> list[Path]:
     """Fragments Compose (`modules/<nom>/compose.yaml`) des modules actifs."""
+    try:
+        modules = module_catalog()
+    except Exception:  # noqa: BLE001 — jamais bloquant pour docker
+        modules = {}
     files: list[Path] = []
     for name in active_module_names(instance):
-        fragment = MODULES_DIR / name / "compose.yaml"
-        if fragment.is_file():
+        mod = modules.get(name)
+        fragment = mod.compose_file if mod else MODULES_DIR / name / "compose.yaml"
+        if fragment and fragment.is_file():
             files.append(fragment)
     return files
 

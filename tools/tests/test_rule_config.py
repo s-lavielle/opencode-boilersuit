@@ -15,6 +15,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import rule_config as rc  # noqa: E402
+from assets import cli as asset_cli  # noqa: E402
 from deps.apply import Snapshot  # noqa: E402
 from module_config.agents_md import BEGIN as AGENTS_BEGIN  # noqa: E402
 
@@ -46,9 +47,9 @@ OPENCODE_JSONC = """\
 
 
 def make_rule(root: Path, name: str, description="Règle de test",
-              default=True, modules=(), skills=(), rules=()):
+              default=True, modules=(), skills=(), rules=(), contexts=()):
     dep = ""
-    if modules or skills or rules:
+    if modules or skills or rules or contexts:
         dep = "depends:\n"
         if modules:
             dep += "  modules:\n" + "".join(f"    - {m}\n" for m in modules)
@@ -56,6 +57,8 @@ def make_rule(root: Path, name: str, description="Règle de test",
             dep += "  skills:\n" + "".join(f"    - {s}\n" for s in skills)
         if rules:
             dep += "  rules:\n" + "".join(f"    - {r}\n" for r in rules)
+        if contexts:
+            dep += "  contexts:\n" + "".join(f"    - {c}\n" for c in contexts)
     text = RULE_MD.format(name=name, default="true" if default else "false",
                           depends=dep).replace("description: Règle de test",
                                                f'description: "{description}"')
@@ -274,7 +277,8 @@ class CmdTest(unittest.TestCase):
 
     def args(self, *names, cascade=False):
         return argparse.Namespace(config_dir=str(self.config_dir), json=False,
-                                  cascade=cascade, names=list(names))
+                                  cascade=cascade, names=list(names),
+                                  type="rule")
 
     def snap(self, wanted=(), present=(), skills=()):
         # Les skills actifs du fixture sont aussi installés dans l'instance
@@ -286,30 +290,32 @@ class CmdTest(unittest.TestCase):
         return make_snap(self.config_dir, self.rules, wanted, present, skills)
 
     def test_enable_et_liste(self):
-        rc.cmd_enable(self.args("opt"), self.snap(wanted={"socle"}, skills={"socle"}))
+        asset_cli.cmd_enable(self.args("opt"), self.snap(wanted={"socle"}, skills={"socle"}))
         self.assertEqual(rc.read_manifest(self.config_dir), (["opt"], []))
         self.assertTrue((self.config_dir / "rules" / "opt.md").is_file())
-        payload = rc.cmd_list(self.args(),
+        payload = asset_cli.cmd_list(self.args(),
                               self.snap(wanted={"socle", "opt"}, skills={"socle"}))
-        self.assertEqual(payload["lines"][0].split(),
-                         ["RÈGLE", "SOURCE", "ÉTAT", "TYPE", "DÉPENDANCES", "DESCRIPTION"])
-        self.assertIn("Actives : opt, socle", payload["lines"][-1])
+        self.assertEqual(
+            payload["lines"][0].split(),
+            ["ASSET", "TYPE", "SOURCE", "ÉTAT", "NATURE", "DÉPEND", "DE",
+             "NOTES", "DESCRIPTION"])
+        self.assertIn("Règles actives : opt, socle", payload["lines"][-1])
 
     def test_enable_refuse_dependance_manquante(self):
         with self.assertRaises(SystemExit) as ctx:
-            rc.cmd_enable(self.args("opt"), self.snap(wanted={"socle"}))
+            asset_cli.cmd_enable(self.args("opt"), self.snap(wanted={"socle"}))
         self.assertIn("nécessite skill socle", str(ctx.exception))
-        self.assertIn("skill enable", str(ctx.exception))
+        self.assertIn("asset enable --type skill", str(ctx.exception))
         self.assertIsNone(rc.read_manifest(self.config_dir))
 
     def test_list_en_attente(self):
-        payload = rc.cmd_list(self.args(), self.snap(wanted={"opt"}))
-        self.assertIn("En attente : opt (nécessite : skill socle)", payload["lines"])
+        payload = asset_cli.cmd_list(self.args(), self.snap(wanted={"opt"}))
+        self.assertIn("En attente : règle opt (nécessite : skill socle)", payload["lines"])
 
     def test_info(self):
-        payload = rc.cmd_info(self.args("opt"), self.snap())
+        payload = asset_cli.cmd_info(self.args("opt"), self.snap())
         sortie = "\n".join(payload["lines"])
-        self.assertIn("type : optionnel", sortie)
+        self.assertIn("nature : optionnel", sortie)
         self.assertIn("nécessite : skill socle", sortie)
 
 

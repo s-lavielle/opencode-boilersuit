@@ -17,6 +17,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import skill_config as sc  # noqa: E402
+from assets import cli as asset_cli  # noqa: E402
 from deps.apply import Snapshot  # noqa: E402
 
 SKILL_MD = """\
@@ -310,23 +311,24 @@ class CmdTest(unittest.TestCase):
 
     def args(self, *names, cascade=False):
         return argparse.Namespace(config_dir=str(self.config_dir), json=False,
-                                  cascade=cascade, names=list(names))
+                                  cascade=cascade, names=list(names),
+                                  type="skill")
 
     def snap(self, wanted_skill=(), present_skill=(), modules=()):
         return make_snap(self.config_dir, self.skills, wanted_skill, present_skill,
                          modules)
 
     def test_enable_ecrit_le_manifeste(self):
-        sc.cmd_enable(self.args("opt"),
+        asset_cli.cmd_enable(self.args("opt"),
                       self.snap(wanted_skill={"socle"}, modules={"gitlab"}))
         self.assertEqual(sc.read_manifest(self.config_dir), (["opt"], []))
         self.assertTrue((self.config_dir / "skills" / "opt" / "SKILL.md").is_file())
 
     def test_enable_refuse_dependance_non_satisfaite(self):
         with self.assertRaises(SystemExit) as ctx:
-            sc.cmd_enable(self.args("opt"), self.snap())
+            asset_cli.cmd_enable(self.args("opt"), self.snap())
         self.assertIn("nécessite module gitlab", str(ctx.exception))
-        self.assertIn("module enable", str(ctx.exception))
+        self.assertIn("asset enable --type module", str(ctx.exception))
         self.assertIn("--cascade", str(ctx.exception))
         # Rien n'est installé ni enregistré.
         self.assertIsNone(sc.read_manifest(self.config_dir))
@@ -334,7 +336,7 @@ class CmdTest(unittest.TestCase):
 
     def test_enable_skill_inconnu(self):
         with self.assertRaises(SystemExit) as ctx:
-            sc.cmd_enable(self.args("fantome"), self.snap())
+            asset_cli.cmd_enable(self.args("fantome"), self.snap())
         self.assertIn("inconnu", str(ctx.exception))
 
     def test_disable_refuse_si_dependant_actif(self):
@@ -347,7 +349,7 @@ class CmdTest(unittest.TestCase):
                          present_skill={"socle", "opt", "opt2"},
                          modules={"gitlab"})
         with self.assertRaises(SystemExit) as ctx:
-            sc.cmd_disable(self.args("opt"), snap)
+            asset_cli.cmd_disable(self.args("opt"), snap)
         self.assertIn("encore requis par skill opt2", str(ctx.exception))
 
     def test_disable_cascade_retire_les_dependants(self):
@@ -357,58 +359,60 @@ class CmdTest(unittest.TestCase):
                          wanted_skill={"socle", "opt", "opt2"},
                          present_skill={"socle", "opt", "opt2"},
                          modules={"gitlab"})
-        sc.cmd_disable(self.args("opt", cascade=True), snap)
+        asset_cli.cmd_disable(self.args("opt", cascade=True), snap)
         # socle conservé ; les optionnels sortent simplement de l'état.
         self.assertEqual(sc.read_manifest(self.config_dir), ([], []))
         self.assertFalse((self.config_dir / "skills" / "opt").exists())
         self.assertFalse((self.config_dir / "skills" / "opt2").exists())
 
     def test_disable_du_socle(self):
-        sc.cmd_disable(self.args("socle"),
+        asset_cli.cmd_disable(self.args("socle"),
                        self.snap(wanted_skill={"socle"}, present_skill={"socle"}))
         self.assertEqual(sc.read_manifest(self.config_dir), ([], ["socle"]))
         self.assertFalse((self.config_dir / "skills" / "socle").exists())
 
     def test_list_avec_projet(self):
-        sc.cmd_enable(self.args("opt"), self.snap(modules={"gitlab"}))
-        payload = sc.cmd_list(self.args(),
+        asset_cli.cmd_enable(self.args("opt"), self.snap(modules={"gitlab"}))
+        payload = asset_cli.cmd_list(self.args(),
                               self.snap(wanted_skill={"socle", "opt"},
                                         modules={"gitlab"}))
         lines = payload["lines"]
-        self.assertEqual(lines[0].split(),
-                         ["SKILL", "SOURCE", "ÉTAT", "TYPE", "DÉPENDANCES", "DESCRIPTION"])
-        self.assertIn("Actifs : opt, socle", lines[-1])
+        self.assertEqual(
+            lines[0].split(),
+            ["ASSET", "TYPE", "SOURCE", "ÉTAT", "NATURE", "DÉPEND", "DE",
+             "NOTES", "DESCRIPTION"])
+        self.assertIn("Skills actifs : opt, socle", lines[-1])
         self.assertNotIn("\x1b", "\n".join(lines))
 
     def test_list_signale_les_en_attente(self):
-        payload = sc.cmd_list(self.args(),
+        payload = asset_cli.cmd_list(self.args(),
                               self.snap(wanted_skill={"opt"}))
-        self.assertIn("En attente : opt (nécessite : module gitlab)", payload["lines"])
+        self.assertIn("En attente : skill opt (nécessite : module gitlab)", payload["lines"])
 
     def test_list_hors_catalogue(self):
         perso = self.config_dir / "skills" / "mon-skill-perso"
         perso.mkdir(parents=True)
-        payload = sc.cmd_list(self.args(), self.snap())
-        self.assertIn("Hors catalogue : mon-skill-perso",
+        payload = asset_cli.cmd_list(self.args(), self.snap())
+        self.assertIn("Hors catalogue : skill mon-skill-perso",
                       "\n".join(payload["lines"]))
 
     def test_generate_signale_les_en_attente(self):
-        payload = sc.cmd_generate(self.args(), self.snap(wanted_skill={"opt"}))
-        self.assertIn("EN ATTENTE opt : nécessite : module gitlab", payload["lines"][1])
-        self.assertEqual(payload["pending"], {"opt": ["module gitlab"]})
+        payload = asset_cli.cmd_generate(self.args(), self.snap(wanted_skill={"opt"}))
+        self.assertIn("EN ATTENTE skill opt : nécessite : module gitlab", payload["lines"][1])
+        self.assertEqual(payload["pending"], {"skill": {"opt": ["module gitlab"]}})
 
     def test_check(self):
-        payload = sc.cmd_check(self.args(),
+        payload = asset_cli.cmd_check(self.args(),
                                self.snap(wanted_skill={"opt", "socle"},
                                          modules={"gitlab"}))
-        self.assertEqual(payload["lines"], ["OK opt", "OK socle"])
-        self.assertEqual(payload["pending"], {})
+        self.assertEqual(payload["lines"], ["OK skill opt", "OK skill socle"])
+        self.assertEqual(payload["pending"], {"skill": {}})
 
     def test_info(self):
-        payload = sc.cmd_info(self.args("opt"),
+        payload = asset_cli.cmd_info(self.args("opt"),
                               self.snap(modules={"gitlab"}))
         sortie = "\n".join(payload["lines"])
-        self.assertIn("type : optionnel", sortie)
+        self.assertIn("nature : optionnel", sortie)
         self.assertIn("nécessite : module gitlab", sortie)
 
 

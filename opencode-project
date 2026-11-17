@@ -88,29 +88,14 @@ Commandes:
   list              Liste tous les projets gérés et leur statut
   diagnose          Diagnostique Docker, jeton GitLab et MCP
   pair              Génère un lien d'appairage pour connecter un client (Desktop, app)
-  sync              Synchronise la configuration commune, les skills et les règles
+  sync              Synchronise la configuration commune et les assets actifs
   validate-context  Valide le contexte projet (code de retour non nul si incomplet)
 
-Modules (fonctionnalités activables par projet) :
-  module list [<projet>]            État des modules (disponibles/actifs)
-  module info <nom>                 Détail d'un module
-  module enable <projet> <nom>...   Active des modules (--cascade : + dépendances)
-  module disable <projet> <nom>...  Désactive des modules (--cascade : + dépendants)
-  module generate <projet>          Régénère la config des modules actifs
-
-Skills (fonctionnalités activables par projet) :
-  skill list [<projet>]             État des skills (disponibles/actifs)
-  skill info <nom>                  Détail d'un skill
-  skill enable <projet> <nom>...    Installe des skills (--cascade : + dépendances)
-  skill disable <projet> <nom>...   Désinstalle des skills (--cascade : + dépendants)
-  skill generate <projet>           Resynchronise les skills actifs depuis le catalogue
-
-Règles (fonctionnalités activables par projet) :
-  rule list [<projet>]              État des règles (disponibles/actives)
-  rule info <nom>                   Détail d'une règle
-  rule enable <projet> <nom>...     Active des règles (--cascade : + dépendances)
-  rule disable <projet> <nom>...    Désactive des règles (--cascade : + dépendants)
-  rule generate <projet>            Resynchronise les règles actives depuis le catalogue
+Assets (règles, skills, modules, fragments de contexte) :
+  les anciennes familles module|skill|rule sont retirées : utilisez la
+  commande unique de la version Python :
+    ./opencode-project-py asset list [<projet>] [--type <famille>]
+    ./opencode-project-py asset enable|disable <projet> <nom>...
 
 Worktrees (essais verrouillés, stack Docker du projet jamais modifiée):
   worktree add <repo> <branche> [répertoire] [--base <réf>]
@@ -277,7 +262,7 @@ compose() {
 module_active() {
     local py
     py="$(context_python)" || return 1
-    "$py" "$SCRIPT_DIR/tools/module_config.py" active \
+    "$py" "$SCRIPT_DIR/tools/asset_config.py" --type module active \
         --modules-dir "$SCRIPT_DIR/modules" \
         --config-dir "$OPENCODE_HOME/.config/opencode" 2>/dev/null
 }
@@ -347,11 +332,11 @@ sync_common_config() {
     rm -f "$config_dir/project-context.schema.yaml"
 
     # Skills : seuls les skills actifs de l'instance sont copiés depuis le
-    # catalogue `skills/` du dépôt (voir tools/skill_config.py). L'état est
+    # catalogue `skills/` du dépôt (voir tools/assets/). L'état est
     # piloté par le manifeste skills.yaml ; les skills dont une dépendance
     # n'est pas satisfaite sont signalés à chaque synchro.
     if py="$(context_python)"; then
-        "$py" "$SCRIPT_DIR/tools/skill_config.py" generate \
+        "$py" "$SCRIPT_DIR/tools/asset_config.py" --type skill generate \
             --skills-dir "$SCRIPT_DIR/skills" \
             --modules-dir "$SCRIPT_DIR/modules" \
             --rules-dir "$SCRIPT_DIR/rules" \
@@ -361,7 +346,7 @@ sync_common_config() {
     # Règles des modules actifs : re-copiées depuis les définitions du
     # dépôt à chaque synchro (la config de l'instance n'est pas touchée).
     if py="$(context_python)"; then
-        "$py" "$SCRIPT_DIR/tools/module_config.py" refresh-rules \
+        "$py" "$SCRIPT_DIR/tools/asset_config.py" --type module refresh-rules \
             --modules-dir "$SCRIPT_DIR/modules" \
             --config-dir "$config_dir" >/dev/null || true
     fi
@@ -371,7 +356,7 @@ sync_common_config() {
     # la région `instructions` du opencode.jsonc et le AGENTS.md suivent.
     # L'état est piloté par le manifeste rules.yaml.
     if py="$(context_python)"; then
-        "$py" "$SCRIPT_DIR/tools/rule_config.py" generate \
+        "$py" "$SCRIPT_DIR/tools/asset_config.py" --type rule generate \
             --rules-dir "$SCRIPT_DIR/rules" \
             --modules-dir "$SCRIPT_DIR/modules" \
             --skills-dir "$SCRIPT_DIR/skills" \
@@ -633,7 +618,7 @@ check_modules() {
     # Prérequis déclarés (fichiers hôte, variables, binaires).
     py="$(context_python)" || return 0
 
-    if ! "$py" "$SCRIPT_DIR/tools/module_config.py" check \
+    if ! "$py" "$SCRIPT_DIR/tools/asset_config.py" --type module check \
             --modules-dir "$SCRIPT_DIR/modules" \
             --config-dir "$OPENCODE_HOME/.config/opencode"; then
         problems=1
@@ -671,7 +656,7 @@ check_modules() {
             success "MCP $name connecté."
         elif ! grep -qi "$name" <<<"$out"; then
             error "Le serveur MCP '$name' est absent de la configuration chargée."
-            info "Régénérez la config : $0 module generate $PROJECT_DIR"
+            info "Régénérez la config : ./opencode-project-py asset generate $PROJECT_DIR"
             problems=1
         elif mcp_needs_auth "$name"; then
             error "MCP $name en attente d'authentification."
@@ -683,7 +668,7 @@ check_modules() {
             sed 's/^/    /' <<<"$out"
             problems=1
         fi
-    done < <("$py" "$SCRIPT_DIR/tools/module_config.py" servers \
+    done < <("$py" "$SCRIPT_DIR/tools/asset_config.py" --type module servers \
                 --modules-dir "$SCRIPT_DIR/modules" \
                 --config-dir "$OPENCODE_HOME/.config/opencode")
 
@@ -1041,7 +1026,7 @@ status() {
     local py
     if py="$(context_python)"; then
         echo "Modules actifs :"
-        "$py" "$SCRIPT_DIR/tools/module_config.py" list \
+        "$py" "$SCRIPT_DIR/tools/asset_config.py" --type module list \
             --modules-dir "$SCRIPT_DIR/modules" \
             --config-dir "$OPENCODE_HOME/.config/opencode" | sed 's/^/  /'
         echo
@@ -1178,14 +1163,14 @@ diagnose() {
 
     # Informationnel : un skill dont une dépendance n'est pas satisfaite
     # est signalé, mais ne fait pas échouer le diagnostic.
-    skill_py check --config-dir "$OPENCODE_HOME/.config/opencode" || true
+    asset_py check --type skill --config-dir "$OPENCODE_HOME/.config/opencode" || true
 
     echo
     echo "=== Règles actives ==="
     echo
 
     # Informationnel, comme pour les skills.
-    rule_py check --config-dir "$OPENCODE_HOME/.config/opencode" || true
+    asset_py check --type rule --config-dir "$OPENCODE_HOME/.config/opencode" || true
 
     echo
     echo "========================================"
@@ -1517,267 +1502,47 @@ worktree_cmd() {
 }
 
 # ============================================================
-# MODULES
+# ASSETS (règles, skills, modules, fragments de contexte)
 # ============================================================
 #
-# Un module (modules/<nom>/ du dépôt) isole une fonctionnalité : sa
-# définition MCP, son fragment Compose, son script d'installation image
-# et ses règles. L'activation est propre à chaque instance.
+# Un asset enfichable isole une fonctionnalité : règle, skill, module
+# ou fragment de contexte. L'activation est propre à chaque instance.
 #
-# Voir tools/module_config.py pour la logique (manifeste, dépendances,
-# génération des régions du opencode.jsonc).
+# Voir tools/assets/ pour la logique (manifestes, dépendances,
+# génération). Les familles rule|skill|module ne sont plus des
+# commandes : elles se règlent avec `asset --type <famille>`.
 
-module_py() {
+asset_py() {
     local py
 
     py="$(context_python)" || {
-        error "Python introuvable : gestion des modules impossible."
+        error "Python introuvable : gestion des assets impossible."
         exit 1
     }
 
-    "$py" "$SCRIPT_DIR/tools/module_config.py" "$@"
+    "$py" "$SCRIPT_DIR/tools/asset_config.py" "$@"
+}
+
+# Les anciennes familles ne sont plus des commandes : redirection
+# explicite vers la commande unique.
+asset_redirect() {
+    local famille="$1"
+
+    error "Commande remplacée par ./opencode-project-py asset (famille : --type $famille)."
+    info "Exemple : ./opencode-project-py asset list --type $famille"
+    exit 1
 }
 
 module_cmd() {
-    local action="${1:-}"
-    shift || true
-
-    case "$action" in
-        info)
-            if [[ $# -lt 1 ]]; then
-                error "Usage : $0 module info <nom>"
-                exit 1
-            fi
-            module_py info --modules-dir "$SCRIPT_DIR/modules" "$@"
-            ;;
-
-        list)
-            # module list [<projet>] : sans projet, état des modules du dépôt.
-            if [[ $# -ge 1 ]]; then
-                PROJECT_DIR="$(realpath "$1")"
-                write_env
-                module_py list --modules-dir "$SCRIPT_DIR/modules" \
-                    --config-dir "$OPENCODE_HOME/.config/opencode"
-            else
-                module_py list --modules-dir "$SCRIPT_DIR/modules"
-            fi
-            ;;
-
-        enable|disable|generate)
-            if [[ $# -lt 1 ]]; then
-                error "Usage : $0 module $action <projet> [nom...]"
-                exit 1
-            fi
-            local project="$1"
-            shift
-
-            PROJECT_DIR="$(realpath "$project")"
-
-            if [[ ! -d "$PROJECT_DIR" ]]; then
-                error "Le projet n'existe pas : $project"
-                exit 1
-            fi
-
-            write_env
-
-            if [[ ! -f "$OPENCODE_HOME/.config/opencode/opencode.jsonc" ]]; then
-                error "Instance non initialisée : lancez d'abord $0 start $project"
-                exit 1
-            fi
-
-            module_py "$action" --modules-dir "$SCRIPT_DIR/modules" \
-                --skills-dir "$SCRIPT_DIR/skills" \
-                --rules-dir "$SCRIPT_DIR/rules" \
-                --config-dir "$OPENCODE_HOME/.config/opencode" "$@"
-
-            success "Configuration de l'instance mise à jour."
-            info "Redémarrez l'instance pour appliquer : $0 restart $project"
-            ;;
-
-        *)
-            error "Sous-commande module inconnue : ${action:-<vide>}"
-            echo
-            echo "Sous-commandes : list, info, enable, disable, generate [--cascade]"
-            exit 1
-            ;;
-    esac
-}
-
-# ============================================================
-# SKILLS
-# ============================================================
-#
-# Un skill (skills/<nom>/ du dépôt) porte son SKILL.md et ses fichiers
-# annexes. L'activation est propre à chaque instance : les skills actifs
-# sont copiés dans le répertoire skills/ du HOME de l'instance, là où
-# OpenCode les découvre.
-#
-# Voir tools/skill_config.py pour la logique (manifeste skills.yaml,
-# socle par défaut, dépendances `depends` — vocabulaire tools/deps/).
-
-skill_py() {
-    local py
-
-    py="$(context_python)" || {
-        error "Python introuvable : gestion des skills impossible."
-        exit 1
-    }
-
-    "$py" "$SCRIPT_DIR/tools/skill_config.py" \
-        --skills-dir "$SCRIPT_DIR/skills" \
-        --modules-dir "$SCRIPT_DIR/modules" \
-        --rules-dir "$SCRIPT_DIR/rules" \
-        "$@"
+    asset_redirect module
 }
 
 skill_cmd() {
-    local action="${1:-}"
-    shift || true
-
-    case "$action" in
-        info)
-            if [[ $# -lt 1 ]]; then
-                error "Usage : $0 skill info <nom>"
-                exit 1
-            fi
-            skill_py info "$@"
-            ;;
-
-        list)
-            # skill list [<projet>] : sans projet, état des skills du dépôt.
-            if [[ $# -ge 1 ]]; then
-                PROJECT_DIR="$(realpath "$1")"
-                write_env
-                skill_py list --config-dir "$OPENCODE_HOME/.config/opencode"
-            else
-                skill_py list
-            fi
-            ;;
-
-        enable|disable|generate)
-            if [[ $# -lt 1 ]]; then
-                error "Usage : $0 skill $action <projet> [nom...]"
-                exit 1
-            fi
-            local project="$1"
-            shift
-
-            PROJECT_DIR="$(realpath "$project")"
-
-            if [[ ! -d "$PROJECT_DIR" ]]; then
-                error "Le projet n'existe pas : $project"
-                exit 1
-            fi
-
-            write_env
-
-            if [[ ! -f "$OPENCODE_HOME/.config/opencode/opencode.jsonc" ]]; then
-                error "Instance non initialisée : lancez d'abord $0 start $project"
-                exit 1
-            fi
-
-            skill_py "$action" --config-dir "$OPENCODE_HOME/.config/opencode" "$@"
-
-            success "Skills de l'instance mis à jour."
-            info "Redémarrez l'instance pour appliquer : $0 restart $project"
-            ;;
-
-        *)
-            error "Sous-commande skill inconnue : ${action:-<vide>}"
-            echo
-            echo "Sous-commandes : list, info, enable, disable, generate [--cascade]"
-            exit 1
-            ;;
-    esac
-}
-
-# ============================================================
-# RÈGLES
-# ============================================================
-#
-# Une règle (rules/<nom>.md du dépôt) est un fichier Markdown à
-# frontmatter YAML. L'activation est propre à chaque instance : les
-# règles actives sont copiées dans le répertoire rules/ du HOME de
-# l'instance, listées dans la région `instructions` du opencode.jsonc
-# et assemblées dans le AGENTS.md.
-#
-# Voir tools/rule_config.py pour la logique (manifeste rules.yaml,
-# socle par défaut, dépendances `depends` — vocabulaire tools/deps/).
-
-rule_py() {
-    local py
-
-    py="$(context_python)" || {
-        error "Python introuvable : gestion des règles impossible."
-        exit 1
-    }
-
-    "$py" "$SCRIPT_DIR/tools/rule_config.py" \
-        --rules-dir "$SCRIPT_DIR/rules" \
-        --modules-dir "$SCRIPT_DIR/modules" \
-        --skills-dir "$SCRIPT_DIR/skills" \
-        "$@"
+    asset_redirect skill
 }
 
 rule_cmd() {
-    local action="${1:-}"
-    shift || true
-
-    case "$action" in
-        info)
-            if [[ $# -lt 1 ]]; then
-                error "Usage : $0 rule info <nom>"
-                exit 1
-            fi
-            rule_py info "$@"
-            ;;
-
-        list)
-            # rule list [<projet>] : sans projet, état des règles du dépôt.
-            if [[ $# -ge 1 ]]; then
-                PROJECT_DIR="$(realpath "$1")"
-                write_env
-                rule_py list --config-dir "$OPENCODE_HOME/.config/opencode"
-            else
-                rule_py list
-            fi
-            ;;
-
-        enable|disable|generate)
-            if [[ $# -lt 1 ]]; then
-                error "Usage : $0 rule $action <projet> [nom...]"
-                exit 1
-            fi
-            local project="$1"
-            shift
-
-            PROJECT_DIR="$(realpath "$project")"
-
-            if [[ ! -d "$PROJECT_DIR" ]]; then
-                error "Le projet n'existe pas : $project"
-                exit 1
-            fi
-
-            write_env
-
-            if [[ ! -f "$OPENCODE_HOME/.config/opencode/opencode.jsonc" ]]; then
-                error "Instance non initialisée : lancez d'abord $0 start $project"
-                exit 1
-            fi
-
-            rule_py "$action" --config-dir "$OPENCODE_HOME/.config/opencode" "$@"
-
-            success "Règles de l'instance mises à jour."
-            info "Redémarrez l'instance pour appliquer : $0 restart $project"
-            ;;
-
-        *)
-            error "Sous-commande rule inconnue : ${action:-<vide>}"
-            echo
-            echo "Sous-commandes : list, info, enable, disable, generate [--cascade]"
-            exit 1
-            ;;
-    esac
+    asset_redirect rule
 }
 
 # ============================================================

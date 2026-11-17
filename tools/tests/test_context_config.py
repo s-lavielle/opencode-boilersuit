@@ -19,7 +19,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from common.paths import MODULES_DIR  # noqa: E402
-from context_config.cli import main as context_main  # noqa: E402
+from assets.cli import main as asset_main  # noqa: E402
 from deps.apply import apply_enable, load_snapshot  # noqa: E402
 from project_context import assembly, catalog  # noqa: E402
 from project_context.state import read_manifest, write_manifest  # noqa: E402
@@ -96,6 +96,8 @@ class CmdTest(unittest.TestCase):
                               depends=("extra",))
         self.config_dir = base / "config"
         self.config_dir.mkdir()
+        (base / "skills").mkdir()
+        (base / "rules").mkdir()
         # Manifeste explicite : socle seul actif (sinon : tous actifs).
         write_manifest(self.config_dir, [], [])
 
@@ -103,15 +105,20 @@ class CmdTest(unittest.TestCase):
         self._tmp.cleanup()
 
     def run_cmd(self, *args, config_dir=True):
-        argv = [args[0],
+        base = Path(self._tmp.name)
+        argv = [args[0], "--type", "context",
                 "--contexts-dir", str(self.contexts_dir),
-                "--modules-dir", str(MODULES_DIR)]
+                "--modules-dir", str(MODULES_DIR),
+                # Catalogues voisins vides : isoler le test des vrais
+                # skills/règles du dépôt.
+                "--skills-dir", str(base / "skills"),
+                "--rules-dir", str(base / "rules")]
         if config_dir:
             argv += ["--config-dir", str(self.config_dir)]
         argv += list(args[1:])
         out = io.StringIO()
         with redirect_stdout(out):
-            code = context_main(argv)
+            code = asset_main(argv)
         return code, out.getvalue()
 
     def test_enable_ecrit_le_manifeste(self):
@@ -146,13 +153,13 @@ class CmdTest(unittest.TestCase):
     def test_check_et_list(self):
         code, out = self.run_cmd("check", config_dir=False)
         self.assertEqual(code, 0)
-        self.assertIn("OK base", out)
+        self.assertIn("OK fragment base", out)
         code, out = self.run_cmd("list")
         self.assertIn("extra", out)
 
 
 class CascadeTest(unittest.TestCase):
-    """Un dispositif qui déclare `depends.contexts` tire ses fragments."""
+    """Un asset qui déclare `depends.contexts` tire ses fragments."""
 
     def test_skill_enable_tire_ses_fragments(self):
         with tempfile.TemporaryDirectory() as tmp:

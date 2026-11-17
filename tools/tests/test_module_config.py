@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Tests unaires de tools/module_config.py.
+"""Tests unaires de la famille module (catalogue, rendu, génération).
 
 Lancement :
     python3 -m unittest discover -s tools -p 'test_*.py'
 ou
-    python3 tools/test_module_config.py
+    python3 tools/tests/test_module_config.py
 """
 
 import argparse
@@ -18,6 +18,9 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import module_config as mc  # noqa: E402
+from common import render  # noqa: E402
+from assets import cli as asset_cli  # noqa: E402
+from deps.apply import load_snapshot  # noqa: E402
 
 MODULE_ALPHA = """\
 id: alpha
@@ -48,13 +51,13 @@ def fake_module(install=None, compose=None, env=(), files=(), bins=()):
 
 class TruncateTest(unittest.TestCase):
     def test_court_inchange(self):
-        self.assertEqual(mc.truncate("abc", 10), "abc")
+        self.assertEqual(render.truncate("abc", 10), "abc")
 
     def test_exact(self):
-        self.assertEqual(mc.truncate("abc", 3), "abc")
+        self.assertEqual(render.truncate("abc", 3), "abc")
 
     def test_tronque_avec_ellipsis(self):
-        out = mc.truncate("x" * 70, 60)
+        out = render.truncate("x" * 70, 60)
         self.assertEqual(len(out), 60)
         self.assertTrue(out.endswith("…"))
 
@@ -63,21 +66,21 @@ class RenderTableTest(unittest.TestCase):
     def test_alignement_et_separateur(self):
         rows = [["aa", "b"], ["ccc", "dd"]]
         self.assertEqual(
-            mc.render_table(["X", "Y"], rows, color=False),
+            render.render_table(["X", "Y"], rows, color=False),
             ["X    Y", "---  --", "aa   b", "ccc  dd"],
         )
 
     def test_couleurs_seulement_si_demandees(self):
         rows = [[("ok", "vert"), "x"]]
-        colorise = mc.render_table(["A", "B"], rows, color=True)[2]
-        neutre = mc.render_table(["A", "B"], rows, color=False)[2]
-        self.assertIn(mc.COLORS["vert"], colorise)
-        self.assertIn(mc.RESET, colorise)
+        colorise = render.render_table(["A", "B"], rows, color=True)[2]
+        neutre = render.render_table(["A", "B"], rows, color=False)[2]
+        self.assertIn(render.COLORS["vert"], colorise)
+        self.assertIn(render.RESET, colorise)
         self.assertNotIn("\x1b", neutre)
 
     def test_sans_lignes(self):
         self.assertEqual(
-            mc.render_table(["A", "B"], [], color=False),
+            render.render_table(["A", "B"], [], color=False),
             ["A  B", "-  -"],
         )
 
@@ -110,16 +113,21 @@ class PostActionTest(unittest.TestCase):
 
 
 class CmdListTest(unittest.TestCase):
+    """`asset list --type module` sur une instance temporaire."""
+
     def setUp(self):
         # Les rendus doivent être déterministes : jamais de codes ANSI.
         self._old_no_color = os.environ.get("NO_COLOR")
         os.environ["NO_COLOR"] = "1"
         self._tmp = tempfile.TemporaryDirectory()
         root = Path(self._tmp.name)
+        self.root = root
         self.modules_dir = root / "modules"
         self.config_dir = root / "config"
         self.modules_dir.mkdir()
         self.config_dir.mkdir()
+        for family in ("rules", "skills", "contexts"):
+            (root / family).mkdir()
 
         alpha = self.modules_dir / "alpha"
         (alpha / "image").mkdir(parents=True)
@@ -142,54 +150,74 @@ class CmdListTest(unittest.TestCase):
         return argparse.Namespace(
             config_dir=str(self.config_dir) if with_config else None,
             json=False,
+            type="module",
+            names=[],
         )
+
+    def snap(self, with_config=True):
+        return load_snapshot(
+            self.list_args(with_config).config_dir,
+            self.modules_dir,
+            self.root / "skills", self.root / "rules", self.root / "contexts")
 
     def test_tableau_avec_projet(self):
         mc.write_manifest(self.config_dir, ["alpha"])
-        payload = mc.cmd_list(self.list_args(), mc.load_modules(self.modules_dir))
+        payload = asset_cli.cmd_list(self.list_args(), self.snap())
         lines = payload["lines"]
-        self.assertEqual(lines[0].split(), ["MODULE", "ÉTAT", "APRÈS", "ACTIVATION", "DESCRIPTION"])
+        self.assertEqual(
+            lines[0].split(),
+            ["ASSET", "TYPE", "SOURCE", "ÉTAT", "NATURE", "DÉPEND", "DE",
+             "NOTES", "DESCRIPTION"])
         self.assertTrue(set(lines[1]) <= {"-", " "})
         self.assertIn("alpha", lines[2])
         self.assertIn("actif", lines[2])
         self.assertIn("rebuild image, restart, prérequis", lines[2])
         self.assertIn("beta", lines[3])
         self.assertIn("inactif", lines[3])
-        self.assertEqual(lines[-1], "Actifs : alpha")
+        self.assertEqual(lines[-1], "Modules actifs : alpha")
         self.assertNotIn("\x1b", "\n".join(lines))
 
     def test_sans_projet(self):
-        payload = mc.cmd_list(self.list_args(with_config=False),
-                              mc.load_modules(self.modules_dir))
+        payload = asset_cli.cmd_list(self.list_args(with_config=False),
+                                     self.snap(with_config=False))
         self.assertEqual({r["state"] for r in payload["rows"]}, {"disponible"})
         self.assertEqual(payload["lines"][-1],
                          "(pas de projet : ajouter <projet> pour voir l'état d'activation)")
 
     def test_etat_infere(self):
         # Pas de manifeste : l'état est inféré du opencode.jsonc (absent ici).
-        payload = mc.cmd_list(self.list_args(), mc.load_modules(self.modules_dir))
-        self.assertEqual(payload["active"], [])
-        self.assertFalse(payload["explicit"])
+        payload = asset_cli.cmd_list(self.list_args(), self.snap())
+        self.assertEqual(payload["active"], {"module": []})
+        self.assertEqual(payload["explicit"], {"module": False})
         self.assertIn("[état inféré du opencode.jsonc]", payload["lines"][-1])
 
     def test_payload_json_structure(self):
         mc.write_manifest(self.config_dir, ["alpha"])
-        payload = mc.cmd_list(self.list_args(), mc.load_modules(self.modules_dir))
+        payload = asset_cli.cmd_list(self.list_args(), self.snap())
         self.assertEqual(sorted(payload), ["active", "explicit", "lines", "rows"])
         self.assertEqual(payload["rows"][0],
-                         {"name": "alpha", "state": "actif",
-                          "post_action": "rebuild image, restart, prérequis",
+                         {"name": "alpha", "kind": "module", "source": "generique",
+                          "state": "actif", "nature": "optionnel",
+                          "depends": {"modules": [], "skills": [], "rules": [],
+                                      "contexts": []},
+                          "notes": "rebuild image, restart, prérequis",
                           "description": "Module alpha de test"})
         self.assertEqual(payload["rows"][1],
-                         {"name": "beta", "state": "inactif",
-                          "post_action": "—",
+                         {"name": "beta", "kind": "module", "source": "generique",
+                          "state": "inactif", "nature": "optionnel",
+                          "depends": {"modules": [], "skills": [], "rules": [],
+                                      "contexts": []},
+                          "notes": "—",
                           "description": "Module beta de test"})
 
     def test_aucun_module(self):
-        vide = Path(self._tmp.name) / "vide"
+        vide = self.root / "vide"
         vide.mkdir()
-        payload = mc.cmd_list(self.list_args(), mc.load_modules(vide))
-        self.assertEqual(payload["lines"][0], "(aucun module)")
+        payload = asset_cli.cmd_list(
+            self.list_args(),
+            load_snapshot(str(self.config_dir), vide, self.root / "skills",
+                          self.root / "rules", self.root / "contexts"))
+        self.assertEqual(payload["lines"][0], "(aucun asset)")
         self.assertEqual(payload["rows"], [])
 
 

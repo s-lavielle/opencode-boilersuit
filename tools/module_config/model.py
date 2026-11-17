@@ -1,4 +1,12 @@
-"""Modules, manifeste, règles et génération (code déplacé de tools/module_config.py)."""
+"""Modules, manifeste, règles et génération.
+
+Un module (modules/<nom>/) porte ses MCP, ses règles, son fragment
+Compose et son script d'installation image. La famille est la plus
+mécanique des assets : régions générées du opencode.jsonc, copies de
+règles/plugins, assemblage du AGENTS.md. Le modèle commun vit dans
+`assets.catalog` ; les mécaniques de config d'instance restent ici
+(jsonc, regions, agents_md).
+"""
 
 from __future__ import annotations
 
@@ -6,8 +14,9 @@ import json
 import shutil
 from pathlib import Path
 
-from deps.graph import parse_depends  # noqa: E402  (vocabulaire `depends`)
-from project_context import load_yaml_file  # noqa: E402  (parseur YAML minimal)
+from assets.catalog import Asset, load_entries
+from assets.state import read_active_manifest, write_active_manifest
+from project_context import load_yaml_file
 
 from .agents_md import write_agents_rules
 from .jsonc import jsonc_to_json, load_jsonc
@@ -16,17 +25,21 @@ from .regions import ensure_mcp_region, ensure_rules_region, strip_legacy_rule_e
 MANIFEST = "modules.yaml"
 CFG = "opencode.jsonc"
 
+TITLE = "# Modules actifs pour cette instance."
+HINT = "# Géré par `opencode-project-py asset enable|disable` — ne pas éditer à la main."
+
+
 # ------------------------------------------------------------- modules
 
 
-class Module:
-    def __init__(self, root: Path, name: str):
-        self.name = name
+class Module(Asset):
+    kind = "module"
+
+    def __init__(self, root: Path, name: str, source: str = ""):
+        super().__init__(root, name, source)
         self.dir = root / name
         meta = load_yaml_file(self.dir / "module.yaml") or {}
-        self.description = str(meta.get("description", ""))
-        # Vocabulaire unifié `depends` (forme historique : liste de modules).
-        self.depends = parse_depends(meta, "module", f"module {name}")
+        self.load_meta(meta, "module")
         self.rules = [str(r) for r in (meta.get("rules") or [])]
         self.image = str(meta.get("image") or "") or None
         self.compose = str(meta.get("compose") or "") or None
@@ -35,6 +48,10 @@ class Module:
         self.requires_env = [str(e) for e in (req.get("env") or [])]
         self.requires_files = [str(f) for f in (req.get("host_files") or [])]
         self.requires_bins = [str(b) for b in (req.get("binaries") or [])]
+
+    @property
+    def location(self) -> Path:
+        return self.dir
 
     @property
     def servers(self) -> dict:
@@ -51,34 +68,34 @@ class Module:
         return p if p and p.is_file() else None
 
 
-def load_modules(root: Path) -> dict[str, Module]:
-    out: dict[str, Module] = {}
-    if not root.is_dir():
-        return out
-    for d in sorted(p for p in root.iterdir() if p.is_dir() and (p / "module.yaml").is_file()):
-        out[d.name] = Module(root, d.name)
-    return out
+def _names(root: Path) -> list[str]:
+    return [d.name for d in root.iterdir()
+            if d.is_dir() and (d / "module.yaml").is_file()]
+
+
+def load_modules(roots) -> dict[str, Module]:
+    """Modules du catalogue : répertoires portant un module.yaml.
+
+    `roots` : répertoire seul, valeurs « id=chemin », ou paires
+    (id, répertoire) — voir common/sources.py.
+    """
+    return load_entries(roots, _names, Module, "module")
 
 
 # ------------------------------------------------------------ manifeste
 
+
 def read_manifest(config_dir: Path) -> list[str] | None:
-    """Liste des modules actifs, ou None si pas de manifeste (= tous)."""
-    path = config_dir / MANIFEST
-    if not path.is_file():
-        return None
-    data = load_yaml_file(path) or {}
-    return [str(n) for n in (data.get("active") or [])]
+    """Liste des modules actifs, ou None si pas de manifeste (migration)."""
+    return read_active_manifest(config_dir, MANIFEST)
+
+
+def has_manifest(config_dir: Path | None) -> bool:
+    return config_dir is not None and read_manifest(config_dir) is not None
 
 
 def write_manifest(config_dir: Path, active: list[str]) -> None:
-    lines = [
-        "# Modules actifs pour cette instance.",
-        "# Géré par `opencode-project module enable|disable` — ne pas éditer à la main.",
-        "active:",
-    ]
-    lines += [f"  - {n}" for n in active] if active else []
-    (config_dir / MANIFEST).write_text("\n".join(lines) + "\n")
+    write_active_manifest(config_dir, MANIFEST, TITLE, HINT, active)
 
 
 def infer_active(config_dir: Path, modules: dict[str, Module]) -> list[str]:
@@ -100,6 +117,7 @@ def infer_active(config_dir: Path, modules: dict[str, Module]) -> list[str]:
 
 
 # ---------------------------------------------------------------- règles
+
 
 def rules_targets(mod: Module) -> list[str]:
     """Chemins ~/… visés dans instructions pour les règles du module."""
@@ -140,8 +158,11 @@ def sync_rules(config_dir: Path, modules: dict[str, Module], active: list[str]) 
 
 # --------------------------------------------------------------- état
 
-def effective_active(config_dir: Path, modules: dict[str, Module]) -> list[str]:
+
+def effective_active(config_dir: Path | None, modules: dict[str, Module]) -> list[str]:
     """Modules actifs : manifeste s'il existe, sinon inféré du opencode.jsonc."""
+    if config_dir is None:
+        return []
     active = read_manifest(config_dir)
     if active is not None:
         return active
@@ -150,11 +171,18 @@ def effective_active(config_dir: Path, modules: dict[str, Module]) -> list[str]:
 
 def generate(config_dir: Path, modules: dict[str, Module], active: list[str]) -> Path:
     path = config_dir / CFG
+    if not path.is_file():
+        # Instance non initialisée : rien à régénérer (copies seules).
+        sync_rules(config_dir, modules, active)
+        return path
     text = path.read_text()
     servers: dict = {}
     rules: list[str] = []
     plugins: list[str] = []
     for name in active:
+        if name not in modules:
+            # Hors catalogue : rien à générer, jamais modifié.
+            continue
         mod = modules[name]
         servers.update(mod.servers)
         rules.extend(rules_targets(mod))
@@ -171,3 +199,22 @@ def generate(config_dir: Path, modules: dict[str, Module], active: list[str]) ->
     # fiable sous OpenCode v2 (champ `instructions` non consommé).
     write_agents_rules(config_dir)
     return path
+
+
+def post_action(mod: Module) -> str:
+    """Ce que l'activation du module implique après la régénération de la config.
+
+    Dérivé de module.yaml : `image` impose un rebuild de l'image puis un
+    restart, `compose` un restart (fragment fusionné à l'exécution) ;
+    les variables et fichiers hôte attendus demandent des prérequis à
+    fournir (les binaires déclarés sont installés dans l'image, couverts
+    par le rebuild)."""
+    tokens: list[str] = []
+    if mod.install_file:
+        tokens += ["rebuild image", "restart"]
+    if mod.compose_file:
+        tokens.append("restart")
+    if mod.requires_env or mod.requires_files:
+        tokens.append("prérequis")
+    deduped = [t for i, t in enumerate(tokens) if t not in tokens[:i]]
+    return ", ".join(deduped) if deduped else "—"

@@ -1,4 +1,10 @@
-"""Régions générées du opencode.jsonc (code déplacé de tools/module_config.py)."""
+"""Régions générées du opencode.jsonc.
+
+Les marqueurs identifient la région dans les fichiers des instances ;
+les anciens marqueurs (avant la commande `asset`) sont toujours
+reconnus à la lecture : la région est remplacée au marqueur près,
+les instances existantes se remettent à jour d'elles-mêmes.
+"""
 
 from __future__ import annotations
 
@@ -10,12 +16,31 @@ from .jsonc import find_top_level_key
 
 # ----------------------------------------------------------- génération
 
-BEGIN_MCP = "// BEGIN modules — généré par `opencode-project module` (ne pas éditer)"
+BEGIN_MCP = ("// BEGIN modules — généré par `opencode-project-py asset` "
+             "(ne pas éditer)")
 END_MCP = "// END modules"
-BEGIN_MODULE_RULES = "// BEGIN module-rules — généré par `opencode-project module` (ne pas éditer)"
+BEGIN_MODULE_RULES = ("// BEGIN module-rules — généré par `opencode-project-py asset` "
+                      "(ne pas éditer)")
 END_MODULE_RULES = "// END module-rules"
-BEGIN_CORE_RULES = "// BEGIN rules — généré par `opencode-project rule` (ne pas éditer)"
+BEGIN_CORE_RULES = ("// BEGIN rules — généré par `opencode-project-py asset` "
+                    "(ne pas éditer)")
 END_CORE_RULES = "// END rules"
+
+# Marqueurs de début historiques : reconnus à la lecture, jamais réécrits.
+LEGACY_BEGINS = {
+    BEGIN_MCP: "// BEGIN modules — généré par `opencode-project module` (ne pas éditer)",
+    BEGIN_MODULE_RULES: ("// BEGIN module-rules — généré par "
+                         "`opencode-project module` (ne pas éditer)"),
+    BEGIN_CORE_RULES: "// BEGIN rules — généré par `opencode-project rule` (ne pas éditer)",
+}
+
+
+def region_begin(text: str, begin: str) -> str | None:
+    """Marqueur de début réellement présent : actuel, sinon historique."""
+    if begin in text:
+        return begin
+    legacy = LEGACY_BEGINS.get(begin)
+    return legacy if legacy and legacy in text else None
 
 
 def render_mcp_block(servers: dict, plugins: list[str] | None = None, indent: str = "  ") -> str:
@@ -51,12 +76,14 @@ def splice(text: str, region: str, begin: str, end: str) -> str:
 
 
 def has_markers(text: str, begin: str, end: str) -> bool:
-    return begin in text and end in text and text.index(begin) < text.index(end)
+    found = region_begin(text, begin)
+    return bool(found) and end in text and text.index(found) < text.index(end)
 
 
 def ensure_mcp_region(text: str, servers: dict, plugins: list[str] | None = None) -> str:
-    if has_markers(text, BEGIN_MCP, END_MCP):
-        return splice(text, render_mcp_block(servers, plugins), BEGIN_MCP, END_MCP)
+    found = region_begin(text, BEGIN_MCP)
+    if found and END_MCP in text:
+        return splice(text, render_mcp_block(servers, plugins), found, END_MCP)
     start, end = find_top_level_key(text, "mcp")
     line_start = text.rfind("\n", 0, start) + 1
     if not text[line_start:start].strip():
@@ -71,8 +98,9 @@ def ensure_mcp_region(text: str, servers: dict, plugins: list[str] | None = None
 
 def ensure_rules_region(text: str, paths: list[str], begin: str = BEGIN_MODULE_RULES,
                         end: str = END_MODULE_RULES) -> str:
-    if has_markers(text, begin, end):
-        return splice(text, render_rules_lines(paths, begin, end), begin, end)
+    found = region_begin(text, begin)
+    if found and end in text:
+        return splice(text, render_rules_lines(paths, begin, end), found, end)
     start, close = find_top_level_key(text, "instructions")
     insert_at = close - 1
     before = text[:insert_at]

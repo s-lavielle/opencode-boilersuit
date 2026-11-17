@@ -32,12 +32,12 @@ Cette question ne doit être posée qu'une seule fois par session.
 
 - Appeler `profile_activate` avec le profil choisi.
 - Résumer à l'utilisateur ce qui est chargé, ainsi que les avertissements
-  éventuels (dispositif inconnu, en attente, module non actif).
+  éventuels (asset inconnu, en attente, module non actif).
 - Si un profil est déjà actif dans la session (bloc `<context
   key="profil-actif">`) : ne pas reposer la question.
 
 ## Changement de profil
 
 Sur demande explicite de l'utilisateur, appeler `profile_activate` avec le
-nouveau profil : les dispositifs du profil précédent sont retirés
+nouveau profil : les assets du profil précédent sont retirés
 automatiquement (les suppressions sont annoncées dans la session).

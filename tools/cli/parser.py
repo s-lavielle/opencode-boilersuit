@@ -21,13 +21,16 @@ from common.paths import PROG, RUNNER_SRC_DIR
 
 KNOWN_COMMANDS = {
     "start", "stop", "restart", "status", "diagnose", "sync", "forget",
-    "list", "validate-context", "worktree", "pair", "build", "module", "skill",
-    "rule", "context", "profile", "outillage", "runtime",
+    "list", "validate-context", "worktree", "pair", "build", "asset",
+    "profile", "outillage", "runtime",
 }
 
 # Ces commandes gèrent elles-mêmes leurs arguments (pas de <projet> obligatoire).
-SELF_ARGV_COMMANDS = {"list", "worktree", "module", "skill", "rule", "context",
-                      "profile", "outillage", "runtime"}
+SELF_ARGV_COMMANDS = {"list", "worktree", "asset", "profile", "outillage",
+                      "runtime"}
+
+# Familles d'assets : anciennes commandes, remplacées par `asset`.
+OLD_ASSET_COMMANDS = {"rule", "skill", "module", "context"}
 
 
 def usage() -> NoReturn:
@@ -44,39 +47,22 @@ Commandes:
   list              Liste tous les projets gérés et leur statut
   diagnose          Diagnostique Docker, jeton GitLab et MCP
   pair              Génère un lien d'appairage pour connecter un client (Desktop, app)
-  sync              Synchronise la configuration commune, les skills et les règles
+  sync              Synchronise la configuration commune et les assets actifs
   validate-context  Valide le contexte projet (code de retour non nul si incomplet)
 
-Modules (fonctionnalités activables par projet) :
-  module list [<projet>]            État des modules (disponibles/actifs)
-  module info <nom>                 Détail d'un module
-  module enable <projet> <nom>...   Active des modules (--cascade : + dépendances)
-  module disable <projet> <nom>...  Désactive des modules (--cascade : + dépendants)
-  module generate <projet>          Régénère la config des modules actifs
+Assets (règles, skills, modules, fragments de contexte) :
+  asset list [<projet>] [--type T]       État des assets (famille T : rule,
+                                         skill, module, context, all)
+  asset info <nom> [--type T]            Détail d'un asset
+  asset enable <projet> <nom>...         Active (--cascade : + dépendances)
+  asset disable <projet> <nom>...        Désactive (--cascade : + dépendants)
+  asset generate <projet> [--type T]     Régénère la config de l'instance
+  asset check [<projet>] [--type T]      Diagnostic (état, en attente, prérequis)
+  asset active [<projet>] [--type T]     Noms actifs, un par ligne (scripts)
+  asset servers [<projet>]               Serveurs MCP des modules actifs
+  asset refresh-rules <projet>           Resynchronise les règles des modules
 
-Skills (fonctionnalités activables par projet) :
-  skill list [<projet>]             État des skills (disponibles/actifs)
-  skill info <nom>                  Détail d'un skill
-  skill enable <projet> <nom>...    Installe des skills (--cascade : + dépendances)
-  skill disable <projet> <nom>...   Désinstalle des skills (--cascade : + dépendants)
-  skill generate <projet>           Resynchronise les skills actifs depuis le catalogue
-
-Règles (fonctionnalités activables par projet) :
-  rule list [<projet>]              État des règles (disponibles/actives)
-  rule info <nom>                   Détail d'une règle
-  rule enable <projet> <nom>...     Active des règles (--cascade : + dépendances)
-  rule disable <projet> <nom>...    Désactive des règles (--cascade : + dépendants)
-  rule generate <projet>            Resynchronise les règles actives depuis le catalogue
-
-Fragments de schéma du contexte projet (contexts/) :
-  context list [<projet>]           État des fragments (disponibles/actifs)
-  context info <nom>                Détail d'un fragment
-  context enable <projet> <nom>...  Active des fragments (--cascade : + dépendances)
-  context disable <projet> <nom>... Désactive des fragments (--cascade : + dépendants)
-  context generate <projet>         Régénère le schéma assemblé (IDE)
-  context check [<projet>]          Contrôle la cohérence du catalogue
-
-Profils de session (ensembles de dispositifs chargés selon le travail) :
+Profils de session (ensembles de assets chargés selon le travail) :
   profile list [<projet>]           État des profils (disponibles pour le projet)
   profile info <nom>                Ce que le profil charge (fermeture, en attente)
   profile enable <projet> <nom>...  Rend des profils disponibles au projet
@@ -153,6 +139,10 @@ def main(argv: list[str] | None = None) -> int:
     rest = argv[1:]
 
     if command not in KNOWN_COMMANDS:
+        if command in OLD_ASSET_COMMANDS:
+            error(f"Commande `asset` : les familles {', '.join(sorted(OLD_ASSET_COMMANDS))} "
+                  f"se règlent avec --type (ex : {PROG} asset list --type {command}).")
+            print()
         error(f"Commande inconnue : {command}")
         usage()
 
@@ -214,22 +204,10 @@ def main(argv: list[str] | None = None) -> int:
             from cli.commands.validate import cmd_validate
 
             return cmd_validate(project_dir)
-        if command == "module":
-            from cli.commands.modules import cmd_module
+        if command == "asset":
+            from cli.commands.assets import cmd_asset
 
-            return cmd_module(rest)
-        if command == "skill":
-            from cli.commands.skills import cmd_skill
-
-            return cmd_skill(rest)
-        if command == "rule":
-            from cli.commands.rules import cmd_rule
-
-            return cmd_rule(rest)
-        if command == "context":
-            from cli.commands.contexts import cmd_context
-
-            return cmd_context(rest)
+            return cmd_asset(rest)
         if command == "profile":
             from cli.commands.profiles import cmd_profile
 

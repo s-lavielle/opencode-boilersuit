@@ -1,10 +1,10 @@
 """Catalogue des profils de session (fichier `profiles.yaml`).
 
-Un profil regroupe des dispositifs (modules, skills, règles, fragments
+Un profil regroupe des assets (modules, skills, règles, fragments
 de contexte) que la session charge ensemble : en début de session,
 l'utilisateur choisit un profil et la session ne charge que ce qu'il
-prévoit — plus les dépendances transitives de ces dispositifs (moteur
-tools/deps/). Voir agent/knowledge/business/dispositifs-enfichables.md.
+prévoit — plus les dépendances transitives de ces assets (moteur
+tools/deps/). Voir agent/knowledge/business/assets-enfichables.md.
 
 Le catalogue est un fichier `profiles.yaml` par source (racine du dépôt,
 entreprise/). Un nom de profil présent dans deux sources est refusé
@@ -53,7 +53,7 @@ class Profile:
         return "socle" if self.is_default else "optionnel"
 
     def nodes(self) -> set[Node]:
-        """Graines du profil : couples (type, nom) des dispositifs listés."""
+        """Graines du profil : couples (type, nom) des assets listés."""
         return {(KEYS[key], name)
                 for key, names in self.includes.items() for name in names}
 

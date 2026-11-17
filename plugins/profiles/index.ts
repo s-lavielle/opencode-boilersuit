@@ -2,7 +2,7 @@
 //
 // En début de session, l'utilisateur choisit un profil (catalogue
 // profiles.yaml du dépôt opencode-docker) : la session ne charge que les
-// dispositifs prévus par ce profil — plus leurs dépendances transitives
+// assets prévus par ce profil — plus leurs dépendances transitives
 // (fermeture calculée par `opencode-project-py profile info <nom> --json`).
 //
 // Chargement = entrées d'instructions par session
@@ -210,7 +210,7 @@ export default Plugin.define({
       return JSON.parse(stdout)
     }
 
-    // Contenu à injecter pour un dispositif (null = rien à charger).
+    // Contenu à injecter pour un asset (null = rien à charger).
     async function contentFor(kind: string, name: string): Promise<string | null> {
       if (kind === "rule") {
         const text = await safeRead(path.join(CHECKOUT, "rules", `${name}.md`))
@@ -340,7 +340,7 @@ export default Plugin.define({
       await ctx.storage.set(activeKey(sessionID), name)
 
       const warnings: string[] = [
-        ...report.unknown.map((u) => `dispositif inconnu : ${u}`),
+        ...report.unknown.map((u) => `asset inconnu : ${u}`),
         ...Object.entries(report.pending).map(([label, causes]) =>
           `en attente ${label} : nécessite ${causes.join(", ")}`),
         ...report.inactive.map((n) => `module non actif dans le projet : ${n}`),
@@ -401,7 +401,7 @@ export default Plugin.define({
       editor.add({
         name: "profile_list",
         description:
-          "Liste les profils de session disponibles (nom, description, dispositifs chargés). " +
+          "Liste les profils de session disponibles (nom, description, assets chargés). " +
           "À utiliser en début de session pour demander à l'utilisateur quel profil activer.",
         input: { type: "object", properties: {}, additionalProperties: false },
         options: { codemode: false },
@@ -418,7 +418,7 @@ export default Plugin.define({
       editor.add({
         name: "profile_activate",
         description:
-          "Active un profil de session : charge ses dispositifs (et leurs dépendances) " +
+          "Active un profil de session : charge ses assets (et leurs dépendances) " +
           "dans le contexte de la session, et retire ceux du profil précédent. " +
           "Rapport à résumer à l'utilisateur.",
         input: {

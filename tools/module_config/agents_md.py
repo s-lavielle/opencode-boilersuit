@@ -17,7 +17,7 @@ région générée du AGENTS.md — les règles se rechargeront via
 
 Règles :
 - la région entre marqueurs est entièrement régénérée à chaque sync /
-  module generate / module refresh-rules / rule generate ;
+  asset generate / asset refresh-rules ;
 - une entrée non résolue (URL, glob, fichier absent) est signalée en
   avertissement et ignorée : ne jamais inventer de contenu ;
 - le contenu hors région du AGENTS.md n'est jamais modifié.
@@ -28,13 +28,18 @@ from __future__ import annotations
 from pathlib import Path
 
 from .jsonc import load_jsonc
-from .regions import has_markers, splice
+from .regions import splice
 
 CFG = "opencode.jsonc"
 AGENTS = "AGENTS.md"
 
-BEGIN = "<!-- BEGIN loaded-rules — généré par `opencode-project` (ne pas éditer) -->"
+BEGIN = ("<!-- BEGIN loaded-rules — généré par `opencode-project-py asset` "
+         "(ne pas éditer) -->")
 END = "<!-- END loaded-rules -->"
+
+# Marqueur historique : reconnu à la lecture, jamais réécrit.
+LEGACY_BEGIN = ("<!-- BEGIN loaded-rules — généré par `opencode-project` "
+                "(ne pas éditer) -->")
 
 # Préfixe des entrées `instructions` propres à l'instance (HOME du conteneur).
 HOME_PREFIX = "~/.config/opencode/"
@@ -94,8 +99,10 @@ def write_agents_rules(config_dir: Path) -> list[str]:
 
     region = render_loaded_rules(blocks)
     base = agents.read_text() if agents.is_file() else ""
-    if has_markers(base, BEGIN, END):
-        text = splice(base, region, BEGIN, END)
+    found = BEGIN if BEGIN in base else (
+        LEGACY_BEGIN if LEGACY_BEGIN in base else None)
+    if found and END in base:
+        text = splice(base, region, found, END)
     else:
         sep = "" if base.endswith("\n") else "\n"
         text = f"{base}{sep}\n{region}\n"

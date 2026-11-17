@@ -7,10 +7,10 @@
 La commande de référence est **`./opencode-project-py`** (Python,
 `tools/`) ; l'ancien script bash `./opencode-project` est **déprécié**
 (conservé pour compatibilité). Les deux partagent les mêmes fichiers
-d'état. Le code Python est découpé en paquets par domaine ; les
-catalogues (module_config, skill_config, rule_config) s'empilent dans
-un sens unique d'import, les imports croisés vers le haut étant
-**différés** pour éviter les cycles. Le code s'exécute sur l'hôte (mode
+d'état. Le code Python est découpé en paquets par domaine ; les familles
+d'assets (règles, skills, modules, fragments) partagent un moteur
+commun (`assets/`) et s'empilent dans un sens unique d'import, les
+imports croisés vers le haut étant **différés** pour éviter les cycles. Le code s'exécute sur l'hôte (mode
 classique, défaut) ou dans l'image d'outillage (mode container, en
 stabilisation) — voir « Deux modes d'exécution » plus bas.
 
@@ -20,50 +20,63 @@ stabilisation) — voir « Deux modes d'exécution » plus bas.
 
 | Paquet | Rôle |
 |---|---|
-| `common/` | noyau partagé (console, chemins, sources de catalogue, git, erreurs, choix du runtime) |
+| `common/` | noyau partagé (console, chemins, sources de catalogue, git, erreurs, rendu des tableaux, choix du runtime) |
 | `instance/` | identité d'instance (hash du chemin), `.env.d/`, ports, HOME |
 | `compose/` | unique frontière Docker (stacks projet + image d'outillage) |
 | `runner/` | runner MCP (backends hôte et container), diagnostics |
 | `worktrees/` | worktrees, lots de travail et verrou d'essai (voir `knowledge/project/worktrees.md`) |
 | `deps/` | système de dépendances (graph, plan, apply) |
-| `module_config/`, `skill_config/`, `rule_config/` | les trois catalogues de dispositifs |
-| `context_config/` | catalogue des fragments de contexte (`contexts/`), schéma d'instance généré (voir `knowledge/project/contexte-projet.md`) |
-| `project_context/` | contexte projet (présence + validation JSON Schema) + parseur YAML minimal |
+| `assets/` | moteur commun des assets : catalogue multi-sources, manifestes, synchro, commande unique `asset` |
+| `rule_config/`, `skill_config/`, `context_config/` | adaptateurs des familles règle, skill, fragment (spécificités de copie et de génération) |
+| `module_config/` | adaptateur du module + mécanique du opencode.jsonc (`jsonc`, `regions`, `agents_md`) |
+| `project_context/` | contexte projet : catalogue de fragments, validation JSON Schema, parseur YAML minimal |
+| `profile_config/` | profils de session (catalogue `profiles.yaml`, manifeste, commande `profile`) — ensembles d'assets, hors du modèle d'assets (voir `knowledge/project/profils-session.md`) |
 | `cli/` | commandes Python (`opencode-project-py`) |
 
-Chaque catalogue a un shim `tools/<nom>.py` qui exécute le paquet
-`tools/<nom>/` (le bash appelle le shim). Les tests vivent dans
+L'ancien script bash déprécié appelle le shim `tools/asset_config.py`
+(moteur `assets/`) ; `tools/profile_config.py` est le shim équivalent
+des profils, non encore appelé par le bash. Les tests vivent dans
 `tools/tests/` (`python3 -m unittest discover -s tools -p 'test_*.py'`),
 sans dépendance externe hormis `jsonschema` (validation du contexte projet).
 
 ### Catalogues multi-sources
 
-Les catalogues de règles et de skills se chargent depuis **plusieurs
-racines** (« sources ») : `generique` (le dépôt lui-même) et
-`entreprise/` (couche entreprise). `common/sources.py` normalise des
-paires `(id, répertoire)` (valeurs CLI `id=chemin` répétables, un chemin
-nu rattaché à `generique` pour l'interface historique) ; un nom présent
-dans deux sources lève `SourceError`, les manifestes restant indexés par
-nom. Les modules restent mono-source (`--modules-dir`). Voir README
-« Sources de contenu » et `entreprise/README.md`.
+Les quatre familles se chargent depuis **plusieurs racines**
+(« sources ») : `generique` (le dépôt lui-même) et `entreprise/`
+(couche entreprise). `common/sources.py` normalise des paires
+`(id, répertoire)` (valeurs CLI `id=chemin` répétables, un chemin nu
+rattaché à `generique` pour l'interface historique) ; un nom présent
+dans deux sources lève `SourceError`, les manifestes restant indexés
+par nom. Voir README « Sources de contenu » et `entreprise/README.md`.
 
 ### Pile d'imports (sens unique)
 
 ```text
-project_context ← module_config ← skill_config ← rule_config
-                            ↑            ↑
-                         deps.graph, deps.plan, deps.apply
+common, deps.graph
+      ↓
+assets (catalog, state, sync)              ← ne connaît aucune famille
+      ↓                      ↓
+project_context        module_config (jsonc, regions, agents_md)
+      ↓                      ↓
+context_config      rule_config, skill_config
+      ↓______________________↓
+        assets.kinds (registre des familles)
+                  ↓
+   assets.cli (commande `asset`) → deps.apply (imports différés)
+                  ↓
+                cli/
 ```
 
-`context_config/` (catalogue des fragments de contexte) importe
-`project_context` et `module_config` : même sens, il se place au-dessus
-des deux.
-
-`deps.apply` est au sommet : il orchestre les trois catalogues mais les
-importe **en différé** (à l'intérieur des fonctions) — un import de
-module créerait un cycle, `skill_config` important déjà `module_config`.
-Règle à respecter quand on ajoute un code qui en touche un autre : ou
-bien suivre le sens de la pile, ou bien importer en différé.
+Le noyau `assets/` ne connaît aucune famille ; chaque famille importe
+le noyau ; `assets.kinds` les regroupe ; `deps.apply`, au sommet,
+orchestre les familles mais les importe **en différé** (à l'intérieur
+des fonctions) — un import de module créerait un cycle. De même,
+`assets/catalog.py` et `assets/state.py` n'importent le parseur YAML de
+`project_context` qu'à l'appel. `profile_config/` (profils de session)
+reste hors de ce modèle : il s'adresse à `common`, `deps` et
+`project_context`, jamais au moteur d'assets. Règle à respecter quand
+on ajoute du code : ou bien suivre le sens de la pile, ou bien importer
+en différé.
 
 ### Deux modes d'exécution (transition)
 
@@ -135,9 +148,14 @@ marqueurs sont régénérées :
 
 - `// BEGIN modules …` — bloc `mcp` (+ `plugins`) ;
 - `// BEGIN module-rules …` — entrées `instructions` des règles de
-  modules (écrite par `module generate`) ;
+  modules (écrite par `asset generate --type module`) ;
 - `// BEGIN rules …` — entrées `instructions` des règles du noyau
-  (écrite par `rule generate`).
+  (écrite par `asset generate --type rule`).
+
+Les marqueurs portent le nom de la commande génératrice ; les anciens
+marqueurs (avant `asset`) restent reconnus à la lecture : la région est
+remplacée au marqueur près, les instances se remettent à jour d'elles-
+mêmes.
 
 Les entrées en dehors de ces régions ne sont modifiées que pour
 nettoyer les doublons (entrées manuscrites historiques portant un
@@ -149,8 +167,8 @@ touché.
 OpenCode v2 n'injecte pas les entrées `instructions` en session
 (régression upstream #51341). Contournement : le contenu des fichiers
 listés est assemblé dans une région générée du `AGENTS.md` de
-l'instance (`<!-- BEGIN loaded-rules … -->`), par `opencode-project
-sync`, `rule generate`, `module generate` et `module refresh-rules`.
+l'instance (`<!-- BEGIN loaded-rules … -->`), par
+`opencode-project-py sync`, `asset generate` et `asset refresh-rules`.
 `instructions` reste la liste de référence ; le `AGENTS.md` n'en est
 que le transport. Retour arrière prévu : supprimer la région quand
 OpenCode rechargera `instructions`.
@@ -160,8 +178,10 @@ OpenCode rechargera `instructions`.
 - unittest, sans dépendance externe hormis `jsonschema` (tests de validation
   du contexte projet, ignorés si la bibliothèque est absente) ; fixtures
   en `tempfile` ;
-- un fichier de test par paquet (`test_deps*.py`, `test_skill_config.py`,
-  `test_rule_config.py`, `test_module_config.py`, …) ;
+- un fichier de test par famille (`test_rule_config.py`,
+  `test_skill_config.py`, `test_module_config.py`,
+  `test_context_config.py`, …) et pour les commandes
+  (`test_cli_commands.py`) ;
 - les tests de commandes construisent un `Snapshot` explicite
   (`deps.apply.Snapshot`) quand ils veulent maîtriser les états, ou
   passent par `load_snapshot` pour les tests d'intégration avec de

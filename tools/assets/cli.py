@@ -1,0 +1,374 @@
+"""Commande unique `asset` : les quatre familles, un seul jeu de commandes.
+
+Usage (moteur — la couche `cli/commands/assets.py` traduit <projet>) :
+  asset_config.py <action> --modules-dir M [--rules-dir R]...
+      [--skills-dir S]... [--contexts-dir C]... [--config-dir C]
+      [--type rule|skill|module|context|all] [--cascade] [--json] [noms...]
+
+Actions :
+  list           état des assets (tableau, une colonne TYPE)
+  info <nom>     détail d'un asset (résolution de nom si --type all)
+  enable <nom>…  active (--cascade : + dépendances)
+  disable <nom>… désactive (--cascade : + dépendants)
+  generate       synchronise copies et artefacts
+  check          diagnostic (état, en attente, prérequis)
+  active         noms actifs, un par ligne (consommé par les scripts)
+  servers        noms des serveurs MCP des modules actifs
+  refresh-rules  resynchronise les règles des modules actifs
+
+--type filtre la ou les familles ; omis ou `all`, toutes. Un nom
+présent dans plusieurs familles demande un --type explicite.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+
+from common.sources import SourceError, parse_sources, sibling_sources
+from deps.apply import apply_disable, apply_enable, load_snapshot, report_lines
+from deps.graph import DepError, fmt
+
+from .catalog import Asset
+from .kind import Ambiguous, Kind, Unknown, resolve_name
+from .kinds import KINDS, ORDER, select
+from common.render import DESC_MAX, render_table, truncate, use_color
+
+TABLE_HEADER = ["ASSET", "TYPE", "SOURCE", "ÉTAT", "NATURE", "DÉPEND DE",
+                "NOTES", "DESCRIPTION"]
+
+STATE_COLOR = {"actif": "vert", "en attente": "jaune", "inactif": "rouge",
+               "disponible": "jaune"}
+
+
+# ----------------------------------------------------------------- aide
+
+
+def _catalogs(snap) -> dict[str, dict]:
+    """Catalogues de la snapshot, indexés par clé de famille."""
+    return {key: kind.items(snap) for key, kind in KINDS.items()}
+
+
+def _depends_line(item: Asset) -> str:
+    from deps.graph import fmt_depends
+
+    return ", ".join(fmt_depends(item.depends)) or "—"
+
+
+def _resolve_requests(args, snap, kinds: list[Kind]) -> set[tuple[str, str]]:
+    catalogs = _catalogs(snap)
+    nodes: set[tuple[str, str]] = set()
+    unknown: list[str] = []
+    for name in args.names:
+        try:
+            kind, _item = resolve_name(kinds, catalogs, name)
+        except Unknown:
+            unknown.append(name)
+            continue
+        except Ambiguous as exc:
+            raise SystemExit(str(exc))
+        nodes.add((kind.key, name))
+    if unknown:
+        if len(kinds) == 1:
+            raise SystemExit(kinds[0].unknown_msg(unknown))
+        one = "asset inconnu" if len(unknown) == 1 else "assets inconnus"
+        raise SystemExit(f"{one} : {', '.join(unknown)}")
+    return nodes
+
+
+def _active_names(kind: Kind, snap) -> list[str]:
+    """Noms actifs et installables ; sans projet, tout le catalogue."""
+    items = kind.items(snap)
+    if snap.config_dir is None:
+        return sorted(items)
+    pending = kind.pending_map(snap)
+    return sorted(n for n in snap.wanted[kind.key] if n in items and n not in pending)
+
+
+def _summary_lines(report: dict, snap, kinds: list[Kind]) -> list[str]:
+    """Lignes « actifs » des familles touchées par l'opération."""
+    play = {key for key in report["changed"]}
+    play |= {key for key, _name in report.get("requests", set())}
+    lines = []
+    for key in ORDER:
+        if key not in play:
+            continue
+        kind = KINDS[key]
+        items = kind.items(snap)
+        actives = sorted(n for n in report["new_wanted"][key] if n in items)
+        lines.append(kind.active_line(actives))
+    return lines
+
+
+# ----------------------------------------------------------------- list
+
+
+def cmd_list(args, snap) -> dict:
+    kinds = select(args.type)
+    rows, table_rows = [], []
+    for kind in kinds:
+        items = kind.items(snap)
+        state = snap.wanted[kind.key] if snap.config_dir else None
+        pending = kind.pending_map(snap) if snap.config_dir else {}
+        for name, item in items.items():
+            if state is None:
+                status = "disponible"
+            elif name not in state:
+                status = "inactif"
+            elif name in pending:
+                status = "en attente"
+            else:
+                status = "actif"
+            note = kind.note(item, snap)
+            rows.append({"name": name, "kind": kind.key, "source": item.source,
+                         "state": status, "nature": item.type,
+                         "depends": item.depends, "notes": note,
+                         "description": item.description})
+            table_rows.append([
+                name, kind.key, item.source or "—", (status, STATE_COLOR[status]),
+                item.type, _depends_line(item), note,
+                truncate(item.description, DESC_MAX),
+            ])
+    lines = (
+        render_table(TABLE_HEADER, table_rows, color=use_color() and not args.json)
+        if table_rows else ["(aucun asset)"]
+    )
+    lines.append("")
+    if snap.config_dir is None:
+        lines.append("(pas de projet : ajouter <projet> pour voir l'état d'activation)")
+    else:
+        for kind in kinds:
+            actives = _active_names(kind, snap)
+            line = kind.active_line(actives)
+            if not kind.has_manifest(snap.config_dir):
+                line += f"  {kind.no_manifest_note}"
+            lines.append(line)
+        for key in ORDER:
+            kind = KINDS[key]
+            if kind.key not in {k.key for k in kinds}:
+                continue
+            for name, causes in sorted(kind.pending_map(snap).items()):
+                lines.append(f"En attente : {fmt((key, name))} "
+                             f"(nécessite : {', '.join(causes)})")
+        hors = []
+        for kind in kinds:
+            installed = kind.installed(snap.config_dir)
+            if installed is None:
+                continue
+            hors += [fmt((kind.key, n)) for n in sorted(installed - set(kind.items(snap)))]
+        if hors:
+            lines.append(f"Hors catalogue : {', '.join(hors)} (non gérés par la synchro)")
+    return {"lines": lines, "rows": rows,
+            "active": {k.key: _active_names(k, snap) for k in kinds},
+            "explicit": {k.key: k.has_manifest(snap.config_dir) for k in kinds}}
+
+
+# ----------------------------------------------------------------- info
+
+
+def cmd_info(args, snap) -> dict:
+    kinds = select(args.type)
+    kind, item = _resolve_one(args, snap, kinds)
+    lines = [f"{kind.title} : {item.name}", f"  {item.description}",
+             f"  nature : {item.type}", f"  source : {item.source or '—'}"]
+    dep_line = _depends_line(item)
+    if dep_line != "—":
+        lines.append(f"  nécessite : {dep_line}")
+    lines += kind.info_lines(item, snap)
+    return {"lines": lines}
+
+
+def _resolve_one(args, snap, kinds: list[Kind]):
+    """Résout le nom unique de `info`."""
+    name = args.names[0]
+    try:
+        return resolve_name(kinds, _catalogs(snap), name)
+    except Unknown:
+        if len(kinds) == 1:
+            raise SystemExit(kinds[0].unknown_msg([name]))
+        raise SystemExit(f"asset inconnu : {name}")
+    except Ambiguous as exc:
+        raise SystemExit(str(exc))
+
+
+# ------------------------------------------------------- enable/disable
+
+
+def cmd_enable(args, snap) -> dict:
+    return _toggle(args, snap, enable=True)
+
+
+def cmd_disable(args, snap) -> dict:
+    return _toggle(args, snap, enable=False)
+
+
+def _toggle(args, snap, enable: bool) -> dict:
+    kinds = select(args.type)
+    nodes = _resolve_requests(args, snap, kinds)
+    op = apply_enable if enable else apply_disable
+    try:
+        report = op(snap, nodes, args.cascade)
+    except DepError as exc:
+        raise SystemExit(str(exc))
+    lines = _summary_lines(report, snap, kinds)
+    lines += report_lines(report)
+    actives = {k.key: sorted(n for n in report["new_wanted"][k.key]
+                             if n in k.items(snap)) for k in kinds}
+    return {"lines": lines, "active": actives}
+
+
+# ------------------------------------------------------------- generate
+
+
+def cmd_generate(args, snap) -> dict:
+    kinds = select(args.type)
+    lines: list[str] = []
+    active: dict[str, list[str]] = {}
+    pending: dict[str, dict] = {}
+    for kind in kinds:
+        result = kind.generate(snap.config_dir, kind.items(snap),
+                               snap.wanted[kind.key], snap.present)
+        items = kind.items(snap)
+        actives = sorted(n for n in result["active"] if n in items)
+        active[kind.key] = actives
+        pending[kind.key] = result.get("pending", {})
+        lines.append(kind.active_line(actives))
+        lines += result.get("notes", [])
+        lines += [f"AVERTISSEMENT {w}" for w in result.get("warnings", [])]
+        for name, causes in sorted(result.get("pending", {}).items()):
+            lines.append(f"EN ATTENTE {fmt((kind.key, name))} : "
+                         f"nécessite : {', '.join(causes)}")
+    return {"lines": lines, "active": active, "pending": pending}
+
+
+# ---------------------------------------------------------------- check
+
+
+def cmd_check(args, snap) -> dict:
+    lines: list[str] = []
+    problems = 0
+    pending: dict[str, dict] = {}
+    for kind in select(args.type):
+        result = kind.check(snap)
+        lines += result["lines"]
+        problems += result["problems"]
+        pending[kind.key] = result.get("pending", {})
+    return {"lines": lines, "problems": problems, "pending": pending}
+
+
+# --------------------------------------------------------------- active
+
+
+def cmd_active(args, snap) -> dict:
+    kinds = select(args.type)
+    multi = len(kinds) > 1
+    lines: list[str] = []
+    for kind in kinds:
+        for name in _active_names(kind, snap):
+            lines.append(f"{kind.key} {name}" if multi else name)
+    return {"lines": lines}
+
+
+# ------------------------------------------------- servers/refresh-rules
+
+
+def _module_only(args, action: str) -> Kind:
+    kinds = select(args.type)
+    if KINDS["module"] not in kinds:
+        raise SystemExit(
+            f"{action} ne s'applique qu'aux modules (--type module)")
+    return KINDS["module"]
+
+
+def cmd_servers(args, snap) -> dict:
+    kind = _module_only(args, "servers")
+    names: list[str] = []
+    for name in _active_names(kind, snap):
+        names.extend(kind.items(snap)[name].servers)
+    return {"lines": names, "servers": names}
+
+
+def cmd_refresh_rules(args, snap) -> dict:
+    from module_config.agents_md import write_agents_rules
+    from module_config.model import sync_rules
+
+    kind = _module_only(args, "refresh-rules")
+    items = kind.items(snap)
+    active = _active_names(kind, snap)
+    sync_rules(snap.config_dir, items, active)
+    warnings = write_agents_rules(snap.config_dir)
+    lines = [f"Règles resynchronisées ({', '.join(active) if active else 'aucun module'})"]
+    lines += [f"AVERTISSEMENT {w}" for w in warnings]
+    return {"lines": lines, "active": {kind.key: active}}
+
+
+COMMANDS = {
+    "list": cmd_list,
+    "info": cmd_info,
+    "enable": cmd_enable,
+    "disable": cmd_disable,
+    "generate": cmd_generate,
+    "check": cmd_check,
+    "active": cmd_active,
+    "servers": cmd_servers,
+    "refresh-rules": cmd_refresh_rules,
+}
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("action", choices=sorted(COMMANDS))
+    ap.add_argument("--type", dest="type",
+                    choices=["rule", "skill", "module", "context", "all"],
+                    default="all", help="famille d'assets (défaut : all)")
+    ap.add_argument("--modules-dir", required=True, action="append",
+                    help="catalogue des modules, « id=chemin » (répétable)")
+    ap.add_argument("--rules-dir", action="append",
+                    help="catalogues des règles, « id=chemin » (répétable ; "
+                         "défaut : voisins de --modules-dir)")
+    ap.add_argument("--skills-dir", action="append",
+                    help="catalogues des skills, « id=chemin » (répétable ; "
+                         "défaut : voisins de --modules-dir)")
+    ap.add_argument("--contexts-dir", action="append",
+                    help="catalogues des fragments, « id=chemin » (répétable ; "
+                         "défaut : voisins de --modules-dir)")
+    ap.add_argument("--config-dir")
+    ap.add_argument("--cascade", action="store_true")
+    ap.add_argument("--json", action="store_true")
+    ap.add_argument("names", nargs="*")
+    args = ap.parse_intermixed_args(argv)
+
+    needs_config = {"enable", "disable", "generate", "refresh-rules"}
+    if args.action in needs_config and not args.config_dir:
+        raise SystemExit(f"{args.action} exige --config-dir")
+    if args.action == "info" and not args.names:
+        raise SystemExit("nom d'asset requis")
+    if args.action in ("enable", "disable") and not args.names:
+        raise SystemExit("nom d'asset requis")
+
+    try:
+        modules_sources = parse_sources(args.modules_dir)
+        rules_sources = (parse_sources(args.rules_dir) if args.rules_dir
+                         else sibling_sources(modules_sources, "rules"))
+        skills_sources = (parse_sources(args.skills_dir) if args.skills_dir
+                          else sibling_sources(modules_sources, "skills"))
+        contexts_sources = (parse_sources(args.contexts_dir) if args.contexts_dir
+                            else sibling_sources(modules_sources, "contexts"))
+        snap = load_snapshot(
+            args.config_dir,
+            modules_sources,
+            skills_sources,
+            rules_sources,
+            contexts_sources,
+        )
+    except SourceError as exc:
+        raise SystemExit(str(exc))
+
+    payload = COMMANDS[args.action](args, snap)
+
+    if args.json:
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+    else:
+        for line in payload.get("lines", []):
+            print(line)
+    return 1 if payload.get("problems") else 0

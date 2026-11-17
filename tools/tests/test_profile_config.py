@@ -47,7 +47,7 @@ EMPTY_INCLUDES = {"modules": [], "skills": [], "rules": [], "contexts": []}
 
 
 class Device:
-    """Dispositif factice : seul `.depends` (et is_default) est lu."""
+    """Asset factice : seul `.depends` (et is_default) est lu."""
 
     def __init__(self, name, depends=None, default=False):
         self.name = name

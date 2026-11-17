@@ -1,6 +1,6 @@
 """Gestion des profils de session (catalogue `profiles.yaml`).
 
-Un profil (profiles.yaml du dépôt) regroupe des dispositifs (modules,
+Un profil (profiles.yaml du dépôt) regroupe des assets (modules,
 skills, règles, fragments de contexte) chargés ensemble quand il est
 choisi en début de session. Ce tool maintient, pour une instance donnée :
 
@@ -16,10 +16,10 @@ choisi en début de session. Ce tool maintient, pour une instance donnée :
 
 Un profil n'est pas un nœud du graphe de dépendances : c'est un
 ensemble nommé de graines. La fermeture du profil est donc calculée
-depuis ses dispositifs (`closure_down`, tools/deps/) ; un dispositif
-listé absent des catalogues est signalé « inconnu », et un dispositif
+depuis ses assets (`closure_down`, tools/deps/) ; un asset
+listé absent des catalogues est signalé « inconnu », et un asset
 dont une dépendance manque est signalé « en attente » (vocabulaire des
-dispositifs enfichables).
+assets enfichables).
 
 Usage :
   profile_config.py list    --profiles-file P --skills-dir S --modules-dir M
@@ -46,7 +46,7 @@ from deps.apply import Snapshot, load_snapshot
 from deps.graph import DepError, Node, fmt
 from deps.plan import KINDS
 
-from module_config import (  # noqa: E402  (rendu des tableaux)
+from common.render import (  # noqa: E402  (rendu des tableaux)
     DESC_MAX,
     render_table,
     truncate,
@@ -63,10 +63,10 @@ from .state import effective_state, read_manifest, split_state, write_manifest
 def profile_status(snap: Snapshot, profile: Profile) -> dict:
     """Ce que le profil charge : fermeture, inconnus, en attente.
 
-    - `unknown` : dispositifs listés absents des catalogues (faute de
-      frappe, dispositif pas encore créé) ;
+    - `unknown` : assets listés absents des catalogues (faute de
+      frappe, asset pas encore créé) ;
     - `closure` : graines connues et dépendances transitives ;
-    - `pending` : dispositifs de la closure dont une dépendance manque
+    - `pending` : assets de la closure dont une dépendance manque
       (hors catalogue et non active dans le projet) ;
     - `inactive` : modules de la closure non actifs dans le projet —
       leurs outils restent hors de portée de la session.

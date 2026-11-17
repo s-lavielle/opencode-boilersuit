@@ -28,7 +28,7 @@ Règles :
 - **Maintenir** — quand l'outillage change, la fiche suit : mise à jour et
   élagage selon `entretien-guides.md`.
 
-opencode-docker documente ainsi ses propres commandes (`opencode-project`,
+opencode-docker documente ainsi ses propres commandes (`opencode-project-py`,
 `webtest`…) ; chaque projet géré documente les siennes, dans son repo. Voir
 `choix-outils.md` (quel outil utiliser) et `pourquoi.md` (garder la raison
 des décisions).

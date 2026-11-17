@@ -1,13 +1,13 @@
-"""Rendu des tableaux et post-actions (code déplacé de tools/module_config.py)."""
+"""Rendu des tableaux de l'interface `asset`.
+
+Générique : en-tête, alignement, troncature, couleurs. Les libellés et
+les colonnes appartiennent à la commande unique (`assets/cli.py`).
+"""
 
 from __future__ import annotations
 
 import os
 import sys
-
-from .model import Module
-
-# --------------------------------------------------------------- rendu
 
 COLORS = {"vert": "\033[32m", "rouge": "\033[31m", "jaune": "\033[33m"}
 RESET = "\033[0m"
@@ -40,7 +40,7 @@ def render_table(headers: list[str], rows: list[list], color: bool | None = None
     body = [[cell(c) for c in row] for row in rows]
     widths = [
         max([len(heads[i][0])] + [len(r[i][0]) for r in body])
-        for i in range(len(heads))
+        for i in range(len(headers))
     ]
 
     def fmt(row):
@@ -55,24 +55,3 @@ def render_table(headers: list[str], rows: list[list], color: bool | None = None
     lines = [fmt(heads), "  ".join("-" * w for w in widths)]
     lines += [fmt(r) for r in body]
     return lines
-
-
-# ---------------------------------------------------------- post-action
-
-def post_action(mod: Module) -> str:
-    """Ce que l'activation du module implique après la régénération de la config.
-
-    Dérivé de module.yaml : `image` impose un rebuild de l'image puis un
-    restart, `compose` un restart (fragment fusionné à l'exécution) ;
-    les variables et fichiers hôte attendus demandent des prérequis à
-    fournir (les binaires déclarés sont installés dans l'image, couverts
-    par le rebuild)."""
-    tokens: list[str] = []
-    if mod.install_file:
-        tokens += ["rebuild image", "restart"]
-    if mod.compose_file:
-        tokens.append("restart")
-    if mod.requires_env or mod.requires_files:
-        tokens.append("prérequis")
-    deduped = [t for i, t in enumerate(tokens) if t not in tokens[:i]]
-    return ", ".join(deduped) if deduped else "—"

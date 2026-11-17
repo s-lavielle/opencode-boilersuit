@@ -1,34 +1,22 @@
-"""Gestion des skills activables d'une instance OpenCode (paquet).
+"""Famille « skill » : catalogue, état, installation.
 
-Le code de tools/skill_config.py est découpé ici : catalog, state, sync,
-cli. La docstring historique de l'outil (règles, usage) vit dans cli.py,
-dont argparse s'en sert pour --help.
+Adaptateur de la famille sur le moteur commun (`assets/`) ; la
+commande unique est `assets.cli` (`asset … --type skill`). Ce module
+conserve la mécanique propre aux skills : copie de l'arborescence.
 """
 
-from project_context import YamlError, load_yaml_file, parse_yaml
-
 from .catalog import (
-    TRUE,
+    SKILL_MD,
+    SKILL_YAML,
     Skill,
-    frontmatter_description,
     load_skills,
-    socle_names,
 )
-from .cli import (
-    COMMANDS,
-    cmd_active,
-    cmd_check,
-    cmd_disable,
-    cmd_enable,
-    cmd_generate,
-    cmd_info,
-    cmd_list,
-    main,
-)
+from .kind import SKILL_KIND
 from .state import (
     MANIFEST,
     SKILLS_SUBDIR,
     effective_state,
+    has_manifest,
     infer_state,
     installed_names,
     read_manifest,
@@ -36,3 +24,23 @@ from .state import (
     write_manifest,
 )
 from .sync import sync_skills
+
+KIND = SKILL_KIND
+
+__all__ = [
+    "KIND",
+    "MANIFEST",
+    "SKILLS_SUBDIR",
+    "SKILL_MD",
+    "SKILL_YAML",
+    "Skill",
+    "effective_state",
+    "has_manifest",
+    "infer_state",
+    "installed_names",
+    "load_skills",
+    "read_manifest",
+    "split_state",
+    "sync_skills",
+    "write_manifest",
+]

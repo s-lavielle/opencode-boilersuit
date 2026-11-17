@@ -1,11 +1,16 @@
-"""Synchronisation des règles du noyau dans l'instance."""
+"""Installation et génération des règles dans l'instance.
+
+Copie sans frontmatter dans `<config-dir>/rules/`, puis région
+`instructions` du opencode.jsonc et assemblage du AGENTS.md (voir
+`module_config.agents_md` — pourquoi). Le squelette de synchro est
+commun (`assets.sync`).
+"""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from deps.graph import KEYS, Node, graph_with_leaves
-from deps.plan import resolvable
+from assets.sync import sync_copies
 from module_config.agents_md import write_agents_rules
 from module_config.model import CFG
 from module_config.regions import (
@@ -16,41 +21,26 @@ from module_config.regions import (
 )
 
 from .catalog import Rule, SUFFIX, strip_frontmatter
-from .state import RULES_SUBDIR, installed_names
+from .state import RULES_SUBDIR
 
-# ------------------------------------------------------------- synchro
+
+def _install(name: str, rule: Rule, base: Path) -> None:
+    (base / f"{name}{SUFFIX}").write_text(strip_frontmatter(rule.file.read_text()))
+
+
+def _remove(name: str, base: Path) -> None:
+    (base / f"{name}{SUFFIX}").unlink()
 
 
 def sync_rules(config_dir: Path, rules: dict[str, Rule], state: set[str],
                actives: dict[str, set[str]]) -> dict:
-    """Copie les règles installables dans l'instance, retire les inactives.
+    """Copie les règles installables, retire les sorties de l'état.
 
-    `actives` : ensembles actifs des autres types (« module », « skill »).
-    Le frontmatter est retiré à la copie : la règle livrée reste du texte
-    pur. Une règle dont une dépendance n'est pas satisfaite n'est pas
-    copiée mais n'est jamais supprimée si elle est déjà installée. Les
-    fichiers hors catalogue ne sont jamais touchés.
+    `actives` : ensembles actifs des familles (« module », « skill »…).
+    Les éléments hors catalogue ne sont jamais touchés.
     """
-    base = config_dir / RULES_SUBDIR
-    base.mkdir(parents=True, exist_ok=True)
-
-    devices: dict[Node, dict[str, list[str]]] = {
-        ("rule", name): rule.depends for name, rule in rules.items()
-    }
-    graph = graph_with_leaves(devices, actives)
-    installable, pending_nodes = resolvable(graph, "rule", set(state), actives)
-    pending = {node[1]: causes for node, causes in pending_nodes.items()}
-    wanted = {name for _, name in installable} & set(rules)
-
-    for name in sorted(wanted):
-        text = rules[name].file.read_text()
-        (base / f"{name}{SUFFIX}").write_text(strip_frontmatter(text))
-
-    removed = sorted((installed_names(config_dir) & set(rules)) - state)
-    for name in removed:
-        (base / f"{name}{SUFFIX}").unlink()
-
-    return {"installed": sorted(wanted), "pending": pending, "removed": removed}
+    return sync_copies("rule", config_dir, rules, state, actives,
+                       _install, _remove, RULES_SUBDIR, SUFFIX)
 
 
 def generate(config_dir: Path, rules: dict[str, Rule], state: set[str],
