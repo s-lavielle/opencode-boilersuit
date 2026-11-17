@@ -1,0 +1,341 @@
+#!/usr/bin/env python3
+"""Tests unaires de tools/profile_config/.
+
+Lancement :
+    python3 -m unittest discover -s tools -p 'test_*.py'
+ou
+    python3 tools/tests/test_profile_config.py
+"""
+
+import argparse
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+import profile_config as pc  # noqa: E402
+from common.sources import SourceError  # noqa: E402
+from deps.apply import Snapshot  # noqa: E402
+
+PROFILES_YAML = """\
+# Catalogue de test.
+profiles:
+  prep:
+    description: "Préparation"
+    includes:
+      skills:
+        - demarrer
+      rules:
+        - contexte
+  dev:
+    default: true
+    description: Développement
+    includes:
+      modules:
+        - runner
+      skills:
+        - demarrer
+        - fenetre
+      rules:
+        - commits
+"""
+
+EMPTY_INCLUDES = {"modules": [], "skills": [], "rules": [], "contexts": []}
+
+
+class Device:
+    """Asset factice : seul `.depends` (et is_default) est lu."""
+
+    def __init__(self, name, depends=None, default=False):
+        self.name = name
+        self.depends = depends or dict(EMPTY_INCLUDES)
+        self.is_default = default
+
+
+def depends(modules=(), skills=(), rules=(), contexts=()):
+    return {"modules": list(modules), "skills": list(skills),
+            "rules": list(rules), "contexts": list(contexts)}
+
+
+def make_profiles_file(path: Path, text: str = PROFILES_YAML) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def make_snap(config_dir, modules=(), skills=(), rules=(), contexts=(),
+              wanted=None, present=None):
+    """Snapshot explicite pour les tests (états fournis ou calculés)."""
+    mods = {m.name if isinstance(m, Device) else m: (m if isinstance(m, Device) else Device(m))
+            for m in modules}
+    sks = {s.name if isinstance(s, Device) else s: (s if isinstance(s, Device) else Device(s))
+           for s in skills}
+    rls = {r.name if isinstance(r, Device) else r: (r if isinstance(r, Device) else Device(r))
+           for r in rules}
+    ctxs = {c.name if isinstance(c, Device) else c: (c if isinstance(c, Device) else Device(c))
+            for c in contexts}
+    wanted = wanted or {"module": set(mods), "skill": set(sks),
+                        "rule": set(rls), "context": set(ctxs)}
+    present = present or dict(wanted)
+    return Snapshot(config_dir, mods, sks, rls, ctxs, wanted, present)
+
+
+def args_ns(names=(), config_dir=None, json=False):
+    return argparse.Namespace(names=list(names), config_dir=config_dir, json=json)
+
+
+class CatalogueTest(unittest.TestCase):
+    """Chargement du catalogue et métadonnées."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        self.file = make_profiles_file(self.root / "profiles.yaml")
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_chargement_depuis_le_fichier(self):
+        profiles = pc.load_profiles(self.file)
+        self.assertEqual(sorted(profiles), ["dev", "prep"])
+
+    def test_chargement_depuis_le_repertoire(self):
+        profiles = pc.load_profiles(self.root)
+        self.assertEqual(sorted(profiles), ["dev", "prep"])
+
+    def test_metadonnees(self):
+        profiles = pc.load_profiles(self.file)
+        self.assertEqual(profiles["prep"].description, "Préparation")
+        self.assertFalse(profiles["prep"].is_default)
+        self.assertTrue(profiles["dev"].is_default)  # `default: true`
+        self.assertEqual(profiles["dev"].type, "socle")
+
+    def test_includes_normalises(self):
+        profiles = pc.load_profiles(self.file)
+        self.assertEqual(profiles["prep"].includes,
+                         {"modules": [], "skills": ["demarrer"],
+                          "rules": ["contexte"], "contexts": []})
+        self.assertEqual(profiles["dev"].includes["modules"], ["runner"])
+
+    def test_nodes(self):
+        profiles = pc.load_profiles(self.file)
+        self.assertEqual(profiles["prep"].nodes(),
+                         {("skill", "demarrer"), ("rule", "contexte")})
+
+    def test_includes_cle_inconnue(self):
+        make_profiles_file(self.root / "autre.yaml",
+                           "profiles:\n  x:\n    includes:\n      trucs:\n        - a\n")
+        with self.assertRaises(SourceError):
+            pc.load_profiles(self.root / "autre.yaml")
+
+    def test_includes_non_mapping(self):
+        make_profiles_file(self.root / "autre.yaml",
+                           "profiles:\n  x:\n    includes:\n      - a\n")
+        with self.assertRaises(SourceError):
+            pc.load_profiles(self.root / "autre.yaml")
+
+    def test_nom_duplique_entre_sources(self):
+        sources = [("generique", self.file),
+                   ("entreprise", make_profiles_file(self.root / "ent" / "profiles.yaml"))]
+        with self.assertRaises(SourceError):
+            pc.load_profiles(sources)
+
+    def test_sources_multiples(self):
+        make_profiles_file(self.root / "ent" / "profiles.yaml",
+                           "profiles:\n  ent:\n    description: Entreprise\n")
+        sources = [("generique", self.file),
+                   ("entreprise", self.root / "ent" / "profiles.yaml")]
+        profiles = pc.load_profiles(sources)
+        self.assertEqual(sorted(profiles), ["dev", "ent", "prep"])
+        self.assertEqual(profiles["ent"].source, "entreprise")
+
+    def test_fichier_absent_ignore(self):
+        self.assertEqual(pc.load_profiles(self.root / "inexistant.yaml"), {})
+
+    def test_sans_profil(self):
+        make_profiles_file(self.root / "vide.yaml", "profiles:\n")
+        self.assertEqual(pc.load_profiles(self.root / "vide.yaml"), {})
+
+
+class ManifestTest(unittest.TestCase):
+    """Manifeste et état de disponibilité."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.config_dir = Path(self._tmp.name)
+        self.profiles = pc.load_profiles(
+            make_profiles_file(self.config_dir / "catalogue" / "profiles.yaml"))
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_sans_manifeste_tous_disponibles(self):
+        self.assertIsNone(pc.read_manifest(self.config_dir))
+        self.assertEqual(pc.effective_state(self.config_dir, self.profiles),
+                         {"prep", "dev"})
+
+    def test_round_trip_manifeste(self):
+        pc.write_manifest(self.config_dir, ["prep"], ["dev"])
+        self.assertEqual(pc.read_manifest(self.config_dir), (["prep"], ["dev"]))
+
+    def test_socle_toujours_disponible(self):
+        pc.write_manifest(self.config_dir, [], [])
+        self.assertEqual(pc.effective_state(self.config_dir, self.profiles), {"dev"})
+
+    def test_desactivation_explicite_stable(self):
+        pc.write_manifest(self.config_dir, [], ["dev"])
+        self.assertEqual(pc.effective_state(self.config_dir, self.profiles), set())
+
+    def test_split_state(self):
+        # enabled = optionnels actifs ; disabled = socle retiré.
+        self.assertEqual(pc.split_state(self.profiles, {"prep", "dev"}),
+                         (["prep"], []))
+        self.assertEqual(pc.split_state(self.profiles, {"prep"}),
+                         (["prep"], ["dev"]))
+
+
+class StatusTest(unittest.TestCase):
+    """Fermeture de dépendances, inconnus, en attente."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        self.profiles = pc.load_profiles(
+            make_profiles_file(self.root / "profiles.yaml"))
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_fermeture_transitive(self):
+        snap = make_snap(
+            None,
+            skills=[Device("demarrer", depends(skills=["socle"])),
+                    Device("socle")],
+            rules=[Device("contexte", depends(modules=["runner"])),
+                   Device("commits")],
+            modules=[Device("runner")],
+        )
+        status = pc.profile_status(snap, self.profiles["prep"])
+        # charge demarrer + contexte ; tire skill socle + module runner.
+        self.assertEqual(status["closure"],
+                         {("skill", "demarrer"), ("skill", "socle"),
+                          ("rule", "contexte"), ("module", "runner")})
+        self.assertEqual(status["unknown"], [])
+        self.assertEqual(status["pending"], {})
+        self.assertEqual(status["inactive"], [])  # pas de projet : rien signalé
+
+    def test_includes_inconnu(self):
+        snap = make_snap(None, skills=[Device("autre")])
+        status = pc.profile_status(snap, self.profiles["prep"])
+        self.assertEqual(status["unknown"],
+                         [("rule", "contexte"), ("skill", "demarrer")])
+
+    def test_en_attente_dependance_hors_catalogue(self):
+        # contexte tire module runner (connu) ; demarrer tire skill manquant,
+        # lui-même dépendant d'un module hors catalogue : « en attente ».
+        snap = make_snap(
+            None,
+            skills=[Device("demarrer", depends(skills=["manquant"])),
+                    Device("manquant", depends(modules=["fantome"]))],
+            rules=[Device("contexte")],
+            modules=[Device("runner")],
+        )
+        status = pc.profile_status(snap, self.profiles["prep"])
+        self.assertEqual(status["pending"].get(("skill", "manquant")),
+                         ["module fantome"])
+
+    def test_dependance_hors_catalogue_satisfaite_par_le_projet(self):
+        # skill perso actif hors catalogue : la dépendance compte satisfaite.
+        snap = make_snap(
+            None,
+            skills=[Device("demarrer", depends(modules=["fantome"]))],
+            modules=[Device("runner")],
+            present={"module": {"runner", "fantome"}, "skill": set(),
+                     "rule": set(), "context": set()},
+        )
+        status = pc.profile_status(snap, self.profiles["prep"])
+        self.assertEqual(status["pending"], {})
+
+    def test_module_non_actif_dans_le_projet(self):
+        snap = make_snap(
+            self.root / "config",
+            modules=[Device("runner")],
+            skills=[Device("demarrer")],
+            rules=[Device("contexte", depends(modules=["runner"]))],
+            present={"module": set(), "skill": {"demarrer"},
+                     "rule": {"contexte"}, "context": set()},
+        )
+        status = pc.profile_status(snap, self.profiles["prep"])
+        self.assertEqual(status["inactive"], ["runner"])
+
+
+class CommandTest(unittest.TestCase):
+    """Commandes list / info / enable / disable."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.config_dir = Path(self._tmp.name)
+        self.profiles = pc.load_profiles(
+            make_profiles_file(self.config_dir / "catalogue" / "profiles.yaml"))
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_list_sans_projet(self):
+        payload = pc.cmd_list(args_ns(), make_snap(None), self.profiles)
+        self.assertEqual(len(payload["rows"]), 2)
+        self.assertEqual(payload["active"], [])
+        self.assertTrue(any("pas de projet" in l for l in payload["lines"]))
+
+    def test_list_avec_projet(self):
+        snap = make_snap(self.config_dir)
+        payload = pc.cmd_list(args_ns(config_dir=self.config_dir), snap, self.profiles)
+        self.assertEqual(payload["active"], ["dev", "prep"])
+        self.assertTrue(any("tous disponibles" in l for l in payload["lines"]))
+
+    def test_info(self):
+        snap = make_snap(None, skills=[Device("demarrer")],
+                         rules=[Device("contexte")])
+        payload = pc.cmd_info(args_ns(names=["prep"]), snap, self.profiles)
+        text = "\n".join(payload["lines"])
+        self.assertIn("Profil : prep", text)
+        self.assertIn("skill demarrer", text)
+        self.assertEqual(payload["unknown"], [])
+
+    def test_info_profil_inconnu(self):
+        with self.assertRaises(SystemExit):
+            pc.cmd_info(args_ns(names=["inconnu"]), make_snap(None), self.profiles)
+
+    def test_enable_ecrit_le_manifeste(self):
+        snap = make_snap(self.config_dir)
+        payload = pc.cmd_enable(args_ns(names=["prep"], config_dir=self.config_dir),
+                                snap, self.profiles)
+        # enabled = optionnels actifs ; dev (socle) actif n'est pas dans disabled.
+        self.assertEqual(pc.read_manifest(self.config_dir), (["prep"], []))
+        self.assertEqual(payload["active"], ["dev", "prep"])
+
+    def test_disable_socle_stable(self):
+        snap = make_snap(self.config_dir)
+        pc.cmd_disable(args_ns(names=["dev"], config_dir=self.config_dir),
+                       snap, self.profiles)
+        # Le socle est retiré explicitement : désactivation stable.
+        self.assertEqual(pc.read_manifest(self.config_dir), (["prep"], ["dev"]))
+        self.assertEqual(pc.effective_state(self.config_dir, self.profiles),
+                         {"prep"})
+
+    def test_nom_requis(self):
+        with self.assertRaises(SystemExit):
+            pc.cmd_enable(args_ns(config_dir=self.config_dir),
+                          make_snap(self.config_dir), self.profiles)
+
+    def test_nom_inconnu(self):
+        with self.assertRaises(SystemExit):
+            pc.cmd_enable(args_ns(names=["inconnu"], config_dir=self.config_dir),
+                          make_snap(self.config_dir), self.profiles)
+
+
+if __name__ == "__main__":
+    unittest.main()

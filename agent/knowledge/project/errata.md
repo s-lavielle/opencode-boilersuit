@@ -6,7 +6,7 @@
 
 ## Virgule avalée dans le commentaire de fin de région (cosmétique)
 
-**Constaté** : 2026-11-11 (session dispositifs enfichables, test sur
+**Constaté** : 2026-11-11 (session assets enfichables, test sur
 copie de l'instance refonte-stgs).
 
 Quand `asset generate --type rule` crée la région `rules` **après** une région

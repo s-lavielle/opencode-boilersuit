@@ -32,7 +32,7 @@ from deps.graph import DepError, fmt
 from .catalog import Asset
 from .kind import Ambiguous, Kind, Unknown, resolve_name
 from .kinds import KINDS, ORDER, select
-from .render import DESC_MAX, render_table, truncate, use_color
+from common.render import DESC_MAX, render_table, truncate, use_color
 
 TABLE_HEADER = ["ASSET", "TYPE", "SOURCE", "ÉTAT", "NATURE", "DÉPEND DE",
                 "NOTES", "DESCRIPTION"]

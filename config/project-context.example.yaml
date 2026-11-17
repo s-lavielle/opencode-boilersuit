@@ -88,3 +88,26 @@ conventions:
 #
 # Laisser vide tant que le board n'est pas cadré.
 tickets:
+
+# Tests e2e Playwright : harnais rejouable hors agent (humain, CI).
+# Strictement optionnel : sans cette section, le skill e2e-playwright
+# applique ses défauts (harnais dans e2e/, dépôt séparé, tous les
+# environnements de urls sauf production). Exemple :
+#
+# tests:
+#   e2e:
+#     # Emplacement : separate-repo (défaut, dépôt dédié hors du dépôt
+#     # principal) ou in-repo (commité avec le code).
+#     location: "separate-repo"
+#     # Répertoire du harnais, à la racine du projet (défaut : e2e).
+#     dir: "e2e"
+#     # Dépôt du harnais quand location=separate-repo.
+#     repository:
+#       gitlab:
+#         url: "https://gitlab.example.org/client/projet-e2e"
+#         project_id: "42"
+#     # Environnements jouables (défaut : tous ceux de urls, sauf production).
+#     environments: ["local", "staging", "preprod"]
+#
+# Laisser vide tant que le projet n'a pas de tests e2e.
+tests:

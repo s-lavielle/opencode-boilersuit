@@ -22,11 +22,12 @@ from common.paths import PROG, RUNNER_SRC_DIR
 KNOWN_COMMANDS = {
     "start", "stop", "restart", "status", "diagnose", "sync", "forget",
     "list", "validate-context", "worktree", "pair", "build", "asset",
-    "outillage", "runtime",
+    "profile", "outillage", "runtime",
 }
 
 # Ces commandes gèrent elles-mêmes leurs arguments (pas de <projet> obligatoire).
-SELF_ARGV_COMMANDS = {"list", "worktree", "asset", "outillage", "runtime"}
+SELF_ARGV_COMMANDS = {"list", "worktree", "asset", "profile", "outillage",
+                      "runtime"}
 
 # Familles d'assets : anciennes commandes, remplacées par `asset`.
 OLD_ASSET_COMMANDS = {"rule", "skill", "module", "context"}
@@ -60,6 +61,12 @@ Assets (règles, skills, modules, fragments de contexte) :
   asset active [<projet>] [--type T]     Noms actifs, un par ligne (scripts)
   asset servers [<projet>]               Serveurs MCP des modules actifs
   asset refresh-rules <projet>           Resynchronise les règles des modules
+
+Profils de session (ensembles de assets chargés selon le travail) :
+  profile list [<projet>]           État des profils (disponibles pour le projet)
+  profile info <nom>                Ce que le profil charge (fermeture, en attente)
+  profile enable <projet> <nom>...  Rend des profils disponibles au projet
+  profile disable <projet> <nom>... Retire des profils de la question d'ouverture
 
 Image d'outillage (mode container) :
   outillage build                   Construit l'image d'exécution du mode
@@ -201,6 +208,10 @@ def main(argv: list[str] | None = None) -> int:
             from cli.commands.assets import cmd_asset
 
             return cmd_asset(rest)
+        if command == "profile":
+            from cli.commands.profiles import cmd_profile
+
+            return cmd_profile(rest)
         if command == "outillage":
             from cli.commands.outillage import cmd_outillage
 

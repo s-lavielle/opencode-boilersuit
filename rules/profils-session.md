@@ -1,0 +1,43 @@
+---
+description: Profils de session — demander et activer le profil de travail au début de la session
+default: true
+---
+
+# Profils de session
+
+> ⚠️ **OBLIGATOIRE — AU DÉBUT DE LA SESSION**, avant de commencer le
+> travail demandé : si cette règle s'applique (voir « Condition »),
+> demander le profil de travail, l'activer, puis continuer.
+
+## Condition
+
+Ne s'applique que si les outils `profile_list` et `profile_activate` sont
+disponibles dans la session (plugin `profiles` de l'instance).
+
+Sinon, ignorer cette règle : ne rien demander et continuer normalement.
+
+## Ouverture de session
+
+Au premier message de l'utilisateur de la session, avant de commencer le
+travail demandé :
+
+- Si la demande contient déjà un nom de profil ou la mention « pas de
+  profil » : ne pas poser la question, appliquer directement ce choix ;
+- sinon, appeler `profile_list` et demander à l'utilisateur avec quel
+  profil il souhaite fonctionner (outil `question`, choix dans la liste).
+
+Cette question ne doit être posée qu'une seule fois par session.
+
+## Activation
+
+- Appeler `profile_activate` avec le profil choisi.
+- Résumer à l'utilisateur ce qui est chargé, ainsi que les avertissements
+  éventuels (asset inconnu, en attente, module non actif).
+- Si un profil est déjà actif dans la session (bloc `<context
+  key="profil-actif">`) : ne pas reposer la question.
+
+## Changement de profil
+
+Sur demande explicite de l'utilisateur, appeler `profile_activate` avec le
+nouveau profil : les assets du profil précédent sont retirés
+automatiquement (les suppressions sont annoncées dans la session).

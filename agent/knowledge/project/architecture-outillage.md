@@ -20,20 +20,22 @@ stabilisation) — voir « Deux modes d'exécution » plus bas.
 
 | Paquet | Rôle |
 |---|---|
-| `common/` | noyau partagé (console, chemins, sources de catalogue, git, erreurs, choix du runtime) |
+| `common/` | noyau partagé (console, chemins, sources de catalogue, git, erreurs, rendu des tableaux, choix du runtime) |
 | `instance/` | identité d'instance (hash du chemin), `.env.d/`, ports, HOME |
 | `compose/` | unique frontière Docker (stacks projet + image d'outillage) |
 | `runner/` | runner MCP (backends hôte et container), diagnostics |
 | `worktrees/` | worktrees, lots de travail et verrou d'essai (voir `knowledge/project/worktrees.md`) |
 | `deps/` | système de dépendances (graph, plan, apply) |
-| `assets/` | moteur commun des assets : catalogue multi-sources, manifestes, synchro, rendu, commande unique `asset` |
+| `assets/` | moteur commun des assets : catalogue multi-sources, manifestes, synchro, commande unique `asset` |
 | `rule_config/`, `skill_config/`, `context_config/` | adaptateurs des familles règle, skill, fragment (spécificités de copie et de génération) |
 | `module_config/` | adaptateur du module + mécanique du opencode.jsonc (`jsonc`, `regions`, `agents_md`) |
 | `project_context/` | contexte projet : catalogue de fragments, validation JSON Schema, parseur YAML minimal |
+| `profile_config/` | profils de session (catalogue `profiles.yaml`, manifeste, commande `profile`) — ensembles d'assets, hors du modèle d'assets (voir `knowledge/project/profils-session.md`) |
 | `cli/` | commandes Python (`opencode-project-py`) |
 
-L'ancien script bash déprécié appelle le shim unique
-`tools/asset_config.py` (moteur `assets/`). Les tests vivent dans
+L'ancien script bash déprécié appelle le shim `tools/asset_config.py`
+(moteur `assets/`) ; `tools/profile_config.py` est le shim équivalent
+des profils, non encore appelé par le bash. Les tests vivent dans
 `tools/tests/` (`python3 -m unittest discover -s tools -p 'test_*.py'`),
 sans dépendance externe hormis `jsonschema` (validation du contexte projet).
 
@@ -52,7 +54,7 @@ par nom. Voir README « Sources de contenu » et `entreprise/README.md`.
 ```text
 common, deps.graph
       ↓
-assets (catalog, state, sync, render)      ← ne connaît aucune famille
+assets (catalog, state, sync)              ← ne connaît aucune famille
       ↓                      ↓
 project_context        module_config (jsonc, regions, agents_md)
       ↓                      ↓
@@ -70,8 +72,11 @@ le noyau ; `assets.kinds` les regroupe ; `deps.apply`, au sommet,
 orchestre les familles mais les importe **en différé** (à l'intérieur
 des fonctions) — un import de module créerait un cycle. De même,
 `assets/catalog.py` et `assets/state.py` n'importent le parseur YAML de
-`project_context` qu'à l'appel. Règle à respecter quand on ajoute du
-code : ou bien suivre le sens de la pile, ou bien importer en différé.
+`project_context` qu'à l'appel. `profile_config/` (profils de session)
+reste hors de ce modèle : il s'adresse à `common`, `deps` et
+`project_context`, jamais au moteur d'assets. Règle à respecter quand
+on ajoute du code : ou bien suivre le sens de la pile, ou bien importer
+en différé.
 
 ### Deux modes d'exécution (transition)
 

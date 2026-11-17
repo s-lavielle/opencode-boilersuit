@@ -1,8 +1,8 @@
 # Assets enfichables
 
-> Première rédaction : 2026-11-12 (« dispositifs
-> enfichables »).
-> Mise à jour : 2026-11-17 — vocabulaire « asset », commande unique `asset`.
+> Première rédaction : 2026-11-12 (« dispositifs enfichables »).
+> Mise à jour : 2026-11-17 — vocabulaire « asset », commande unique
+> `asset`, profils de session.
 
 Un projet géré par opencode-docker reçoit des fonctionnalités
 **enfichables** : on branche ce dont il a besoin, rien de plus.
@@ -25,6 +25,14 @@ Un projet géré par opencode-docker reçoit des fonctionnalités
 
 Un asset **non activé n'existe pas** pour le projet concerné : ni
 processus, ni outil, ni consigne, ni règle de validation du contexte.
+
+## Profils de session
+
+Un profil regroupe des **ensembles nommés d'assets**, chargés **ensemble
+dans une session** selon le travail demandé : l'utilisateur choisit un
+profil en début de session et la session ne porte que le contexte
+correspondant. Un profil **n'est pas un asset** : c'est un ensemble
+nommé de graines. Voir `project/profils-session.md`.
 
 ## Activation par projet
 
@@ -61,6 +69,9 @@ Un asset dont une dépendance manque est **« en attente »** : il
 n'est pas installé, il est signalé, et il rejoint le projet dès que la
 dépendance est satisfaite — sans intervention.
 
+Spécificité des **profils** : hors de la pile de couches — la charge
+d'un profil est la fermeture de dépendances de ses assets.
+
 ## Activer ou retirer un ensemble
 
 `enable` et `disable` prennent un drapeau `--cascade` :
@@ -78,14 +89,15 @@ avec, on aligne tout l'ensemble sur la demande.
 
 Les assets viennent de deux espaces, distingués par leur **source** :
 
-- **générique** (`rules/`, `skills/`, `contexts/` du dépôt) — ce qui
-  sert à n'importe qui, quelle que soit l'entreprise ;
+- **générique** (les catalogues `rules/`, `skills/`, `modules/`,
+  `contexts/` et `profiles.yaml` du dépôt) — ce qui sert à n'importe
+  qui, quelle que soit l'entreprise ;
 - **entreprise** (`entreprise/`) — ce qui est transverse à tous les
   projets de l'entreprise mais propre à celle-ci (workflow interne,
   vocabulaire, procédures internes).
 
 Les deux espaces se gèrent de la même façon (activation par projet,
 dépendances, socle) ; seule la source change, affichée par `asset list`.
-Un nom est **unique entre les espaces** :
-un conflit est refusé au chargement. Le spécifique projet n'y va pas :
+Un nom est **unique entre les espaces** : un conflit est refusé au
+chargement. Le spécifique projet n'y va pas :
 il vit dans `agent/knowledge/` du projet concerné.

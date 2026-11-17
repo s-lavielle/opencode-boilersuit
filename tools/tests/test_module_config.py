@@ -18,7 +18,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import module_config as mc  # noqa: E402
-from assets import render  # noqa: E402
+from common import render  # noqa: E402
 from assets import cli as asset_cli  # noqa: E402
 from deps.apply import load_snapshot  # noqa: E402
 
