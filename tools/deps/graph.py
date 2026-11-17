@@ -1,6 +1,6 @@
-"""Graphe de dépendances entre dispositifs enfichables.
+"""Graphe de dépendances entre assets enfichables.
 
-Un dispositif est un couple (type, nom). Les dépendances suivent une
+Un asset est un couple (type, nom). Les dépendances suivent une
 arborescence de couches :
 
     contexte <- module <- skill <- règle
@@ -15,11 +15,11 @@ sont toujours en erreur.
 
 from __future__ import annotations
 
-# Clé du vocabulaire `depends` -> type de dispositif cible.
+# Clé du vocabulaire `depends` -> type de asset cible.
 KEYS = {"modules": "module", "skills": "skill", "rules": "rule",
         "contexts": "context"}
 
-# Couches : un dispositif ne dépend que de sa couche ou des couches en dessous.
+# Couches : un asset ne dépend que de sa couche ou des couches en dessous.
 ALLOWED = {
     "module": {"modules", "contexts"},
     "skill": {"modules", "skills", "contexts"},
@@ -30,7 +30,7 @@ ALLOWED = {
 # (type, nom)
 Node = tuple[str, str]
 
-# Étiquettes d'affichage des types de dispositifs.
+# Étiquettes d'affichage des types de assets.
 KIND_LABEL = {"module": "module", "skill": "skill", "rule": "règle",
               "context": "fragment"}
 
@@ -40,12 +40,12 @@ class DepError(Exception):
 
 
 def fmt(node: Node) -> str:
-    """Étiquette lisible d'un dispositif : « skill maj-knowledge »."""
+    """Étiquette lisible d'un asset : « skill maj-knowledge »."""
     return f"{KIND_LABEL.get(node[0], node[0])} {node[1]}"
 
 
 def fmt_depends(depends: dict[str, list[str]]) -> list[str]:
-    """Étiquettes des dépendances d'un dispositif : « module gitlab »…"""
+    """Étiquettes des dépendances d'un asset : « module gitlab »…"""
     return [fmt((KEYS[key], name)) for key, names in depends.items() for name in names]
 
 

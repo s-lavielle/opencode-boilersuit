@@ -18,18 +18,12 @@ from .graph import DepError, DepGraph, Node, fmt
 
 KINDS = ("module", "skill", "rule", "context")
 
-# Commandes d'activation/désactivation citées dans les messages d'erreur.
+# Commandes d'activation citées dans les messages d'erreur.
 ENABLE_CMD = {
-    "module": "module enable",
-    "skill": "skill enable",
-    "rule": "rule enable",
-    "context": "context enable",
-}
-DISABLE_CMD = {
-    "module": "module disable",
-    "skill": "skill disable",
-    "rule": "rule disable",
-    "context": "context disable",
+    "module": "asset enable --type module",
+    "skill": "asset enable --type skill",
+    "rule": "asset enable --type rule",
+    "context": "asset enable --type context",
 }
 
 
@@ -44,7 +38,7 @@ def plan_enable(
     requests: set[Node],
     cascade: bool,
 ) -> tuple[dict[str, set[str]], set[Node]]:
-    """(nouvel état voulu par type, dispositifs tirés hors requêtes).
+    """(nouvel état voulu par type, assets tirés hors requêtes).
 
     Sans `--cascade`, lève DepError si une dépendance directe d'une
     requête manque (hors requêtes co-activées). Avec `--cascade`, la
@@ -89,7 +83,7 @@ def plan_disable(
     requests: set[Node],
     cascade: bool,
 ) -> tuple[dict[str, set[str]], set[Node]]:
-    """(nouvel état voulu par type, dispositifs retirés hors requêtes).
+    """(nouvel état voulu par type, assets retirés hors requêtes).
 
     Sans `--cascade`, lève DepError si un actif dépend encore des
     requêtes. Avec `--cascade`, les dépendants voulus (actifs ou en

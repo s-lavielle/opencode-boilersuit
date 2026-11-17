@@ -19,6 +19,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import rule_config as rc  # noqa: E402
+from assets import cli as asset_cli  # noqa: E402
 import skill_config as sc  # noqa: E402
 from common.sources import (  # noqa: E402
     SourceError,
@@ -155,10 +156,12 @@ class MultiSourceTest(unittest.TestCase):
             RULE_NU.format(name="gitlab-interne"), encoding="utf-8")
         rules = rc.load_rules([("generique", self.gen), ("entreprise", self.ent)])
         snap = make_snap(None, rules)
-        payload = rc.cmd_list(argparse.Namespace(json=True, names=[]), snap)
-        self.assertEqual(payload["lines"][0].split(),
-                         ["RÈGLE", "SOURCE", "ÉTAT", "TYPE", "DÉPENDANCES",
-                          "DESCRIPTION"])
+        payload = asset_cli.cmd_list(
+            argparse.Namespace(json=True, names=[], type="rule"), snap)
+        self.assertEqual(
+            payload["lines"][0].split(),
+            ["ASSET", "TYPE", "SOURCE", "ÉTAT", "NATURE", "DÉPEND", "DE",
+             "NOTES", "DESCRIPTION"])
         self.assertEqual({r["name"]: r["source"] for r in payload["rows"]},
                          {"commits": "generique", "gitlab-interne": "entreprise"})
 

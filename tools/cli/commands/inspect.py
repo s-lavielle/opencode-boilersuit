@@ -9,8 +9,8 @@ from pathlib import Path
 
 from common.console import GREEN, NC, RED, YELLOW, error, info, success, warn
 from common.gitinfo import template_source
-from common.paths import ENV_DIR, MODULES_DIR
-from common.sources import source_flags
+from common.paths import ENV_DIR
+from common.sources import asset_flags
 from compose.client import BASE_COMPOSE_FILE, Compose, compose_for
 from instance.context import show_context_state, sync_agent_context
 from instance.envfile import read_env_file, write_env
@@ -66,14 +66,15 @@ def cmd_status(project_dir: Path) -> int:
     print()
 
     print("Modules actifs :")
-    from module_config.cli import main as module_main
+    from assets.cli import main as asset_main
 
     buffer = io.StringIO()
     try:
         with redirect_stdout(buffer):
-            module_main([
+            asset_main([
                 "list",
-                "--modules-dir", str(MODULES_DIR),
+                "--type", "module",
+                *asset_flags(),
                 "--config-dir", str(inst.config_dir),
             ])
     except SystemExit:
@@ -277,14 +278,13 @@ def cmd_diagnose(project_dir: Path) -> int:
 
     # Informationnel : un skill dont une dépendance n'est pas satisfaite
     # est signalé, mais ne fait pas échouer le diagnostic.
-    from skill_config.cli import main as skill_main
+    from assets.cli import main as asset_main
 
     try:
-        skill_main([
-            *source_flags("--skills-dir", "skills"),
-            "--modules-dir", str(MODULES_DIR),
-            *source_flags("--rules-dir", "rules"),
+        asset_main([
             "check",
+            "--type", "skill",
+            *asset_flags(),
             "--config-dir", str(inst.config_dir),
         ])
     except (SystemExit, Exception):  # noqa: BLE001
@@ -295,14 +295,11 @@ def cmd_diagnose(project_dir: Path) -> int:
     print()
 
     # Informationnel, comme pour les skills.
-    from rule_config.cli import main as rule_main
-
     try:
-        rule_main([
-            *source_flags("--rules-dir", "rules"),
-            "--modules-dir", str(MODULES_DIR),
-            *source_flags("--skills-dir", "skills"),
+        asset_main([
             "check",
+            "--type", "rule",
+            *asset_flags(),
             "--config-dir", str(inst.config_dir),
         ])
     except (SystemExit, Exception):  # noqa: BLE001

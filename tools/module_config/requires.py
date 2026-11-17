@@ -1,4 +1,4 @@
-"""Vérification des prérequis des modules (code déplacé de tools/module_config.py)."""
+"""Vérification des prérequis des modules."""
 
 from __future__ import annotations
 
@@ -8,9 +8,14 @@ from .model import Module
 
 
 def check_requires(mod: Module, home: Path) -> list[str]:
-    warnings = []
+    """Détails des prérequis manquants (« fichier hôte manquant — ~/x »).
+
+    Le nom du module n'est pas inclus : l'appelant fournit le libellé
+    complet (« module gitlab : … »).
+    """
+    details = []
     for f in mod.requires_files:
         target = Path(f.replace("~", str(home), 1)) if f.startswith("~") else Path(f)
         if not target.exists():
-            warnings.append(f"{mod.name} : fichier hôte manquant — {f}")
-    return warnings
+            details.append(f"fichier hôte manquant — {f}")
+    return details

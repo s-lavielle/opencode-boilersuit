@@ -20,7 +20,7 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import rule_config as rc  # noqa: E402
+from assets.cli import main as asset_main  # noqa: E402
 from cli.commands import run_shim  # noqa: E402
 from tests.test_rule_config import make_rule  # noqa: E402
 
@@ -53,13 +53,13 @@ class RunShimTest(unittest.TestCase):
             (ent / "commits.md").write_text(
                 "---\ndescription: x\ndefault: false\n---\n# commits\n",
                 encoding="utf-8")
-            argv = ["list",
+            argv = ["list", "--type", "rule",
                     "--rules-dir", f"generique={gen}",
                     "--rules-dir", f"entreprise={ent}",
                     "--modules-dir", str(gen)]
             err = io.StringIO()
             with redirect_stderr(err), redirect_stdout(io.StringIO()):
-                code = run_shim(rc.main, argv)
+                code = run_shim(asset_main, argv)
             self.assertEqual(code, 1)
             self.assertIn("deux sources", err.getvalue())
 

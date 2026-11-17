@@ -1,8 +1,9 @@
-"""Gestion des règles enfichables d'une instance OpenCode (paquet).
+"""Famille « règle » : catalogue, état, installation.
 
-Le code de tools/rule_config.py est découpé ici : catalog, state, sync,
-cli. La docstring historique de l'outil (règles, usage) vit dans cli.py,
-dont argparse s'en sert pour --help.
+Adaptateur de la famille sur le moteur commun (`assets/`) ; la
+commande unique est `assets.cli` (`asset … --type rule`). Ce module
+conserve la mécanique propre aux règles : frontmatter retiré à la
+copie, région `instructions`, assemblage du AGENTS.md.
 """
 
 from .catalog import (
@@ -10,24 +11,14 @@ from .catalog import (
     Rule,
     frontmatter,
     load_rules,
-    socle_names,
     strip_frontmatter,
 )
-from .cli import (
-    COMMANDS,
-    cmd_active,
-    cmd_check,
-    cmd_disable,
-    cmd_enable,
-    cmd_generate,
-    cmd_info,
-    cmd_list,
-    main,
-)
+from .kind import RULE_KIND
 from .state import (
     MANIFEST,
     RULES_SUBDIR,
     effective_state,
+    has_manifest,
     infer_state,
     installed_names,
     read_manifest,
@@ -35,3 +26,25 @@ from .state import (
     write_manifest,
 )
 from .sync import generate, sync_rules
+
+KIND = RULE_KIND
+
+__all__ = [
+    "KIND",
+    "MANIFEST",
+    "RULES_SUBDIR",
+    "SUFFIX",
+    "Rule",
+    "effective_state",
+    "frontmatter",
+    "generate",
+    "has_manifest",
+    "infer_state",
+    "installed_names",
+    "load_rules",
+    "read_manifest",
+    "split_state",
+    "strip_frontmatter",
+    "sync_rules",
+    "write_manifest",
+]

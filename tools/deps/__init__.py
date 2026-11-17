@@ -1,9 +1,10 @@
-"""Système de dépendances unifié entre dispositifs enfichables.
+"""Système de dépendances unifié entre assets enfichables.
 
-Un dispositif est un couple (type, nom) — type parmi `module`, `skill`
-et `rule`. Les dépendances suivent une arborescence de couches :
+Un asset est un couple (type, nom) — type parmi `module`, `skill`,
+`rule` et `context`. Les dépendances suivent une arborescence de
+couches :
 
-    module <- skill <- règle
+    contexte <- module <- skill <- règle
 
 Découpage :
 - `graph` : vocabulaire `depends`, graphe, fermetures, cycles, tri ;

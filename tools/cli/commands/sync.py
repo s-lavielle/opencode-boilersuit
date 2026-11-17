@@ -2,9 +2,8 @@
 
 `sync_common_config` est appelé par `sync`, `start` et `restart` :
 - copie AGENTS.md, génère le schéma de contexte assemblé ;
-- resynchronise les skills actifs depuis le catalogue (`skill_config`) ;
-- recopie les règles des modules actifs (`module_config`) ;
-- resynchronise les règles actives du noyau (`rule_config`).
+- resynchronise les assets actifs depuis les catalogues (`asset
+  generate` par famille, `asset refresh-rules` pour les modules).
 
 Jamais touché : `opencode.jsonc` local (hors régions générées),
 `project-context.yaml`, `modules.yaml`, `skills.yaml`, `rules.yaml`,
@@ -18,17 +17,14 @@ import shutil
 from contextlib import redirect_stdout
 from pathlib import Path
 
+from assets.cli import main as asset_main
 from common.console import success
 from common.gitinfo import template_check_branch
-from common.paths import CONFIG_TEMPLATE_DIR, MODULES_DIR
-from common.sources import source_flags
-from context_config.cli import main as context_main
+from common.paths import CONFIG_TEMPLATE_DIR
+from common.sources import asset_flags
 from instance.context import init_project_context, show_context_state, sync_agent_context
 from instance.envfile import write_env
 from instance.identity import Instance
-from module_config.cli import main as module_main
-from rule_config.cli import main as rule_main
-from skill_config.cli import main as skill_main
 
 
 def _run_silenced(func, argv: list[str]) -> None:
@@ -64,49 +60,30 @@ def sync_common_config(instance: Instance) -> None:
     # Schema : retirer l'ancienne copie des instances existantes.
     (config_dir / "project-context.schema.yaml").unlink(missing_ok=True)
 
+    def argv(action: str, family: str) -> list[str]:
+        return [action, "--type", family, *asset_flags(),
+                "--config-dir", str(config_dir)]
+
     # Schéma de contexte : généré depuis le catalogue de fragments
     # `contexts/` selon l'état de l'instance (manifeste contexts.yaml),
     # pour l'édition (IDE) et au plus près de la validation.
-    _run_bested_effort(context_main, [
-        "generate",
-        *source_flags("--contexts-dir", "contexts"),
-        "--modules-dir", str(MODULES_DIR),
-        *source_flags("--skills-dir", "skills"),
-        *source_flags("--rules-dir", "rules"),
-        "--config-dir", str(config_dir),
-    ])
+    _run_bested_effort(asset_main, argv("generate", "context"))
 
     # Skills : seuls les skills actifs de l'instance sont copiés depuis le
     # catalogue `skills/` du dépôt. L'état est piloté par le manifeste
     # skills.yaml ; les skills dont une dépendance n'est pas satisfaite
     # sont signalés à chaque synchro.
-    _run_bested_effort(skill_main, [
-        "generate",
-        *source_flags("--skills-dir", "skills"),
-        "--modules-dir", str(MODULES_DIR),
-        *source_flags("--rules-dir", "rules"),
-        "--config-dir", str(config_dir),
-    ])
+    _run_bested_effort(asset_main, argv("generate", "skill"))
 
     # Règles des modules actifs : re-copiées depuis les définitions du
     # dépôt à chaque synchro (sortie avalée, comme le bash).
-    _run_silenced(module_main, [
-        "refresh-rules",
-        "--modules-dir", str(MODULES_DIR),
-        "--config-dir", str(config_dir),
-    ])
+    _run_silenced(asset_main, argv("refresh-rules", "module"))
 
     # Règles du noyau : seules les règles actives de l'instance sont
     # copiées depuis le catalogue `rules/` (frontmatter retiré) ; la
     # région `instructions` du opencode.jsonc et le AGENTS.md suivent.
     # L'état est piloté par le manifeste rules.yaml.
-    _run_bested_effort(rule_main, [
-        "generate",
-        *source_flags("--rules-dir", "rules"),
-        "--modules-dir", str(MODULES_DIR),
-        *source_flags("--skills-dir", "skills"),
-        "--config-dir", str(config_dir),
-    ])
+    _run_bested_effort(asset_main, argv("generate", "rule"))
 
     success("Configuration commune synchronisée.")
 

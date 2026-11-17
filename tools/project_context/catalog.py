@@ -24,15 +24,12 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from assets.catalog import Asset, load_entries
 from common.errors import CommandError
-from common.sources import SourceError, as_sources
-from deps.graph import parse_depends  # noqa: E402  (vocabulaire `depends`)
 
 from .yaml import load_yaml_file
 
 # ------------------------------------------------------------- catalogue
-
-TRUE = ("true", "yes", "1")
 
 FAMILY = "contexts"
 
@@ -41,29 +38,26 @@ class FragmentError(CommandError):
     """Fragment illisible ou incohérent."""
 
 
-class Fragment:
+class Fragment(Asset):
     """Un fragment du catalogue : métadonnées + contribution de schéma."""
 
+    kind = "context"
+
     def __init__(self, root: Path, name: str, source: str = ""):
-        self.name = name
-        self.source = source
+        super().__init__(root, name, source)
         self.dir = root / name
         meta_path = self.dir / "fragment.yaml"
         meta = (load_yaml_file(meta_path) or {}) if meta_path.is_file() else {}
         self.id = str(meta.get("id") or name)
-        self.description = str(meta.get("description") or "")
-        # Le parseur YAML minimal renvoie des chaînes : le booléen est
-        # normalisé ici, comme pour skills/règles (`default: false`
-        # reste donc bien falsy).
-        self.is_default = str(meta.get("default") or "").strip().lower() in TRUE
-        # Vocabulaire unifié `depends` : un fragment ne peut dépendre
+        # `default` (socle) et `depends` suivent le vocabulaire commun
+        # des assets (`assets.catalog`) ; un fragment ne peut dépendre
         # que de fragments (couche basse, voir deps/graph.py).
-        self.depends = parse_depends(meta, "context", f"fragment {name}")
+        self.load_meta(meta, "fragment")
         self.contribution = self._load_contribution()
 
     @property
-    def type(self) -> str:
-        return "socle" if self.is_default else "optionnel"
+    def location(self) -> Path:
+        return self.dir
 
     @property
     def contexts(self) -> list[str]:
@@ -89,9 +83,14 @@ class Fragment:
 
 def default_sources() -> list[tuple[str, Path]]:
     """Sources du dépôt, famille `contexts` (generique, entreprise)."""
-    from common.paths import SOURCES
+    from common.sources import family_sources
 
-    return [(sid, root / FAMILY) for sid, root in SOURCES]
+    return family_sources(FAMILY)
+
+
+def _names(root: Path) -> list[str]:
+    return [d.name for d in root.iterdir()
+            if d.is_dir() and (d / "schema.json").is_file()]
 
 
 def load_fragments(roots=None) -> dict[str, Fragment]:
@@ -102,16 +101,5 @@ def load_fragments(roots=None) -> dict[str, Fragment]:
     sources du dépôt (`contexts/`, `entreprise/contexts/`). Un nom
     présent dans deux sources lève SourceError.
     """
-    out: dict[str, Fragment] = {}
-    for sid, root in as_sources(roots if roots is not None else default_sources()):
-        if not root.is_dir():
-            continue
-        for d in sorted(p for p in root.iterdir()
-                        if p.is_dir() and (p / "schema.json").is_file()):
-            fragment = Fragment(root, d.name, source=sid)
-            if fragment.name in out:
-                raise SourceError(
-                    f"fragment {fragment.name} présent dans deux sources : "
-                    f"{out[fragment.name].dir} et {fragment.dir}")
-            out[fragment.name] = fragment
-    return out
+    return load_entries(roots if roots is not None else default_sources(),
+                        _names, Fragment, "fragment")

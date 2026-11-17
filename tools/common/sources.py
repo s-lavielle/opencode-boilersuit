@@ -4,7 +4,7 @@ Une source est une racine dont la mise en page reprend celle du dépôt :
 le catalogue de la famille s'y trouve dans son sous-répertoire
 (`rules/`, `skills/`). Le dépôt porte la source `generique`
 (`rules/`, `skills/` à sa racine) ; `entreprise/` porte la couche
-entreprise (dispositifs transverses à l'entreprise). Une source externe
+entreprise (assets transverses à l'entreprise). Une source externe
 (checkout séparé) s'ajoutera plus tard par simple déclaration : le
 chargement ne connaît que des paires (id, répertoire).
 
@@ -13,7 +13,7 @@ Règles :
   à la source `generique` (compatibilité avec l'interface historique
   mono-répertoire) ;
 - un même id ne peut désigner qu'un répertoire par famille ;
-- un nom de dispositif présent dans deux sources est refusé : les
+- un nom de asset présent dans deux sources est refusé : les
   manifestes étant indexés par nom, l'état doit rester univoque.
 """
 
@@ -94,6 +94,17 @@ def sibling_sources(values, family: str) -> list[Source]:
     return [(sid, root.parent / family) for sid, root in as_sources(values)]
 
 
+def family_sources(family: str) -> list[Source]:
+    """Sources du dépôt pour une famille (generique, entreprise).
+
+    `family` est le sous-répertoire de catalogue (`rules`, `skills`,
+    `modules`, `contexts`).
+    """
+    from common.paths import SOURCES
+
+    return [(sid, root / family) for sid, root in SOURCES]
+
+
 def source_flags(flag: str, family: str) -> list[str]:
     """Arguments CLI « --rules-dir id=chemin » pour les sources du dépôt.
 
@@ -105,3 +116,11 @@ def source_flags(flag: str, family: str) -> list[str]:
     for sid, root in SOURCES:
         out += [flag, f"{sid}={root / family}"]
     return out
+
+
+def asset_flags() -> list[str]:
+    """Arguments CLI des quatre catalogues du dépôt, toutes sources."""
+    return [*source_flags("--modules-dir", "modules"),
+            *source_flags("--rules-dir", "rules"),
+            *source_flags("--skills-dir", "skills"),
+            *source_flags("--contexts-dir", "contexts")]

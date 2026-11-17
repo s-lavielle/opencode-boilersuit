@@ -132,7 +132,7 @@ class PlanTest(unittest.TestCase):
                         {("rule", "r1")}, cascade=False)
         msg = str(ctx.exception)
         self.assertIn("règle r1 nécessite skill s1", msg)
-        self.assertIn("skill enable <projet> s1", msg)
+        self.assertIn("asset enable --type skill <projet> s1", msg)
         self.assertIn("--cascade r1", msg)
 
     def test_enable_sans_cascade_coactivation(self):

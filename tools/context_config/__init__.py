@@ -1,12 +1,13 @@
-"""Gestion des fragments de schéma du contexte projet (package).
+"""Famille « fragment de contexte » : adaptateur sur `project_context`.
 
-Le catalogue (`contexts/<nom>/`), l'état (manifeste `contexts.yaml`) et
-l'assemblage du schéma vivent dans `project_context/` (catalog, state,
-assembly) : ils servent aussi au validateur. Ce package apporte la CLI
-d'activation (`context_config.cli`, jumelle de skill/rule) et la
-régénération des artefacts d'instance (`context_config.sync`).
+Le catalogue (`contexts/<nom>/`), l'état (manifeste `contexts.yaml`)
+et l'assemblage du schéma vivent dans `project_context/` (catalog,
+state, assembly) : ils servent aussi au validateur. Cette famille
+n'apporte que l'adaptateur de la commande `asset` (`kind.py`).
 """
 
-from .sync import SCHEMA_FILE, generate_contexts
+from .kind import CONTEXT_KIND
 
-__all__ = ["SCHEMA_FILE", "generate_contexts"]
+KIND = CONTEXT_KIND
+
+__all__ = ["KIND"]

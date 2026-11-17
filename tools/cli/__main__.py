@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Point d'entrée de la commande Python `opencode-project-py`.
 
-C'est la commande de référence : mêmes commandes, mêmes arguments, mêmes
-codes de sortie que l'ancien script bash `./opencode-project`, aujourd'hui
-déprécié. Les deux partagent les mêmes fichiers d'état (`.env.d/`,
-`opencode-home/`, …).
+C'est la commande de référence : l'ancien script bash `./opencode-project`,
+aujourd'hui déprécié, partage les mêmes fichiers d'état (`.env.d/`,
+`opencode-home/`, …). Les commandes d'assets (règles, skills, modules,
+fragments) ne vivent que ici, famille `asset`.
 """
 
 from __future__ import annotations
