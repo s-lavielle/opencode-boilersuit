@@ -1,14 +1,14 @@
 """Commande `sync` + orchestration de la synchronisation commune.
 
 `sync_common_config` est appelé par `sync`, `start` et `restart` :
-- copie AGENTS.md et schémas de contexte ;
+- copie AGENTS.md, génère le schéma de contexte assemblé ;
 - resynchronise les skills actifs depuis le catalogue (`skill_config`) ;
 - recopie les règles des modules actifs (`module_config`) ;
 - resynchronise les règles actives du noyau (`rule_config`).
 
 Jamais touché : `opencode.jsonc` local (hors régions générées),
 `project-context.yaml`, `modules.yaml`, `skills.yaml`, `rules.yaml`,
-`service.json`.
+`contexts.yaml`, `service.json`.
 """
 
 from __future__ import annotations
@@ -22,6 +22,7 @@ from common.console import success
 from common.gitinfo import template_check_branch
 from common.paths import CONFIG_TEMPLATE_DIR, MODULES_DIR
 from common.sources import source_flags
+from context_config.cli import main as context_main
 from instance.context import init_project_context, show_context_state, sync_agent_context
 from instance.envfile import write_env
 from instance.identity import Instance
@@ -56,16 +57,24 @@ def sync_common_config(instance: Instance) -> None:
 
     shutil.copyfile(CONFIG_TEMPLATE_DIR / "AGENTS.md", config_dir / "AGENTS.md")
     shutil.copyfile(
-        CONFIG_TEMPLATE_DIR / "project-context.schema.json",
-        config_dir / "project-context.schema.json",
-    )
-    shutil.copyfile(
         CONFIG_TEMPLATE_DIR / "project-context.example.yaml",
         config_dir / "project-context.example.yaml",
     )
     # Le schéma YAML (listes de chemins) a été remplacé par le JSON
     # Schema : retirer l'ancienne copie des instances existantes.
     (config_dir / "project-context.schema.yaml").unlink(missing_ok=True)
+
+    # Schéma de contexte : généré depuis le catalogue de fragments
+    # `contexts/` selon l'état de l'instance (manifeste contexts.yaml),
+    # pour l'édition (IDE) et au plus près de la validation.
+    _run_bested_effort(context_main, [
+        "generate",
+        *source_flags("--contexts-dir", "contexts"),
+        "--modules-dir", str(MODULES_DIR),
+        *source_flags("--skills-dir", "skills"),
+        *source_flags("--rules-dir", "rules"),
+        "--config-dir", str(config_dir),
+    ])
 
     # Skills : seuls les skills actifs de l'instance sont copiés depuis le
     # catalogue `skills/` du dépôt. L'état est piloté par le manifeste
