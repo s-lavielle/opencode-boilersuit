@@ -62,3 +62,27 @@ métadonnée par source**. Le contexte se pilote par les hooks de plugin
 - Les outils enregistrés par `tool.transform` apparaissent dans le
   snapshot des requêtes suivantes ; les exécuteurs du snapshot courant
   restent ceux du moment du dispatch.
+
+### Règles d'ouverture et rappels synthétiques
+
+- Une règle d'ouverture (« au premier message, fais ceci ») livrée dans
+  le bundle AGENTS.md peut être **sautée par le modèle** — constaté en
+  session réelle (2026-11-17) : la règle était dans les instructions,
+  les outils disponibles, et l'agent a quand même priorisé une
+  clarification de la demande.
+- Un **message synthétique** d'ouverture (`ctx.session.synthetic`, repli
+  `ctx.session.prompt` en `delivery: "queue"`) est en revanche suivi :
+  c'est le mécanisme fiable pour déclencher un comportement de début de
+  session (patron `modules/gitlab/plugin/ticket-question`, repris par
+  `plugins/profiles`).
+
+### Diagnostiquer une session d'une instance
+
+La base `opencode.db` de l'instance (`<home>/.local/share/opencode/`,
+lecture seule via `python3 -m sqlite3` ou le module `sqlite3`) permet
+de voir ce qu'une session a **réellement** fait : `session_v2` (sessions),
+`session_message` (messages, `data` JSON avec les parts `text` / `tool` /
+`reasoning`), `instruction_state` (hash des instructions chargées —
+comparer deux sessions montre si une règle y figurait). Outil précieux
+quand une règle « ne marche pas » : distinguer le cas où elle n'était
+pas dans le contexte de celui où le modèle l'a ignorée.
