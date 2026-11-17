@@ -89,6 +89,24 @@ long-lived `opencode-runner-<instance>` (socket dans l'instance home,
 comme en mode classique). Le marqueur `OPENCODE_OUTILLAGE=1` (posé par
 l'image) empêche la récursion du lanceur.
 
+**État du runner** : seul le backend hôte écrit un fichier
+`project-runner.pid` (dans le home de l'instance) ; le backend container
+n'en écrit pas, son processus vit dans le conteneur `opencode-runner-<id>`.
+`runner_running()` (`tools/runner/lifecycle.py`) juge donc les deux
+formes — pid vivant ou `docker inspect` du conteneur — sans regarder le
+mode courant, comme `stop_runner` nettoie les deux. `list` et
+`start_runner` passent par ce seul point ; juger l'état autrement
+affiche « ARRÊTÉ » à tort pour un runner container vivant (défaut
+corrigé le 2026-11-16, non-régression dans
+`tools/tests/test_runner_lifecycle.py`). Un pid périmé d'un ancien
+démarrage hôte est nettoyé au prochain `start_runner`.
+
+**Ne pas sonder le socket par connexion** : `socket_server.py` fait
+naître un processus `server.py` par connexion acceptée (relais stdio
+vers le serveur MCP) ; chaque essai de connexion comme test de vivacité
+en crée donc un, qui meurt à la déconnexion. La sonde juste est
+`runner_running()`.
+
 Le mode classique reste la référence tant que le mode container n'est
 pas stabilisé ; la vague de suppression du mode classique viendra
 ensuite, une fois les critères de stabilisation atteints (smoke
