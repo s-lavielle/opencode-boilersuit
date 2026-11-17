@@ -1,0 +1,64 @@
+"""Plugins cœur du dépôt (`plugins/<nom>/`) et leur installation.
+
+Un plugin cœur est expédié avec le dépôt et installé sur **toute**
+instance (socle) : il n'y a ni manifeste ni activation par projet.
+Contraste avec les **plugins de modules** (`modules/<nom>/module.yaml`,
+champ `plugins`), qui suivent l'activation de leur module.
+
+- `targets()` : chemins relatifs au config-dir inscrits dans le tableau
+  `plugins` du `opencode.jsonc` (écrit par `module_config.model.generate`,
+  seul écrivain de la région) ;
+- `install(config_dir)` : copie propre de `plugins/<nom>/` vers
+  `<config-dir>/plugins/<nom>/` (copie propre : les fichiers retirés du
+  plugin disparaissent aussi de l'instance).
+
+Ordre à respecter quand un plugin porte des données générées (ex. le
+`data.json` de `plugins/profiles`) : `install` puis génération des
+données — la copie propre efface le répertoire cible.
+
+Placement dans la pile d'imports : ce paquet n'importe que `common` —
+chacun peut l'importer.
+"""
+
+from __future__ import annotations
+
+import shutil
+from pathlib import Path
+
+from common.paths import PLUGINS_DIR
+
+SUBDIR = "plugins"
+
+
+def core_plugin_names(plugins_dir: Path | None = None) -> list[str]:
+    """Plugins cœur du dépôt : sous-répertoires de plugins/, triés."""
+    base = PLUGINS_DIR if plugins_dir is None else plugins_dir
+    if not base.is_dir():
+        return []
+    return sorted(p.name for p in base.iterdir() if p.is_dir())
+
+
+def targets(plugins_dir: Path | None = None) -> list[str]:
+    """Chemins relatifs au config-dir pour le tableau `plugins`."""
+    return [f"./{SUBDIR}/{name}" for name in core_plugin_names(plugins_dir)]
+
+
+def install(config_dir: Path, plugins_dir: Path | None = None) -> list[str]:
+    """Copie les plugins cœur dans l'instance ; renvoie les noms installés.
+
+    Copie propre (rmtree + copytree), comme pour les plugins de modules :
+    les fichiers retirés du plugin disparaissent de l'instance. Les
+    répertoires `<config-dir>/plugins/` inconnus du dépôt ne sont pas
+    touchés.
+    """
+    base = PLUGINS_DIR if plugins_dir is None else plugins_dir
+    dest_root = Path(config_dir) / SUBDIR
+    names = core_plugin_names(base)
+    for name in names:
+        src = base / name
+        dest = dest_root / name
+        if dest.is_dir():
+            shutil.rmtree(dest)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(src, dest)
+    return names

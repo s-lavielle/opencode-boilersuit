@@ -16,6 +16,7 @@ from pathlib import Path
 
 from assets.catalog import Asset, load_entries
 from assets.state import read_active_manifest, write_active_manifest
+import plugin_config
 from project_context import load_yaml_file
 
 from .agents_md import write_agents_rules
@@ -174,11 +175,13 @@ def generate(config_dir: Path, modules: dict[str, Module], active: list[str]) ->
     if not path.is_file():
         # Instance non initialisée : rien à régénérer (copies seules).
         sync_rules(config_dir, modules, active)
+        plugin_config.install(config_dir)
         return path
     text = path.read_text()
     servers: dict = {}
     rules: list[str] = []
-    plugins: list[str] = []
+    # Plugins cœur (plugins/ du dépôt, socle) puis plugins de modules.
+    plugins: list[str] = plugin_config.targets()
     for name in active:
         if name not in modules:
             # Hors catalogue : rien à générer, jamais modifié.
@@ -195,6 +198,7 @@ def generate(config_dir: Path, modules: dict[str, Module], active: list[str]) ->
     text = strip_legacy_rule_entries(text, owned)
     path.write_text(text)
     sync_rules(config_dir, modules, active)
+    plugin_config.install(config_dir)
     # Règles assemblées dans le AGENTS.md : seul canal de chargement
     # fiable sous OpenCode v2 (champ `instructions` non consommé).
     write_agents_rules(config_dir)

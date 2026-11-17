@@ -23,6 +23,7 @@ MODULES_DIR = REPO_ROOT / "modules"
 SKILLS_DIR = REPO_ROOT / "skills"
 RULES_DIR = REPO_ROOT / "rules"
 CONTEXTS_DIR = REPO_ROOT / "contexts"
+PLUGINS_DIR = REPO_ROOT / "plugins"
 CONFIG_TEMPLATE_DIR = REPO_ROOT / "config"
 
 # Sources de catalogue (voir common/sources.py) : racines dont la mise en
