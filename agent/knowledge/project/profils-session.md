@@ -33,21 +33,46 @@ des outils MCP des modules absents.
   `profile enable|disable`. État `(socle ∪ enabled) − disabled`.
 - Commandes : `profile list [<projet>]`, `profile info <nom>`
   (fermeture « tire aussi », assets inconnus, en attente, modules
-  non actifs dans le projet), `profile enable|disable <projet> [nom…]`.
+  non actifs dans le projet), `profile enable|disable <projet> [nom…]`,
+  `profile generate <projet>` (installation + données, voir plus bas).
   L'activation d'un profil ne touche jamais à l'activation des
   assets au projet (les modules gardent leur coût infrastructure).
 
-### En session (plugin `plugins/profiles/`)
+### Installation (plugin cœur)
+
+`plugins/` du dépôt porte les **plugins cœur**, installés sur toute
+instance par `profile generate` (et la `sync`) — mécanique
+`tools/plugin_config/` :
+
+- copie propre de `plugins/profiles/` vers
+  `<config-dir>/plugins/profiles/` et inscription dans le tableau
+  `plugins` du `opencode.jsonc` (région générée, plugins cœur en tête
+  des plugins de modules) ;
+- **`data.json` précalculé** dans le répertoire du plugin : descriptions,
+  fermetures de dépendances, inconnus / « en attente », table des
+  serveurs MCP par module (base du masquage), disponibilité des profils
+  (rafraîchie par `profile enable|disable`).
+
+**Pourquoi précalculer** (validé, 2026-11-17) : dans le conteneur
+OpenCode, le checkout opencode-docker n'est pas monté — ni la CLI ni
+les catalogues ne sont joignables depuis le plugin. Tout ce qui dépend
+des catalogues est écrit à l'installation ; le plugin ne lit que
+l'instance (copies `rules/`, `skills/`, `modules/<nom>/rules/`). Ordre
+à respecter : installation (copie propre, qui efface `data.json`) puis
+génération des données — `profile generate` et la `sync` l'assurent.
+
+### En session (plugin installé)
 
 - Outils `profile_list` / `profile_activate` ; la règle socle
   `profils-session` (conditionnée à la présence du plugin) orchestre la
   question d'ouverture, une seule fois par session.
 - `profile_activate` injecte le contenu des assets en entrées
   d'instructions, clés `profil-<type>-<nom>` :
-  - règles et règles de modules (`modules/<nom>/rules/*.md`) : leur
-    texte, frontmatter retiré ;
-  - skills : index (nom, description, chemin du `SKILL.md`) — le
-    contenu reste à charger à la demande ;
+  - règles et règles de modules : leur texte (copies d'instance
+    `<config-dir>/rules/`, `<config-dir>/modules/<nom>/rules/`, déjà
+    dépouillées de leur frontmatter) ;
+  - skills : index (nom, description, chemin du `SKILL.md` d'instance) —
+    le contenu reste à charger à la demande ;
   - fragments de contexte : rien à charger.
 - Le profil actif est porté par l'entrée `profil-actif` et le stockage
   plugin par session (un rechargement de plugin conserve l'état).
@@ -56,12 +81,11 @@ des outils MCP des modules absents.
 
 ### Masquage des modules absents du profil
 
-- Les serveurs MCP sont rattachés à leur module par les clés de
-  `modules/<nom>/mcp.jsonc`. Les espaces de noms des modules absents du
-  profil sont retirés du catalogue Code Mode (bloc système **et**
-  messages catalogue, voir `opencode-contexte-session.md`) et de la
-  carte d'outils de chaque requête (`delete event.tools`) ; le hook de
-  permissions refuse leur invocation.
+- Les espaces de noms MCP des modules absents du profil (table du
+  `data.json`, calculée depuis les `mcp.jsonc`) sont retirés du
+  catalogue Code Mode (bloc système **et** messages catalogue, voir
+  `opencode-contexte-session.md`) et de la carte d'outils de chaque
+  requête ; le hook de permissions refuse leur invocation.
 - **Limite** : le serveur reste connecté au niveau instance — le
   masquage est par session, ce n'est pas une déconnexion. Les outils
   apportés par les plugins de modules (ex. `set_session_title`) ne sont

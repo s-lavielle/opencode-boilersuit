@@ -58,7 +58,7 @@ métadonnée par source**. Le contexte se pilote par les hooks de plugin
   dans `~/.local/share/opencode/log/opencode.log` (ligne
   `loading plugin`). Un plugin du dépôt expédié (`plugins/`, ex.
   `plugins/profiles/`) doit être installé dans l'instance pour être
-  chargé.
+  chargé : c'est le rôle de `plugin_config` (`profile generate`, `sync`).
 - Les outils enregistrés par `tool.transform` apparaissent dans le
   snapshot des requêtes suivantes ; les exécuteurs du snapshot courant
   restent ceux du moment du dispatch.
