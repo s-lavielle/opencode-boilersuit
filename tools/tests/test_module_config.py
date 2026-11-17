@@ -246,6 +246,13 @@ plugins:
         (self.config_dir / "opencode.jsonc").write_text(
             '{\n  "instructions": [],\n  "mcp": { "servers": {} }\n}\n'
         )
+        # Isoler les plugins cœur du dépôt : ces tests ne visent que les
+        # plugins de modules (le comportement cœur est dans test_plugin_config).
+        import plugin_config
+
+        self._real_plugins_dir = plugin_config.PLUGINS_DIR
+        plugin_config.PLUGINS_DIR = root / "plugins-vide"
+        self.addCleanup(setattr, plugin_config, "PLUGINS_DIR", self._real_plugins_dir)
 
     def test_plugins_targets(self):
         mod = mc.load_modules(self.modules_dir)["plug"]

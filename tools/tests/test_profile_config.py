@@ -16,9 +16,11 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+import plugin_config  # noqa: E402
 import profile_config as pc  # noqa: E402
 from common.sources import SourceError  # noqa: E402
 from deps.apply import Snapshot  # noqa: E402
+from profile_config import sync as profile_sync  # noqa: E402
 
 PROFILES_YAML = """\
 # Catalogue de test.
@@ -335,6 +337,63 @@ class CommandTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             pc.cmd_enable(args_ns(names=["inconnu"], config_dir=self.config_dir),
                           make_snap(self.config_dir), self.profiles)
+
+
+class SyncDataTest(unittest.TestCase):
+    """Données installées du plugin profiles (data.json)."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.root = Path(self._tmp.name)
+        self.config_dir = self.root / "config"
+        self.config_dir.mkdir()
+        self.profiles = pc.load_profiles(
+            make_profiles_file(self.root / "profiles.yaml"))
+        self.plugins_dir = self.root / "plugins"
+        (self.plugins_dir / "profiles").mkdir(parents=True)
+        (self.plugins_dir / "profiles" / "index.ts").write_text("x")
+        self._real = plugin_config.PLUGINS_DIR
+        plugin_config.PLUGINS_DIR = self.plugins_dir
+        self.addCleanup(setattr, plugin_config, "PLUGINS_DIR", self._real)
+        self.snap = make_snap(
+            self.config_dir,
+            modules=[Device("runner")],
+            skills=[Device("demarrer")],
+            rules=[Device("contexte", depends(modules=["runner"]))],
+        )
+
+    def test_payload_fermeture_et_servers(self):
+        runner = self.snap.modules["runner"]
+        runner.servers = {"srv": {"type": "local", "command": ["true"]}}
+        payload = profile_sync.profile_payload(self.profiles, self.snap)
+        closure = payload["profiles"]["prep"]["closure"]
+        self.assertIn({"kind": "skill", "name": "demarrer"}, closure)
+        self.assertIn({"kind": "module", "name": "runner"}, closure)  # tiré
+        self.assertEqual(payload["servers"], {"srv": "runner"})
+        self.assertTrue(payload["profiles"]["prep"]["available"])
+
+    def test_sync_data_ignore_sans_plugin_installe(self):
+        dest = profile_sync.sync_data(self.config_dir, self.profiles, self.snap)
+        self.assertFalse(dest.exists())
+
+    def test_install_copie_puis_ecrit_les_donnees(self):
+        dest = profile_sync.install(self.config_dir, self.profiles, self.snap)
+        self.assertTrue((self.config_dir / "plugins" / "profiles" / "index.ts").is_file())
+        self.assertTrue(dest.is_file())
+        data = dest.read_text()
+        self.assertIn('"dev"', data)
+        self.assertIn('"closure"', data)
+
+    def test_disponibilite_suit_le_manifeste(self):
+        profile_sync.install(self.config_dir, self.profiles, self.snap)
+        pc.write_manifest(self.config_dir, ["prep"], ["dev"])
+        dest = profile_sync.sync_data(self.config_dir, self.profiles, self.snap)
+        import json
+
+        data = json.loads(dest.read_text())
+        self.assertTrue(data["profiles"]["prep"]["available"])
+        self.assertFalse(data["profiles"]["dev"]["available"])  # socle retiré
 
 
 if __name__ == "__main__":
