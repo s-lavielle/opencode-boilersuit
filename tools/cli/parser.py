@@ -22,12 +22,12 @@ from common.paths import PROG, RUNNER_SRC_DIR
 KNOWN_COMMANDS = {
     "start", "stop", "restart", "status", "diagnose", "sync", "forget",
     "list", "validate-context", "worktree", "pair", "build", "module", "skill",
-    "rule", "context", "outillage", "runtime",
+    "rule", "context", "profile", "outillage", "runtime",
 }
 
 # Ces commandes gèrent elles-mêmes leurs arguments (pas de <projet> obligatoire).
 SELF_ARGV_COMMANDS = {"list", "worktree", "module", "skill", "rule", "context",
-                      "outillage", "runtime"}
+                      "profile", "outillage", "runtime"}
 
 
 def usage() -> NoReturn:
@@ -75,6 +75,12 @@ Fragments de schéma du contexte projet (contexts/) :
   context disable <projet> <nom>... Désactive des fragments (--cascade : + dépendants)
   context generate <projet>         Régénère le schéma assemblé (IDE)
   context check [<projet>]          Contrôle la cohérence du catalogue
+
+Profils de session (ensembles de dispositifs chargés selon le travail) :
+  profile list [<projet>]           État des profils (disponibles pour le projet)
+  profile info <nom>                Ce que le profil charge (fermeture, en attente)
+  profile enable <projet> <nom>...  Rend des profils disponibles au projet
+  profile disable <projet> <nom>... Retire des profils de la question d'ouverture
 
 Image d'outillage (mode container) :
   outillage build                   Construit l'image d'exécution du mode
@@ -224,6 +230,10 @@ def main(argv: list[str] | None = None) -> int:
             from cli.commands.contexts import cmd_context
 
             return cmd_context(rest)
+        if command == "profile":
+            from cli.commands.profiles import cmd_profile
+
+            return cmd_profile(rest)
         if command == "outillage":
             from cli.commands.outillage import cmd_outillage
 

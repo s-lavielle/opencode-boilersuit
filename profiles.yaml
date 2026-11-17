@@ -1,0 +1,51 @@
+# Profils de session — dispositifs chargés ensemble selon le travail.
+#
+# Un profil est une sélection de dispositifs (modules, skills, règles,
+# fragments de contexte) chargés ensemble quand l'utilisateur choisit ce
+# profil en début de session. Les dépendances transitives des dispositifs
+# sont tirées automatiquement (moteur tools/deps/). Les modules restent
+# activés au niveau projet : un profil n'ouvre que le contexte de session.
+#
+# Clés d'un profil :
+#   description : courte, affichée dans la question d'ouverture ;
+#   default     : true = socle (profil toujours disponible) ;
+#   includes    : dispositifs du profil, listes en forme bloc
+#                 (clés : modules, skills, rules, contexts).
+#
+# Vérification : ./opencode-project-py profile list
+profiles:
+  preparation-projet:
+    description: "Préparation de projet : contexte, dispositifs, sauvegardes."
+    includes:
+      skills:
+        - demarrer-session
+        - sauve-context
+        - maj-knowledge
+      rules:
+        - contexte-projet
+        - repertoire-agent
+        - outils-inhabituels
+  developpement:
+    description: "Développement courant : commits, pilotage, fenêtres de travail."
+    includes:
+      modules:
+        - project-runner
+      skills:
+        - demarrer-session
+        - ouvrir-fenetre
+        - liberer-fenetre
+        - consulter-etat
+        - sauve-context
+        - fin-session
+      rules:
+        - commits
+        - pilotage-session
+        - pourquoi
+        - perimetre-projet
+  accessibilite:
+    description: "Accessibilité : contenus lisibles, communication client. À compléter."
+    includes:
+      skills:
+        - mail-synthese-client
+      rules:
+        - style-doc
