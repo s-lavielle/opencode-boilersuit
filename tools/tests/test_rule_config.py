@@ -152,7 +152,25 @@ class StateTest(unittest.TestCase):
         dest = self.config_dir / "rules"
         dest.mkdir()
         (dest / "opt.md").write_text("x")
-        self.assertEqual(rc.effective_state(self.config_dir, self.rules), {"opt"})
+        self.assertEqual(rc.effective_state(self.config_dir, self.rules),
+                         {"opt", "socle", "autre"})
+
+    def test_sans_manifeste_socle_nouveau_atterrit(self):
+        """Non-régression : le piège d'inférence figée du socle.
+
+        Protège le cas constaté deux fois sur refonte-stgs : un socle
+        ajouté au catalogue après la première synchro (ex. la règle
+        `profils-session`, 2026-11-17) n'était jamais installé, car
+        l'état sans manifeste s'inférait des seules copies présentes.
+        Le socle doit toujours faire partie de l'état inféré.
+        """
+        dest = self.config_dir / "rules"
+        dest.mkdir()
+        (dest / "opt.md").write_text("x")  # règle hors socle déjà installée
+        state = rc.effective_state(self.config_dir, self.rules)
+        self.assertIn("socle", state)     # socle présent au catalogue
+        self.assertIn("autre", state)     # deuxième socle, jamais installé
+        self.assertIn("opt", state)       # l'existant est conservé
 
 
 class SyncTest(unittest.TestCase):

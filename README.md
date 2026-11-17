@@ -573,9 +573,10 @@ catalogue (skills personnels) ne sont **jamais** modifiés.
 ## Migrer une instance existante
 
 L'état est **inféré** des skills déjà présents dans l'instance (y compris
-copiés à la main) : `asset list <projet> --type skill` montre ce qui est
-réputé actif. Le premier `asset enable|disable` écrit le manifeste. Aucun
-rebuild n'est
+copiés à la main) **et du socle** : un skill de socle ajouté au catalogue
+atterrit à la prochaine synchro, sans intervention. `asset list <projet>
+--type skill` montre ce qui est réputé actif. Le premier
+`asset enable|disable` écrit le manifeste. Aucun rebuild n'est
 nécessaire — ce ne sont que des fichiers :
 
 ```sh

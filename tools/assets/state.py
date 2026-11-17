@@ -89,10 +89,17 @@ def installed_names(config_dir: Path, subdir: str, suffix: str | None = None) ->
 
 def infer_installed(config_dir: Path, items, subdir: str,
                     suffix: str | None = None) -> set[str]:
-    """État sans manifeste : ce qui est déjà installé, socle si vide
-    (migration d'instance, ou instance neuve)."""
+    """État sans manifeste : ce qui est déjà installé, plus le socle.
+
+    Pourquoi `installed ∪ socle` (et non `installed or socle`) : un
+    socle ajouté au catalogue après la première synchro doit atterrir
+    sans intervention. L'ancienne formule inférait l'état des seules
+    copies installées : un socle nouveau restait invisible, à jamais —
+    piège constaté deux fois sur refonte-stgs (règle `profils-session`,
+    2026-11-17 ; cas initial documenté dans systeme-dependances.md).
+    """
     installed = installed_names(config_dir, subdir, suffix) & set(items)
-    return installed or socle_names(items)
+    return installed | socle_names(items)
 
 
 def effective_state(config_dir: Path | None, items, manifest: str,
