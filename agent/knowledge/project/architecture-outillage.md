@@ -27,6 +27,7 @@ stabilisation) — voir « Deux modes d'exécution » plus bas.
 | `worktrees/` | worktrees, lots de travail et verrou d'essai (voir `knowledge/project/worktrees.md`) |
 | `deps/` | système de dépendances (graph, plan, apply) |
 | `module_config/`, `skill_config/`, `rule_config/` | les trois catalogues de dispositifs |
+| `context_config/` | catalogue des fragments de contexte (`contexts/`), schéma d'instance généré (voir `knowledge/project/contexte-projet.md`) |
 | `project_context/` | contexte projet (présence + validation JSON Schema) + parseur YAML minimal |
 | `cli/` | commandes Python (`opencode-project-py`) |
 
@@ -53,6 +54,10 @@ project_context ← module_config ← skill_config ← rule_config
                             ↑            ↑
                          deps.graph, deps.plan, deps.apply
 ```
+
+`context_config/` (catalogue des fragments de contexte) importe
+`project_context` et `module_config` : même sens, il se place au-dessus
+des deux.
 
 `deps.apply` est au sommet : il orchestre les trois catalogues mais les
 importe **en différé** (à l'intérieur des fonctions) — un import de

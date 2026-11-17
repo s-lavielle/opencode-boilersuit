@@ -29,3 +29,6 @@ Thumbs.db
 # Temporary files
 *.tmp
 *.temp
+
+# Fichiers d'échange et de travail (règle fichiers-echange.md)
+tmp/

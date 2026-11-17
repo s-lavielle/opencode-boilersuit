@@ -48,6 +48,7 @@ FRAGMENT_NAMES = [
     "people",
     "people-git-user",
     "project",
+    "tests-e2e",
 ]
 
 
@@ -85,6 +86,7 @@ class CatalogTest(unittest.TestCase):
         self.assertEqual(fragments["git-tags"].contexts, ["git-base"])
         self.assertEqual(
             fragments["people-git-user"].contexts, ["people", "git-base"])
+        self.assertEqual(fragments["tests-e2e"].contexts, ["environments"])
         self.assertEqual(fragments["project"].contexts, [])
 
     def test_default_normalise(self):
@@ -193,6 +195,21 @@ class AssembleTest(unittest.TestCase):
             schema = assembly.assemble({"a": f1, "b": f2})
             self.assertEqual(schema["x-required"], ["project.name", "urls.local"])
             self.assertEqual(schema["x-recommended"], ["people"])
+
+    def test_tests_e2e_optionnel(self):
+        """tests.e2e reste optionnel et son emplacement est un enum fermé.
+
+        Ce test protège deux choix de conception du harnais e2e-playwright :
+        le harnais n'est jamais exigé des projets (absent des listes de
+        présence), et `location` n'accepte que les deux emplacements
+        prévus — separate-repo (hors dépôt principal) et in-repo.
+        """
+        schema = assembly.assemble(catalog.load_fragments())
+        self.assertNotIn("tests.e2e", schema.get("x-required") or [])
+        self.assertNotIn("tests.e2e", schema.get("x-recommended") or [])
+        location = schema["properties"]["tests"]["properties"]["e2e"][
+            "properties"]["location"]
+        self.assertEqual(location["enum"], ["separate-repo", "in-repo"])
 
 
 class StateTest(unittest.TestCase):
