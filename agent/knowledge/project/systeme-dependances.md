@@ -1,10 +1,10 @@
 # Système de dépendances (`tools/deps/`)
 
-> Première rédaction : 2026-11-12. Concerne le dispositif « dispositifs
-> enfichables » (modules, skills, règles, fragments de contexte) — voir
-> le modèle conceptuel dans `business/dispositifs-enfichables.md`.
+> Première rédaction : 2026-11-12. Concerne les assets enfichables
+> (modules, skills, règles, fragments de contexte) — voir le modèle
+> conceptuel dans `business/assets-enfichables.md`.
 > Mise à jour : 2026-11-17 — type « context » (fragments de schéma du
-> contexte projet).
+> contexte projet), vocabulaire « asset ».
 
 ## En bref
 
@@ -19,7 +19,7 @@ d'attente « en attente » réévaluée à chaque synchro.
 ### Vocabulaire des métadonnées
 
 ```yaml
-depends:          # dépendances entre dispositifs
+depends:          # dépendances entre assets
   modules:        #   (forme bloc OBLIGATOIRE, voir « Contraintes »)
     - gitlab
   skills:         #   vide plutôt que []
@@ -59,8 +59,8 @@ Si rien ne bloque, la commande agit sur les seuls éléments nommés, flag
 ou pas. Pourquoi ce choix (et non l'activation automatique) : tirer un
 module a un coût infrastructure (rebuild, restart, prérequis) — l'erreur
 actionnable garde la main, `--cascade` assume la propagation. Les
-dépendances croisées sont propagées : `rule enable --cascade` peut
-activer skills et modules ; `module disable --cascade` désactive les
+dépendances croisées sont propagées : `asset enable --cascade` peut
+activer skills et modules ; `asset disable --cascade` désactive les
 skills et règles qui en dépendent.
 
 ### États
@@ -68,7 +68,7 @@ skills et règles qui en dépendent.
 - **voulu** (manifeste `modules.yaml` / `skills.yaml` / `rules.yaml` /
   `contexts.yaml`) ;
 - **actif / installé** — pour les skills et règles, le fichier présent
-  dans l'instance fait foi, **y compris hors catalogue** (dispositifs
+  dans l'instance fait foi, **y compris hors catalogue** (assets
   personnels) : « installé = actif » ; pour les fragments de contexte,
   pas de copie installée : actif = voulu ;
 - **« en attente »** : voulu mais dépendance non satisfaite → pas
@@ -97,8 +97,9 @@ actifs** (équivalent du schéma monolithique historique — voir
 - **Frontmatter retiré à la copie.** Les métadonnées d'une règle
   (frontmatter YAML) ne doivent jamais atteindre le texte chargé :
   `rule_config.sync` les retire, la copie dans l'instance reste pure.
-- **Régions : deux écrivains, deux régions.** `rule generate` écrit la
-  région `rules`, `module generate` la région `module-rules` : jamais
+- **Régions : deux écrivains, deux régions.** `asset generate --type
+  rule` écrit la région `rules`, `--type module` la région
+  `module-rules` : jamais
   deux écrivains sur une même région.
 
 ### Migration d'une instance historique

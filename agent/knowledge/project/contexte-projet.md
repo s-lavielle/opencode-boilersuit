@@ -42,9 +42,9 @@ sections tolérées non validées (`warnings=`) et les fragments actifs
 
 **Pourquoi.** Le schéma monolithique liait tout le monde à tout :
 `repository.gitlab.url` était exigé même sans outillage GitLab, et une
-section lue par un dispositif précis (`tickets.labels` par la règle du
+section lue par un asset précis (`tickets.labels` par la règle du
 module gitlab) vivait dans le même bloc que l'identité du projet. Le
-découpage en fragments relie chaque bout de contexte aux dispositifs qui
+découpage en fragments relie chaque bout de contexte aux assets qui
 l'exploitent, et rend la présence obligatoire **conditionnelle à
 l'outillage réel**.
 
@@ -67,7 +67,7 @@ suivent le moteur commun (`tools/deps/`) : **consommateur → fragment**
 
 **Vigilance — « exploite » vs « exige ».** `depends.contexts` active le
 fragment, donc ses chemins `x-required` deviennent exigés : ne déclarer
-un tel fragment que si le dispositif assume l'exigence (le module gitlab
+un tel fragment que si l'asset assume l'exigence (le module gitlab
 déclare `git-base` ; `perimetre-projet`, lecteur souple « si renseigné »,
 ne déclare rien). Les fragments sans `x-required` sont sans risque.
 
@@ -136,7 +136,7 @@ Ajouter une catégorie (services, documentation, domains, …) = déclarer
 un **fragment de schéma** dans `contexts/<nom>/` (contribution
 `schema.json`, métadonnées `fragment.yaml`, dépendances et exigences),
 sans modification de code. `context check` contrôle la cohérence ;
-`context enable`/`disable` pilote son activation (manifeste
+`asset enable|disable` pilote son activation (manifeste
 `contexts.yaml`) ; la synchronisation régénère le schéma assemblé de
 chaque instance (l'ancien `project-context.schema.yaml` a été retiré en
 2026-11, la copie du schéma remplacée par sa génération en 2026-11-17).

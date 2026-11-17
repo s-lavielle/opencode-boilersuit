@@ -206,13 +206,13 @@ générés dans chaque instance entre marqueurs :
   "$schema": "https://opencode.ai/config.json",
   // ...
   "instructions": [
-    // BEGIN rules — généré par `opencode-project-py rule` (ne pas éditer)
+    // BEGIN rules — généré par `opencode-project-py asset` (ne pas éditer)
     // END rules
-    // BEGIN module-rules — généré par `opencode-project-py module` (ne pas éditer)
+    // BEGIN module-rules — généré par `opencode-project-py asset` (ne pas éditer)
     // END module-rules
   ],
 
-  // BEGIN modules — généré par `opencode-project-py module` (ne pas éditer)
+  // BEGIN modules — généré par `opencode-project-py asset` (ne pas éditer)
   "mcp": {
     "servers": {}
   },
@@ -221,8 +221,9 @@ générés dans chaque instance entre marqueurs :
 ```
 
 Le contenu entre marqueurs est **entièrement régénéré** par
-`opencode-project-py rule generate` (règles du noyau) et `opencode-project
-module enable|disable` (règles de modules) : ne pas l'éditer à la main.
+`opencode-project-py asset generate` (règles du noyau) et
+`opencode-project-py asset enable|disable` (règles de modules) : ne pas
+l'éditer à la main.
 Le reste du fichier reste libre (éditions manuelles préservées).
 
 Le fichier est copié dans le répertoire de configuration de chaque instance :
@@ -237,10 +238,10 @@ Le fichier du projet est donc une copie locale du template et n'est pas versionn
 
 # Sources de contenu : `generique` et `entreprise`
 
-Règles et skills sont chargés depuis plusieurs **sources** : une racine
-dont la mise en page reprend celle du dépôt (`rules/`, `skills/`), et
-d'où chaque dispositif tire sa provenance — affichée en colonne SOURCE
-par `rule list` / `skill list`.
+Les familles d'assets sont chargées depuis plusieurs **sources** : une
+racine dont la mise en page reprend celle du dépôt (`rules/`, `skills/`,
+`modules/`, `contexts/`), et d'où chaque asset tire sa provenance —
+affichée en colonne SOURCE par `asset list`.
 
 ```text
 rules/  skills/         source generique : le dépôt lui-même —
@@ -251,16 +252,16 @@ entreprise/             source entreprise : règles et skills transverses
 
 - **Noms uniques entre les sources** : un même nom dans deux sources est
   refusé au chargement, les deux fichiers étant nommés. Les manifestes
-  restant indexés par nom, `rule|skill enable|disable <projet> <nom>`
-  est inchangé ; pour « remplacer » un dispositif générique, le
+  restant indexés par nom, `asset enable|disable <projet> <nom>`
+  est inchangé ; pour « remplacer » un asset générique, le
   désactiver et activer le sien sous un autre nom.
 - Les **dépendances** (`depends`) traversent les sources : une règle
   entreprise peut exiger un skill générique. Le socle (`default: true`)
-  reste une propriété du dispositif.
+  reste une propriété de l'asset.
 - Côté outils de catalogue, chaque `--rules-dir` / `--skills-dir` est
   **répétable** et vaut `id=chemin` (un chemin nu est rattaché à la
   source `generique`, compatibilité historique). L'ancien script bash
-  déprécié ne voit que la source `generique` : les dispositifs
+  déprécié ne voit que la source `generique` : les assets
   `entreprise` déjà installés sont alors traités comme personnels —
   jamais modifiés, simplement non gérés.
 - `entreprise/` reprend la mise en page d'un **dépôt de source** : sa
@@ -310,11 +311,11 @@ depends:                 # vocabulaire unifié (voir « Dépendances »)
 ## Commandes
 
 ```sh
-./opencode-project-py rule list [<projet>]          état des règles
-./opencode-project-py rule info <nom>               détail d'une règle
-./opencode-project-py rule enable <projet> <nom>…   activation (--cascade : + dépendances)
-./opencode-project-py rule disable <projet> <nom>…  désactivation (--cascade : + dépendants)
-./opencode-project-py rule generate <projet>        resynchronisation
+./opencode-project-py asset list [<projet>] --type rule       état des règles
+./opencode-project-py asset info <nom> --type rule            détail d'une règle
+./opencode-project-py asset enable <projet> <nom>… --type rule    activation (--cascade : + dépendances)
+./opencode-project-py asset disable <projet> <nom>… --type rule   désactivation (--cascade : + dépendants)
+./opencode-project-py asset generate <projet> --type rule     resynchronisation
 ```
 
 L'installation copie la règle dans `rules/` du répertoire de configuration
@@ -330,10 +331,10 @@ disabled:                # explicitement retirées (y compris du socle)
 
 État effectif : `(socle ∪ enabled) − disabled`. Les règles du **socle**
 (`default: true`) sont installées d'office sur toute instance ; les
-optionnelles attendent un `rule enable`. Une désactivation explicite est
+optionnelles attendent un `asset enable --type rule`. Une désactivation explicite est
 stable : la règle ne revient pas à la synchro suivante. L'état s'infère
 des fichiers déjà présents en l'absence de manifeste (migration) ; le
-premier `rule enable|disable` l'écrit. Les fichiers présents dans
+premier `asset enable|disable` l'écrit. Les fichiers présents dans
 l'instance mais absents du catalogue (règles personnelles) ne sont
 **jamais** modifiés.
 
@@ -348,10 +349,10 @@ Les règles sont chargées en complément du noyau par le champ
 ```jsonc
 {
   "instructions": [
-    // BEGIN rules — généré par `opencode-project-py rule` (ne pas éditer)
+    // BEGIN rules — généré par `opencode-project-py asset` (ne pas éditer)
     "~/.config/opencode/rules/contexte-projet.md",
     // END rules
-    // BEGIN module-rules — généré par `opencode-project-py module` (ne pas éditer)
+    // BEGIN module-rules — généré par `opencode-project-py asset` (ne pas éditer)
     "~/.config/opencode/rules/session-gitlab.md",
     // END module-rules
   ]
@@ -359,9 +360,9 @@ Les règles sont chargées en complément du noyau par le champ
 ```
 
 - **Seules les règles actives s'appliquent** : le noyau via
-  `opencode-project-py rule enable|disable <projet> …` (manifeste
+  `opencode-project-py asset enable|disable <projet> …` (manifeste
   `rules.yaml`, état `(socle ∪ enabled) − disabled`), les règles de
-  modules via les modules actifs (`opencode-project-py module
+  modules via les modules actifs (`opencode-project-py asset
   enable|disable`). Les entrées hors régions sont nettoyées à la
   génération : pas de double chargement.
 - Les chemins passent par `~/` (résolu depuis `$HOME`, propre à chaque
@@ -380,8 +381,8 @@ Les règles sont chargées en complément du noyau par le champ
 > v2 : seuls les `AGENTS.md` atteignent le modèle. Les règles listées dans
 > `instructions` sont donc **assemblées dans une région générée du
 > `AGENTS.md` de l'instance** (`<!-- BEGIN loaded-rules … -->`), par
-> `opencode-project-py sync`, `rule generate`, `module generate` et
-> `module refresh-rules`. Le champ `instructions` reste la liste de
+> `opencode-project-py sync`, `asset generate` et
+> `asset refresh-rules`. Le champ `instructions` reste la liste de
 > référence ; le `AGENTS.md` n'en est que le transport. Retour arrière à
 > la montée de version corrective : supprimer la région générée, les
 > règles se rechargeront via `instructions` sans double injection.
@@ -414,15 +415,15 @@ modules/
 ## Commandes
 
 ```sh
-./opencode-project-py module list [<projet>]          état des modules
-./opencode-project-py module info <nom>               détail d'un module
-./opencode-project-py module enable <projet> <nom>…   activation (--cascade : + dépendances)
-./opencode-project-py module disable <projet> <nom>…  désactivation (--cascade : + dépendants)
-./opencode-project-py module generate <projet>         régénération de la config
+./opencode-project-py asset list [<projet>] --type module       état des modules
+./opencode-project-py asset info <nom> --type module            détail d'un module
+./opencode-project-py asset enable <projet> <nom>… --type module    activation (--cascade : + dépendances)
+./opencode-project-py asset disable <projet> <nom>… --type module   désactivation (--cascade : + dépendants)
+./opencode-project-py asset generate <projet> --type module     régénération de la config
 ```
 
-`module list` présente l'état sous forme de tableau. La colonne « APRÈS
-ACTIVATION » résume ce que l'activation de chaque module implique :
+`asset list` présente l'état sous forme de tableau (colonne NOTES).
+Pour un module, la note résume ce que son activation implique :
 
 ```text
 MODULE          ÉTAT     APRÈS ACTIVATION                  DESCRIPTION
@@ -437,9 +438,9 @@ thunderbird     inactif  restart, prérequis                 Emails (lecture, re
 - `restart` : fragment Compose ou nouvelle image — `restart` après
   activation ;
 - `prérequis` : variables et fichiers hôte à fournir (détail dans
-  `module info <nom>`).
+  `asset info <nom> --type module`).
 
-La colonne DESCRIPTION est tronquée à l'affichage ; `module info` donne le
+La colonne DESCRIPTION est tronquée à l'affichage ; `asset info` donne le
 détail complet.
 
 L'activation met à jour, dans la copie de l'instance :
@@ -451,7 +452,7 @@ L'activation met à jour, dans la copie de l'instance :
   `modules/<nom>/plugin/` du répertoire de configuration ;
 - le manifeste `modules.yaml` (source de vérité de l'activation).
 
-Sémantique `--cascade` (identique pour `module`, `skill` et `rule`,
+Sémantique `--cascade` (identique pour les quatre familles d'assets,
 voir « Dépendances » plus bas) : sans le flag, `enable` refuse si une
 dépendance manque et `disable` si un actif dépend encore de ce qu'on
 retire — le message indique quoi lancer ; avec le flag, la fermeture est
@@ -478,21 +479,21 @@ que les fragments `compose.yaml` des modules actifs
 1. Créer `modules/<nom>/` (s'inspirer d'un module existant) ;
 2. Renseigner `module.yaml` et `mcp.jsonc`, et au besoin `compose.yaml`,
    `image/install.sh`, `check.sh`, `rules/`, `plugin/` ;
-3. `./opencode-project-py module enable <projet> <nom>`.
+3. `./opencode-project-py asset enable <projet> <nom>`.
 
 ## Migrer une instance existante
 
-L'état d'activation est **inféré** du bloc `mcp` actuel : `module list
-<projet>` montre les modules réputés actifs. Le premier
-`module enable|disable` écrit le manifeste et bascule la config au format
+L'état d'activation est **inféré** du bloc `mcp` actuel : `asset list
+<projet> --type module` montre les modules réputés actifs. Le premier
+`asset enable|disable` écrit le manifeste et bascule la config au format
 à marqueurs.
 
 Procédure conseillée, instance par instance :
 
 ```sh
 cp opencode-home/<id>/.config/opencode/opencode.jsonc ~/opencode.jsonc.bak
-./opencode-project-py module list <projet>          # vérifier l'inférence
-./opencode-project-py module disable <projet> …     # au besoin
+./opencode-project-py asset list <projet> --type module   # vérifier l'inférence
+./opencode-project-py asset disable <projet> …           # au besoin
 ./opencode-project-py build <projet>                # si modules avec image
 ./opencode-project-py restart <projet>
 ./opencode-project-py diagnose <projet>
@@ -530,11 +531,11 @@ depends:                # vocabulaire unifié (voir « Dépendances »)
 ## Commandes
 
 ```sh
-./opencode-project-py skill list [<projet>]          état des skills
-./opencode-project-py skill info <nom>               détail d'un skill
-./opencode-project-py skill enable <projet> <nom>…   installation (--cascade : + dépendances)
-./opencode-project-py skill disable <projet> <nom>…  désinstallation (--cascade : + dépendants)
-./opencode-project-py skill generate <projet>        resynchronisation
+./opencode-project-py asset list [<projet>] --type skill       état des skills
+./opencode-project-py asset info <nom> --type skill            détail d'un skill
+./opencode-project-py asset enable <projet> <nom>… --type skill    installation (--cascade : + dépendances)
+./opencode-project-py asset disable <projet> <nom>… --type skill   désinstallation (--cascade : + dépendants)
+./opencode-project-py asset generate <projet> --type skill     resynchronisation
 ```
 
 L'installation copie le répertoire du skill dans `skills/` du répertoire de
@@ -551,7 +552,7 @@ disabled:                # explicitement retirés (y compris du socle)
 
 État effectif : `(socle ∪ enabled) − disabled`. Les skills du **socle**
 (`default: true`) sont installés d'office sur toute instance ; les
-optionnels attendent un `skill enable`. Une désactivation explicite est
+optionnels attendent un `asset enable --type skill`. Une désactivation explicite est
 stable : le skill ne revient pas à la synchro suivante.
 
 ## Dépendances des skills
@@ -567,18 +568,19 @@ catalogue (skills personnels) ne sont **jamais** modifiés.
 
 1. Créer `skills/<nom>/` avec `SKILL.md` (frontmatter `name` +
    `description`) et `skill.yaml` ;
-2. `./opencode-project-py skill enable <projet> <nom>`.
+2. `./opencode-project-py asset enable <projet> <nom>`.
 
 ## Migrer une instance existante
 
 L'état est **inféré** des skills déjà présents dans l'instance (y compris
-copiés à la main) : `skill list <projet>` montre ce qui est réputé actif.
-Le premier `skill enable|disable` écrit le manifeste. Aucun rebuild n'est
+copiés à la main) : `asset list <projet> --type skill` montre ce qui est
+réputé actif. Le premier `asset enable|disable` écrit le manifeste. Aucun
+rebuild n'est
 nécessaire — ce ne sont que des fichiers :
 
 ```sh
-./opencode-project-py skill list <projet>           # vérifier l'inférence
-./opencode-project-py skill disable <projet> …      # au besoin
+./opencode-project-py asset list <projet> --type skill   # vérifier l'inférence
+./opencode-project-py asset disable <projet> …           # au besoin
 ./opencode-project-py restart <projet>
 ```
 
@@ -586,7 +588,7 @@ nécessaire — ce ne sont que des fichiers :
 
 # Dépendances (modules, skills, règles, fragments de contexte)
 
-Les dispositifs enfichables partagent un **vocabulaire et une
+Les assets enfichables partagent un **vocabulaire et une
 sémantique uniques** (`tools/deps/`). Les dépendances se déclarent avec
 `depends` :
 
@@ -627,7 +629,7 @@ de schéma qui la porte (`depends.contexts`) ; l'activer tire le fragment
 - `depends.contexts` signifie « j'exploite cette section **et j'accepte
   ce qu'elle exige** » : ne déclarer un fragment portant des chemins
   `x-required` (ex. `git-base` avec `repository.gitlab.url`) que si le
-  dispositif assume cette exigence. Un lecteur souple (« si renseigné »)
+  asset assume cette exigence. Un lecteur souple (« si renseigné »)
   ne déclare rien — il lira la donnée si un autre consommateur ou
   l'utilisateur a activé le fragment ;
 - un fragment désactivé ne casse rien : sa section reste tolérée dans
@@ -838,7 +840,7 @@ OPENCODE_HOME
 ```
 
 Les skills ne sont pas montés : les skills actifs du projet sont **copiés**
-dans le `HOME` de l'instance par `opencode-project-py skill enable|disable`
+dans le `HOME` de l'instance par `opencode-project-py asset enable|disable`
 (voir [Skills](#skills-fonctionnalités-activables)). OpenCode les découvre
 dans le répertoire `skills/` de sa configuration.
 
@@ -976,10 +978,11 @@ forget
 ## En bref
 
 La commande à utiliser est **`./opencode-project-py`** (implémentation
-Python, `tools/`). L'ancienne commande `./opencode-project-py` (script
+Python, `tools/`). L'ancienne commande `./opencode-project` (script
 bash) est **dépréciée** : conservée pour compatibilité, elle sera
-supprimée. Les deux implémentations partagent les mêmes commandes,
-arguments, codes de retour et fichiers d'état.
+supprimée. Les deux partagent les mêmes fichiers d'état ; les
+commandes d'assets (règles, skills, modules, fragments) ne vivent que
+dans la version Python (famille `asset`).
 
 ## En détail
 
@@ -987,9 +990,10 @@ arguments, codes de retour et fichiers d'état.
 découpé en domaines : `common` (noyau partagé), `instance` (identité,
 `.env.d/`, ports, HOME), `compose` (unique frontière Docker), `runner`
 (runner MCP et diagnostics), `worktrees`, `deps` (système de
-dépendances entre dispositifs), `cli` (commandes). Les outils
-`module_config`, `skill_config`, `rule_config` et `project_context` sont
-des paquets partagés avec l'ancien script bash.
+dépendances entre assets), `cli` (commandes). Le moteur commun est
+`assets/` ; les familles gardent leurs adaptateurs (`rule_config`,
+`skill_config`, `module_config`, `context_config`), le validateur reste
+dans `project_context`.
 
 **Tests.** `python3 -m unittest discover -s tools -p 'test_*.py'`
 (bibliothèque standard, aucun outillage supplémentaire).
@@ -1532,7 +1536,7 @@ L'état des fragments suit le modèle des skills et des règles :
 **(socle ∪ enabled) − disabled**, manifeste `contexts.yaml` dans la
 config de l'instance. **Sans manifeste, tous les fragments sont actifs** :
 la validation est alors strictement celle du schéma historique. Les
-dépendances vont **consommateur → fragment** (un dispositif déclare les
+dépendances vont **consommateur → fragment** (un asset déclare les
 fragments qu'il exploite, `depends.contexts`) et **fragment → fragment**
 (ex. `git-tags` dépend de `git-base`) ; `enable --cascade` les tire.
 
@@ -1540,12 +1544,12 @@ Une section remplie alors que son fragment est inactif est **tolérée,
 non validée** : signalée par un avertissement, jamais rejetée.
 
 ```bash
-./opencode-project-py context list [<projet>]      # état des fragments
-./opencode-project-py context info git-base        # détail, consommateurs
-./opencode-project-py context enable <projet> git-tags
-./opencode-project-py context disable <projet> git-base --cascade
-./opencode-project-py context check                # cohérence du catalogue
-./opencode-project-py context generate <projet>    # schéma assemblé (IDE)
+./opencode-project-py asset list [<projet>] --type context   # état des fragments
+./opencode-project-py asset info git-base --type context     # détail, consommateurs
+./opencode-project-py asset enable <projet> git-tags
+./opencode-project-py asset disable <projet> git-base --cascade
+./opencode-project-py asset check                            # cohérence du catalogue
+./opencode-project-py asset generate <projet>                # schéma assemblé (IDE)
 ```
 
 ## Fichiers

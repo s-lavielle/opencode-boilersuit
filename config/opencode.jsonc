@@ -15,9 +15,9 @@
   // Règles chargées en complément de AGENTS.md. Deux sources, activables
   // par projet (catalogues du dépôt) :
   // - le noyau commun, un thème par fichier dans rules/ — région générée
-  //   par `opencode-project rule enable|disable|generate` ;
+  //   par `opencode-project-py asset enable|disable|generate` ;
   // - les règles des modules activés — région générée par
-  //   `opencode-project module enable|disable|generate`.
+  //   la même commande (famille module).
   //
   // Chaque instance possède une copie locale de ce fichier : c'est là
   // qu'elle n'active que les règles applicables au projet concerné.
@@ -26,9 +26,9 @@
   // instance) : un chemin relatif serait résolu depuis le workspace du
   // projet, pas depuis le répertoire de configuration.
   "instructions": [
-    // BEGIN rules — généré par `opencode-project rule` (ne pas éditer)
+    // BEGIN rules — généré par `opencode-project-py asset` (ne pas éditer)
     // END rules
-    // BEGIN module-rules — généré par `opencode-project module` (ne pas éditer)
+    // BEGIN module-rules — généré par `opencode-project-py asset` (ne pas éditer)
     // END module-rules
   ],
 
@@ -83,7 +83,7 @@
     }
   },
 
-  // BEGIN modules — généré par `opencode-project module` (ne pas éditer)
+  // BEGIN modules — généré par `opencode-project-py asset` (ne pas éditer)
   "mcp": {
     "servers": {}
   },

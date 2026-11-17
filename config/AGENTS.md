@@ -22,11 +22,11 @@ S'y ajoutent les règles des **modules activés** : chaque module
 en même temps que ses MCP (ex. `modules/gitlab/rules/session-gitlab.md`,
 `modules/project-runner/rules/worktrees.md`).
 
-Règles et skills proviennent de deux **sources** : `rules/` et `skills/`
-à la racine du dépôt (source `generique`, conventions utiles à
-n'importe qui) et `entreprise/` (source `entreprise`, règles et skills
-transverses à l'entreprise). Un nom de dispositif est unique entre les
-sources ; `rule list` / `skill list` indiquent la source de chacun.
+Règles, skills, modules et fragments proviennent de deux **sources** :
+les catalogues à la racine du dépôt (source `generique`, conventions
+utiles à n'importe qui) et `entreprise/` (source `entreprise`, assets
+transverses à l'entreprise). Un nom d'asset est unique entre les
+sources ; `asset list` indique la source de chacun.
 
 Ces fichiers sont listés dans le champ `instructions` du `opencode.jsonc`
 de l'instance. Chaque projet n'active que les règles qui le concernent :
@@ -36,7 +36,7 @@ de l'instance. Chaque projet n'active que les règles qui le concernent :
 > charge pas les entrées en session (issue upstream #51341). Les règles
 > listées sont donc **assemblées dans ce fichier**, en fin de document,
 > dans une région générée (`loaded-rules`) par `opencode-project-py sync`,
-> `rule generate`, `module generate` et `module refresh-rules`. Le champ
+> `asset generate` et `asset refresh-rules`. Le champ
 > `instructions` reste la liste de référence. Quand OpenCode chargera à
 > nouveau `instructions` (montée de version au-delà de la correction
 > upstream), supprimer la région générée : les règles se rechargeront via
@@ -44,13 +44,16 @@ de l'instance. Chaque projet n'active que les règles qui le concernent :
 
 ## Activation par instance
 
-Le noyau de règles s'active par projet : `opencode-project-py rule
+Une seule commande gère les quatre familles d'assets — règles, skills,
+modules, fragments de contexte : `opencode-project-py asset <action>
+[--type <famille>]` (famille `all` par défaut).
+
+Le noyau de règles s'active par projet : `opencode-project-py asset
 enable|disable <projet> …` décide quelles règles sont copiées dans
 l'instance (manifeste `rules.yaml`, état `(socle ∪ enabled) − disabled`).
-Les modules s'activent de même avec `opencode-project-py module
-enable|disable`, qui maintient à la fois le bloc `mcp` et les entrées
-`instructions` des règles de modules. Ces sections sont générées entre
-marqueurs : ne pas les éditer à la main.
+Les modules s'activent de même (`--type module`), ce qui maintient à la
+fois le bloc `mcp` et les entrées `instructions` des règles de modules.
+Ces sections sont générées entre marqueurs : ne pas les éditer à la main.
 
 Les chemins passent par `~/` (résolu depuis `$HOME`, propre à chaque
 instance) : un chemin relatif serait résolu depuis le workspace du projet,
@@ -58,14 +61,14 @@ pas depuis le répertoire de configuration.
 
 Les **skills** suivent le même principe : le catalogue vit dans `skills/`
 (source `generique`) et `entreprise/skills/` (source `entreprise`), et
-`opencode-project-py skill enable|disable` décide quels skills sont
+`opencode-project-py asset enable|disable` décide quels skills sont
 copiés dans l'instance. Seuls les skills installés sont disponibles dans
 la session.
 
 Le **contexte projet** est modulaire lui aussi : son schéma de validation
 est assemblé depuis des fragments (`contexts/`, commandes
-`opencode-project-py context enable|disable`, manifeste `contexts.yaml`).
-Les dispositifs déclarent les fragments qu'ils exploitent
+`opencode-project-py asset enable|disable`, manifeste `contexts.yaml`).
+Les assets déclarent les fragments qu'ils exploitent
 (`depends.contexts`) ; une section remplie d'un fragment inactif est
 tolérée dans `project-context.yaml` mais non validée, signalée dans
 `project-context.status`.

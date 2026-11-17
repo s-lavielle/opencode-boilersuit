@@ -1,11 +1,13 @@
-# Dispositifs enfichables
+# Assets enfichables
 
-> Première rédaction : 2026-11-12.
+> Première rédaction : 2026-11-12 (« dispositifs
+> enfichables »).
+> Mise à jour : 2026-11-17 — vocabulaire « asset », commande unique `asset`.
 
 Un projet géré par opencode-docker reçoit des fonctionnalités
 **enfichables** : on branche ce dont il a besoin, rien de plus.
 
-## Les quatre familles de dispositifs
+## Les quatre familles d'assets
 
 - **Modules** — un service et tout ce qui l'accompagne (ses outils, ses
   consignes, son installation). Exemples : tickets GitLab, navigation
@@ -21,19 +23,20 @@ Un projet géré par opencode-docker reçoit des fonctionnalités
   travail…) et n'est validé que s'il est activé. Un outillage qui
   exploite une section du contexte déclare le fragment qui la porte.
 
-Un dispositif **non activé n'existe pas** pour le projet concerné : ni
+Un asset **non activé n'existe pas** pour le projet concerné : ni
 processus, ni outil, ni consigne, ni règle de validation du contexte.
 
 ## Activation par projet
 
-Chaque projet n'active que les dispositifs dont il a besoin, par les
-commandes `opencode-project-py module|skill|rule|context enable|disable
-<projet>`. Par famille, un dispositif est :
+Chaque projet n'active que les assets dont il a besoin, par la commande
+unique `opencode-project-py asset enable|disable <projet>` (famille avec
+`--type rule|skill|module|context`, toutes par défaut). Par famille, un
+asset est :
 
 - **socle** — installé d'office sur tout projet ;
 - **optionnel** — il attend une activation explicite.
 
-Une désactivation explicite est stable : le dispositif ne revient pas
+Une désactivation explicite est stable : l'asset ne revient pas
 aux synchronisations suivantes. Les éléments présents dans le projet
 mais inconnus des catalogues (skills ou règles personnels) ne sont
 jamais modifiés. Spécificité des fragments de contexte : sans choix
@@ -42,7 +45,7 @@ comme avant leur introduction.
 
 ## Dépendances
 
-Un dispositif peut en appeler d'autres, **dans une seule direction** :
+Un asset peut en appeler d'autres, **dans une seule direction** :
 
 ```text
 contexte <- module <- skill <- règle
@@ -52,9 +55,9 @@ contexte <- module <- skill <- règle
   supposent le dépôt déclaré) ;
 - un module, un skill ou une règle peut avoir besoin de fragments de
   contexte, de modules, de skills ou de règles selon sa place dans la
-  pile — jamais d'un dispositif d'une couche supérieure.
+  pile — jamais d'un asset d'une couche supérieure.
 
-Un dispositif dont une dépendance manque est **« en attente »** : il
+Un asset dont une dépendance manque est **« en attente »** : il
 n'est pas installé, il est signalé, et il rejoint le projet dès que la
 dépendance est satisfaite — sans intervention.
 
@@ -73,7 +76,7 @@ avec, on aligne tout l'ensemble sur la demande.
 
 ## Deux espaces de contenu
 
-Les dispositifs viennent de deux espaces, distingués par leur **source** :
+Les assets viennent de deux espaces, distingués par leur **source** :
 
 - **générique** (`rules/`, `skills/`, `contexts/` du dépôt) — ce qui
   sert à n'importe qui, quelle que soit l'entreprise ;
@@ -82,7 +85,7 @@ Les dispositifs viennent de deux espaces, distingués par leur **source** :
   vocabulaire, procédures internes).
 
 Les deux espaces se gèrent de la même façon (activation par projet,
-dépendances, socle) ; seule la source change, affichée par `rule list` /
-`skill list` / `context list`. Un nom est **unique entre les espaces** :
+dépendances, socle) ; seule la source change, affichée par `asset list`.
+Un nom est **unique entre les espaces** :
 un conflit est refusé au chargement. Le spécifique projet n'y va pas :
 il vit dans `agent/knowledge/` du projet concerné.

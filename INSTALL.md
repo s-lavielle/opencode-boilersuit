@@ -152,7 +152,7 @@ Le chemin du dépôt est libre ; le reste du document suppose `~/opencode-docker
 
 Le répertoire `skills/` du dépôt est le **catalogue des skills** (versionné,
 rien à créer) : les skills actifs de chaque projet y sont copiés dans le
-`HOME` de l'instance par `sync` et `skill enable|disable`.
+`HOME` de l'instance par `sync` et `asset enable|disable`.
 
 ### 2.2 Créer l'environnement Python du runner MCP
 
