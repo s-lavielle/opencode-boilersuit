@@ -1,11 +1,12 @@
 # Dispositifs enfichables
 
 > Première rédaction : 2026-11-12.
+> Mise à jour : 2026-11-17 — famille « profils ».
 
 Un projet géré par opencode-docker reçoit des fonctionnalités
 **enfichables** : on branche ce dont il a besoin, rien de plus.
 
-## Les quatre familles de dispositifs
+## Les cinq familles de dispositifs
 
 - **Modules** — un service et tout ce qui l'accompagne (ses outils, ses
   consignes, son installation). Exemples : tickets GitLab, navigation
@@ -20,6 +21,10 @@ Un projet géré par opencode-docker reçoit des fonctionnalités
   partie du contexte (le dépôt GitLab, les tags du board, les branches de
   travail…) et n'est validé que s'il est activé. Un outillage qui
   exploite une section du contexte déclare le fragment qui la porte.
+- **Profils** — ensembles nommés de dispositifs, chargés **ensemble
+  dans une session** selon le travail demandé : l'utilisateur choisit un
+  profil en début de session et la session ne porte que le contexte
+  correspondant. Voir `project/profils-session.md`.
 
 Un dispositif **non activé n'existe pas** pour le projet concerné : ni
 processus, ni outil, ni consigne, ni règle de validation du contexte.
@@ -57,6 +62,10 @@ contexte <- module <- skill <- règle
 Un dispositif dont une dépendance manque est **« en attente »** : il
 n'est pas installé, il est signalé, et il rejoint le projet dès que la
 dépendance est satisfaite — sans intervention.
+
+Spécificité des **profils** : ils ne font pas partie de la pile de
+couches — un profil est un ensemble nommé de graines, et sa charge est
+la fermeture de dépendances de ses dispositifs.
 
 ## Activer ou retirer un ensemble
 

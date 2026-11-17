@@ -650,6 +650,86 @@ synchro et dès qu'une activation les débloque.
 
 ---
 
+# Profils de session
+
+Un **profil** regroupe des dispositifs (modules, skills, règles,
+fragments de contexte) chargés **ensemble dans une session** quand
+l'utilisateur le choisit en début de session : la session ne porte que
+le contexte du travail demandé. Un profil n'est pas un nœud du graphe
+de dépendances — c'est un ensemble nommé de graines, dont la fermeture
+(`tools/deps/`) est tirée automatiquement.
+
+## Catalogue `profiles.yaml`
+
+Le catalogue est un fichier `profiles.yaml` par source (racine du dépôt,
+`entreprise/`) :
+
+```yaml
+profiles:
+  developpement:
+    description: "Développement courant : commits, pilotage, fenêtres de travail."
+    includes:
+      modules:
+        - project-runner
+      skills:
+        - demarrer-session
+      rules:
+        - commits
+```
+
+- `description` : courte, affichée dans la question d'ouverture ;
+- `default : true` : socle (profil toujours disponible) ;
+- `includes` : dispositifs du profil (listes en forme bloc).
+  Les dépendances transitives de ces dispositifs sont tirées
+  automatiquement ; un dispositif listé absent des catalogues est
+  signalé « inconnu ».
+
+## Disponibilité par projet
+
+Sans manifeste, **tous les profils sont disponibles** (comme les
+fragments de contexte). Le premier `profile enable|disable` écrit le
+manifeste `<config-dir>/profiles.yaml` (état `(socle ∪ enabled) −
+disabled`).
+
+## Commandes
+
+```
+./opencode-project-py profile list [<projet>]          état des profils
+./opencode-project-py profile info <nom>               ce que le profil charge
+./opencode-project-py profile enable <projet> <nom>…   rend des profils disponibles
+./opencode-project-py profile disable <projet> <nom>…  retire des profils
+```
+
+`profile info` détaille la fermeture du profil (« tire aussi »), et
+signale les dispositifs inconnus, « en attente » (dépendance manquante)
+et les modules non actifs dans le projet.
+
+## En session
+
+Avec le plugin `profiles` installé, la règle `profils-session` (socle)
+demande le profil au début de la session, puis `profile_activate` le
+charge : le contenu des dispositifs devient des **entrées d'instructions
+par session** (règles et règles de modules : leur texte ; skills : un
+index avec le chemin du `SKILL.md`, contenu à la demande ; fragments :
+rien à charger). Changer de profil remplace les entrées du précédent —
+les suppressions sont annoncées par OpenCode.
+
+Le profil pilote aussi le **masquage** : les serveurs MCP des modules
+absents du profil sont retirés du catalogue d'outils de chaque requête,
+leurs outils deviennent injoignables, et leur invocation est refusée par
+le hook de permissions. **Limite** : le serveur reste connecté au niveau
+instance (la portée d'une session ne va pas jusqu'à la déconnexion), et
+les outils apportés par les plugins de modules (ex. `set_session_title`)
+ne sont pas encore rattachés à leur module — ils restent visibles.
+
+> **Transition.** Les règles activées au projet restent aussi dans le
+> bundle `AGENTS.md` de l'instance (contournement #51341) : tant que le
+> socle n'est pas réduit, un dispositif peut apparaître en double (bundle
+> + entrée de profil). Le bundle devra se limiter au socle quand les
+> profils prennent le relais.
+
+---
+
 # Identification des instances
 
 Le script calcule un hash court à partir du chemin absolu du projet.
