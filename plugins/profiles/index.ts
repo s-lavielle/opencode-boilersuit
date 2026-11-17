@@ -17,6 +17,12 @@
 // Le changement de profil remplace les entrées du profil précédent ;
 // les suppressions sont annoncées par OpenCode en frontière de step.
 //
+// Rappel d'ouverture : au premier prompt, si aucun profil n'est actif,
+// un message synthétique relance la règle « Profils de session ». Une
+// règle seule a été sautée en session réelle (non-compliance du modèle)
+// ; les rappels synthétiques d'ouverture sont eux suivis (patron du
+// plugin `ticket-question`).
+//
 // Masquage : les serveurs MCP des modules absents du profil sont
 // retirés du catalogue Code Mode (bloc système et messages catalogue)
 // et de la carte d'outils de chaque requête ; leur invocation est
@@ -238,6 +244,30 @@ export default Plugin.define({
       }
       return null
     }
+
+    // ---- rappel d'ouverture : premier prompt, aucun profil actif.
+    const nudgedKey = (sid: string) => `nudged:${sid}`
+    await ctx.session.hook("prompt", async (event: any) => {
+      const sid = event?.sessionID
+      if (!sid) return
+      if (await activeProfile(sid)) return
+      if (await ctx.storage.get(nudgedKey(sid))) return
+      await ctx.storage.set(nudgedKey(sid), true)
+      const note =
+        "⚠️ Rappel d'ouverture — applique maintenant la règle « Profils de " +
+        "session » : avant toute chose, demande à l'utilisateur avec quel profil " +
+        "de travail il souhaite fonctionner (outil question ; profile_list donne " +
+        "la liste), puis active ce profil avec profile_activate."
+      try {
+        if (typeof ctx.session.synthetic === "function") {
+          await ctx.session.synthetic({ sessionID: sid, text: note })
+        } else {
+          await ctx.session.prompt({ sessionID: sid, text: note, delivery: "queue" })
+        }
+      } catch {
+        /* jamais bloquant */
+      }
+    })
 
     // ---- masquage par requête : outils directs et catalogue Code Mode.
     await ctx.session.hook("context", async (event: any) => {
