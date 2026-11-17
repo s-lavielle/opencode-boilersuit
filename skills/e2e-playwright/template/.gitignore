@@ -1,0 +1,7 @@
+# Dépendances et sorties
+node_modules/
+/test-results/
+/playwright-report/
+
+# État d'authentification : jamais commité (comptes en variables d'env).
+/.auth/
