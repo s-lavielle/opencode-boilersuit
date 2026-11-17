@@ -18,7 +18,7 @@ def _run(argv: list[str]) -> int:
     return run_shim(profile_main, argv)
 
 
-def _base() -> list[str]:
+def base_flags() -> list[str]:
     # profile_py préfixe toujours les catalogues (toutes sources) et modules.
     return [*source_flags("--profiles-file", "profiles.yaml"),
             "--modules-dir", str(MODULES_DIR),
@@ -33,7 +33,7 @@ def cmd_profile(args: list[str]) -> int:
     if action == "info":
         if not rest:
             raise CommandError(f"Usage : {PROG} profile info <nom>")
-        return _run([*_base(), "info", *rest])
+        return _run([*base_flags(), "info", *rest])
 
     if action == "list":
         # profile list [<projet>] : sans projet, catalogue des profils.
@@ -42,10 +42,10 @@ def cmd_profile(args: list[str]) -> int:
             if not project.is_dir():
                 raise CommandError(f"Le projet n'existe pas : {rest[0]}")
             inst = write_env(project)
-            return _run([*_base(), "list", "--config-dir", str(inst.config_dir)])
-        return _run([*_base(), "list"])
+            return _run([*base_flags(), "list", "--config-dir", str(inst.config_dir)])
+        return _run([*base_flags(), "list"])
 
-    if action in ("enable", "disable"):
+    if action in ("enable", "disable", "generate"):
         if not rest:
             raise CommandError(f"Usage : {PROG} profile {action} <projet> [nom...]")
         project_arg, names = rest[0], rest[1:]
@@ -59,12 +59,16 @@ def cmd_profile(args: list[str]) -> int:
                 f"Instance non initialisée : lancez d'abord {PROG} start {project_arg}"
             )
 
-        rc = _run([*_base(), action, "--config-dir", str(inst.config_dir), *names])
+        rc = _run([*base_flags(), action, "--config-dir", str(inst.config_dir), *names])
         if rc:
             return rc
 
-        success("Profils de l'instance mis à jour.")
-        info("Disponibles dès la prochaine session.")
+        if action == "generate":
+            success("Plugin profiles installé et données générées.")
+            info("Disponible dès la prochaine session.")
+        else:
+            success("Profils de l'instance mis à jour.")
+            info("Disponibles dès la prochaine session.")
         return 0
 
     error(f"Sous-commande profile inconnue : {action or '<vide>'}")

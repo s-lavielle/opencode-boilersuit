@@ -25,6 +25,9 @@ from common.sources import asset_flags
 from instance.context import init_project_context, show_context_state, sync_agent_context
 from instance.envfile import write_env
 from instance.identity import Instance
+from profile_config.cli import main as profile_main
+
+from .profiles import base_flags as profile_base_flags
 
 
 def _run_silenced(func, argv: list[str]) -> None:
@@ -75,15 +78,21 @@ def sync_common_config(instance: Instance) -> None:
     # sont signalés à chaque synchro.
     _run_bested_effort(asset_main, argv("generate", "skill"))
 
-    # Règles des modules actifs : re-copiées depuis les définitions du
-    # dépôt à chaque synchro (sortie avalée, comme le bash).
-    _run_silenced(asset_main, argv("refresh-rules", "module"))
+    # Modules : région mcp+plugins (plugins cœur + plugins de modules),
+    # copies règles/plugins des modules actifs, règles assemblées.
+    # `generate module` est un sur-ensemble de `refresh-rules module`.
+    _run_bested_effort(asset_main, argv("generate", "module"))
 
     # Règles du noyau : seules les règles actives de l'instance sont
     # copiées depuis le catalogue `rules/` (frontmatter retiré) ; la
     # région `instructions` du opencode.jsonc et le AGENTS.md suivent.
     # L'état est piloté par le manifeste rules.yaml.
     _run_bested_effort(asset_main, argv("generate", "rule"))
+
+    # Plugin profiles : installé (copie propre) et alimenté — fermetures
+    # de profils précalculées et table de masquage des serveurs MCP.
+    _run_bested_effort(profile_main, ["generate", *profile_base_flags(),
+                                      "--config-dir", str(config_dir)])
 
     success("Configuration commune synchronisée.")
 

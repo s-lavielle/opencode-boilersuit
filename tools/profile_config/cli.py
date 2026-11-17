@@ -30,6 +30,9 @@ Usage :
                             --config-dir C [--json] <nom>...
   profile_config.py disable --profiles-file P --skills-dir S --modules-dir M
                             --config-dir C [--json] <nom>...
+  profile_config.py generate --profiles-file P --skills-dir S --modules-dir M
+                            --config-dir C [--json]
+                              installe le plugin profiles et génère ses données
 
 Catalogues multi-sources : chaque `--profiles-file` / `--skills-dir` /
 `--rules-dir` est répétable et vaut « id=chemin » (un chemin nu est
@@ -170,7 +173,7 @@ def cmd_info(args, snap: Snapshot, profiles: dict[str, Profile]) -> dict:
             "inactive": status["inactive"]}
 
 
-def _update(args, profiles: dict[str, Profile], enable: bool) -> dict:
+def _update(args, snap: Snapshot, profiles: dict[str, Profile], enable: bool) -> dict:
     unknown = [n for n in args.names if n not in profiles]
     if unknown:
         raise SystemExit(f"profil(s) inconnu(s) : {', '.join(unknown)}")
@@ -183,17 +186,34 @@ def _update(args, profiles: dict[str, Profile], enable: bool) -> dict:
         state -= set(args.names)
     enabled, disabled = split_state(profiles, state)
     write_manifest(args.config_dir, enabled, disabled)
+    # La disponibilité change : les données du plugin suivent, s'il est installé.
+    from . import sync as profile_sync
+
+    profile_sync.sync_data(snap.config_dir, profiles, snap)
     actifs = sorted(n for n in state if n in profiles)
     lines = ["Profils disponibles : " + (", ".join(actifs) if actifs else "(aucun)")]
     return {"lines": lines, "active": actifs}
 
 
 def cmd_enable(args, snap: Snapshot, profiles: dict[str, Profile]) -> dict:
-    return _update(args, profiles, enable=True)
+    return _update(args, snap, profiles, enable=True)
 
 
 def cmd_disable(args, snap: Snapshot, profiles: dict[str, Profile]) -> dict:
-    return _update(args, profiles, enable=False)
+    return _update(args, snap, profiles, enable=False)
+
+
+def cmd_generate(args, snap: Snapshot, profiles: dict[str, Profile]) -> dict:
+    from . import sync as profile_sync
+
+    dest = profile_sync.install(snap.config_dir, profiles, snap)
+    actifs = sorted(profiles)
+    lines = [
+        f"Plugin profiles installé : {dest.parent}",
+        f"Données générées : {len(actifs)} profil(s) — "
+        + (", ".join(actifs) if actifs else "(aucun)"),
+    ]
+    return {"lines": lines, "active": actifs}
 
 
 COMMANDS = {
@@ -201,6 +221,7 @@ COMMANDS = {
     "info": cmd_info,
     "enable": cmd_enable,
     "disable": cmd_disable,
+    "generate": cmd_generate,
 }
 
 
@@ -222,7 +243,7 @@ def main(argv=None) -> int:
     ap.add_argument("names", nargs="*")
     args = ap.parse_intermixed_args(argv)
 
-    if args.action in ("enable", "disable") and not args.config_dir:
+    if args.action in ("enable", "disable", "generate") and not args.config_dir:
         raise SystemExit(f"{args.action} exige --config-dir")
     if args.action in ("info", "enable", "disable") and not args.names:
         raise SystemExit("nom de profil requis")
