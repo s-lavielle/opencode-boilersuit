@@ -77,10 +77,13 @@ skills et règles qui en dépendent.
 
 État effectif skills/règles/fragments : `(socle ∪ enabled) − disabled`.
 Les manifestes sont écrits au premier `enable`/`disable` ; avant,
-l'état est **inféré** (fichiers présents dans l'instance, socle si
-vide). Attention : cette inférence est figée dès le premier manifeste —
-un socle non encore installé bascule en `disabled` explicite et ne
-revient qu'à un `enable` (constaté sur refonte-stgs en test).
+l'état est **inféré** (fichiers présents dans l'instance, **plus le
+socle**) : un socle ajouté au catalogue atterrit à la prochaine synchro,
+sans intervention. (Correctif 2026-11-17 : l'inférence ne prenait que
+les fichiers installés — un socle nouveau restait jamais installé ;
+piège constaté deux fois sur refonte-stgs, non-régression dans
+`tools/tests/test_rule_config.py`.) Une désactivation explicite reste
+stable : elle ne revient qu'à un `enable`.
 Spécificité des **fragments de contexte** : sans manifeste, **tous sont
 actifs** (équivalent du schéma monolithique historique — voir
 `contexte-projet.md`) et non inférés depuis des fichiers installés.

@@ -194,11 +194,13 @@ class EffectiveStateTest(unittest.TestCase):
                          {"socle", "autre"})
 
     def test_sans_manifeste_inference_migration(self):
-        # Instance existante : l'état est inféré des skills déjà installés.
+        # Instance existante : l'état est inféré des skills déjà installés,
+        # plus le socle (un socle nouveau doit atterrir sans intervention).
         dest = self.config_dir / "skills" / "opt"
         dest.mkdir(parents=True)
         (dest / "SKILL.md").write_text("x")
-        self.assertEqual(sc.effective_state(self.config_dir, self.skills), {"opt"})
+        self.assertEqual(sc.effective_state(self.config_dir, self.skills),
+                         {"opt", "socle", "autre"})
 
     def test_manifeste_prioritaire(self):
         sc.write_manifest(self.config_dir, ["opt"], ["autre"])
