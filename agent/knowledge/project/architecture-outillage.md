@@ -29,6 +29,7 @@ stabilisation) — voir « Deux modes d'exécution » plus bas.
 | `assets/` | moteur commun des assets : catalogue multi-sources, manifestes, synchro, commande unique `asset` |
 | `rule_config/`, `skill_config/`, `context_config/` | adaptateurs des familles règle, skill, fragment (spécificités de copie et de génération) |
 | `module_config/` | adaptateur du module + mécanique du opencode.jsonc (`jsonc`, `regions`, `agents_md`) |
+| `plugin_config/` | plugins cœur (`plugins/` du dépôt) : installation sur toute instance, entrées du tableau `plugins` (région écrite par `module_config`) |
 | `project_context/` | contexte projet : catalogue de fragments, validation JSON Schema, parseur YAML minimal |
 | `profile_config/` | profils de session (catalogue `profiles.yaml`, manifeste, commande `profile`) — ensembles d'assets, hors du modèle d'assets (voir `knowledge/project/profils-session.md`) |
 | `cli/` | commandes Python (`opencode-project-py`) |
