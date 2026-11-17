@@ -213,6 +213,9 @@ def cmd_generate(args, snap: Snapshot, profiles: dict[str, Profile]) -> dict:
         f"Données générées : {len(actifs)} profil(s) — "
         + (", ".join(actifs) if actifs else "(aucun)"),
     ]
+    for name in profile_sync.orphan_rules(profiles, snap):
+        lines.append(f"AVERTISSEMENT règle {name} : ni `bundle: true` ni portée "
+                     "par un profil — son texte ne sera chargé nulle part")
     return {"lines": lines, "active": actifs}
 
 

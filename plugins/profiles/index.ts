@@ -8,11 +8,14 @@
 //
 // `profile_activate` charge les dispositifs du profil en entrées
 // d'instructions par session (clé `profil-<type>-<nom>`) :
-// - règle    -> `<config-dir>/rules/<nom>.md` (frontmatter déjà retiré) ;
-// - module   -> `<config-dir>/modules/<nom>/rules/*.md` ;
-// - skill    -> index : nom, description, chemin du SKILL.md (contenu à
-//               charger à la demande) ;
+// - règle    -> `data/rules/<nom>.md` (charge générée) ;
+// - module   -> `data/modules/<nom>/*.md` ;
+// - skill    -> `data/skills/<nom>/SKILL.md` (contenu complet, la
+//               session ne dépend d'aucune copie d'instance) ;
 // - fragment -> rien à charger (validation du contexte projet).
+// La charge `data/` est écrite par `profile generate` : le contenu
+// voyage avec le profil, indépendamment de l'état d'activation (le
+// veto `disabled` est appliqué à la génération).
 //
 // Le changement de profil remplace les entrées du profil précédent ;
 // les suppressions sont annoncées par OpenCode en frontière de step.
@@ -75,12 +78,6 @@ const entriesPath = (sessionID: string, key?: string) =>
   `/api/experimental/session/${sessionID}/instructions/entries` +
   (key ? `/${encodeURIComponent(key)}` : "")
 
-function stripFrontmatter(text: string): string {
-  if (!text.startsWith("---")) return text
-  const end = text.indexOf("\n---", 3)
-  return end === -1 ? text : text.slice(end + 4).replace(/^\n+/, "")
-}
-
 async function safeRead(file: string): Promise<string | null> {
   try {
     return await readFile(file, "utf-8")
@@ -135,14 +132,14 @@ export default Plugin.define({
       }
     }
 
-    // Contenu à injecter pour un dispositif (null = rien à charger).
+    // Contenu à injecter pour un asset (null = rien à charger) — lu
+    // dans la charge du plugin (data/), jamais dans l'instance.
     async function contentFor(kind: string, name: string): Promise<string | null> {
       if (kind === "rule") {
-        const text = await safeRead(path.join(CONFIG_DIR, "rules", `${name}.md`))
-        return text ? stripFrontmatter(text) : null
+        return safeRead(path.join(HERE, "data", "rules", `${name}.md`))
       }
       if (kind === "module") {
-        const dir = path.join(CONFIG_DIR, "modules", name, "rules")
+        const dir = path.join(HERE, "data", "modules", name)
         let files: string[] = []
         try {
           files = (await readdir(dir)).filter((f) => f.endsWith(".md")).sort()
@@ -152,16 +149,12 @@ export default Plugin.define({
         const parts: string[] = []
         for (const f of files) {
           const text = await safeRead(path.join(dir, f))
-          if (text) parts.push(stripFrontmatter(text))
+          if (text) parts.push(text)
         }
         return parts.length ? parts.join("\n\n") : null
       }
       if (kind === "skill") {
-        const file = path.join(CONFIG_DIR, "skills", name, "SKILL.md")
-        const text = await safeRead(file)
-        if (!text) return null
-        const desc = text.match(/^description:\s*(.+)$/m)?.[1] ?? ""
-        return `Skill ${name} — ${desc}\nCharger le contenu à la demande (outil skill) : ${file}`
+        return safeRead(path.join(HERE, "data", "skills", name, "SKILL.md"))
       }
       return null // fragment de contexte : rien à charger en session.
     }

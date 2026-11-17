@@ -76,12 +76,31 @@ class InstallTest(PluginDirCase):
         config_dir = self.root / "config"
         config_dir.mkdir()
         pc.install(config_dir)
-        # Un fichier ajouté au plugin installé disparaît à la recopie.
-        (config_dir / "plugins" / "profiles" / "data.json").write_text("{}")
+        # Un fichier de code ajouté à la main disparaît à la recopie
+        # (les artefacts générés, eux, sont préservés — test dédié).
+        (config_dir / "plugins" / "profiles" / "vieux.ts").write_text("{}")
         (plugin / "nouveau.ts").write_text("x")
         pc.install(config_dir)
-        self.assertFalse((config_dir / "plugins" / "profiles" / "data.json").exists())
+        self.assertFalse((config_dir / "plugins" / "profiles" / "vieux.ts").exists())
         self.assertTrue((config_dir / "plugins" / "profiles" / "nouveau.ts").is_file())
+
+    def test_donnees_generees_preservees(self):
+        # Les artefacts de génération (data.json, data/) survivent à la
+        # copie propre : `asset generate` ne doit pas effacer les données
+        # de `profile generate` (constaté en test de bout en bout).
+        plugin = self.make_plugin("profiles")
+        config_dir = self.root / "config"
+        config_dir.mkdir()
+        pc.install(config_dir)
+        dest = config_dir / "plugins" / "profiles"
+        (dest / "data.json").write_text("{}")
+        (dest / "data" / "rules").mkdir(parents=True)
+        (dest / "data" / "rules" / "r.md").write_text("x")
+        (plugin / "nouveau.ts").write_text("y")
+        pc.install(config_dir)
+        self.assertTrue((dest / "data.json").is_file())
+        self.assertTrue((dest / "data" / "rules" / "r.md").is_file())
+        self.assertTrue((dest / "nouveau.ts").is_file())
 
     def test_repertoires_inconnus_preserves(self):
         self.make_plugin("profiles")

@@ -47,9 +47,13 @@ def generate(config_dir: Path, rules: dict[str, Rule], state: set[str],
              actives: dict[str, set[str]]) -> dict:
     """Synchronise les copies puis la région `instructions` et le AGENTS.md.
 
-    La région générée liste les règles installées ; les entrées
-    manuscrites « ~/.config/opencode/rules/<fichier> » sont retirées
-    (hors régions) pour éviter tout double chargement.
+    Seules les règles `bundle: true` (ouverture, conduite de session)
+    sont assemblées dans le AGENTS.md : les règles de travail sont
+    livrées par les entrées de profil (charge du plugin `profiles`,
+    voir `knowledge/project/profils-session.md`) — la session ne porte
+    que le contexte du profil choisi. Les entrées manuscrites
+    « ~/.config/opencode/rules/<fichier> » sont retirées (hors régions)
+    pour éviter tout double chargement.
     """
     result = sync_rules(config_dir, rules, state, actives)
     path = config_dir / CFG
@@ -57,7 +61,9 @@ def generate(config_dir: Path, rules: dict[str, Rule], state: set[str],
         # Instance non initialisée : rien à régénérer (copie seule).
         return result
     text = path.read_text()
-    targets = [f"~/.config/opencode/rules/{name}{SUFFIX}" for name in result["installed"]]
+    targets = [f"~/.config/opencode/rules/{name}{SUFFIX}"
+               for name in result["installed"]
+               if name in rules and rules[name].bundle]
     text = ensure_rules_region(text, targets, BEGIN_CORE_RULES, END_CORE_RULES)
     text = strip_legacy_rule_entries(text, {f"{n}{SUFFIX}" for n in rules})
     path.write_text(text)

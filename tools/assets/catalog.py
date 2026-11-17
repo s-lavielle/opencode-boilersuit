@@ -42,6 +42,7 @@ class Asset:
         self.root = root
         self.description = ""
         self.is_default = False
+        self.bundle = False
         self.depends = {key: [] for key in KEYS}
 
     @property
@@ -54,9 +55,10 @@ class Asset:
         raise NotImplementedError
 
     def load_meta(self, meta: dict, label: str) -> None:
-        """Peuple description/is_default/depends depuis un mapping YAML."""
+        """Peuple description/is_default/bundle/depends depuis un mapping YAML."""
         self.description = str(meta.get("description") or "")
         self.is_default = is_true(meta.get("default"))
+        self.bundle = is_true(meta.get("bundle"))
         self.depends = parse_depends(meta, self.kind, f"{label} {self.name}")
 
 

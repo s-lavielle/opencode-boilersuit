@@ -23,6 +23,7 @@ RULE_MD = """\
 ---
 description: Règle de test
 default: {default}
+bundle: {bundle}
 {depends}---
 # {name}
 
@@ -47,7 +48,8 @@ OPENCODE_JSONC = """\
 
 
 def make_rule(root: Path, name: str, description="Règle de test",
-              default=True, modules=(), skills=(), rules=(), contexts=()):
+              default=True, bundle=False, modules=(), skills=(), rules=(),
+              contexts=()):
     dep = ""
     if modules or skills or rules or contexts:
         dep = "depends:\n"
@@ -60,6 +62,7 @@ def make_rule(root: Path, name: str, description="Règle de test",
         if contexts:
             dep += "  contexts:\n" + "".join(f"    - {c}\n" for c in contexts)
     text = RULE_MD.format(name=name, default="true" if default else "false",
+                          bundle="true" if bundle else "false",
                           depends=dep).replace("description: Règle de test",
                                                f'description: "{description}"')
     (root / f"{name}.md").write_text(text, encoding="utf-8")
@@ -228,13 +231,32 @@ class GenerateTest(unittest.TestCase):
         self.rules_dir = Path(self._tmp.name) / "catalogue"
         self.config_dir.mkdir()
         self.rules_dir.mkdir()
-        make_rule(self.rules_dir, "socle", default=True)
+        make_rule(self.rules_dir, "socle", default=True, bundle=True)
         make_rule(self.rules_dir, "opt", default=False)
         self.rules = rc.load_rules(self.rules_dir)
         (self.config_dir / "opencode.jsonc").write_text(OPENCODE_JSONC)
 
     def tearDown(self):
         self._tmp.cleanup()
+
+    def test_seules_les_regles_bundle_vont_au_agents_md(self):
+        """Pourquoi : le bundle ne porte que l'ouverture.
+
+        Les règles de travail sont livrées par les entrées de profil
+        (charge du plugin `profiles`) — la session ne porte que le
+        contexte du profil choisi. Une règle active mais sans `bundle:
+        true` ne doit donc jamais être assemblée dans le AGENTS.md.
+        """
+        make_rule(self.rules_dir, "travail", default=True)  # active, sans bundle
+        rules = rc.load_rules(self.rules_dir)
+        rc.generate(self.config_dir, rules, {"socle", "travail"},
+                    {"module": set(), "skill": set()})
+        text = (self.config_dir / "opencode.jsonc").read_text()
+        self.assertIn('"~/.config/opencode/rules/socle.md"', text)
+        self.assertNotIn("travail.md", text)
+        agents = (self.config_dir / "AGENTS.md").read_text()
+        self.assertIn("# socle", agents)
+        self.assertNotIn("# travail", agents)
 
     def test_region_generee_et_entrees_legacy_retirees(self):
         result = rc.generate(self.config_dir, self.rules, {"socle"},

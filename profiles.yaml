@@ -25,6 +25,12 @@ profiles:
         - contexte-projet
         - repertoire-agent
         - outils-inhabituels
+        - choix-outils
+        - entretien-guides
+        - frictions
+        - fichiers-echange
+        - pilotage-session
+        - perimetre-projet
   developpement:
     description: "Développement courant : commits, pilotage, fenêtres de travail."
     includes:
@@ -42,6 +48,9 @@ profiles:
         - pilotage-session
         - pourquoi
         - perimetre-projet
+        - choix-outils
+        - frictions
+        - fichiers-echange
   accessibilite:
     description: "Accessibilité : contenus lisibles, communication client. À compléter."
     includes:
@@ -49,3 +58,7 @@ profiles:
         - mail-synthese-client
       rules:
         - style-doc
+        - pilotage-session
+        - perimetre-projet
+        - frictions
+        - fichiers-echange

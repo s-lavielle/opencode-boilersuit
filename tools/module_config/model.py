@@ -179,6 +179,8 @@ def generate(config_dir: Path, modules: dict[str, Module], active: list[str]) ->
         return path
     text = path.read_text()
     servers: dict = {}
+    # Les règles de modules ne vont plus dans le bundle : elles sont
+    # livrées par les entrées de profil (charge du plugin `profiles`).
     rules: list[str] = []
     # Plugins cœur (plugins/ du dépôt, socle) puis plugins de modules.
     plugins: list[str] = plugin_config.targets()
@@ -188,7 +190,6 @@ def generate(config_dir: Path, modules: dict[str, Module], active: list[str]) ->
             continue
         mod = modules[name]
         servers.update(mod.servers)
-        rules.extend(rules_targets(mod))
         plugins.extend(plugins_targets(mod))
     text = ensure_mcp_region(text, servers, plugins)
     text = ensure_rules_region(text, rules)

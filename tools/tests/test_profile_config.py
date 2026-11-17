@@ -396,5 +396,55 @@ class SyncDataTest(unittest.TestCase):
         self.assertFalse(data["profiles"]["dev"]["available"])  # socle retiré
 
 
+class PayloadTest(unittest.TestCase):
+    """La charge du plugin (data/) porte les textes des assets."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.root = Path(self._tmp.name)
+        self.config_dir = self.root / "config"
+        self.config_dir.mkdir()
+        self.plugins_dir = self.root / "plugins"
+        (self.plugins_dir / "profiles").mkdir(parents=True)
+        self._real = plugin_config.PLUGINS_DIR
+        plugin_config.PLUGINS_DIR = self.plugins_dir
+        self.addCleanup(setattr, plugin_config, "PLUGINS_DIR", self._real)
+
+        from rule_config import load_rules
+        from skill_config import load_skills
+        from tests.test_rule_config import make_rule
+
+        rules_dir = self.root / "rules"
+        rules_dir.mkdir()
+        make_rule(rules_dir, "commits", default=True)
+        make_rule(rules_dir, "veto", default=True)
+        skills_dir = self.root / "skills"
+        (skills_dir / "outil").mkdir(parents=True)
+        (skills_dir / "outil" / "SKILL.md").write_text(
+            "---\ndescription: d\n---\n# outil\n", encoding="utf-8")
+        # Veto : `veto` est exclu de l'état -> pas livré.
+        wanted = {"module": set(), "skill": {"outil"},
+                  "rule": {"commits"}, "context": set()}
+        self.snap = Snapshot(self.config_dir, {},
+                             load_skills(skills_dir), load_rules(rules_dir),
+                             {}, wanted, dict(wanted))
+
+    def test_textes_dans_la_charge_sans_frontmatter(self):
+        profile_sync.install(self.config_dir, {}, self.snap)
+        rule = self.config_dir / "plugins" / "profiles" / "data" / "rules" / "commits.md"
+        self.assertIn("Corps de la règle.", rule.read_text())
+        self.assertNotIn("description:", rule.read_text())  # frontmatter retiré
+        skill = (self.config_dir / "plugins" / "profiles" / "data"
+                 / "skills" / "outil" / "SKILL.md")
+        self.assertTrue(skill.is_file())
+
+    def test_veto_d_un_asset_desactive(self):
+        # `veto` existe au catalogue mais est hors état : non livré.
+        profile_sync.install(self.config_dir, {}, self.snap)
+        self.assertFalse(
+            (self.config_dir / "plugins" / "profiles" / "data" / "rules" / "veto.md").exists())
+
+
 if __name__ == "__main__":
     unittest.main()

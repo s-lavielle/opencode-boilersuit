@@ -1,6 +1,7 @@
 ---
 description: Profils de session — demander et activer le profil de travail au début de la session
 default: true
+bundle: true
 ---
 
 # Profils de session

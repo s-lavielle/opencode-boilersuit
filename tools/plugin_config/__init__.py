@@ -12,9 +12,10 @@ champ `plugins`), qui suivent l'activation de leur module.
   `<config-dir>/plugins/<nom>/` (copie propre : les fichiers retirés du
   plugin disparaissent aussi de l'instance).
 
-Ordre à respecter quand un plugin porte des données générées (ex. le
-`data.json` de `plugins/profiles`) : `install` puis génération des
-données — la copie propre efface le répertoire cible.
+Ordre : `install` puis génération des données reste la bonne pratique,
+mais les artefacts générés (`GENERATED`) survivent aux recopies —
+régénérer la config (ex. `asset generate`) n'efface plus les données
+d'un autre outillage.
 
 Placement dans la pile d'imports : ce paquet n'importe que `common` —
 chacun peut l'importer.
@@ -23,11 +24,16 @@ chacun peut l'importer.
 from __future__ import annotations
 
 import shutil
+import tempfile
 from pathlib import Path
 
 from common.paths import PLUGINS_DIR
 
 SUBDIR = "plugins"
+
+# Artefacts générés (profile generate) : préservés par la copie propre.
+# Ils appartiennent à la génération de données, pas au code du plugin.
+GENERATED = ("data.json", "data")
 
 
 def core_plugin_names(plugins_dir: Path | None = None) -> list[str]:
@@ -48,8 +54,10 @@ def install(config_dir: Path, plugins_dir: Path | None = None) -> list[str]:
 
     Copie propre (rmtree + copytree), comme pour les plugins de modules :
     les fichiers retirés du plugin disparaissent de l'instance. Les
-    répertoires `<config-dir>/plugins/` inconnus du dépôt ne sont pas
-    touchés.
+    artefacts générés (`data.json`, `data/`) sont mis à l'abri puis
+    restaurés : régénérer la config ne doit jamais effacer les données
+    d'un autre outillage. Les répertoires `<config-dir>/plugins/`
+    inconnus du dépôt ne sont pas touchés.
     """
     base = PLUGINS_DIR if plugins_dir is None else plugins_dir
     dest_root = Path(config_dir) / SUBDIR
@@ -57,8 +65,18 @@ def install(config_dir: Path, plugins_dir: Path | None = None) -> list[str]:
     for name in names:
         src = base / name
         dest = dest_root / name
+        saved: Path | None = None
         if dest.is_dir():
+            keeps = [dest / k for k in GENERATED if (dest / k).exists()]
+            if keeps:
+                saved = Path(tempfile.mkdtemp())
+                for p in keeps:
+                    shutil.move(str(p), str(saved / p.name))
             shutil.rmtree(dest)
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copytree(src, dest)
+        if saved is not None:
+            for p in saved.iterdir():
+                shutil.move(str(p), str(dest / p.name))
+            saved.rmdir()
     return names

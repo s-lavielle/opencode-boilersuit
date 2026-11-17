@@ -737,9 +737,9 @@ CLI : il lit le contenu dans les copies d'instance déjà maintenues
 Avec le plugin installé, la règle `profils-session` (socle) demande le
 profil au début de la session, puis `profile_activate` le
 charge : le contenu des assets devient des **entrées d'instructions
-par session** (règles et règles de modules : leur texte ; skills : un
-index avec le chemin du `SKILL.md`, contenu à la demande ; fragments :
-rien à charger). Changer de profil remplace les entrées du précédent —
+par session** (règles, règles de modules et skills : leur texte,
+embarqué dans la charge du plugin ; fragments : rien à charger).
+Changer de profil remplace les entrées du précédent —
 les suppressions sont annoncées par OpenCode.
 
 La question d'ouverture est doublée d'un **rappel synthétique** injecté
@@ -756,11 +756,13 @@ instance (la portée d'une session ne va pas jusqu'à la déconnexion), et
 les outils apportés par les plugins de modules (ex. `set_session_title`)
 ne sont pas encore rattachés à leur module — ils restent visibles.
 
-> **Transition.** Les règles activées au projet restent aussi dans le
-> bundle `AGENTS.md` de l'instance (contournement #51341) : tant que le
-> socle n'est pas réduit, un asset peut apparaître en double (bundle
-> + entrée de profil). Le bundle devra se limiter au socle quand les
-> profils prennent le relais.
+> **Bundle et profils.** Le bundle `AGENTS.md` (contournement #51341)
+> ne porte plus que les règles marquées `bundle: true` (ouverture :
+> `profils-session`, `contexte-projet`) et plus aucune règle de module :
+> tout le reste arrive par les entrées du profil. Une règle qui n'est
+> ni `bundle: true` ni portée par un profil n'est chargée nulle part —
+> `profile generate` le signale. Choisir « pas de profil » laisse la
+> session sur le seul socle.
 
 ---
 

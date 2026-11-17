@@ -1,6 +1,7 @@
 ---
 description: "Contexte projet (project-context.yaml)"
 default: true
+bundle: true
 ---
 
 # Contexte projet
