@@ -700,16 +700,41 @@ disabled`).
 ./opencode-project-py profile info <nom>               ce que le profil charge
 ./opencode-project-py profile enable <projet> <nom>…   rend des profils disponibles
 ./opencode-project-py profile disable <projet> <nom>…  retire des profils
+./opencode-project-py profile generate <projet>        installe le plugin, génère ses données
 ```
 
 `profile info` détaille la fermeture du profil (« tire aussi »), et
 signale les assets inconnus, « en attente » (dépendance manquante) et
 les modules non actifs dans le projet.
 
+## Installation
+
+Le plugin `profiles` vit dans `plugins/` du dépôt (plugin **cœur**,
+installé sur toute instance, sans activation) :
+
+```
+./opencode-project-py profile generate <projet>
+```
+
+`profile generate` — et la synchronisation (`sync`, `start`,
+`restart`) — fait deux choses :
+
+1. copie `plugins/profiles/` vers `<config-dir>/plugins/profiles/` (copie
+   propre) et l'inscrit dans le tableau `plugins` du `opencode.jsonc`
+   (région générée, avec les plugins de modules) ;
+2. précalcule `<config-dir>/plugins/profiles/data.json` : descriptions,
+   fermetures de dépendances, assets « en attente », table des serveurs
+   MCP par module (base du masquage) et disponibilité des profils —
+   rafraîchie par `profile enable|disable`.
+
+Le plugin installé ne dépend ni du checkout opencode-docker ni de la
+CLI : il lit le contenu dans les copies d'instance déjà maintenues
+(`rules/`, `skills/`, `modules/<nom>/rules/`). Sûr en mode container.
+
 ## En session
 
-Avec le plugin `profiles` installé, la règle `profils-session` (socle)
-demande le profil au début de la session, puis `profile_activate` le
+Avec le plugin installé, la règle `profils-session` (socle) demande le
+profil au début de la session, puis `profile_activate` le
 charge : le contenu des assets devient des **entrées d'instructions
 par session** (règles et règles de modules : leur texte ; skills : un
 index avec le chemin du `SKILL.md`, contenu à la demande ; fragments :
