@@ -1,16 +1,18 @@
 # Système de dépendances (`tools/deps/`)
 
 > Première rédaction : 2026-11-12. Concerne le dispositif « dispositifs
-> enfichables » (modules, skills, règles) — voir le modèle conceptuel
-> dans `business/dispositifs-enfichables.md`.
+> enfichables » (modules, skills, règles, fragments de contexte) — voir
+> le modèle conceptuel dans `business/dispositifs-enfichables.md`.
+> Mise à jour : 2026-11-17 — type « context » (fragments de schéma du
+> contexte projet).
 
 ## En bref
 
-Un seul moteur de dépendances sert aux trois catalogues. Vocabulaire
-unifié `depends` (modules, skills, rules), couches
-`module <- skill <- règle`, sémantique `--cascade` symétrique pour
-`enable`/`disable`, états voulu/actif/installé, file d'attente
-« en attente » réévaluée à chaque synchro.
+Un seul moteur de dépendances sert aux quatre catalogues. Vocabulaire
+unifié `depends` (modules, skills, rules, contexts), couches
+`contexte <- module <- skill <- règle`, sémantique `--cascade`
+symétrique pour `enable`/`disable`, états voulu/actif/installé, file
+d'attente « en attente » réévaluée à chaque synchro.
 
 ## En détail
 
@@ -21,6 +23,8 @@ depends:          # dépendances entre dispositifs
   modules:        #   (forme bloc OBLIGATOIRE, voir « Contraintes »)
     - gitlab
   skills:         #   vide plutôt que []
+  contexts:       # fragments de schéma exploités (tous types)
+    - git-base
 requires:         # prérequis environnement (modules) : env,
   env:            #   host_files, binaries — jamais des dépendances
     - MCP_GITLAB_TOKEN
@@ -34,13 +38,15 @@ Formes historiques lues pendant la transition, à supprimer un jour :
 
 | Source | Cibles autorisées |
 |---|---|
-| module | module |
-| skill | module, skill |
-| règle | module, skill, règle |
+| fragment de contexte | fragment de contexte |
+| module | module, fragment de contexte |
+| skill | module, skill, fragment de contexte |
+| règle | module, skill, règle, fragment de contexte |
 
 Toute dépendance vers le haut lève `DepError` à la lecture du catalogue.
 Les cycles ne sont possibles qu'à l'intérieur d'une couche (skill →
-skill, règle → règle) : ils sont toujours en erreur, `--cascade` ou pas.
+skill, règle → règle, fragment → fragment) : ils sont toujours en
+erreur, `--cascade` ou pas.
 
 ### Sémantique `--cascade` (décision validée)
 
@@ -59,20 +65,25 @@ skills et règles qui en dépendent.
 
 ### États
 
-- **voulu** (manifeste `modules.yaml` / `skills.yaml` / `rules.yaml`) ;
+- **voulu** (manifeste `modules.yaml` / `skills.yaml` / `rules.yaml` /
+  `contexts.yaml`) ;
 - **actif / installé** — pour les skills et règles, le fichier présent
   dans l'instance fait foi, **y compris hors catalogue** (dispositifs
-  personnels) : « installé = actif » ;
+  personnels) : « installé = actif » ; pour les fragments de contexte,
+  pas de copie installée : actif = voulu ;
 - **« en attente »** : voulu mais dépendance non satisfaite → pas
   installé, signalé, installé automatiquement une fois satisfait
   (réévalué à chaque synchro et à chaque activation).
 
-État effectif skills/règles : `(socle ∪ enabled) − disabled`.
+État effectif skills/règles/fragments : `(socle ∪ enabled) − disabled`.
 Les manifestes sont écrits au premier `enable`/`disable` ; avant,
 l'état est **inféré** (fichiers présents dans l'instance, socle si
 vide). Attention : cette inférence est figée dès le premier manifeste —
 un socle non encore installé bascule en `disabled` explicite et ne
 revient qu'à un `enable` (constaté sur refonte-stgs en test).
+Spécificité des **fragments de contexte** : sans manifeste, **tous sont
+actifs** (équivalent du schéma monolithique historique — voir
+`contexte-projet.md`) et non inférés depuis des fichiers installés.
 
 ### Contraintes techniques à connaître
 
