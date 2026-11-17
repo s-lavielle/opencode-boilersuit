@@ -2,19 +2,24 @@
 
 > Première rédaction : 2026-11-12 (IDEA-010). Concerne
 > `tools/project_context/` et `config/project-context.schema.json`.
+> Mise à jour : 2026-11-17 — schéma **modulaire en fragments**
+> (`contexts/`, `tools/project_context/{catalog,assembly,state}.py`,
+> `tools/context_config/`).
 
 ## En bref
 
 Le `project-context.yaml` de chaque instance est validé par un vrai
-**JSON Schema** (Draft 2020-12), lu depuis `config/project-context.schema.json`
-et contrôlé par la bibliothèque `jsonschema`. Deux validations
-complémentaires : la **présence** (extensions `x-required` /
-`x-recommended`, listes de chemins points) et la **conformité** (types,
-formats, structure). Une valeur vide est une valeur absente : elle
-relève de la présence, jamais de la typisation. La bibliothèque est
-portée par l'hôte (`pip install --user 'jsonschema[format]'`, mode
-classique) ou par l'image d'outillage (mode container) — voir
-`architecture-outillage.md`.
+**JSON Schema** (Draft 2020-12), **assemblé depuis le catalogue de
+fragments `contexts/`** selon l'état d'activation de l'instance et
+contrôlé par la bibliothèque `jsonschema`. L'assemblage de tous les
+fragments reproduit `config/project-context.schema.json` (référence,
+test d'équivalence). Deux validations complémentaires : la **présence**
+(extensions `x-required` / `x-recommended`, listes de chemins points) et
+la **conformité** (types, formats, structure). Une valeur vide est une
+valeur absente : elle relève de la présence, jamais de la typisation.
+La bibliothèque est portée par l'hôte (`pip install --user
+'jsonschema[format]'`, mode classique) ou par l'image d'outillage (mode
+container) — voir `architecture-outillage.md`.
 
 ## En détail
 
@@ -29,7 +34,47 @@ classique) ou par l'image d'outillage (mode container) — voir
 
 Les violations de schéma dominent : un contexte à la fois incomplet et
 en violation sort `invalid` (3). Le fichier d'état garde les deux
-listes (`missing_*`) et y ajoute les violations (`errors=`).
+listes (`missing_*`) et y ajoute les violations (`errors=`), les
+sections tolérées non validées (`warnings=`) et les fragments actifs
+(`fragments=`).
+
+### Fragments de schéma (2026-11-17)
+
+**Pourquoi.** Le schéma monolithique liait tout le monde à tout :
+`repository.gitlab.url` était exigé même sans outillage GitLab, et une
+section lue par un dispositif précis (`tickets.labels` par la règle du
+module gitlab) vivait dans le même bloc que l'identité du projet. Le
+découpage en fragments relie chaque bout de contexte aux dispositifs qui
+l'exploitent, et rend la présence obligatoire **conditionnelle à
+l'outillage réel**.
+
+**Mécanique.** Un fragment (`contexts/<nom>/`) porte `fragment.yaml`
+(description, socle `default`, `depends.contexts`) et `schema.json`
+(contribution partielle + `x-required`/`x-recommended`). Deux natures :
+**de section** (introduit `repository.gitlab`) et **d'extension**
+(enrichit la structure d'un autre fragment — `people-git-user` ajoute
+`gitlab_username` sous `people`, avec dépendances `people` **et**
+`git-base`). L'assemblage est une union récursive (contraintes
+identiques ou erreur de catalogue, `required` unifié) ; le schéma
+d'instance (IDE) est généré à la synchro.
+
+**État et dépendances.** `(socle ∪ enabled) − disabled` via le manifeste
+`contexts.yaml` ; **sans manifeste, tous actifs** — la validation reste
+celle du schéma historique (migration sans surprise). Les dépendances
+suivent le moteur commun (`tools/deps/`) : **consommateur → fragment**
+(`depends.contexts` dans `module.yaml`/`skill.yaml`/frontmatter) et
+**fragment → fragment** ; `enable --cascade` les tire.
+
+**Vigilance — « exploite » vs « exige ».** `depends.contexts` active le
+fragment, donc ses chemins `x-required` deviennent exigés : ne déclarer
+un tel fragment que si le dispositif assume l'exigence (le module gitlab
+déclare `git-base` ; `perimetre-projet`, lecteur souple « si renseigné »,
+ne déclare rien). Les fragments sans `x-required` sont sans risque.
+
+**Tolérance.** Une section remplie alors que son fragment est inactif
+est acceptée mais **non validée** (squelette de noms sans contrainte),
+signalée dans `warnings=` par le chemin le plus externe détenu seul par
+le fragment (les nœuds partagés — `conventions` — ne sont pas sondés).
 
 ### Choix de conception (pourquoi)
 
@@ -87,9 +132,11 @@ listes (`missing_*`) et y ajoute les violations (`errors=`).
 
 ### Faire évoluer le contexte
 
-Ajouter une catégorie (services, documentation, domains, …) = éditer
-`config/project-context.schema.json` (structure, puis les listes `x-*`
-si elle entre dans la présence obligatoire ou recommandée), sans
-modification de code. La synchronisation recopie le schéma dans chaque
-instance et retire l'ancien `project-context.schema.yaml` (remplacé en
-2026-11).
+Ajouter une catégorie (services, documentation, domains, …) = déclarer
+un **fragment de schéma** dans `contexts/<nom>/` (contribution
+`schema.json`, métadonnées `fragment.yaml`, dépendances et exigences),
+sans modification de code. `context check` contrôle la cohérence ;
+`context enable`/`disable` pilote son activation (manifeste
+`contexts.yaml`) ; la synchronisation régénère le schéma assemblé de
+chaque instance (l'ancien `project-context.schema.yaml` a été retiré en
+2026-11, la copie du schéma remplacée par sa génération en 2026-11-17).

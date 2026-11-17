@@ -324,7 +324,8 @@ Au démarrage, l'état de `project-context.yaml` est affiché (valide / incomple
 / absent / invalide). Un contexte incomplet n'interrompt jamais le démarrage.
 Le remplir progressivement dans
 `opencode-home/<instance>/.config/opencode/project-context.yaml` (le schéma
-JSON voisin guide la saisie dans les IDE), puis :
+JSON voisin, **généré** depuis le catalogue de fragments `contexts/` selon
+l'état de l'instance, guide la saisie dans les IDE), puis :
 
 ```bash
 ./opencode-project-py validate-context /chemin/absolu/du/projet
@@ -414,7 +415,8 @@ cd ~/opencode-docker
 git pull
 
 # Reconfigurer une instance existante (AGENTS.md, rules/, skills actifs,
-# project-context.* — jamais opencode.jsonc ni project-context.yaml)
+# schéma de contexte assemblé — jamais opencode.jsonc, project-context.yaml
+# ni contexts.yaml)
 ./opencode-project-py sync /chemin/absolu/du/projet
 
 # Après modification du Dockerfile ou mise à jour d'OpenCode
