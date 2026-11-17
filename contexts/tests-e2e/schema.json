@@ -1,0 +1,56 @@
+{
+  "properties": {
+    "tests": {
+      "type": ["object", "null"],
+      "description": "Tests du projet. Strictement optionnel : absent, le skill e2e-playwright applique ses défauts (harnais dans e2e/, dépôt séparé, tous les environnements de urls sauf production).",
+      "additionalProperties": false,
+      "properties": {
+        "e2e": {
+          "type": ["object", "null"],
+          "description": "Harnais de tests e2e Playwright, rejouables hors contexte agentique (humain, CI).",
+          "additionalProperties": false,
+          "properties": {
+            "location": {
+              "type": ["string", "null"],
+              "enum": ["separate-repo", "in-repo"],
+              "description": "Emplacement des tests : dépôt dédié hors du dépôt principal (separate-repo, défaut) ou dans le dépôt principal (in-repo)."
+            },
+            "dir": {
+              "type": ["string", "null"],
+              "description": "Répertoire du harnais, à la racine du projet (défaut : e2e)."
+            },
+            "repository": {
+              "type": ["object", "null"],
+              "additionalProperties": false,
+              "description": "Dépôt du harnais quand location=separate-repo.",
+              "properties": {
+                "gitlab": {
+                  "type": ["object", "null"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "url": {
+                      "type": ["string", "null"],
+                      "format": "uri",
+                      "description": "URL du dépôt GitLab des tests."
+                    },
+                    "project_id": {
+                      "type": ["string", "null"],
+                      "description": "Identifiant numérique ou chemin du projet GitLab des tests."
+                    }
+                  }
+                }
+              }
+            },
+            "environments": {
+              "type": ["array", "null"],
+              "description": "Environnements jouables par les tests (défaut : tous ceux de urls, sauf production).",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
