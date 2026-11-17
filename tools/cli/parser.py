@@ -3,8 +3,9 @@
 Logique calquée sur le script bash : `mcp` est intercepté avant toute
 validation (remplacement du processus via exec), puis validation du
 commande/projet dans le même ordre que le bash (liste blanche, projet
-obligatoire sauf `list|worktree|module|skill`, `realpath` sauf pour les
-familles qui résolvent elles-mêmes leurs arguments).
+obligatoire sauf les commandes SELF_ARGV_COMMANDS (list, worktree,
+module, skill, rule, context, outillage, runtime), `realpath` sauf pour
+les familles qui résolvent elles-mêmes leurs arguments).
 """
 
 from __future__ import annotations
@@ -21,11 +22,12 @@ from common.paths import PROG, RUNNER_SRC_DIR
 KNOWN_COMMANDS = {
     "start", "stop", "restart", "status", "diagnose", "sync", "forget",
     "list", "validate-context", "worktree", "pair", "build", "module", "skill",
-    "rule", "outillage", "runtime",
+    "rule", "context", "outillage", "runtime",
 }
 
 # Ces commandes gèrent elles-mêmes leurs arguments (pas de <projet> obligatoire).
-SELF_ARGV_COMMANDS = {"list", "worktree", "module", "skill", "rule", "outillage", "runtime"}
+SELF_ARGV_COMMANDS = {"list", "worktree", "module", "skill", "rule", "context",
+                      "outillage", "runtime"}
 
 
 def usage() -> NoReturn:
@@ -65,6 +67,14 @@ Règles (fonctionnalités activables par projet) :
   rule enable <projet> <nom>...     Active des règles (--cascade : + dépendances)
   rule disable <projet> <nom>...    Désactive des règles (--cascade : + dépendants)
   rule generate <projet>            Resynchronise les règles actives depuis le catalogue
+
+Fragments de schéma du contexte projet (contexts/) :
+  context list [<projet>]           État des fragments (disponibles/actifs)
+  context info <nom>                Détail d'un fragment
+  context enable <projet> <nom>...  Active des fragments (--cascade : + dépendances)
+  context disable <projet> <nom>... Désactive des fragments (--cascade : + dépendants)
+  context generate <projet>         Régénère le schéma assemblé (IDE)
+  context check [<projet>]          Contrôle la cohérence du catalogue
 
 Image d'outillage (mode container) :
   outillage build                   Construit l'image d'exécution du mode
@@ -210,6 +220,10 @@ def main(argv: list[str] | None = None) -> int:
             from cli.commands.rules import cmd_rule
 
             return cmd_rule(rest)
+        if command == "context":
+            from cli.commands.contexts import cmd_context
+
+            return cmd_context(rest)
         if command == "outillage":
             from cli.commands.outillage import cmd_outillage
 

@@ -5,6 +5,14 @@ extensions `x-required` / `x-recommended`, listes de chemins) et un
 contexte projet YAML, puis determine si le contexte est complet, incomplet,
 absent ou invalide.
 
+Le schema est fourni de deux facons :
+- `--schema` : fichier monolithique (reference, tests) ;
+- sinon : assemblage des fragments du catalogue `contexts/` (sections et
+  extensions, voir project_context/catalog.py et assembly.py), selon
+  l'etat des fragments (`--config-dir`, manifeste contexts.yaml ; sans
+  manifeste, tous actifs). Les sections des fragments inactifs sont
+  tolerees mais non validees, avec avertissement.
+
 La presence (chemins obligatoires / recommandes) et la conformite au schema
 sont deux controles complementaires : une valeur vide est consideree comme
 absente et releve de la presence, jamais de la typisation.
@@ -38,6 +46,10 @@ Codes de sortie :
 import argparse
 import os
 
+from common.errors import CommandError
+
+from .assembly import assemble
+from .catalog import load_fragments
 from .report import (
     STATE_ABSENT,
     STATE_COMPLETE,
@@ -47,7 +59,8 @@ from .report import (
     print_summary,
     write_status_file,
 )
-from .schema import check_paths, check_schema, load_schema, project_label
+from .schema import check_paths, check_schema, inactive_warnings, load_schema, project_label
+from .state import effective_state
 from .yaml import YamlError, load_yaml_file
 
 EXIT_COMPLETE = 0
@@ -56,12 +69,41 @@ EXIT_ABSENT = 2
 EXIT_ERROR = 3
 
 
+def load_effective_schema(args):
+    """(schema, required, recommended, actifs, inactifs, catalogue).
+
+    Monolithique si `--schema` est fourni, assemblage des fragments
+    sinon (état lu dans `--config-dir`, tous actifs sans manifeste).
+    """
+    if args.schema:
+        schema, required, recommended = load_schema(args.schema)
+        return schema, required, recommended, [], {}, {}
+    try:
+        fragments = load_fragments(args.fragments_dir)
+    except CommandError as exc:  # catalogue cassé = erreur de validation
+        raise YamlError(str(exc))
+    if not fragments:
+        raise YamlError("catalogue de fragments introuvable (contexts/)")
+    active_names = effective_state(args.config_dir, fragments)
+    active = {n: f for n, f in fragments.items() if n in active_names}
+    inactive = {n: f for n, f in fragments.items() if n not in active_names}
+    schema = assemble(active, inactive)
+    return (schema,
+            schema.get("x-required") or [],
+            schema.get("x-recommended") or [],
+            sorted(active),
+            inactive,
+            fragments)
+
+
 def run(args):
     label = ""
     state = STATE_ABSENT
     missing_required = []
     missing_recommended = []
     violations = []
+    warnings = []
+    fragments_active = []
     error_message = ""
     exit_code = EXIT_ABSENT
 
@@ -79,10 +121,12 @@ def run(args):
         try:
             context = load_yaml_file(args.context)
             label = project_label(context, args.context)
-            schema, required_paths, recommended_paths = load_schema(args.schema)
+            (schema, required_paths, recommended_paths,
+             fragments_active, inactive, fragments) = load_effective_schema(args)
             required_results = check_paths(required_paths, context)
             recommended_results = check_paths(recommended_paths, context)
             violations = check_schema(context, schema)
+            warnings = inactive_warnings(context, inactive, fragments)
 
             missing_required = [p for p, ok in required_results if not ok]
             missing_recommended = [p for p, ok in recommended_results if not ok]
@@ -98,10 +142,12 @@ def run(args):
                 exit_code = EXIT_COMPLETE
 
             if args.summary:
-                print_summary(state, missing_required, violations)
+                print_summary(state, missing_required, violations,
+                              warnings=warnings)
             else:
                 print_report(
-                    label, required_results, recommended_results, violations
+                    label, required_results, recommended_results, violations,
+                    warnings
                 )
         except YamlError as exc:
             state = STATE_INVALID
@@ -122,6 +168,8 @@ def run(args):
             missing_required,
             missing_recommended,
             violations,
+            fragments=fragments_active,
+            warnings=warnings,
         )
 
     return exit_code
@@ -131,9 +179,23 @@ def main(argv=None):
     parser = argparse.ArgumentParser(
         description="Valide le contexte projet OpenCode de maniere deterministe."
     )
-    parser.add_argument("--schema", required=True, help="Chemin du schema YAML")
+    parser.add_argument(
+        "--schema",
+        help="Schema JSON monolithique (defaut : assemblage des fragments "
+             "du catalogue contexts/)",
+    )
     parser.add_argument(
         "--context", required=True, help="Chemin de project-context.yaml"
+    )
+    parser.add_argument(
+        "--fragments-dir",
+        action="append",
+        help="Source de fragments « id=chemin » (defaut : catalogue du depot)",
+    )
+    parser.add_argument(
+        "--config-dir",
+        help="Config d'instance portant le manifeste contexts.yaml "
+             "(etat des fragments ; sans manifeste : tous actifs)",
     )
     parser.add_argument(
         "--status-file",

@@ -30,8 +30,18 @@ Le fichier d'état contient notamment :
 - `missing_required=` — chemins obligatoires manquants, séparés par des virgules
 - `missing_recommended=` — chemins recommandés manquants, séparés par des virgules
 - `errors=` — violations de schéma (`chemin : message`, séparées par ` ; `)
+- `warnings=` — sections présentes mais **non validées** (`chemin : message`,
+  séparées par ` ; `) : fragment de schéma inactif
+- `fragments=` — fragments de schéma actifs, séparés par des virgules
 - `project=` — nom du projet
 - `generated_at=` — horodatage de la dernière validation
+
+La validation ne porte que sur les **fragments de schéma actifs**
+(découpage modulaire du schéma, voir README « Fragments de schéma ») :
+une section remplie alors que son fragment est inactif est tolérée dans
+`project-context.yaml`, **non validée**, et listée dans `warnings=`. Les
+données restent lisibles : tu peux les citer, en signalant qu'elles ne
+sont pas validées.
 
 ## Utilisation du contexte
 
@@ -58,6 +68,10 @@ Contexte complet.
 
 (s'il existe `missing_recommended` non vide, ajouter :
 « Avertissements : les éléments suivants sont manquants :
+- <chemin> »)
+
+(s'il existe `warnings=` non vide, ajouter :
+« Sections présentes mais non validées (fragment inactif) :
 - <chemin> »)
 
 Si `state=incomplete` :

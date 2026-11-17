@@ -1,0 +1,14 @@
+{
+  "properties": {
+    "people": {
+      "items": {
+        "properties": {
+          "gitlab_username": {
+            "type": ["string", "null"],
+            "description": "Nom d'utilisateur GitLab."
+          }
+        }
+      }
+    }
+  }
+}

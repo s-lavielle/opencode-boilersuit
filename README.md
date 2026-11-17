@@ -584,9 +584,9 @@ nécessaire — ce ne sont que des fichiers :
 
 ---
 
-# Dépendances (modules, skills, règles)
+# Dépendances (modules, skills, règles, fragments de contexte)
 
-Les trois dispositifs enfichables partagent un **vocabulaire et une
+Les dispositifs enfichables partagent un **vocabulaire et une
 sémantique uniques** (`tools/deps/`). Les dépendances se déclarent avec
 `depends` :
 
@@ -598,6 +598,8 @@ depends:
     - maj-knowledge
   rules:      # règles requises (règles seulement)
     - commits
+  contexts:   # fragments de schéma du contexte exploités (tous types)
+    - git-base
 ```
 
 Les dépendances suivent une arborescence de couches — **jamais vers le
@@ -605,16 +607,32 @@ haut** :
 
 | Source | Cibles autorisées |
 |---|---|
-| module | module |
-| skill | module, skill |
-| règle | module, skill, règle |
+| fragment de contexte | fragment de contexte |
+| module | module, fragment de contexte |
+| skill | module, skill, fragment de contexte |
+| règle | module, skill, règle, fragment de contexte |
 
-Un cycle à l'intérieur d'une couche (skill → skill, règle → règle) est
-toujours en erreur. Le vocabulaire historique reste lu pendant la
-transition (`depends: [a, b]` en liste pour les modules,
-`requires.modules` pour les skills) ; `requires` désigne désormais
-uniquement les **prérequis environnement** (`env`, `host_files`,
-`binaries`) des modules.
+Un cycle à l'intérieur d'une couche (skill → skill, règle → règle,
+fragment → fragment) est toujours en erreur. Le vocabulaire historique
+reste lu pendant la transition (`depends: [a, b]` en liste pour les
+modules, `requires.modules` pour les skills) ; `requires` désigne
+désormais uniquement les **prérequis environnement** (`env`,
+`host_files`, `binaries`) des modules.
+
+**Dépendance consommateur → fragment** : un module, un skill ou une
+règle qui exploite une section du contexte projet déclare le fragment
+de schéma qui la porte (`depends.contexts`) ; l'activer tire le fragment
+(et ses propres dépendances de fragments). Deux précautions :
+
+- `depends.contexts` signifie « j'exploite cette section **et j'accepte
+  ce qu'elle exige** » : ne déclarer un fragment portant des chemins
+  `x-required` (ex. `git-base` avec `repository.gitlab.url`) que si le
+  dispositif assume cette exigence. Un lecteur souple (« si renseigné »)
+  ne déclare rien — il lira la donnée si un autre consommateur ou
+  l'utilisateur a activé le fragment ;
+- un fragment désactivé ne casse rien : sa section reste tolérée dans
+  `project-context.yaml`, **non validée**, signalée par un avertissement
+  (voir « Contexte projet »).
 
 Sémantique de `enable` / `disable`, identique pour les trois types :
 
@@ -1462,38 +1480,93 @@ Le suivi des tickets est **strictement optionnel** : sans la liste
 `tickets.labels`, l'agent ignore le suivi des tags (règle du module
 gitlab).
 
-La validation est déterministe et repose sur un schéma de référence en
-**JSON Schema** (`config/project-context.schema.json`), validé par la
-bibliothèque `jsonschema` : structure, types et formats (URI, email),
-propriétés inconnues refusées. Les informations obligatoires et
-recommandées sont portées par les extensions `x-required` /
-`x-recommended` du schéma (listes de chemins) ; une valeur vide est
-considérée comme absente.
+La validation est déterministe et repose sur un schéma **assemblé en
+fragments** (voir ci-dessous), validé par la bibliothèque `jsonschema` :
+structure, types et formats (URI, email), propriétés inconnues refusées.
+Les informations obligatoires et recommandées sont portées par les
+extensions `x-required` / `x-recommended` (listes de chemins) ; une
+valeur vide est considérée comme absente. Un chemin n'est exigé que si
+le fragment qui le porte est **actif** : `repository.gitlab.url` n'est
+obligatoire que pour les projets qui ont activé `git-base` (le module
+gitlab le tire, par exemple).
 
 Sous `urls`, les clés `local`, `staging` et `production` sont attendues ;
 tout autre nom d'environnement y est accepté (minuscules, chiffres,
 tirets — `pre-production`, `preprod`, ...), comme dans `environments`.
 
-L'ajout d'une catégorie (services, documentation, domains, technical, ...)
-ne demande aucune modification de code : sa structure se déclare dans le
-schéma. Le schéma sert aussi d'aide à la saisie dans les IDE (extension
+Le schéma sert aussi d'aide à la saisie dans les IDE (extension
 `yaml-language-server`) : le squelette et le contexte de chaque instance
-le référencent et le trouvent à côté d'eux.
+le référencent, à côté d'eux, dans une copie **générée** à chaque
+synchronisation.
+
+## Fragments de schéma
+
+Le schéma n'est pas un fichier monolithique : il est **assemblé depuis
+des fragments** (`contexts/` à la racine du dépôt, `entreprise/contexts/`
+en complément). Un fragment porte sa contribution de schéma, de deux
+natures :
+
+- **de section** : il introduit une section à la racine du contexte
+  (ex. `git-base` porte `repository.gitlab`) ;
+- **d'extension** : il enrichit la structure apportée par un autre
+  fragment (ex. `people-git-user` ajoute `gitlab_username` sous `people`).
+
+```text
+contexts/
+├── git-base/
+│   ├── fragment.yaml   # description, default (socle), depends.contexts
+│   └── schema.json     # contribution partielle + x-required / x-recommended
+└── people-git-user/
+    ├── fragment.yaml   # depends: contexts: [people, git-base]
+    └── schema.json     # arbre partiel : people.items.properties.gitlab_username
+```
+
+L'assemblage fusionne les contributions par union récursive (`properties`,
+`required`, ...) ; deux fragments contradictoires sur un même mot-clé sont
+une erreur de catalogue, détectée par `context check` — qui signale
+aussi les dépendances inconnues ou cycliques, les extensions orphelines
+et les chemins `x-*` fantômes. L'assemblage de tous les fragments
+reproduit le schéma de référence `config/project-context.schema.json`.
+
+L'état des fragments suit le modèle des skills et des règles :
+**(socle ∪ enabled) − disabled**, manifeste `contexts.yaml` dans la
+config de l'instance. **Sans manifeste, tous les fragments sont actifs** :
+la validation est alors strictement celle du schéma historique. Les
+dépendances vont **consommateur → fragment** (un dispositif déclare les
+fragments qu'il exploite, `depends.contexts`) et **fragment → fragment**
+(ex. `git-tags` dépend de `git-base`) ; `enable --cascade` les tire.
+
+Une section remplie alors que son fragment est inactif est **tolérée,
+non validée** : signalée par un avertissement, jamais rejetée.
+
+```bash
+./opencode-project-py context list [<projet>]      # état des fragments
+./opencode-project-py context info git-base        # détail, consommateurs
+./opencode-project-py context enable <projet> git-tags
+./opencode-project-py context disable <projet> git-base --cascade
+./opencode-project-py context check                # cohérence du catalogue
+./opencode-project-py context generate <projet>    # schéma assemblé (IDE)
+```
 
 ## Fichiers
 
 ```text
 config/
-├── project-context.schema.json       # schéma JSON Schema (commun)
+├── project-context.schema.json       # schéma de référence (tous fragments)
 └── project-context.example.yaml      # squelette commenté
+
+contexts/                             # catalogue de fragments de schéma
+├── <fragment>/fragment.yaml          # métadonnées (socle, dépendances)
+└── <fragment>/schema.json            # contribution au schéma assemblé
 
 opencode-home/
 └── <instance>/
     └── .config/
         └── opencode/
             ├── project-context.yaml        # contexte propre au projet
-            ├── project-context.schema.json  # copie synchronisée
+            ├── project-context.schema.json  # schéma assemblé (généré, IDE)
             ├── project-context.example.yaml # squelette de référence
+            ├── contexts.yaml                # manifeste d'état des fragments
             └── project-context.status       # état validé (généré)
 ```
 
@@ -1512,14 +1585,18 @@ Les données propres au projet ne sont jamais écrasées par une synchronisation
 
 Codes de sortie :
 
-- `0` — contexte complet (avertissements éventuels sur éléments recommandés) ;
+- `0` — contexte complet (avertissements éventuels : éléments recommandés
+  absents, sections de fragments inactifs tolérées) ;
 - `1` — contexte incomplet (information obligatoire manquante) ;
 - `2` — contexte absent ;
 - `3` — contexte invalide (YAML illisible, violation de schéma : type,
   format, propriété inconnue, structure).
 
 Le fichier `project-context.status` est régénéré à chaque `start`, `restart`,
-`sync` et `validate-context`.
+`sync` et `validate-context` : l'état (`state=`), les chemins manquants
+(`missing_required=`, `missing_recommended=`), les violations (`errors=`),
+les sections tolérées non validées (`warnings=`) et les fragments actifs
+(`fragments=`).
 
 ## Cycle de vie au démarrage
 

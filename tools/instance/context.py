@@ -16,7 +16,7 @@ import shutil
 
 from common.console import info, warn
 from common.errors import CommandError
-from common.paths import CONFIG_TEMPLATE_DIR
+from common.paths import CONFIG_TEMPLATE_DIR, CONTEXTS_DIR
 from instance.identity import Instance
 from project_context.cli import main as context_main
 
@@ -48,8 +48,8 @@ def show_context_state(instance: Instance) -> None:
     """Résumé + fichier d'état. Jamais bloquant : un contexte absent n'arrête rien."""
     try:
         context_main([
-            "--schema", str(CONTEXT_SCHEMA),
             "--context", str(instance.context_file),
+            "--config-dir", str(instance.config_dir),
             "--status-file", str(instance.context_status_file),
             "--summary",
         ])
@@ -60,13 +60,19 @@ def show_context_state(instance: Instance) -> None:
 
 
 def validate_context_report(instance: Instance) -> int:
-    """Rapport détaillé. Retourne 0 complet, 1 incomplet, 2 absent, 3 erreur."""
-    if not CONTEXT_SCHEMA.is_file():
-        raise CommandError(f"Schéma de contexte introuvable : {CONTEXT_SCHEMA}", exit_code=3)
+    """Rapport détaillé. Retourne 0 complet, 1 incomplet, 2 absent, 3 erreur.
+
+    Le schéma est assemblé depuis les fragments du catalogue (`contexts/`),
+    selon l'état de l'instance (manifeste `contexts.yaml`) — voir
+    project_context/assembly.py.
+    """
+    if not CONTEXTS_DIR.is_dir():
+        raise CommandError(
+            f"Catalogue de fragments introuvable : {CONTEXTS_DIR}", exit_code=3)
     try:
         return context_main([
-            "--schema", str(CONTEXT_SCHEMA),
             "--context", str(instance.context_file),
+            "--config-dir", str(instance.config_dir),
             "--status-file", str(instance.context_status_file),
         ])
     except SystemExit as exc:  # argparse du validateur

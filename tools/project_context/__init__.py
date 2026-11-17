@@ -2,10 +2,18 @@
 
 Le code de tools/project_context.py est découpé ici : yaml (parseur
 sous-ensemble), schema (presence x-required/x-recommended + conformite
-JSON Schema), report (sorties) et cli (argparse, execution). La
-docstring historique de l'outil vit dans cli.py.
+JSON Schema), report (sorties), cli (argparse, execution), catalog
+(catalogue de fragments de schéma contexts/) et assembly (assemblage du
+schéma effectif depuis les fragments). La docstring historique de
+l'outil vit dans cli.py.
 """
 
+from .assembly import AssemblyError, assemble, leaf_paths
+from .catalog import (
+    Fragment,
+    FragmentError,
+    load_fragments,
+)
 from .cli import (
     EXIT_ABSENT,
     EXIT_COMPLETE,
@@ -26,10 +34,19 @@ from .report import (
 from .schema import (
     check_paths,
     check_schema,
+    inactive_warnings,
     is_present,
     load_schema,
+    path_present,
     project_label,
     resolve_path,
+)
+from .state import (
+    effective_state,
+    read_manifest,
+    socle_names,
+    split_state,
+    write_manifest,
 )
 from .yaml import (
     FORBIDDEN_SCALAR_STARTS,

@@ -64,9 +64,11 @@ def make_rule(root: Path, name: str, description="Règle de test",
 
 
 def make_snap(config_dir, rules, wanted=(), present=(), skills=(), modules=()):
-    wanted_all = {"module": set(modules), "skill": set(skills), "rule": set(wanted)}
-    present_all = {"module": set(modules), "skill": set(skills), "rule": set(present)}
-    return Snapshot(config_dir, {}, {}, rules, wanted_all, present_all)
+    wanted_all = {"module": set(modules), "skill": set(skills),
+                  "rule": set(wanted), "context": set()}
+    present_all = {"module": set(modules), "skill": set(skills),
+                   "rule": set(present), "context": set()}
+    return Snapshot(config_dir, {}, {}, rules, {}, wanted_all, present_all)
 
 
 class CatalogTest(unittest.TestCase):

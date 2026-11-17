@@ -62,6 +62,14 @@ Les **skills** suivent le même principe : le catalogue vit dans `skills/`
 copiés dans l'instance. Seuls les skills installés sont disponibles dans
 la session.
 
+Le **contexte projet** est modulaire lui aussi : son schéma de validation
+est assemblé depuis des fragments (`contexts/`, commandes
+`opencode-project-py context enable|disable`, manifeste `contexts.yaml`).
+Les dispositifs déclarent les fragments qu'ils exploitent
+(`depends.contexts`) ; une section remplie d'un fragment inactif est
+tolérée dans `project-context.yaml` mais non validée, signalée dans
+`project-context.status`.
+
 `opencode-project-py start|restart|sync` resynchronise `AGENTS.md` et les
 règles actives depuis les catalogues, mais ne touche jamais au
 `opencode.jsonc` local de l'instance (hors régions générées) ni à

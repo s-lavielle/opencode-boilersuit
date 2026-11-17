@@ -1,0 +1,10 @@
+# Métadonnées du fragment de schéma du contexte projet.
+# Voir contexts/project/fragment.yaml pour la description des champs.
+#
+# Les tags du board n'ont pas de sens sans le dépôt : dépend de git-base.
+id: git-tags
+description: Tags du board GitLab, dans l'ordre d'avancement (tickets.labels)
+default: false
+depends:
+  contexts:
+    - git-base

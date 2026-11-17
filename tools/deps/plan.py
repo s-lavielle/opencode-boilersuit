@@ -1,26 +1,36 @@
 """Plans d'activation/désactivation sur le graphe de dépendances.
 
-Sémantique identique pour `module`, `skill` et `rule` :
+Sémantique identique pour `module`, `skill`, `rule` et `context` :
 
 - `enable` sans `--cascade` : erreur actionnable si une dépendance
   directe manque ; avec `--cascade`, la fermeture descendante est tirée ;
 - `disable` sans `--cascade` : erreur si un actif dépend encore de ce
   qu'on retire ; avec `--cascade`, la fermeture montante est retirée.
 
-Les ensembles sont fournis par type (`module`, `skill`, `rule`) :
-`wanted` (état voulu : manifeste) et `present` (actif ou installé).
-Un cycle est toujours en erreur, `--cascade` ou pas.
+Les ensembles sont fournis par type (`module`, `skill`, `rule`,
+`context`) : `wanted` (état voulu : manifeste) et `present` (actif ou
+installé). Un cycle est toujours en erreur, `--cascade` ou pas.
 """
 
 from __future__ import annotations
 
 from .graph import DepError, DepGraph, Node, fmt
 
-KINDS = ("module", "skill", "rule")
+KINDS = ("module", "skill", "rule", "context")
 
 # Commandes d'activation/désactivation citées dans les messages d'erreur.
-ENABLE_CMD = {"module": "module enable", "skill": "skill enable", "rule": "rule enable"}
-DISABLE_CMD = {"module": "module disable", "skill": "skill disable", "rule": "rule disable"}
+ENABLE_CMD = {
+    "module": "module enable",
+    "skill": "skill enable",
+    "rule": "rule enable",
+    "context": "context enable",
+}
+DISABLE_CMD = {
+    "module": "module disable",
+    "skill": "skill disable",
+    "rule": "rule disable",
+    "context": "context disable",
+}
 
 
 def _total(sets: dict[str, set[str]]) -> set[Node]:
