@@ -66,6 +66,12 @@ génération des données — `profile generate` et la `sync` l'assurent.
 - Outils `profile_list` / `profile_activate` ; la règle socle
   `profils-session` (conditionnée à la présence du plugin) orchestre la
   question d'ouverture, une seule fois par session.
+- **Rappel d'ouverture** : au premier prompt, si aucun profil n'est
+  actif, le plugin injecte un message synthétique qui relance la règle
+  (patron du plugin `ticket-question`, repli `prompt` en `queue`). Pourquoi :
+  une règle d'ouverture textuelle a été **sautée en session réelle** (le
+  modèle a préféré clarifier la demande), alors que les rappels
+  synthétiques sont suivis — le rappel rend la question fiable.
 - `profile_activate` injecte le contenu des assets en entrées
   d'instructions, clés `profil-<type>-<nom>` :
   - règles et règles de modules : leur texte (copies d'instance
