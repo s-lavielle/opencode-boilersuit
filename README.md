@@ -742,6 +742,12 @@ index avec le chemin du `SKILL.md`, contenu à la demande ; fragments :
 rien à charger). Changer de profil remplace les entrées du précédent —
 les suppressions sont annoncées par OpenCode.
 
+La question d'ouverture est doublée d'un **rappel synthétique** injecté
+au premier prompt par le plugin (patron du plugin `ticket-question`) :
+une règle seule a été sautée en session réelle, le rappel la fait
+appliquer. Une seule fois par session, et jamais si un profil est déjà
+actif.
+
 Le profil pilote aussi le **masquage** : les serveurs MCP des modules
 absents du profil sont retirés du catalogue d'outils de chaque requête,
 leurs outils deviennent injoignables, et leur invocation est refusée par
