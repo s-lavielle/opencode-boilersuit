@@ -18,9 +18,12 @@ catalogue `rules/` à la racine du dépôt, **activables par projet** :
 - `rules/fichiers-echange.md` — fichiers d'échange et de travail (répertoire `tmp/`)
 
 S'y ajoutent les règles des **modules activés** : chaque module
-(`modules/<nom>/` à la racine du dépôt) porte ses propres règles, chargées
-en même temps que ses MCP (ex. `modules/gitlab/rules/session-gitlab.md`,
-`modules/project-runner/rules/worktrees.md`).
+(`modules/<nom>/` à la racine du dépôt) porte ses propres règles
+(ex. `modules/gitlab/rules/session-gitlab.md`,
+`modules/project-runner/rules/worktrees.md`). Elles ne sont **plus**
+assemblées ici : comme les règles de travail, elles sont chargées par
+les **profils de session** (voir README « Profils de session ») — la
+session ne porte que le contexte du profil choisi.
 
 Règles, skills, modules et fragments proviennent de deux **sources** :
 les catalogues à la racine du dépôt (source `generique`, conventions
@@ -28,9 +31,9 @@ utiles à n'importe qui) et `entreprise/` (source `entreprise`, assets
 transverses à l'entreprise). Un nom d'asset est unique entre les
 sources ; `asset list` indique la source de chacun.
 
-Ces fichiers sont listés dans le champ `instructions` du `opencode.jsonc`
-de l'instance. Chaque projet n'active que les règles qui le concernent :
-**seules les règles listées s'appliquent**.
+Seules les règles marquées `bundle: true` (ouverture, conduite de
+session) sont listées et assemblées dans ce fichier : c'est le seul
+contexte d'une session qui choisit « pas de profil ».
 
 > **Note technique.** OpenCode v2 accepte le champ `instructions` mais n'en
 > charge pas les entrées en session (issue upstream #51341). Les règles

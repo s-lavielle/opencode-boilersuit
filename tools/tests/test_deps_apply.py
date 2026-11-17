@@ -47,6 +47,7 @@ RULE_MD = """\
 ---
 description: Règle de test
 default: true
+bundle: true
 depends:
   skills:
     - s1

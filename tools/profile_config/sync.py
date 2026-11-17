@@ -42,6 +42,59 @@ def servers_map(snap) -> dict[str, str]:
     return out
 
 
+def _write_payload(dest_root: Path, snap) -> list[str]:
+    """Copie les textes des assets dans la charge du plugin (`data/`).
+
+    Le contenu voyage avec le profil : le plugin ne dépend ni des copies
+    d'instance ni de l'état d'activation pour LIRE un texte. Le veto
+    reste respecté : un asset désactivé dans le projet (`disabled`) n'est
+    pas livré (« non activé n'existe pas »).
+    """
+    import shutil
+
+    from rule_config.catalog import strip_frontmatter
+
+    data = dest_root / "data"
+    if data.is_dir():
+        shutil.rmtree(data)
+    data.mkdir(parents=True, exist_ok=True)
+
+    def wanted(kind: str, name: str) -> bool:
+        return not snap.config_dir or name in snap.wanted.get(kind, set())
+
+    written: list[str] = []
+    for name, rule in snap.rules.items():
+        src = getattr(rule, "file", None)
+        if src is None or not src.is_file() or not wanted("rule", name):
+            continue
+        dest = data / "rules" / f"{name}.md"
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(strip_frontmatter(src.read_text()), encoding="utf-8")
+        written.append(f"rule {name}")
+    for name, mod in snap.modules.items():
+        if not wanted("module", name):
+            continue
+        mod_dir = getattr(mod, "dir", None)
+        for rel in getattr(mod, "rules", []) or []:
+            src = mod_dir / rel if mod_dir is not None else None
+            if src is None or not src.is_file():
+                continue
+            dest = data / "modules" / name / src.name
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_text(strip_frontmatter(src.read_text()), encoding="utf-8")
+            written.append(f"module {name}")
+    for name, sk in snap.skills.items():
+        sk_dir = getattr(sk, "dir", None)
+        src = sk_dir / "SKILL.md" if sk_dir is not None else None
+        if src is None or not src.is_file() or not wanted("skill", name):
+            continue
+        dest = data / "skills" / name / "SKILL.md"
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dest)
+        written.append(f"skill {name}")
+    return written
+
+
 def profile_payload(profiles: dict[str, Profile], snap) -> dict:
     """Données du catalogue pour le plugin, fermetures incluses."""
     from .cli import profile_status
@@ -62,11 +115,24 @@ def profile_payload(profiles: dict[str, Profile], snap) -> dict:
     return out
 
 
+def orphan_rules(profiles: dict[str, Profile], snap) -> list[str]:
+    """Règles ni `bundle: true` ni portées par un profil : leur texte ne
+    serait livré nulle part. Signalées à la génération."""
+    covered: set[str] = set()
+    for prof in profiles.values():
+        covered |= {n for (k, n) in prof.nodes() if k == "rule"}
+    return sorted(
+        name for name, rule in snap.rules.items()
+        if not rule.bundle and name not in covered
+    )
+
+
 def sync_data(config_dir: Path, profiles: dict[str, Profile], snap) -> Path:
-    """Écrit `<config-dir>/plugins/profiles/data.json` (si le plugin est installé)."""
+    """Écrit charge (`data/`) et `data.json` (si le plugin est installé)."""
     dest = Path(config_dir) / plugin_config.SUBDIR / PLUGIN_NAME / DATA_NAME
     if not dest.parent.is_dir():
         return dest
+    _write_payload(dest.parent, snap)
     dest.write_text(
         json.dumps(profile_payload(profiles, snap), ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
