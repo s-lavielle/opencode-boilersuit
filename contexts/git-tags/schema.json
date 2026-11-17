@@ -1,0 +1,30 @@
+{
+  "properties": {
+    "tickets": {
+      "type": ["object", "null"],
+      "description": "Suivi des tickets du projet : tags du board GitLab, dans l'ordre d'avancement. Strictement optionnel : absent, l'agent ignore le suivi des tags (règle du module gitlab).",
+      "additionalProperties": false,
+      "properties": {
+        "labels": {
+          "type": ["array", "null"],
+          "description": "Tags du board (labels GitLab), dans l'ordre d'avancement des tickets.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "description"],
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Nom du tag (label GitLab)."
+              },
+              "description": {
+                "type": "string",
+                "description": "Sens du tag et moment où l'agent doit en proposer l'application."
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

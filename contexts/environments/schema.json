@@ -1,0 +1,48 @@
+{
+  "properties": {
+    "urls": {
+      "type": ["object", "null"],
+      "description": "URLs d'accès par environnement. Les clés local, staging et production sont attendues ; tout autre nom d'environnement est accepté (pre-production, preprod, ...), au format minuscules, chiffres et tirets.",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^(?!(?:local|staging|production)$)[a-z0-9]+(?:-[a-z0-9]+)*$": {
+          "type": ["string", "null"],
+          "format": "uri",
+          "description": "URL d'accès à l'environnement nommé par la clé. Nom d'environnement libre (minuscules, chiffres, tirets)."
+        }
+      },
+      "properties": {
+        "local": {
+          "type": ["string", "null"],
+          "format": "uri",
+          "description": "URL d'accès en environnement local."
+        },
+        "staging": {
+          "type": ["string", "null"],
+          "format": "uri",
+          "description": "URL d'accès en recette / staging."
+        },
+        "production": {
+          "type": ["string", "null"],
+          "format": "uri",
+          "description": "URL d'accès en production."
+        }
+      }
+    },
+    "environments": {
+      "type": ["object", "null"],
+      "description": "Environnements du projet, par nom libre (local, staging, production, preprod, ...).",
+      "additionalProperties": {
+        "type": ["object", "null"],
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": ["string", "null"],
+            "description": "Description de l'environnement."
+          }
+        }
+      }
+    }
+  },
+  "x-required": ["urls.local", "urls.staging", "urls.production"]
+}

@@ -3,31 +3,36 @@
 Un dispositif est un couple (type, nom). Les dépendances suivent une
 arborescence de couches :
 
-    module <- skill <- règle
+    contexte <- module <- skill <- règle
 
-un module ne dépend que de modules, un skill de modules et de skills,
-une règle de modules, de skills et de règles. Toute dépendance vers le
-haut est refusée ; les cycles ne sont possibles qu'à l'intérieur d'une
-couche (skill -> skill, règle -> règle) et sont toujours en erreur.
+un fragment de contexte ne dépend que de fragments, un module de modules
+et de fragments, un skill de modules, de skills et de fragments, une
+règle de modules, de skills, de règles et de fragments. Toute dépendance
+vers le haut est refusée ; les cycles ne sont possibles qu'à l'intérieur
+d'une couche (skill -> skill, règle -> règle, fragment -> fragment) et
+sont toujours en erreur.
 """
 
 from __future__ import annotations
 
 # Clé du vocabulaire `depends` -> type de dispositif cible.
-KEYS = {"modules": "module", "skills": "skill", "rules": "rule"}
+KEYS = {"modules": "module", "skills": "skill", "rules": "rule",
+        "contexts": "context"}
 
 # Couches : un dispositif ne dépend que de sa couche ou des couches en dessous.
 ALLOWED = {
-    "module": {"modules"},
-    "skill": {"modules", "skills"},
-    "rule": {"modules", "skills", "rules"},
+    "module": {"modules", "contexts"},
+    "skill": {"modules", "skills", "contexts"},
+    "rule": {"modules", "skills", "rules", "contexts"},
+    "context": {"contexts"},
 }
 
 # (type, nom)
 Node = tuple[str, str]
 
 # Étiquettes d'affichage des types de dispositifs.
-KIND_LABEL = {"module": "module", "skill": "skill", "rule": "règle"}
+KIND_LABEL = {"module": "module", "skill": "skill", "rule": "règle",
+              "context": "fragment"}
 
 
 class DepError(Exception):
@@ -77,7 +82,7 @@ def parse_depends(meta: dict, kind: str, label: str) -> dict[str, list[str]]:
         if key not in allowed:
             raise DepError(
                 f"{label}: un {kind} ne peut pas dépendre de {KEYS[key]}s "
-                f"(couches : module <- skill <- règle)"
+                f"(couches : contexte <- module <- skill <- règle)"
             )
         out[key] = [str(n) for n in (names or [])]
     return out

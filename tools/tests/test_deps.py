@@ -22,7 +22,7 @@ from deps.plan import plan_disable, plan_enable, resolvable  # noqa: E402
 
 
 def empty():
-    return {"modules": [], "skills": [], "rules": []}
+    return {"modules": [], "skills": [], "rules": [], "contexts": []}
 
 
 def with_deps(**kw):
@@ -154,7 +154,8 @@ class PlanTest(unittest.TestCase):
             {"module": set(), "skill": set(), "rule": set()},
             {("rule", "r1")}, cascade=True)
         self.assertEqual(new_wanted,
-                         {"module": {"m"}, "skill": {"s1"}, "rule": {"r1"}})
+                         {"module": {"m"}, "skill": {"s1"}, "rule": {"r1"},
+                          "context": set()})
         self.assertEqual(pulled, {("module", "m"), ("skill", "s1")})
 
     def test_enable_dependance_deja_active_non_tiree(self):

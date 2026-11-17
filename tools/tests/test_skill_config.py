@@ -78,10 +78,10 @@ def make_snap(config_dir, skills, wanted_skill=(), present_skill=(), modules=())
     `modules` : modules actifs (état voulu = état présent, comme en production).
     """
     wanted = {"module": set(modules), "skill": set(wanted_skill),
-              "rule": set()}
+              "rule": set(), "context": set()}
     present = {"module": set(modules), "skill": set(present_skill),
-               "rule": set()}
-    return Snapshot(config_dir, {}, skills, {}, wanted, present)
+               "rule": set(), "context": set()}
+    return Snapshot(config_dir, {}, skills, {}, {}, wanted, present)
 
 
 class SkillTest(unittest.TestCase):
@@ -110,7 +110,8 @@ class SkillTest(unittest.TestCase):
     def test_depends_vocabulaire_unifie(self):
         skills = sc.load_skills(self.skills_dir)
         self.assertEqual(skills["socle"].depends,
-                         {"modules": [], "skills": [], "rules": []})
+                         {"modules": [], "skills": [], "rules": [],
+                          "contexts": []})
         self.assertEqual(skills["opt"].depends["modules"], ["gitlab"])
 
     def test_depends_forme_historique_requires_modules(self):

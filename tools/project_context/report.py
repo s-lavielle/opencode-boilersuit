@@ -13,7 +13,7 @@ STATE_ABSENT = "absent"
 STATE_INVALID = "invalid"
 
 
-def print_report(label, required, recommended, violations=None):
+def print_report(label, required, recommended, violations=None, warnings=None):
     print("Contexte projet : %s" % label)
     print()
 
@@ -27,6 +27,11 @@ def print_report(label, required, recommended, violations=None):
         print()
         for path, message in violations:
             print("✗ %s : %s" % (path, message))
+
+    if warnings:
+        print()
+        for path, message in warnings:
+            print("⚠ %s : %s" % (path, message))
 
     print()
 
@@ -43,7 +48,8 @@ def print_report(label, required, recommended, violations=None):
         print("Contexte projet complet.")
 
 
-def print_summary(state, missing_required=None, violations=None, error=None):
+def print_summary(state, missing_required=None, violations=None, error=None,
+                  warnings=None):
     markers = {
         STATE_COMPLETE: "✓ valide",
         STATE_INCOMPLETE: "⚠ incomplet",
@@ -61,6 +67,9 @@ def print_summary(state, missing_required=None, violations=None, error=None):
     for path, message in violations or []:
         print("  - %s : %s" % (path, message))
 
+    for path, message in warnings or []:
+        print("  ⚠ %s : %s" % (path, message))
+
     if state == STATE_INVALID and error:
         print("  %s" % error)
 
@@ -72,6 +81,8 @@ def write_status_file(
     missing_required,
     missing_recommended,
     violations=None,
+    fragments=None,
+    warnings=None,
 ):
     directory = os.path.dirname(path)
     if directory:
@@ -84,11 +95,16 @@ def write_status_file(
     content = "".join([
         "state=%s\n" % state,
         "project=%s\n" % project,
+        "fragments=%s\n" % ",".join(fragments or []),
         "missing_required=%s\n" % ",".join(missing_required),
         "missing_recommended=%s\n" % ",".join(missing_recommended),
         "errors=%s\n" % " ; ".join(
             "%s: %s" % (item_path, message)
             for item_path, message in (violations or [])
+        ),
+        "warnings=%s\n" % " ; ".join(
+            "%s: %s" % (item_path, message)
+            for item_path, message in (warnings or [])
         ),
         "generated_at=%s\n" % generated_at,
     ])

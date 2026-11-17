@@ -1,0 +1,14 @@
+{
+  "properties": {
+    "conventions": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "exchange_dir": {
+          "type": ["string", "null"],
+          "description": "Répertoire des fichiers d'échange de l'agent, à la racine du projet (défaut : tmp)."
+        }
+      }
+    }
+  }
+}

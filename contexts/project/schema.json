@@ -1,0 +1,20 @@
+{
+  "properties": {
+    "project": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": ["string", "null"],
+          "description": "Nom du projet."
+        },
+        "description": {
+          "type": ["string", "null"],
+          "description": "Description courte du projet."
+        }
+      }
+    }
+  },
+  "x-required": ["project.name"],
+  "x-recommended": ["project.description"]
+}

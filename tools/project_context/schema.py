@@ -46,6 +46,63 @@ def is_present(value):
     return True
 
 
+def path_present(data, path):
+    """Présence d'un chemin à travers les listes (segments = propriétés).
+
+    Contrairement à `resolve_path`, un segment traverse les entrées de
+    liste (`people.gitlab_username` teste chaque intervenant) : le
+    chemin est présent si une branche au moins porte une valeur.
+    """
+    nodes = [data]
+    for part in path.split("."):
+        nxt = []
+        for node in nodes:
+            values = node if isinstance(node, list) else [node]
+            for value in values:
+                if isinstance(value, dict) and part in value:
+                    nxt.append(value[part])
+        if not nxt:
+            return False
+        nodes = nxt
+    return any(is_present(value) for value in nodes)
+
+
+def inactive_warnings(context, inactive, fragments=None):
+    """Sections présentes mais non validées : [(chemin, message)].
+
+    Les fragments inactifs apportent un squelette de noms au schéma
+    assemblé (voir assembly.assemble) : leur donnée est tolérée dans le
+    fichier, sans aucune contrainte. Chaque fragment est sondé sur les
+    chemins qu'il est **seul** à apporter (les nœuds partagés — ex.
+    `conventions` — sont portés par les fragments actifs) ; seul le
+    chemin le plus externe rempli est signalé.
+    """
+    from .assembly import node_paths
+
+    all_fragments = dict(fragments or {})
+    all_fragments.update(inactive or {})
+    owners: dict[str, set[str]] = {}
+    for name, fragment in all_fragments.items():
+        for path in node_paths(fragment.contribution):
+            owners.setdefault(path, set()).add(name)
+
+    out = []
+    for name in sorted(inactive or {}):
+        paths = sorted(node_paths(inactive[name].contribution),
+                       key=lambda p: p.count("."))
+        reported: list[str] = []
+        for path in paths:
+            if any(path.startswith(kept + ".") for kept in reported):
+                continue  # déjà signalé par un chemin parent
+            if owners.get(path, {name}) - {name}:
+                continue  # chemin partagé : porté par les actifs
+            if path_present(context, path):
+                reported.append(path)
+                out.append(
+                    (path, "fragment %s inactif : toléré, non validé" % name))
+    return out
+
+
 def load_schema(path):
     """Charge le schéma JSON Schema.
 
