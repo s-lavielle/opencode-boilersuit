@@ -217,7 +217,8 @@ export default Plugin.define({
         `⚠️ Profil ${name} activé — ses règles sont maintenant en contexte. ` +
         "Avant de poursuivre la demande, applique leurs consignes d'ouverture " +
         "éventuelles (par exemple une question d'ouverture si une règle du " +
-        "profil l'exige), sauf si la demande en cours y répond déjà."
+        "profil l'exige) — pose-les avec l'outil `question` si disponible " +
+        "(affichage structuré), sauf si la demande en cours y répond déjà."
       try {
         if (typeof ctx.session.synthetic === "function") {
           await ctx.session.synthetic({ sessionID, text: nudge })
