@@ -36,8 +36,8 @@ Règles :
   personne. Le GC propose, l'humain ratifie.
 
 Ces règles valent pour les projets gérés (frictions dans `agent/context/`,
-savoirs dans `agent/knowledge/`) et pour opencode-docker lui-même. Une
-friction sur un guide d'opencode-docker hors de portée se signale (voir
+savoirs dans `agent/knowledge/`) et pour opencode-boilersuit lui-même. Une
+friction sur un guide d'opencode-boilersuit hors de portée se signale (voir
 `entretien-guides.md`). Voir aussi `pourquoi.md` (garder la raison des
 décisions) et `pilotage-session.md` (formaliser ce qui manquait après une
 tentative ratée).
