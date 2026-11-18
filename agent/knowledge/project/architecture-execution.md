@@ -2,6 +2,7 @@
 
 > Première rédaction : 2026-11-12. Concerne le montage des instances
 > (`compose.yaml`), le module `project-runner` et l'usage de la CLI.
+> Mise à jour : 2026-11-18 — emplacement et déplacement du checkout.
 
 ## En bref
 
@@ -28,6 +29,35 @@ Le checkout d'opencode-boilersuit n'y est pas monté : la CLI
 `opencode-project-py` n'est donc **pas accessible** depuis une session
 de projet géré (elle y est remplacée par le MCP `project-runner` et par
 `git` direct).
+
+### Le checkout et son déplacement
+
+Le checkout vit sur l'hôte, à un chemin libre (`~/opencode-boilersuit`
+sur le poste de dev, ex-`~/opencode-docker`, renommé le 2026-11-18).
+Dans une session qui travaille sur le dépôt lui-même, il apparaît comme
+un **point de montage** : le renommer depuis la session est refusé
+(EBUSY) — l'opération se lance depuis l'hôte, avec Docker.
+
+Comportement d'un déplacement du checkout (constaté 2026-11-18) :
+
+- `write_env` réécrit `.env.d/<id>.env` (chemins absolus, dont
+  `OPENCODE_HOME`) **à chaque commande CLI**, pour le projet manipulé :
+  après le déplacement, les chemins se régénèrent seuls — pas de `sync`
+  particulier requis ;
+- les identifiants d'instance (nom, hash, port, nom Compose) dérivent du
+  chemin du **projet géré** : un déplacement du checkout ne les change
+  pas ;
+- les bind mounts en cours (`${OPENCODE_HOME}`, `${OPENCODE_PROJECT}`)
+  survivent au `mv` de leur source : conteneurs et sessions ouverts
+  continuent de fonctionner pendant la transition ;
+- après le `mv` : `git worktree repair` depuis le nouveau chemin (les
+  fichiers `.git` des worktrees pointent en absolu sur l'ancien
+  checkout), puis redémarrer les instances pour qu'elles montent le
+  nouveau chemin ;
+- piège : recréer un conteneur avec un `.env` périmé monterait un chemin
+  inexistant — Docker crée alors un **volume vide** et l'instance paraît
+  réinitialisée. La régénération par `write_env` protège, à condition de
+  repasser par la CLI.
 
 ### Le MCP `project-runner`
 
