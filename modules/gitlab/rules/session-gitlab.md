@@ -25,7 +25,8 @@ travail demandé :
 - Si la demande contient déjà un numéro de ticket GitLab ou la mention
   « pas de ticket » : ne pas poser la question, appliquer directement la
   branche correspondante ci-dessous.
-- Sinon, demander à l'utilisateur :
+- Sinon, demander à l'utilisateur **avec l'outil `question` si
+  disponible** (affichage structuré en liste de choix) :
 
 « Cette session est-elle liée à un ticket GitLab ? Si oui, donne-moi son numéro. Sinon, dis-moi simplement qu'il n'y a pas de ticket. »
 
