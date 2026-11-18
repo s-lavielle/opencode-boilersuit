@@ -74,6 +74,14 @@ config ne les efface plus.
   une règle d'ouverture textuelle a été **sautée en session réelle** (le
   modèle a préféré clarifier la demande), alors que les rappels
   synthétiques sont suivis — le rappel rend la question fiable.
+- **Ouverture orchestrée** (2026-11-18) : après `profile_activate`, un
+  rappel synthétique générique pousse les consignes d'ouverture des
+  règles du profil (« pose-les avec l'outil `question` si disponible » —
+  affichage structuré). Les rappels d'ouverture propres aux modules
+  (ex. `ticket-question`) sont **suspendus** quand le plugin profiles
+  gère l'instance : la question du ticket n'arrive qu'après le choix du
+  profil, jamais en « pas de profil », jamais pour un profil sans
+  gitlab. Chaque règle porte sa propre ouverture (source de vérité).
 - `profile_activate` injecte le contenu des assets en entrées
   d'instructions, clés `profil-<type>-<nom>` :
   - règles, règles de modules et skills : leur **texte complet**, lu
