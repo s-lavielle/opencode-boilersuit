@@ -1,4 +1,4 @@
-# OpenCode Desktop + Docker
+# opencode-boilersuit — OpenCode Desktop + Docker
 
 Configuration locale permettant d'utiliser **OpenCode Desktop** comme interface graphique, avec le serveur OpenCode exécuté dans un conteneur Docker dédié à chaque projet.
 
@@ -47,24 +47,24 @@ Environnement utilisé :
                  │ HTTP                    │ HTTP :45678
                  │                         │
                  ▼                         ▼
-        ┌───────────────────┐      Extension Thunderbird
-        │  OpenCode Docker  │             MCP
-        │     instance 1    │
-        └─────────┬─────────┘
-                  │
-                  ├── Projet A
-                  ├── GitLab MCP
-                  └── Thunderbird MCP
+        ┌───────────────────────┐      Extension Thunderbird
+        │  opencode-boilersuit  │             MCP
+        │      instance 1       │
+        └───────────┬───────────┘
+                    │
+                    ├── Projet A
+                    ├── GitLab MCP
+                    └── Thunderbird MCP
 
 
-        ┌───────────────────┐
-        │  OpenCode Docker  │
-        │     instance 2    │
-        └─────────┬─────────┘
-                  │
-                  ├── Projet B
-                  ├── GitLab MCP
-                  └── Thunderbird MCP
+        ┌───────────────────────┐
+        │  opencode-boilersuit  │
+        │      instance 2       │
+        └───────────┬───────────┘
+                    │
+                    ├── Projet B
+                    ├── GitLab MCP
+                    └── Thunderbird MCP
 ```
 
 Chaque projet possède sa propre instance OpenCode.
@@ -143,7 +143,7 @@ Les projets sont donc isolés au niveau des volumes Docker.
 Arborescence du dépôt :
 
 ```text
-~/opencode-docker/
+~/opencode-boilersuit/
 ├── compose.yaml
 ├── config/
 │   ├── AGENTS.md
@@ -728,7 +728,7 @@ installé sur toute instance, sans activation) :
    MCP par module (base du masquage) et disponibilité des profils —
    rafraîchie par `profile enable|disable`.
 
-Le plugin installé ne dépend ni du checkout opencode-docker ni de la
+Le plugin installé ne dépend ni du checkout opencode-boilersuit ni de la
 CLI : il lit le contenu dans les copies d'instance déjà maintenues
 (`rules/`, `skills/`, `modules/<nom>/rules/`). Sûr en mode container.
 
@@ -839,7 +839,7 @@ UID=1000
 GID=1000
 OPENCODE_PROJECT=/home/slavielle/workspace/mon-projet
 OPENCODE_PORT=4096
-OPENCODE_HOME=/home/slavielle/opencode-docker/opencode-home/mon-projet-xxxxxx
+OPENCODE_HOME=/home/slavielle/opencode-boilersuit/opencode-home/mon-projet-xxxxxx
 ```
 
 Le fichier `.env` est utilisé comme configuration temporaire pour les commandes Docker Compose.
@@ -1259,7 +1259,7 @@ Exemple :
 
 ```text
 ========================================
-          OpenCode Docker
+          opencode-boilersuit
 ========================================
 
 Projet : /home/slavielle/workspace/refonte-stgs
