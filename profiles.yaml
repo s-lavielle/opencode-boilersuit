@@ -62,3 +62,10 @@ profiles:
         - perimetre-projet
         - frictions
         - fichiers-echange
+  gestion-projet:
+    description: "Gestion de projet : suivi et pilotage des tickets."
+    includes:
+      modules:
+        - gitlab
+      rules:
+        - perimetre-projet
