@@ -31,6 +31,11 @@ travail demandé :
 
 Cette question ne doit être posée qu'une seule fois par session.
 
+Si cette règle est chargée **en cours de session** (activation d'un
+profil de travail), la question se pose dès sa lecture, sur la demande
+en cours — sauf si elle contient déjà un numéro de ticket ou la mention
+« pas de ticket ».
+
 ## Si l'utilisateur fournit un ticket GitLab
 
 - Utiliser le MCP GitLab pour retrouver le ticket indiqué.

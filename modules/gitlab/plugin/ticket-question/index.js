@@ -29,7 +29,9 @@
 // ticket) + renommage direct quand le numéro figure dans le premier prompt.
 // Les deux écrivent le titre souhaité dans `ctx.storage` et le ré-imposent si
 // l'auto-titre d'OpenCode venait l'écraser (événement `session.renamed`).
-import { readFileSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
+import { fileURLToPath } from "node:url"
+import path from "node:path"
 
 // La question d'ouverture n'est PAS dupliquée ici : son texte unique vit dans
 // la règle modules/gitlab/rules/session-gitlab.md (source de vérité).
@@ -327,6 +329,30 @@ export default {
       }
     }
 
+    // Condition 3 : ouverture non orchestrée par les profils. Quand le
+    // plugin `profiles` gère l'instance, la question du ticket n'a de
+    // sens qu'APRÈS le choix du profil (sa règle session-gitlab arrive
+    // avec lui) : le rappel post-activation de `profiles` déclenche alors
+    // les ouvertures des règles du profil. Résultat : jamais de question
+    // ticket avant le choix, ni pour un profil sans gitlab, ni en « pas
+    // de profil ».
+    const profilesManaged = () => {
+      try {
+        let dir = path.dirname(fileURLToPath(import.meta.url))
+        for (let i = 0; i < 6; i++) {
+          if (existsSync(path.join(dir, "plugins", "profiles", "data.json"))) {
+            return true
+          }
+          const parent = path.dirname(dir)
+          if (parent === dir) break
+          dir = parent
+        }
+      } catch {
+        /* repli : comportement historique */
+      }
+      return false
+    }
+
     // Rappel injecté au premier tour. Mécanisme : `synthetic` (message hors
     // conversation utilisateur) si disponible, sinon `prompt` (repli visible).
     const deliver = async (sid) => {
@@ -382,6 +408,10 @@ export default {
       const ctxGitlab = gitlabContext(ctx.location)
       if (ctxGitlab === false) {
         log("rappel ignoré (" + sid + ") : pas de repository.gitlab.url")
+        return
+      }
+      if (profilesManaged()) {
+        log("rappel différé (" + sid + ") : ouverture orchestrée par les profils")
         return
       }
       await markAsked(sid)

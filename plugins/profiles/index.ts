@@ -209,6 +209,25 @@ export default Plugin.define({
       activeProfiles.set(sessionID, name)
       await ctx.storage.set(activeKey(sessionID), name)
 
+      // Rappel post-activation : les règles du profil sont en contexte,
+      // leurs consignes d'ouverture (ex. question du ticket GitLab) se
+      // posent maintenant — jamais avant le choix du profil. Générique :
+      // chaque règle porte sa propre ouverture.
+      const nudge =
+        `⚠️ Profil ${name} activé — ses règles sont maintenant en contexte. ` +
+        "Avant de poursuivre la demande, applique leurs consignes d'ouverture " +
+        "éventuelles (par exemple une question d'ouverture si une règle du " +
+        "profil l'exige), sauf si la demande en cours y répond déjà."
+      try {
+        if (typeof ctx.session.synthetic === "function") {
+          await ctx.session.synthetic({ sessionID, text: nudge })
+        } else {
+          await ctx.session.prompt({ sessionID, text: nudge, delivery: "queue" })
+        }
+      } catch {
+        /* jamais bloquant */
+      }
+
       const warnings: string[] = [
         ...profile.unknown.map((u) => `dispositif inconnu : ${u}`),
         ...Object.entries(profile.pending).map(([label, causes]) =>
