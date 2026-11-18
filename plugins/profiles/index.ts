@@ -3,7 +3,7 @@
 // Installé par `opencode-project-py profile generate <projet>` (ou la
 // synchro) dans `<config-dir>/plugins/profiles/`, avec son `data.json` :
 // profils, fermetures de dépendances précalculées, table des serveurs
-// MCP par module. Le plugin ne dépend ni du checkout opencode-docker ni
+// MCP par module. Le plugin ne dépend ni du checkout opencode-boilersuit ni
 // de la CLI : sûr en mode container.
 //
 // `profile_activate` charge les dispositifs du profil en entrées

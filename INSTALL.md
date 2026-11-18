@@ -1,7 +1,7 @@
 # Installation et déploiement
 
-Ce document décrit comment installer la configuration OpenCode Desktop + Docker
-sur une nouvelle machine, pour un nouvel utilisateur. Il liste les prérequis,
+Ce document décrit comment installer la configuration **opencode-boilersuit**
+(OpenCode Desktop + Docker) sur une nouvelle machine, pour un nouvel utilisateur. Il liste les prérequis,
 les secrets à créer, puis le détail de chaque étape.
 
 Pour le fonctionnement détaillé (architecture, commandes, sécurité), voir le
@@ -144,11 +144,11 @@ Ces fichiers ne sont **jamais** versionnés. Ne jamais afficher leur contenu.
 ### 2.1 Récupérer le dépôt
 
 ```bash
-git clone <url-du-dépôt> ~/opencode-docker
-cd ~/opencode-docker
+git clone <url-du-dépôt> ~/opencode-boilersuit
+cd ~/opencode-boilersuit
 ```
 
-Le chemin du dépôt est libre ; le reste du document suppose `~/opencode-docker`.
+Le chemin du dépôt est libre ; le reste du document suppose `~/opencode-boilersuit`.
 
 Le répertoire `skills/` du dépôt est le **catalogue des skills** (versionné,
 rien à créer) : les skills actifs de chaque projet y sont copiés dans le
@@ -411,7 +411,7 @@ copie locale `opencode-home/<instance>/.config/opencode/opencode.jsonc` puis
 ## 6. Mises à jour
 
 ```bash
-cd ~/opencode-docker
+cd ~/opencode-boilersuit
 git pull
 
 # Reconfigurer une instance existante (AGENTS.md, rules/, skills actifs,
@@ -439,7 +439,7 @@ pour changer de version.
 ./opencode-project-py stop /chemin/absolu/du/projet
 
 # Supprimer le dépôt et l'image
-rm -rf ~/opencode-docker
+rm -rf ~/opencode-boilersuit
 docker image ls | grep -i opencode
 docker image rm <image>
 

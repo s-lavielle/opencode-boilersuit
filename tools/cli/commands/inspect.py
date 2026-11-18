@@ -21,7 +21,7 @@ from runner.lifecycle import runner_container_name, runner_running
 def _banner_status() -> None:
     print()
     print("========================================")
-    print("          OpenCode Docker")
+    print("          opencode-boilersuit")
     print("========================================")
     print()
 
@@ -199,7 +199,7 @@ def cmd_diagnose(project_dir: Path) -> int:
 
     print()
     print("========================================")
-    print("       Diagnostic OpenCode Docker")
+    print("     Diagnostic opencode-boilersuit")
     print("========================================")
     print()
     print("Projet :")

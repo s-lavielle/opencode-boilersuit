@@ -989,7 +989,7 @@ status() {
 
     echo
     echo "========================================"
-    echo "          OpenCode Docker"
+    echo "          opencode-boilersuit"
     echo "========================================"
     echo
     echo "Projet : $PROJECT_DIR"
@@ -1046,7 +1046,7 @@ diagnose() {
 
     echo
     echo "========================================"
-    echo "       Diagnostic OpenCode Docker"
+    echo "     Diagnostic opencode-boilersuit"
     echo "========================================"
     echo
 

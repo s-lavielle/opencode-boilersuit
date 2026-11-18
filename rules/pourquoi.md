@@ -26,7 +26,7 @@ Règles :
   le pourquoi : un test de non-régression, une documentation, ou une règle.
   Un correctif sans explication est à moitié fait.
 
-Ces conventions valent pour opencode-docker lui-même (ses commits,
+Ces conventions valent pour opencode-boilersuit lui-même (ses commits,
 `tools/tests/`) et pour les projets gérés (leurs commits, leurs suites de tests), dans leur
 langage et leurs outils de test. Elles complètent `commits.md` (validation du
 découpage et du contenu), `style-doc.md` (lisibilité) et `repertoire-agent.md`

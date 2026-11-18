@@ -1,4 +1,4 @@
-# Image d'outillage opencode-docker — environnement d'exécution Python.
+# Image d'outillage opencode-boilersuit — environnement d'exécution Python.
 #
 # Cette image ne contient QUE l'environnement d'exécution (interpréteur,
 # librairies, outils système) : le code de `tools/` et `project-runner/`

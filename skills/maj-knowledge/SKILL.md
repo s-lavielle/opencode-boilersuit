@@ -100,7 +100,7 @@ Les corrections de cas particuliers vont dans un errata
 (`agent/knowledge/project/errata.md`) et ne deviennent un principe général
 qu'après ratification explicite par une personne : le GC propose, l'humain
 ratifie. Présente la proposition dans le compte rendu ; n'écris le principe
-général qu'après accord. Ce qui concerne les guides d'opencode-docker hors
+général qu'après accord. Ce qui concerne les guides d'opencode-boilersuit hors
 de portée se signale (règle `entretien-guides.md`), sans rien modifier.
 
 ## Étape 6 — Rendre compte

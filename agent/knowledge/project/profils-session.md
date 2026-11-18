@@ -56,7 +56,7 @@ instance par `profile generate` (et la `sync`) — mécanique
   règles de modules, skills), frontmatter des règles retiré.
 
 **Pourquoi précalculer** (validé, 2026-11-17) : dans le conteneur
-OpenCode, le checkout opencode-docker n'est pas monté — ni la CLI ni
+OpenCode, le checkout opencode-boilersuit n'est pas monté — ni la CLI ni
 les catalogues ne sont joignables depuis le plugin. Tout ce qui dépend
 des catalogues est écrit à l'installation ; le plugin ne lit que sa
 propre charge. Les artefacts générés (`data.json`, `data/`) survivent

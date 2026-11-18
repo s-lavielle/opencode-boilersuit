@@ -4,7 +4,7 @@
 > Mise à jour : 2026-11-17 — vocabulaire « asset », commande unique
 > `asset`, profils de session.
 
-Un projet géré par opencode-docker reçoit des fonctionnalités
+Un projet géré par opencode-boilersuit reçoit des fonctionnalités
 **enfichables** : on branche ce dont il a besoin, rien de plus.
 
 ## Les quatre familles d'assets

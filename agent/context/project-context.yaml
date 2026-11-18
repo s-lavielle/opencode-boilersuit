@@ -13,8 +13,8 @@
 #   ./opencode-project-py validate-context <chemin du projet>
 
 project:
-  name: ""
-  description: ""
+  name: "opencode-boilersuit"
+  description: "Poste de travail OpenCode complet et isolé par projet : conteneur, HOME dédié, MCP, règles, skills, knowledge et worktrees."
 
 urls:
   local: ""

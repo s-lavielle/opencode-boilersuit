@@ -24,7 +24,7 @@ Le conteneur OpenCode ne monte que :
 - `${OPENCODE_HOME}:/tmp/opencode-home` — données et configuration de
   l'instance.
 
-Le checkout d'opencode-docker n'y est pas monté : la CLI
+Le checkout d'opencode-boilersuit n'y est pas monté : la CLI
 `opencode-project-py` n'est donc **pas accessible** depuis une session
 de projet géré (elle y est remplacée par le MCP `project-runner` et par
 `git` direct).
@@ -48,7 +48,7 @@ agent (conteneur OpenCode) → proxy Node (conteneur) → socket Unix → runner
 - **Worktrees depuis une session de projet géré** : par `git` direct
   (le projet est monté au même chemin, le `gitdir` reste valide) ; les
   commandes `worktree add|remove|close|prune` de la CLI sont réservées
-  aux contextes où la CLI est présente (session opencode-docker, hôte).
+  aux contextes où la CLI est présente (session opencode-boilersuit, hôte).
 - **Jamais depuis `app`** : un `git worktree add` exécuté dans le
   conteneur applicatif écrit un `gitdir` invalide côté hôte.
 - La purge des lots livrés (voir `worktrees.md`) n'est déclenchée ni par
