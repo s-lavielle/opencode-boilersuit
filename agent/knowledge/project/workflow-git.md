@@ -1,7 +1,8 @@
 # Workflow git du dépôt
 
 > Première rédaction : 2026-11-12 (pratique observée sur l'historique du
-> dépôt et confirmée en session).
+> dépôt et confirmée en session). Mise à jour : 2026-11-18 — pas de
+> remote sur le checkout du poste de dev.
 
 ## En bref
 
@@ -23,3 +24,6 @@ l'utilisateur avant toute création (règle `commits.md`).
   commits de merge — les contenus vivent sur les branches de feature.
 - Le travail non committé d'autrui présent dans le répertoire principal
   n'est jamais touché par un merge qui ne le concerne pas.
+- **Pas de remote** sur le checkout du poste de dev (constaté
+  2026-11-18) : la livraison s'arrête au merge local dans `main`, aucun
+  push.
