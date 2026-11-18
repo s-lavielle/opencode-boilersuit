@@ -51,15 +51,17 @@ instance par `profile generate` (et la `sync`) — mécanique
 - **`data.json` précalculé** dans le répertoire du plugin : descriptions,
   fermetures de dépendances, inconnus / « en attente », table des
   serveurs MCP par module (base du masquage), disponibilité des profils
-  (rafraîchie par `profile enable|disable`).
+  (rafraîchie par `profile enable|disable`) ;
+- **charge `data/`** : les textes des assets de la fermeture (règles,
+  règles de modules, skills), frontmatter des règles retiré.
 
 **Pourquoi précalculer** (validé, 2026-11-17) : dans le conteneur
 OpenCode, le checkout opencode-docker n'est pas monté — ni la CLI ni
 les catalogues ne sont joignables depuis le plugin. Tout ce qui dépend
-des catalogues est écrit à l'installation ; le plugin ne lit que
-l'instance (copies `rules/`, `skills/`, `modules/<nom>/rules/`). Ordre
-à respecter : installation (copie propre, qui efface `data.json`) puis
-génération des données — `profile generate` et la `sync` l'assurent.
+des catalogues est écrit à l'installation ; le plugin ne lit que sa
+propre charge. Les artefacts générés (`data.json`, `data/`) survivent
+aux recopies du plugin (`plugin_config`, 2026-11-18) : régénérer la
+config ne les efface plus.
 
 ### En session (plugin installé)
 
@@ -74,11 +76,9 @@ génération des données — `profile generate` et la `sync` l'assurent.
   synthétiques sont suivis — le rappel rend la question fiable.
 - `profile_activate` injecte le contenu des assets en entrées
   d'instructions, clés `profil-<type>-<nom>` :
-  - règles et règles de modules : leur texte (copies d'instance
-    `<config-dir>/rules/`, `<config-dir>/modules/<nom>/rules/`, déjà
-    dépouillées de leur frontmatter) ;
-  - skills : index (nom, description, chemin du `SKILL.md` d'instance) —
-    le contenu reste à charger à la demande ;
+  - règles, règles de modules et skills : leur **texte complet**, lu
+    dans la charge du plugin (`data/rules/`, `data/modules/`,
+    `data/skills/` — frontmatter des règles retiré à la génération) ;
   - fragments de contexte : rien à charger.
 - Le profil actif est porté par l'entrée `profil-actif` et le stockage
   plugin par session (un rechargement de plugin conserve l'état).
@@ -97,12 +97,27 @@ génération des données — `profile generate` et la `sync` l'assurent.
   apportés par les plugins de modules (ex. `set_session_title`) ne sont
   pas encore rattachés à leur module et restent visibles.
 
-### Transition (contournement #51341)
+### Bundle et profils (contrat de contexte, 2026-11-18)
 
-Les règles activées au projet restent aussi dans le bundle `AGENTS.md`
-de l'instance : un asset peut apparaître en double (bundle + entrée
-de profil). Quand les profils prennent le relais, le bundle devra se
-limiter au socle.
+**La session ne porte que le contexte du profil choisi.** Le bundle
+`AGENTS.md` (contournement #51341) n'assemble plus que les règles
+marquées `bundle: true` dans leur frontmatter — le socle d'ouverture,
+`profils-session` et `contexte-projet` — et plus aucune règle de
+module. Tout le reste (règles de travail, règles de modules, skills
+complets) est **embarqué dans la charge du plugin** (`data/`) et livré
+par les entrées du profil. Une session « pas de profil » ne voit donc
+que le socle.
+
+- la clé `bundle` distingue « toujours chargé » de « chargé par le
+  profil » (frontmatter des règles, `assets.catalog.Asset`) ;
+- le veto d'activation reste : un asset `disabled` dans le projet n'est
+  pas livré (« non activé n'existe pas ») ;
+- une règle ni `bundle: true` ni portée par un profil n'est chargée
+  nulle part : `profile generate` le signale, et `profiles.yaml` répartit
+  la conduite de session dans chaque profil ;
+- pourquoi les textes sont embarqués : la session ne doit dépendre
+  d'aucune copie d'instance ni d'état pour lire un asset — la charge se
+  suffit à elle-même, y compris en mode container.
 
 ### Choix de conception (validés, 2026-11-17)
 
