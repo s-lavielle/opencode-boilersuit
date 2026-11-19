@@ -42,6 +42,7 @@ profiles:
         - liberer-fenetre
         - consulter-etat
         - sauve-context
+        - maj-knowledge
         - fin-session
       rules:
         - commits
