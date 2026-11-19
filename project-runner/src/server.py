@@ -9,7 +9,7 @@ mcp = FastMCP("opencode-project-runner")
 
 
 def known_projects() -> set[str]:
-    """Retourne les projets enregistrés par opencode-project."""
+    """Retourne les projets enregistrés par boilersuit."""
     env_dir = Path(__file__).resolve().parent.parent.parent / ".env.d"
 
     projects = set()

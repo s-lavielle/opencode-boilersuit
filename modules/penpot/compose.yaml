@@ -1,4 +1,4 @@
-# Fragment Compose du module penpot — fusionné par `opencode-project`
+# Fragment Compose du module penpot — fusionné par `boilersuit`
 # (docker compose -f compose.yaml -f modules/penpot/compose.yaml).
 services:
   opencode:

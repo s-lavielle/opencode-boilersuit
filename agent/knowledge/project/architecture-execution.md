@@ -8,7 +8,7 @@
 
 Trois contextes d'exécution : le **conteneur OpenCode** (où vit
 l'agent), le **conteneur `app`** (la stack du projet géré) et
-l'**hôte** (CLI `opencode-project-py` et runner MCP) — qui, en **mode
+l'**hôte** (CLI `boilersuit` et runner MCP) — qui, en **mode
 container**, devient l'image d'outillage (même montage, mêmes chemins ;
 voir `architecture-outillage.md`, « Deux modes d'exécution »). Les opérations
 git sur les worktrees doivent voir les chemins hôte : elles
@@ -26,7 +26,7 @@ Le conteneur OpenCode ne monte que :
   l'instance.
 
 Le checkout d'opencode-boilersuit n'y est pas monté : la CLI
-`opencode-project-py` n'est donc **pas accessible** depuis une session
+`boilersuit` n'est donc **pas accessible** depuis une session
 de projet géré (elle y est remplacée par le MCP `project-runner` et par
 `git` direct).
 

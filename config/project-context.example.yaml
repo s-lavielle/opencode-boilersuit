@@ -16,7 +16,7 @@
 # des faits publics sur le projet (URLs, dépôt GitLab, intervenants, ...).
 #
 # Vérification :
-#   ./opencode-project-py validate-context <chemin du projet>
+#   ./boilersuit validate-context <chemin du projet>
 
 project:
   name: ""

@@ -2,7 +2,7 @@
 # module activable.
 #
 # Les parties propres aux modules vivent dans modules/<nom>/compose.yaml
-# et sont fusionnées par `opencode-project` :
+# et sont fusionnées par `boilersuit` :
 #
 #   docker compose -f compose.yaml \
 #     -f modules/gitlab/compose.yaml -f modules/playwright/compose.yaml …

@@ -1,4 +1,4 @@
-"""Implémentation des commandes `opencode-project`."""
+"""Implémentation des commandes `boilersuit`."""
 
 from __future__ import annotations
 

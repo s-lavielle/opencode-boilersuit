@@ -176,7 +176,7 @@ def check_agents_rules(inst) -> int:
     text = agents.read_text() if agents.is_file() else ""
     if BEGIN not in text:
         error("AGENTS.md : région `loaded-rules` absente — les règles ne "
-              "seront pas chargées (`opencode-project sync` corrige).")
+              "seront pas chargées (`boilersuit sync` corrige).")
         return 1
     problems = 0
     for entry in read_instructions(inst.config_dir):

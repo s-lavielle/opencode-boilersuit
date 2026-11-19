@@ -20,7 +20,7 @@ Mêmes formats que le reste du dépôt : frontmatter YAML pour une règle
 un skill. L'activation par projet est inchangée :
 
 ```sh
-./opencode-project-py asset enable <projet> <nom>
+./boilersuit asset enable <projet> <nom>
 ```
 
 ## Ce qui n'y va pas

@@ -11,6 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from module_config.agents_md import (  # noqa: E402
     BEGIN,
     END,
+    LEGACY_BEGINS,
     render_loaded_rules,
     resolve_local,
     write_agents_rules,
@@ -112,6 +113,24 @@ class WriteAgentsRulesTest(unittest.TestCase):
         warnings = write_agents_rules(self.cfg)
         self.assertEqual(warnings, [])
         self.assertIn("aucune règle active", (self.cfg / "AGENTS.md").read_text())
+
+    def test_marqueurs_historiques_remplaces(self):
+        # Non-régression (renommage de la commande en `boilersuit`,
+        # 2026-11-19) : les AGENTS.md d'instances existantes portent les
+        # marqueurs des générations précédentes (`opencode-project-py
+        # asset`, `opencode-project`) ; la région doit y être remplacée au
+        # marqueur présent, jamais dupliquée.
+        for legacy in LEGACY_BEGINS:
+            with self.subTest(legacy=legacy):
+                base = f"# Noyau\n\n{legacy}\nancien contenu\n{END}\n"
+                (self.cfg / "AGENTS.md").write_text(base)
+                write_agents_rules(self.cfg)
+                text = (self.cfg / "AGENTS.md").read_text()
+                self.assertIn(BEGIN, text)
+                self.assertNotIn(legacy, text)
+                self.assertNotIn("ancien contenu", text)
+                self.assertEqual(text.count(END), 1)
+                self.assertEqual(text.count("règle alpha"), 1)
 
 
 class RenderTest(unittest.TestCase):

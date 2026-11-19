@@ -27,7 +27,7 @@ MANIFEST = "modules.yaml"
 CFG = "opencode.jsonc"
 
 TITLE = "# Modules actifs pour cette instance."
-HINT = "# Géré par `opencode-project-py asset enable|disable` — ne pas éditer à la main."
+HINT = "# Géré par `boilersuit asset enable|disable` — ne pas éditer à la main."
 
 
 # ------------------------------------------------------------- modules

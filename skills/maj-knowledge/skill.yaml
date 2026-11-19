@@ -1,4 +1,4 @@
-# Métadonnées du skill — consommées par `opencode-project-py asset`.
+# Métadonnées du skill — consommées par `boilersuit asset`.
 #
 # default  : true = socle, installé sur toute instance (sauf désactivation
 #            explicite via `asset disable`).

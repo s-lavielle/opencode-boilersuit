@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Lanceur de la version Python de opencode-project-py — commande de référence.
-# L'ancien script bash ./opencode-project est déprécié (conservé pour
-# compatibilité, suppression à venir).
+# Lanceur de la commande boilersuit — commande de référence.
+# L'ancien script bash ./opencode-project (déprécié) a été supprimé.
 # Voir tools/cli/ pour l'implémentation.
 #
 # Mode d'exécution (transition vers le mode container) :

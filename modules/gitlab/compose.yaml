@@ -1,4 +1,4 @@
-# Fragment Compose du module gitlab — fusionné par `opencode-project`
+# Fragment Compose du module gitlab — fusionné par `boilersuit`
 # (docker compose -f compose.yaml -f modules/gitlab/compose.yaml).
 services:
   opencode:

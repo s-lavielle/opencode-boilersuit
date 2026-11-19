@@ -1,1 +1,1 @@
-"""Commande `opencode-project` — couche CLI (parsing + commandes)."""
+"""Commande `boilersuit` — couche CLI (parsing + commandes)."""

@@ -1,4 +1,4 @@
-# Métadonnées du module — consommées par `opencode-project-py asset`.
+# Métadonnées du module — consommées par `boilersuit asset`.
 #
 # depends   : dépendances entre assets (vocabulaire unifié de
 #             tools/deps : modules, skills, rules). Sans `--cascade`,

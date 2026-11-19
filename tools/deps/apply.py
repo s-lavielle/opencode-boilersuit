@@ -168,7 +168,7 @@ def report_lines(report: dict) -> list[str]:
         lines.append(
             "NOTE modules avec installation image : "
             + ", ".join(report["build"])
-            + " — un rebuild est nécessaire (`opencode-project build <projet>`)."
+            + " — un rebuild est nécessaire (`boilersuit build <projet>`)."
         )
     for key, result in sorted((report.get("results") or {}).items()):
         for name, causes in sorted((result.get("pending") or {}).items()):

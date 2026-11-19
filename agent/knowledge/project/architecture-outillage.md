@@ -1,13 +1,15 @@
 # Architecture de l'outillage (`tools/`)
 
-> Première rédaction : 2026-11-12.
+> Première rédaction : 2026-11-12. Mise à jour : 2026-11-19 — commande
+> renommée `boilersuit`, script bash supprimé.
 
 ## En bref
 
-La commande de référence est **`./opencode-project-py`** (Python,
-`tools/`) ; l'ancien script bash `./opencode-project` est **déprécié**
-(conservé pour compatibilité). Les deux partagent les mêmes fichiers
-d'état. Le code Python est découpé en paquets par domaine ; les familles
+La commande de référence est **`./boilersuit`** (Python,
+`tools/`, ex-`opencode-project-py`) ; l'ancien script bash
+`./opencode-project`, déprécié, a été **supprimé** (il partageait les
+mêmes fichiers d'état). Le code Python est découpé en paquets par
+domaine ; les familles
 d'assets (règles, skills, modules, fragments) partagent un moteur
 commun (`assets/`) et s'empilent dans un sens unique d'import, les
 imports croisés vers le haut étant **différés** pour éviter les cycles. Le code s'exécute sur l'hôte (mode
@@ -32,7 +34,7 @@ stabilisation) — voir « Deux modes d'exécution » plus bas.
 | `plugin_config/` | plugins cœur (`plugins/` du dépôt) : installation sur toute instance, entrées du tableau `plugins` (région écrite par `module_config`) |
 | `project_context/` | contexte projet : catalogue de fragments, validation JSON Schema, parseur YAML minimal |
 | `profile_config/` | profils de session (catalogue `profiles.yaml`, manifeste, commande `profile`) — ensembles d'assets, hors du modèle d'assets (voir `knowledge/project/profils-session.md`) |
-| `cli/` | commandes Python (`opencode-project-py`) |
+| `cli/` | commandes Python (`boilersuit`) |
 
 L'ancien script bash déprécié appelle le shim `tools/asset_config.py`
 (moteur `assets/`) ; `tools/profile_config.py` est le shim équivalent
@@ -169,7 +171,7 @@ OpenCode v2 n'injecte pas les entrées `instructions` en session
 (régression upstream #51341). Contournement : le contenu des fichiers
 listés est assemblé dans une région générée du `AGENTS.md` de
 l'instance (`<!-- BEGIN loaded-rules … -->`), par
-`opencode-project-py sync`, `asset generate` et `asset refresh-rules`.
+`boilersuit sync`, `asset generate` et `asset refresh-rules`.
 `instructions` reste la liste de référence ; le `AGENTS.md` n'en est
 que le transport. Retour arrière prévu : supprimer la région quand
 OpenCode rechargera `instructions`.

@@ -16,22 +16,34 @@ from .jsonc import find_top_level_key
 
 # ----------------------------------------------------------- génération
 
-BEGIN_MCP = ("// BEGIN modules — généré par `opencode-project-py asset` "
+BEGIN_MCP = ("// BEGIN modules — généré par `boilersuit asset` "
              "(ne pas éditer)")
 END_MCP = "// END modules"
-BEGIN_MODULE_RULES = ("// BEGIN module-rules — généré par `opencode-project-py asset` "
+BEGIN_MODULE_RULES = ("// BEGIN module-rules — généré par `boilersuit asset` "
                       "(ne pas éditer)")
 END_MODULE_RULES = "// END module-rules"
-BEGIN_CORE_RULES = ("// BEGIN rules — généré par `opencode-project-py asset` "
+BEGIN_CORE_RULES = ("// BEGIN rules — généré par `boilersuit asset` "
                     "(ne pas éditer)")
 END_CORE_RULES = "// END rules"
 
 # Marqueurs de début historiques : reconnus à la lecture, jamais réécrits.
+# Deux générations : `opencode-project-py asset` (avant le renommage de la
+# commande en `boilersuit`, 2026-11-19) et les formes de l'ancien découpage
+# par commandes (`opencode-project module|rule`).
 LEGACY_BEGINS = {
-    BEGIN_MCP: "// BEGIN modules — généré par `opencode-project module` (ne pas éditer)",
-    BEGIN_MODULE_RULES: ("// BEGIN module-rules — généré par "
-                         "`opencode-project module` (ne pas éditer)"),
-    BEGIN_CORE_RULES: "// BEGIN rules — généré par `opencode-project rule` (ne pas éditer)",
+    BEGIN_MCP: (
+        "// BEGIN modules — généré par `opencode-project-py asset` (ne pas éditer)",
+        "// BEGIN modules — généré par `opencode-project module` (ne pas éditer)",
+    ),
+    BEGIN_MODULE_RULES: (
+        "// BEGIN module-rules — généré par `opencode-project-py asset` (ne pas éditer)",
+        ("// BEGIN module-rules — généré par "
+         "`opencode-project module` (ne pas éditer)"),
+    ),
+    BEGIN_CORE_RULES: (
+        "// BEGIN rules — généré par `opencode-project-py asset` (ne pas éditer)",
+        "// BEGIN rules — généré par `opencode-project rule` (ne pas éditer)",
+    ),
 }
 
 
@@ -39,8 +51,10 @@ def region_begin(text: str, begin: str) -> str | None:
     """Marqueur de début réellement présent : actuel, sinon historique."""
     if begin in text:
         return begin
-    legacy = LEGACY_BEGINS.get(begin)
-    return legacy if legacy and legacy in text else None
+    for legacy in LEGACY_BEGINS.get(begin, ()):
+        if legacy in text:
+            return legacy
+    return None
 
 
 def render_mcp_block(servers: dict, plugins: list[str] | None = None, indent: str = "  ") -> str:

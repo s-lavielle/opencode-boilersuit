@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""shim de compatibilité pour ./opencode-project (bash) ; le moteur vit
+"""shim de compatibilité (ancien script ./opencode-project, supprimé) ; le moteur vit
 dans tools/assets/ (commande `asset`, famille via --type)."""
 
 import os

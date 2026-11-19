@@ -2,7 +2,7 @@
 
 Configuration locale permettant d'utiliser **OpenCode Desktop** comme interface graphique, avec le serveur OpenCode exécuté dans un conteneur Docker dédié à chaque projet.
 
-Le script `opencode-project-py` permet de gérer plusieurs projets OpenCode **simultanément**, avec pour chaque projet :
+Le script `boilersuit` permet de gérer plusieurs projets OpenCode **simultanément**, avec pour chaque projet :
 
 * un conteneur Docker dédié ;
 * un port HTTP dédié ;
@@ -154,8 +154,7 @@ Arborescence du dépôt :
 ├── Dockerfile
 ├── .gitignore
 ├── README.md
-├── opencode-project-py   commande principale (Python)
-├── opencode-project      ancien script bash (déprécié)
+├── boilersuit             commande principale (Python)
 ├── opencode-home/
 │   └── .gitkeep
 ├── project-runner/
@@ -206,13 +205,13 @@ générés dans chaque instance entre marqueurs :
   "$schema": "https://opencode.ai/config.json",
   // ...
   "instructions": [
-    // BEGIN rules — généré par `opencode-project-py asset` (ne pas éditer)
+    // BEGIN rules — généré par `boilersuit asset` (ne pas éditer)
     // END rules
-    // BEGIN module-rules — généré par `opencode-project-py asset` (ne pas éditer)
+    // BEGIN module-rules — généré par `boilersuit asset` (ne pas éditer)
     // END module-rules
   ],
 
-  // BEGIN modules — généré par `opencode-project-py asset` (ne pas éditer)
+  // BEGIN modules — généré par `boilersuit asset` (ne pas éditer)
   "mcp": {
     "servers": {}
   },
@@ -221,8 +220,8 @@ générés dans chaque instance entre marqueurs :
 ```
 
 Le contenu entre marqueurs est **entièrement régénéré** par
-`opencode-project-py asset generate` (règles du noyau) et
-`opencode-project-py asset enable|disable` (règles de modules) : ne pas
+`boilersuit asset generate` (règles du noyau) et
+`boilersuit asset enable|disable` (règles de modules) : ne pas
 l'éditer à la main.
 Le reste du fichier reste libre (éditions manuelles préservées).
 
@@ -311,11 +310,11 @@ depends:                 # vocabulaire unifié (voir « Dépendances »)
 ## Commandes
 
 ```sh
-./opencode-project-py asset list [<projet>] --type rule       état des règles
-./opencode-project-py asset info <nom> --type rule            détail d'une règle
-./opencode-project-py asset enable <projet> <nom>… --type rule    activation (--cascade : + dépendances)
-./opencode-project-py asset disable <projet> <nom>… --type rule   désactivation (--cascade : + dépendants)
-./opencode-project-py asset generate <projet> --type rule     resynchronisation
+./boilersuit asset list [<projet>] --type rule       état des règles
+./boilersuit asset info <nom> --type rule            détail d'une règle
+./boilersuit asset enable <projet> <nom>… --type rule    activation (--cascade : + dépendances)
+./boilersuit asset disable <projet> <nom>… --type rule   désactivation (--cascade : + dépendants)
+./boilersuit asset generate <projet> --type rule     resynchronisation
 ```
 
 L'installation copie la règle dans `rules/` du répertoire de configuration
@@ -349,10 +348,10 @@ Les règles sont chargées en complément du noyau par le champ
 ```jsonc
 {
   "instructions": [
-    // BEGIN rules — généré par `opencode-project-py asset` (ne pas éditer)
+    // BEGIN rules — généré par `boilersuit asset` (ne pas éditer)
     "~/.config/opencode/rules/contexte-projet.md",
     // END rules
-    // BEGIN module-rules — généré par `opencode-project-py asset` (ne pas éditer)
+    // BEGIN module-rules — généré par `boilersuit asset` (ne pas éditer)
     "~/.config/opencode/rules/session-gitlab.md",
     // END module-rules
   ]
@@ -360,15 +359,15 @@ Les règles sont chargées en complément du noyau par le champ
 ```
 
 - **Seules les règles actives s'appliquent** : le noyau via
-  `opencode-project-py asset enable|disable <projet> …` (manifeste
+  `boilersuit asset enable|disable <projet> …` (manifeste
   `rules.yaml`, état `(socle ∪ enabled) − disabled`), les règles de
-  modules via les modules actifs (`opencode-project-py asset
+  modules via les modules actifs (`boilersuit asset
   enable|disable`). Les entrées hors régions sont nettoyées à la
   génération : pas de double chargement.
 - Les chemins passent par `~/` (résolu depuis `$HOME`, propre à chaque
   instance) : un chemin relatif serait résolu depuis le workspace du
   projet, pas depuis le répertoire de configuration.
-- `opencode-project-py start|restart|sync` resynchronise `AGENTS.md` et les
+- `boilersuit start|restart|sync` resynchronise `AGENTS.md` et les
   règles actives depuis les catalogues, mais ne touche jamais au
   `opencode.jsonc` local de l'instance (hors régions générées) ni à
   `project-context.yaml`.
@@ -381,7 +380,7 @@ Les règles sont chargées en complément du noyau par le champ
 > v2 : seuls les `AGENTS.md` atteignent le modèle. Les règles listées dans
 > `instructions` sont donc **assemblées dans une région générée du
 > `AGENTS.md` de l'instance** (`<!-- BEGIN loaded-rules … -->`), par
-> `opencode-project-py sync`, `asset generate` et
+> `boilersuit sync`, `asset generate` et
 > `asset refresh-rules`. Le champ `instructions` reste la liste de
 > référence ; le `AGENTS.md` n'en est que le transport. Retour arrière à
 > la montée de version corrective : supprimer la région générée, les
@@ -415,11 +414,11 @@ modules/
 ## Commandes
 
 ```sh
-./opencode-project-py asset list [<projet>] --type module       état des modules
-./opencode-project-py asset info <nom> --type module            détail d'un module
-./opencode-project-py asset enable <projet> <nom>… --type module    activation (--cascade : + dépendances)
-./opencode-project-py asset disable <projet> <nom>… --type module   désactivation (--cascade : + dépendants)
-./opencode-project-py asset generate <projet> --type module     régénération de la config
+./boilersuit asset list [<projet>] --type module       état des modules
+./boilersuit asset info <nom> --type module            détail d'un module
+./boilersuit asset enable <projet> <nom>… --type module    activation (--cascade : + dépendances)
+./boilersuit asset disable <projet> <nom>… --type module   désactivation (--cascade : + dépendants)
+./boilersuit asset generate <projet> --type module     régénération de la config
 ```
 
 `asset list` présente l'état sous forme de tableau (colonne NOTES).
@@ -466,7 +465,7 @@ Un module dont `image/install.sh` existe s'installe dans l'image : après
 un changement d'activation, un rebuild est nécessaire.
 
 ```sh
-./opencode-project-py build <projet> && ./opencode-project-py restart <projet>
+./boilersuit build <projet> && ./boilersuit restart <projet>
 ```
 
 `build` ne construit que les modules actifs (build arg `MODULES`), ce qui
@@ -479,7 +478,7 @@ que les fragments `compose.yaml` des modules actifs
 1. Créer `modules/<nom>/` (s'inspirer d'un module existant) ;
 2. Renseigner `module.yaml` et `mcp.jsonc`, et au besoin `compose.yaml`,
    `image/install.sh`, `check.sh`, `rules/`, `plugin/` ;
-3. `./opencode-project-py asset enable <projet> <nom>`.
+3. `./boilersuit asset enable <projet> <nom>`.
 
 ## Migrer une instance existante
 
@@ -492,11 +491,11 @@ Procédure conseillée, instance par instance :
 
 ```sh
 cp opencode-home/<id>/.config/opencode/opencode.jsonc ~/opencode.jsonc.bak
-./opencode-project-py asset list <projet> --type module   # vérifier l'inférence
-./opencode-project-py asset disable <projet> …           # au besoin
-./opencode-project-py build <projet>                # si modules avec image
-./opencode-project-py restart <projet>
-./opencode-project-py diagnose <projet>
+./boilersuit asset list <projet> --type module   # vérifier l'inférence
+./boilersuit asset disable <projet> …           # au besoin
+./boilersuit build <projet>                # si modules avec image
+./boilersuit restart <projet>
+./boilersuit diagnose <projet>
 ```
 
 ---
@@ -531,11 +530,11 @@ depends:                # vocabulaire unifié (voir « Dépendances »)
 ## Commandes
 
 ```sh
-./opencode-project-py asset list [<projet>] --type skill       état des skills
-./opencode-project-py asset info <nom> --type skill            détail d'un skill
-./opencode-project-py asset enable <projet> <nom>… --type skill    installation (--cascade : + dépendances)
-./opencode-project-py asset disable <projet> <nom>… --type skill   désinstallation (--cascade : + dépendants)
-./opencode-project-py asset generate <projet> --type skill     resynchronisation
+./boilersuit asset list [<projet>] --type skill       état des skills
+./boilersuit asset info <nom> --type skill            détail d'un skill
+./boilersuit asset enable <projet> <nom>… --type skill    installation (--cascade : + dépendances)
+./boilersuit asset disable <projet> <nom>… --type skill   désinstallation (--cascade : + dépendants)
+./boilersuit asset generate <projet> --type skill     resynchronisation
 ```
 
 L'installation copie le répertoire du skill dans `skills/` du répertoire de
@@ -568,7 +567,7 @@ catalogue (skills personnels) ne sont **jamais** modifiés.
 
 1. Créer `skills/<nom>/` avec `SKILL.md` (frontmatter `name` +
    `description`) et `skill.yaml` ;
-2. `./opencode-project-py asset enable <projet> <nom>`.
+2. `./boilersuit asset enable <projet> <nom>`.
 
 ## Migrer une instance existante
 
@@ -580,9 +579,9 @@ atterrit à la prochaine synchro, sans intervention. `asset list <projet>
 nécessaire — ce ne sont que des fichiers :
 
 ```sh
-./opencode-project-py asset list <projet> --type skill   # vérifier l'inférence
-./opencode-project-py asset disable <projet> …           # au besoin
-./opencode-project-py restart <projet>
+./boilersuit asset list <projet> --type skill   # vérifier l'inférence
+./boilersuit asset disable <projet> …           # au besoin
+./boilersuit restart <projet>
 ```
 
 ---
@@ -697,11 +696,11 @@ disabled`).
 ## Commandes
 
 ```
-./opencode-project-py profile list [<projet>]          état des profils
-./opencode-project-py profile info <nom>               ce que le profil charge
-./opencode-project-py profile enable <projet> <nom>…   rend des profils disponibles
-./opencode-project-py profile disable <projet> <nom>…  retire des profils
-./opencode-project-py profile generate <projet>        installe le plugin, génère ses données
+./boilersuit profile list [<projet>]          état des profils
+./boilersuit profile info <nom>               ce que le profil charge
+./boilersuit profile enable <projet> <nom>…   rend des profils disponibles
+./boilersuit profile disable <projet> <nom>…  retire des profils
+./boilersuit profile generate <projet>        installe le plugin, génère ses données
 ```
 
 `profile info` détaille la fermeture du profil (« tire aussi »), et
@@ -714,7 +713,7 @@ Le plugin `profiles` vit dans `plugins/` du dépôt (plugin **cœur**,
 installé sur toute instance, sans activation) :
 
 ```
-./opencode-project-py profile generate <projet>
+./boilersuit profile generate <projet>
 ```
 
 `profile generate` — et la synchronisation (`sync`, `start`,
@@ -823,14 +822,14 @@ Une instance conserve sa réservation de port lorsqu'elle est arrêtée.
 Le port est libéré uniquement lorsque l'instance est supprimée avec :
 
 ```bash
-./opencode-project-py forget /chemin/du/projet
+./boilersuit forget /chemin/du/projet
 ```
 
 ---
 
 # `.env`
 
-Le fichier `.env` est généré automatiquement par `opencode-project-py`.
+Le fichier `.env` est généré automatiquement par `boilersuit`.
 
 Il contient notamment :
 
@@ -896,7 +895,7 @@ Dockerfile : le build arg `MODULES` sélectionne les `image/install.sh`
 des modules actifs, exécutés après le cœur. Par défaut, tous les modules
 sont installés (voir [Modules](#modules-fonctionnalités-activables)).
 
-Le port et le projet réellement utilisés sont fournis par `compose.yaml` et `opencode-project-py`.
+Le port et le projet réellement utilisés sont fournis par `compose.yaml` et `boilersuit`.
 
 ---
 
@@ -954,7 +953,7 @@ OPENCODE_HOME
 ```
 
 Les skills ne sont pas montés : les skills actifs du projet sont **copiés**
-dans le `HOME` de l'instance par `opencode-project-py asset enable|disable`
+dans le `HOME` de l'instance par `boilersuit asset enable|disable`
 (voir [Skills](#skills-fonctionnalités-activables)). OpenCode les découvre
 dans le répertoire `skills/` de sa configuration.
 
@@ -1062,14 +1061,14 @@ Ne pas afficher le contenu du fichier d'authentification.
 
 # Gestion des projets
 
-La commande `./opencode-project-py` est l'interface principale pour gérer
-les instances OpenCode. L'ancien script bash `./opencode-project-py` est
-déprécié (voir [« Commande : Python »](#commande-opencode-project-py)).
+La commande `./boilersuit` est l'interface principale pour gérer
+les instances OpenCode. L'ancien script bash `./boilersuit` est
+déprécié (voir [« Commande : Python »](#commande-boilersuit)).
 
 La syntaxe générale est :
 
 ```bash
-./opencode-project-py <commande> <projet>
+./boilersuit <commande> <projet>
 ```
 
 Le chemin du projet est obligatoire.
@@ -1087,20 +1086,19 @@ forget
 
 ---
 
-# Commande `opencode-project-py`
+# Commande `boilersuit`
 
 ## En bref
 
-La commande à utiliser est **`./opencode-project-py`** (implémentation
-Python, `tools/`). L'ancienne commande `./opencode-project` (script
-bash) est **dépréciée** : conservée pour compatibilité, elle sera
-supprimée. Les deux partagent les mêmes fichiers d'état ; les
-commandes d'assets (règles, skills, modules, fragments) ne vivent que
-dans la version Python (famille `asset`).
+La commande à utiliser est **`./boilersuit`** (implémentation
+Python, `tools/`, ex-`opencode-project-py`). L'ancien script bash
+`./opencode-project`, déprécié, a été **supprimé** (il partageait les
+mêmes fichiers d'état). Les commandes d'assets (règles, skills,
+modules, fragments) vivent dans la famille `asset`.
 
 ## En détail
 
-**Code.** La version Python est la référence. Elle vit dans `tools/`,
+**Code.** Le code vit dans `tools/`,
 découpé en domaines : `common` (noyau partagé), `instance` (identité,
 `.env.d/`, ports, HOME), `compose` (unique frontière Docker), `runner`
 (runner MCP et diagnostics), `worktrees`, `deps` (système de
@@ -1126,7 +1124,7 @@ dans `project_context`.
   diffère entre les deux commandes (les codes de sortie sont identiques).
 
 **Fin de transition.** Le script bash déprécié sera supprimé ; le nom
-`./opencode-project-py` ne sera conservé, le cas échéant, que comme lanceur
+`./boilersuit` ne sera conservé, le cas échéant, que comme lanceur
 de la version Python.
 
 ---
@@ -1134,7 +1132,7 @@ de la version Python.
 # Démarrer un projet
 
 ```bash
-./opencode-project-py start /home/slavielle/workspace/refonte-stgs
+./boilersuit start /home/slavielle/workspace/refonte-stgs
 ```
 
 Le script :
@@ -1163,13 +1161,13 @@ Plusieurs projets peuvent être démarrés simultanément.
 Par exemple :
 
 ```bash
-./opencode-project-py start /home/slavielle/workspace/refonte-stgs
+./boilersuit start /home/slavielle/workspace/refonte-stgs
 ```
 
 puis :
 
 ```bash
-./opencode-project-py start /home/slavielle/workspace/selectour
+./boilersuit start /home/slavielle/workspace/selectour
 ```
 
 Chaque instance possède :
@@ -1200,7 +1198,7 @@ fichier hôte `~/.config/opencode/gitlab-mcp.env`, commun à toutes les instance
 # Arrêter un projet
 
 ```bash
-./opencode-project-py stop /home/slavielle/workspace/refonte-stgs
+./boilersuit stop /home/slavielle/workspace/refonte-stgs
 ```
 
 La commande arrête le conteneur avec :
@@ -1222,7 +1220,7 @@ Sont conservés :
 Le projet peut donc être redémarré ultérieurement avec :
 
 ```bash
-./opencode-project-py start /home/slavielle/workspace/refonte-stgs
+./boilersuit start /home/slavielle/workspace/refonte-stgs
 ```
 
 ---
@@ -1230,7 +1228,7 @@ Le projet peut donc être redémarré ultérieurement avec :
 # Redémarrer un projet
 
 ```bash
-./opencode-project-py restart /home/slavielle/workspace/refonte-stgs
+./boilersuit restart /home/slavielle/workspace/refonte-stgs
 ```
 
 La commande redémarre le conteneur puis vérifie :
@@ -1244,7 +1242,7 @@ La commande redémarre le conteneur puis vérifie :
 # Vérifier l'état
 
 ```bash
-./opencode-project-py status /home/slavielle/workspace/refonte-stgs
+./boilersuit status /home/slavielle/workspace/refonte-stgs
 ```
 
 La commande affiche :
@@ -1282,7 +1280,7 @@ Projet : /home/slavielle/workspace/refonte-stgs
 La commande `diagnose` permet de vérifier l'état d'une instance sans modifier sa configuration.
 
 ```bash
-./opencode-project-py diagnose /home/slavielle/workspace/refonte-stgs
+./boilersuit diagnose /home/slavielle/workspace/refonte-stgs
 ```
 
 Elle vérifie notamment :
@@ -1305,7 +1303,7 @@ Cette commande est recommandée en premier en cas de problème.
 La commande `forget` supprime complètement **l'instance OpenCode**, sans supprimer le projet source.
 
 ```bash
-./opencode-project-py forget /home/slavielle/workspace/refonte-stgs
+./boilersuit forget /home/slavielle/workspace/refonte-stgs
 ```
 
 Une confirmation explicite est demandée avant suppression.
@@ -1328,7 +1326,7 @@ Le projet source reste donc intact.
 Après `forget`, un nouveau :
 
 ```bash
-./opencode-project-py start /home/slavielle/workspace/refonte-stgs
+./boilersuit start /home/slavielle/workspace/refonte-stgs
 ```
 
 recréera une nouvelle instance OpenCode.
@@ -1658,12 +1656,12 @@ Une section remplie alors que son fragment est inactif est **tolérée,
 non validée** : signalée par un avertissement, jamais rejetée.
 
 ```bash
-./opencode-project-py asset list [<projet>] --type context   # état des fragments
-./opencode-project-py asset info git-base --type context     # détail, consommateurs
-./opencode-project-py asset enable <projet> git-tags
-./opencode-project-py asset disable <projet> git-base --cascade
-./opencode-project-py asset check                            # cohérence du catalogue
-./opencode-project-py asset generate <projet>                # schéma assemblé (IDE)
+./boilersuit asset list [<projet>] --type context   # état des fragments
+./boilersuit asset info git-base --type context     # détail, consommateurs
+./boilersuit asset enable <projet> git-tags
+./boilersuit asset disable <projet> git-base --cascade
+./boilersuit asset check                            # cohérence du catalogue
+./boilersuit asset generate <projet>                # schéma assemblé (IDE)
 ```
 
 ## Fichiers
@@ -1698,7 +1696,7 @@ Les données propres au projet ne sont jamais écrasées par une synchronisation
 ## Validation
 
 ```bash
-./opencode-project-py validate-context /home/slavielle/workspace/selectour
+./boilersuit validate-context /home/slavielle/workspace/selectour
 ```
 
 Codes de sortie :
@@ -1738,7 +1736,7 @@ L'agent lit l'état validé (`project-context.status`) et le contexte structuré
 (`project-context.yaml`) au début de chaque session.
 
 Il ne juge jamais lui-même la complétude du fichier : il se fie à l'état
-généré par `opencode-project-py`.
+généré par `boilersuit`.
 
 ---
 
@@ -1762,7 +1760,7 @@ http://127.0.0.1:4755
 
 OpenCode Desktop doit être configuré pour utiliser le serveur correspondant au projet que l'on souhaite utiliser.
 
-Le port est déterminé automatiquement par `opencode-project-py`.
+Le port est déterminé automatiquement par `boilersuit`.
 
 Il ne faut donc pas supposer que le serveur écoute toujours sur `4096`.
 
@@ -1807,9 +1805,9 @@ Résultat attendu :
 uid=1000 gid=1000 groups=1000
 ```
 
-Lorsqu'une instance spécifique est manipulée manuellement avec Docker Compose, utiliser le même projet Compose que celui affiché par `opencode-project-py`.
+Lorsqu'une instance spécifique est manipulée manuellement avec Docker Compose, utiliser le même projet Compose que celui affiché par `boilersuit`.
 
-Dans l'utilisation courante, il est préférable d'utiliser `opencode-project-py`.
+Dans l'utilisation courante, il est préférable d'utiliser `boilersuit`.
 
 ---
 
@@ -1865,7 +1863,7 @@ Ne pas utiliser `cat` ou une commande équivalente sur ce fichier.
 
 Les commandes Docker Compose restent disponibles pour le diagnostic manuel.
 
-Cependant, comme chaque instance possède son propre nom de projet Compose, il est préférable d'utiliser `opencode-project-py`.
+Cependant, comme chaque instance possède son propre nom de projet Compose, il est préférable d'utiliser `boilersuit`.
 
 Commandes génériques :
 
@@ -1893,7 +1891,7 @@ docker compose down
 d'environnement de l'instance (`--env-file .env.d/<instance>.env` et
 `-p <nom projet Compose>`), sans quoi Compose ne peut pas interpoler les
 variables de `compose.yaml` (erreur du type « empty section between
-colons »). Préférez `./opencode-project-py build`, `restart`, `status`, etc.
+colons »). Préférez `./boilersuit build`, `restart`, `status`, etc.
 qui passent toujours le bon environnement.
 
 Pour une instance donnée, le nom du projet Compose est calculé à partir du nom du projet et du hash de son chemin.
@@ -1911,13 +1909,13 @@ opencode-refonte-stgs-985d7c
 Après une modification du `Dockerfile` ou une mise à jour d'OpenCode :
 
 ```bash
-./opencode-project-py build /home/slavielle/workspace/mon-projet
+./boilersuit build /home/slavielle/workspace/mon-projet
 ```
 
 Puis redémarrer l'instance concernée :
 
 ```bash
-./opencode-project-py restart /home/slavielle/workspace/mon-projet
+./boilersuit restart /home/slavielle/workspace/mon-projet
 ```
 
 Le script utilise le même fichier `compose.yaml` pour toutes les
@@ -1938,20 +1936,20 @@ et `project-runner/` n'y est pas copié : il est monté depuis le checkout,
 aux mêmes chemins que sur l'hôte.
 
 ```bash
-./opencode-project-py outillage build
+./boilersuit outillage build
 ```
 
 Passage en mode container — commande dédiée (enregistrée pour le
 checkout) ou variable par commande :
 
 ```bash
-./opencode-project-py runtime container     # active durablement
-./opencode-project-py runtime               # mode effectif et sa source
-./opencode-project-py runtime host          # revient au mode classique
+./boilersuit runtime container     # active durablement
+./boilersuit runtime               # mode effectif et sa source
+./boilersuit runtime host          # revient au mode classique
 ```
 
 ```bash
-OPENCODE_PROJECT_RUNTIME=container ./opencode-project-py start /chemin/du/projet
+OPENCODE_PROJECT_RUNTIME=container ./boilersuit start /chemin/du/projet
 ```
 
 `OPENCODE_PROJECT_RUNTIME` vaut `host` (défaut) ou `container` et **prime**
@@ -2056,13 +2054,13 @@ curl -s -o /dev/null -w '%{http_code}\n' \
 ## Vérifier son état
 
 ```bash
-./opencode-project-py status /home/slavielle/workspace/refonte-stgs
+./boilersuit status /home/slavielle/workspace/refonte-stgs
 ```
 
 ou :
 
 ```bash
-./opencode-project-py diagnose /home/slavielle/workspace/refonte-stgs
+./boilersuit diagnose /home/slavielle/workspace/refonte-stgs
 ```
 
 Le `diagnose` vérifie notamment le jeton (présence du fichier, test
@@ -2071,7 +2069,7 @@ contre l'API GitLab).
 Après un changement de jeton :
 
 ```bash
-./opencode-project-py restart /home/slavielle/workspace/refonte-stgs
+./boilersuit restart /home/slavielle/workspace/refonte-stgs
 ```
 
 Le `restart` recrée le conteneur avec le nouveau jeton.
@@ -2148,13 +2146,13 @@ et redémarrer l'instance.
 ## Vérifier son état
 
 ```bash
-./opencode-project-py status /home/slavielle/workspace/<projet>
+./boilersuit status /home/slavielle/workspace/<projet>
 ```
 
 ou :
 
 ```bash
-./opencode-project-py diagnose /home/slavielle/workspace/<projet>
+./boilersuit diagnose /home/slavielle/workspace/<projet>
 ```
 
 Le `diagnose` vérifie notamment la clé (présence du fichier, poignée de
@@ -2163,7 +2161,7 @@ main `initialize` contre le serveur MCP Penpot).
 Après un changement de clé :
 
 ```bash
-./opencode-project-py restart /home/slavielle/workspace/<projet>
+./boilersuit restart /home/slavielle/workspace/<projet>
 ```
 
 Le `restart` recrée le conteneur avec la nouvelle clé.
@@ -2282,7 +2280,7 @@ Dockerfile
 README.md
 .gitignore
 opencode-project
-opencode-project-py
+boilersuit
 config/opencode.jsonc
 skills/
 ```
@@ -2323,7 +2321,7 @@ est également situé en dehors du dépôt.
 Pour démarrer un projet :
 
 ```bash
-./opencode-project-py start /home/slavielle/workspace/mon-projet
+./boilersuit start /home/slavielle/workspace/mon-projet
 ```
 
 Le script :
@@ -2352,31 +2350,31 @@ OpenCode Desktop
 Pour arrêter :
 
 ```bash
-./opencode-project-py stop /home/slavielle/workspace/mon-projet
+./boilersuit stop /home/slavielle/workspace/mon-projet
 ```
 
 Pour redémarrer :
 
 ```bash
-./opencode-project-py restart /home/slavielle/workspace/mon-projet
+./boilersuit restart /home/slavielle/workspace/mon-projet
 ```
 
 Pour vérifier :
 
 ```bash
-./opencode-project-py status /home/slavielle/workspace/mon-projet
+./boilersuit status /home/slavielle/workspace/mon-projet
 ```
 
 Pour diagnostiquer :
 
 ```bash
-./opencode-project-py diagnose /home/slavielle/workspace/mon-projet
+./boilersuit diagnose /home/slavielle/workspace/mon-projet
 ```
 
 Pour supprimer l'instance OpenCode tout en conservant le projet source :
 
 ```bash
-./opencode-project-py forget /home/slavielle/workspace/mon-projet
+./boilersuit forget /home/slavielle/workspace/mon-projet
 ```
 
 ---

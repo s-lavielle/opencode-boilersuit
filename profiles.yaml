@@ -12,7 +12,7 @@
 #   includes    : assets du profil, listes en forme bloc
 #                 (clés : modules, skills, rules, contexts).
 #
-# Vérification : ./opencode-project-py profile list
+# Vérification : ./boilersuit profile list
 profiles:
   preparation-projet:
     description: "Préparation de projet : contexte, assets, sauvegardes."
