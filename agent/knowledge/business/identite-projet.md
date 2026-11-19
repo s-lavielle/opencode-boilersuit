@@ -27,3 +27,9 @@ Les identifiants internes ont volontairement gardé le préfixe
 
 Le checkout, lui, vit désormais dans `~/opencode-boilersuit` (chemin
 libre en principe — voir `project/architecture-execution.md`).
+
+## La commande
+
+La commande de référence porte le nom du projet : **`./boilersuit`**
+(ex-`opencode-project-py`). L'ancien script bash `./opencode-project` a
+été supprimé en 2026-11-19.
