@@ -416,7 +416,7 @@ modules/
 │   ├── rules/           règles chargées avec le module
 │   └── plugin/          plugins OpenCode chargés avec le module
 ├── thunderbird/         sans image (binaire monté depuis l'hôte, optionnel)
-├── mail-imap/           sans image (binaire monté depuis l'hôte, jamais d'envoi)
+├── mail-imap/           image : binaire téléchargé et vérifié au build (jamais d'envoi)
 ├── penpot/              sans image (MCP distant officiel, clé MCP)
 ├── playwright/          image + fragment X11/seccomp
 └── project-runner/      fragment socket + règles worktrees
@@ -439,7 +439,7 @@ Pour un module, la note résume ce que son activation implique :
 MODULE          ÉTAT     APRÈS ACTIVATION                  DESCRIPTION
 --------------  -------  -------------------------------  -----------------------------
 gitlab          actif    rebuild image, restart, prérequis  Tickets, issues, MR et disc…
-mail-imap       inactif  restart, prérequis                 Emails (lecture, recherche, brou…
+mail-imap       inactif  rebuild image, restart, prérequis  Emails (lecture, recherche, brou…
 gortex          inactif  rebuild image, restart             Graphe de connaissance du d…
 thunderbird     inactif  restart, prérequis                 Emails (lecture, recherche…
 ```
@@ -970,13 +970,10 @@ dans le `HOME` de l'instance par `boilersuit asset enable|disable`
 (voir [Skills](#skills-fonctionnalités-activables)). OpenCode les découvre
 dans le répertoire `skills/` de sa configuration.
 
-Le binaire `imap-draft-mcp` (module `mail-imap`) est monté en lecture seule :
-
-```text
-${HOME}/imap-draft-mcp:/opt/imap-draft-mcp:ro
-```
-
-Ses identifiants IMAP sont fournis par un fichier `env_file` non versionné :
+Le binaire `imap-draft-mcp` (module `mail-imap`) est installé dans l'image au
+build par `modules/mail-imap/image/install.sh` (téléchargement vérifié par
+SHA256 épinglé). Ses identifiants IMAP sont fournis par un fichier
+`env_file` non versionné :
 
 ```text
 ${HOME}/.config/opencode/imap-mcp.env
@@ -1008,8 +1005,8 @@ client mail de l'utilisateur.
 
 Il est fourni par le module `mail-imap` (`modules/mail-imap/`) via le
 binaire [`imap-draft-mcp`](https://github.com/zedong-peng/imap-draft-mcp)
-(licence MIT) : le binaire vit sur l'hôte et est monté par le fragment
-Compose du module. Voir
+(licence MIT) : téléchargé et vérifié (SHA256 épinglé) dans l'image au
+build par `image/install.sh` du module. Voir
 [Modules](#modules-fonctionnalités-activables) pour l'activation.
 
 Architecture :
@@ -1019,24 +1016,22 @@ OpenCode
    │
    │ stdio
    ▼
-imap-draft-mcp-linux-amd64
+imap-draft-mcp (dans l'image)
    │
    │ IMAP :993
    ▼
 Serveur IMAP du fournisseur
 ```
 
-Le binaire est installé sur l'hôte :
+Le binaire est installé dans l'image sous :
 
 ```text
-~/imap-draft-mcp/imap-draft-mcp-linux-amd64
+/usr/local/bin/imap-draft-mcp
 ```
 
-Il est monté dans le conteneur sous :
-
-```text
-/opt/imap-draft-mcp/imap-draft-mcp-linux-amd64
-```
+La version et l'empreinte SHA256 sont épinglées dans
+`modules/mail-imap/image/install.sh` : une mise à jour s'y fait en une
+ligne, puis `build` — tout est tracé dans Git.
 
 Les identifiants IMAP sont fournis par le fichier d'environnement :
 
@@ -1917,7 +1912,7 @@ Résultat attendu :
 
 ```bash
 docker compose exec -T opencode \
-  sh -c 'ls -l /opt/imap-draft-mcp/imap-draft-mcp-linux-amd64'
+  sh -c 'ls -l /usr/local/bin/imap-draft-mcp'
 ```
 
 ---
@@ -2274,15 +2269,16 @@ Le serveur `mail-imap` est déclaré comme MCP local :
 "mail-imap": {
   "type": "local",
   "command": [
-    "/opt/imap-draft-mcp/imap-draft-mcp-linux-amd64"
+    "/usr/local/bin/imap-draft-mcp"
   ]
 }
 ```
 
-Le binaire est fourni au conteneur par :
+Le binaire est installé dans l'image au build (script du module, exécuté
+par le Dockerfile uniquement si le module est actif) :
 
-```yaml
-- ${HOME}/imap-draft-mcp:/opt/imap-draft-mcp:ro
+```text
+/usr/local/bin/imap-draft-mcp
 ```
 
 Les identifiants IMAP sont fournis par :
@@ -2293,9 +2289,9 @@ env_file:
     required: false
 ```
 
-Le montage est en lecture seule ; le fichier d'identifiants n'est jamais
-versionné. Les trois outils (`search`, `read`, `draft`) ne couvrent ni
-l'envoi ni la suppression : c'est structurel, pas une convention.
+Le fichier d'identifiants n'est jamais versionné. Les trois outils
+(`search`, `read`, `draft`) ne couvrent ni l'envoi ni la suppression :
+c'est structurel, pas une convention.
 
 ---
 
@@ -2340,7 +2336,7 @@ Les principales mesures d'isolation sont :
 * le conteneur utilise l'UID/GID de l'utilisateur ;
 * `no-new-privileges` est activé ;
 * le serveur OpenCode est accessible localement ;
-* le binaire imap-draft-mcp est monté en lecture seule ;
+* le binaire imap-draft-mcp est téléchargé au build avec vérification SHA256 (empreinte épinglée) ;
 * le MCP mail-imap ne sait ni envoyer ni supprimer de messages ;
 * les identifiants IMAP sont fournis par un fichier `env_file` non versionné ;
 * le binaire Thunderbird MCP est monté en lecture seule ;
@@ -2449,10 +2445,9 @@ Le répertoire :
 
 est également situé en dehors du dépôt.
 
-Même règle pour les éléments du module `mail-imap` :
+Même règle pour le fichier d'identifiants du module `mail-imap` :
 
 ```text
-~/imap-draft-mcp/
 ~/.config/opencode/imap-mcp.env
 ```
 

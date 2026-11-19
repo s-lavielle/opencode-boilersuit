@@ -14,12 +14,13 @@ if [ -z "${EMAIL_CREDENTIALS:-}" ]; then
     exit 1
 fi
 
-if [ ! -x /opt/imap-draft-mcp/imap-draft-mcp-linux-amd64 ]; then
-    echo "PROBLEME binaire imap-draft-mcp absent du conteneur" >&2
-    echo "Téléchargez la release (avec vérification SHA256SUMS) dans" >&2
-    echo "~/imap-draft-mcp/ sur l'hôte — voir INSTALL.md." >&2
+if [ ! -x /usr/local/bin/imap-draft-mcp ]; then
+    echo "PROBLEME binaire imap-draft-mcp absent de l'image" >&2
+    echo "Le module n'etait pas actif au build : activer le module puis" >&2
+    echo "rebâtir l'image (./boilersuit asset enable <projet> mail-imap" >&2
+    echo "--type module, puis build + restart) — voir INSTALL.md." >&2
     exit 1
 fi
 
-echo "EMAIL_CREDENTIALS présent, binaire imap-draft-mcp en place"
+echo "EMAIL_CREDENTIALS présent, binaire imap-draft-mcp installé dans l'image"
 exit 0

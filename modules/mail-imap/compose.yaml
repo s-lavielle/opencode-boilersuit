@@ -7,6 +7,3 @@ services:
       # (status, list…) fonctionner même sans ce fichier.
       - path: ${HOME}/.config/opencode/imap-mcp.env
         required: false
-    volumes:
-      # imap-draft-mcp (binaire statique hébergé sur l'hôte)
-      - ${HOME}/imap-draft-mcp:/opt/imap-draft-mcp:ro
