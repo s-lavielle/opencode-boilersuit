@@ -20,7 +20,8 @@ Prérequis sur l'hôte :
 | Git, curl, bash, coreutils, iproute2 (`ss`) | — | oui |
 | Python 3.13+ (venv) | — | mode classique (runner MCP) — inutile en mode container |
 | OpenCode Desktop | — | oui (client graphique) |
-| Thunderbird + extension « MCP Server » + binaire `thunderbird-mcp` | Thunderbird 140 ESR / MCP 0.1.1 | non (voir § 2.3 et § 5) |
+| Binaire `imap-draft-mcp` (module `mail-imap`) | 0.2.0 | non (voir § 2.3 et § 5) |
+| Thunderbird + extension « MCP Server » + binaire `thunderbird-mcp` | Thunderbird 140 ESR / MCP 0.1.1 | non (voir § 2.4 et § 5) |
 | Jeton d'accès GitLab (PAT, scope `api`) | — | non (voir § 5) |
 | Clés API des fournisseurs de modèles (MiMo, OVHcloud) | — | oui (modèles IA) |
 
@@ -32,10 +33,11 @@ Prérequis sur l'hôte :
    en mode container)
 3. Créer les fichiers de jetons dans ~/.config/opencode/
 4. Vérifier la session graphique (X11)
-5. (Optionnel) Installer Thunderbird MCP
-6. Démarrer un premier projet : ./boilersuit start <projet>
-7. Connecter OpenCode Desktop : ./boilersuit pair <projet>
-8. Vérifier : ./boilersuit diagnose <projet>
+5. Installer le MCP mail-imap (imap-draft-mcp)
+6. (Optionnel) Installer Thunderbird MCP
+7. Démarrer un premier projet : ./boilersuit start <projet>
+8. Connecter OpenCode Desktop : ./boilersuit pair <projet>
+9. Vérifier : ./boilersuit diagnose <projet>
 ```
 
 ---
@@ -121,6 +123,7 @@ Compose injecte ces fichiers dans le conteneur. Les créer dans
 | `~/.config/opencode/mimo-token-plan.env` | `MIMO_API_KEY=…` | clé API MiMo (Token Plan Xiaomi) | oui (modèle par défaut) |
 | `~/.config/opencode/ovh-ai-endpoints.env` | `OVH_AI_ENDPOINTS_ACCESS_TOKEN=…` | clé API OVHcloud AI Endpoints | oui (exigé par `compose.yaml`) |
 | `~/.config/opencode/gitlab-mcp.env` | `MCP_GITLAB_TOKEN=glpat-…` | PAT GitLab, scope `api` | non (MCP GitLab) |
+| `~/.config/opencode/imap-mcp.env` | `EMAIL_CREDENTIALS=adresse:mot-de-passe:hôte-imap` | identifiants IMAP (mot de passe d'application de préférence) | non (MCP mail-imap, voir § 2.3) |
 
 Création :
 
@@ -194,10 +197,76 @@ pour revenir au classique, `runtime` pour l'état) ; la variable
 et prime sur l'enregistré. Les deux modes exécutent le même code, monté
 depuis le checkout. Détail des montages : README, « Image d'outillage ».
 
-### 2.3 Thunderbird MCP (optionnel)
+### 2.3 MCP mail-imap (par défaut)
 
-Configuration par défaut : Thunderbird et son MCP sont attendus. Voir § 5 pour
-un déploiement sans Thunderbird.
+Le MCP mail-imap est le projet open source (licence MIT)
+[`zedong-peng/imap-draft-mcp`](https://github.com/zedong-peng/imap-draft-mcp) :
+un binaire statique qui parle directement au serveur IMAP du fournisseur.
+Il expose trois outils (`search`, `read`, `draft`) et ne sait **ni envoyer
+ni supprimer** : le binaire ne contient aucun code SMTP, l'envoi reste
+humain. Les brouillons préparés par les agents sont relus et envoyés
+depuis le client mail de l'utilisateur.
+
+```text
+OpenCode ──stdio──▶ imap-draft-mcp-linux-amd64 ──IMAP :993──▶ serveur IMAP du fournisseur
+```
+
+Prérequis :
+
+* une boîte mail IMAP avec mot de passe (ou **mot de passe
+  d'application**, de préférence) ;
+* le binaire `imap-draft-mcp-linux-amd64` (v0.2.0) dans `~/imap-draft-mcp/`.
+
+#### Binaire
+
+Télécharger l'asset `imap-draft-mcp-linux-amd64` de la
+[release v0.2.0](https://github.com/zedong-peng/imap-draft-mcp/releases/tag/v0.2.0)
+et vérifier son intégrité :
+
+```bash
+mkdir -p ~/imap-draft-mcp
+cd ~/imap-draft-mcp
+curl -fsSL -O https://github.com/zedong-peng/imap-draft-mcp/releases/download/v0.2.0/imap-draft-mcp-linux-amd64
+curl -fsSL -O https://github.com/zedong-peng/imap-draft-mcp/releases/download/v0.2.0/SHA256SUMS
+sha256sum -c --ignore-missing SHA256SUMS
+chmod +x imap-draft-mcp-linux-amd64
+ls -l ~/imap-draft-mcp/imap-draft-mcp-linux-amd64
+```
+
+La vérification doit répondre `imap-draft-mcp-linux-amd64: OK`.
+
+#### Identifiants IMAP
+
+Créer le fichier de credentials :
+
+```bash
+printf 'EMAIL_CREDENTIALS=%s\n' 'adresse@exemple.fr:mot-de-passe:imap.fournisseur.fr' \
+  > ~/.config/opencode/imap-mcp.env
+chmod 600 ~/.config/opencode/imap-mcp.env
+ls -l ~/.config/opencode/imap-mcp.env
+```
+
+Format : `adresse:mot-de-passe[:hôte-imap[:port]]` — sans hôte, il est
+deviné depuis le domaine ; port 993 avec TLS par défaut.
+
+⚠️ `~/.config/opencode/imap-mcp.env` est un secret : ne jamais le
+versionner ni en afficher le contenu (`cat` interdit).
+
+#### Vérification
+
+```bash
+./boilersuit diagnose /chemin/du/projet
+```
+
+Le diagnostic vérifie la présence de `EMAIL_CREDENTIALS` dans le conteneur
+et celle du binaire monté (`modules/mail-imap/check.sh`).
+
+### 2.4 Thunderbird MCP (optionnel)
+
+Module optionnel : voir § 5 pour un déploiement sans Thunderbird. Les
+emails sont par défaut accessibles sans Thunderbird via le MCP mail-imap
+(§ 2.3) ; ce module couvre en plus les contacts et calendriers *via*
+Thunderbird.
 
 Le Thunderbird MCP est le projet open source (licence MIT)
 [`mareurs/thunderbird-mcp`](https://github.com/mareurs/thunderbird-mcp) :
@@ -269,7 +338,7 @@ répond ; `000` ou timeout = extension inactive ou non installée.
 Limites connues du MCP (staléité IMAP, dossier spam, `create_event`
 dialogué…) : voir le README du projet amont.
 
-### 2.4 Adapter la configuration à son GitLab (si MCP GitLab)
+### 2.5 Adapter la configuration à son GitLab (si MCP GitLab)
 
 L'URL de l'API GitLab est écrite dans `config/opencode.jsonc`
 (`GITLAB_API_URL`, instance `gitlab.makina-corpus.net`). Pour une autre
@@ -374,13 +443,21 @@ Résultat attendu pour `status` :
 [OK] Serveur : ACTIF
 
 ✓ gitlab          connected
-✓ thunderbird     connected
+✓ mail-imap       connected
 ```
 
-## 5. Déploiement allégé (sans Thunderbird et/ou sans GitLab)
+## 5. Déploiement allégé (sans mail-imap, sans Thunderbird et/ou sans GitLab)
 
-La configuration par défaut suppose Thunderbird et un jeton GitLab. Pour s'en
-passer, adapter les fichiers de configuration **avant** le premier démarrage.
+La configuration par défaut suppose le MCP mail-imap et un jeton GitLab.
+Pour s'en passer, adapter les fichiers de configuration **avant** le
+premier démarrage.
+
+Sans MCP mail-imap :
+
+* ne pas installer le binaire `~/imap-draft-mcp/` ni le fichier
+  `~/.config/opencode/imap-mcp.env` (prérequis non bloquants —
+  `required: false` côté Compose) ;
+* dans `config/opencode.jsonc`, retirer le bloc `mail-imap` de `mcp.servers`.
 
 Sans Thunderbird MCP :
 
@@ -461,7 +538,8 @@ l'instance sont perdues.
 | `permission denied` sur le socket Docker | utilisateur hors du groupe `docker` | ajouter au groupe, re-login |
 | `Démarrage du runner MCP…` puis échec | mode classique : venv absent ou Python < 3.13 ; mode container : image d'outillage absente | § 2.2 |
 | `MCP GitLab n'est pas connecté` | jeton absent/expiré ou image non reconstruite | `./boilersuit diagnose <projet>` ; puis `build` + `restart` |
-| Thunderbird MCP `disconnected` | extension inactive ou binaire/fichier d'authentification absents | § 2.3, puis `restart` |
+| Thunderbird MCP `disconnected` | extension inactive ou binaire/fichier d'authentification absents | § 2.4, puis `restart` |
+| mail-imap `disconnected` | `EMAIL_CREDENTIALS` absent ou binaire `~/imap-draft-mcp` non monté | § 2.3, puis `restart` |
 | port déjà attribué inattendu | réservation conservée dans `opencode-home/.ports` | normal : `forget` libère le port |
 | Chromium ne s'affiche pas | pas de session X11 / droits X | § 1.2 ; vérifier `xhost` et `/tmp/.X11-unix` |
 

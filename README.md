@@ -13,7 +13,9 @@ Le script `boilersuit` permet de gérer plusieurs projets OpenCode **simultaném
 La configuration intègre deux serveurs MCP :
 
 * **GitLab MCP** (tiers `@zereight/mcp-gitlab`) avec authentification par jeton d'accès GitLab (PAT) ;
-* **Thunderbird MCP** local permettant à OpenCode d'accéder aux emails, contacts et calendriers Thunderbird.
+* **mail-imap MCP** (`imap-draft-mcp`) permettant à OpenCode de lire les emails et d'en préparer des brouillons — l'envoi reste toujours humain.
+
+Le **Thunderbird MCP** (accès aux emails, contacts et calendriers *via* Thunderbird) reste disponible en module optionnel.
 
 > **Déploiement sur une nouvelle machine :** voir [INSTALL.md](INSTALL.md) —
 > prérequis (outils de l'hôte, session graphique, jetons), installation pas à
@@ -30,8 +32,9 @@ Environnement utilisé :
 * Docker Compose 5.5.0
 * OpenCode Desktop
 * OpenCode Server 2.0.29
-* Thunderbird 140.7.1 ESR
-* Thunderbird MCP 0.1.1
+* imap-draft-mcp 0.2.0 (module `mail-imap`)
+* Thunderbird 140.7.1 ESR (module `thunderbird`, optionnel)
+* Thunderbird MCP 0.1.1 (module `thunderbird`, optionnel)
 
 ---
 
@@ -42,19 +45,19 @@ Environnement utilisé :
                               │
                  ┌────────────┴────────────┐
                  │                         │
-          OpenCode Desktop          Thunderbird
-                 │                         │
-                 │ HTTP                    │ HTTP :45678
-                 │                         │
-                 ▼                         ▼
-        ┌───────────────────────┐      Extension Thunderbird
-        │  opencode-boilersuit  │             MCP
-        │      instance 1       │
-        └───────────┬───────────┘
-                    │
-                    ├── Projet A
-                    ├── GitLab MCP
-                    └── Thunderbird MCP
+          OpenCode Desktop          Serveur IMAP
+                 │                   (fournisseur mail)
+                 │ HTTP                    ▲
+                 │                         │ IMAP :993
+                 ▼                         │
+        ┌───────────────────────┐          │
+        │  opencode-boilersuit  │   imap-draft-mcp
+        │      instance 1       │   (MCP mail-imap)
+        └───────────┬───────────┘          │
+                    │                      │ stdio
+                    ├── Projet A           │
+                    ├── GitLab MCP         │
+                    └── mail-imap MCP ─────┘
 
 
         ┌───────────────────────┐
@@ -64,10 +67,14 @@ Environnement utilisé :
                     │
                     ├── Projet B
                     ├── GitLab MCP
-                    └── Thunderbird MCP
+                    └── mail-imap MCP ───▶ imap-draft-mcp ───▶ IMAP
 ```
 
 Chaque projet possède sa propre instance OpenCode.
+
+> Le module `thunderbird` (optionnel) ajoute la chaîne Thunderbird MCP :
+> OpenCode → binaire → extension Thunderbird (HTTP 127.0.0.1:45678) →
+> Thunderbird. Voir [INSTALL.md](INSTALL.md) § 2.4.
 
 Par exemple :
 
@@ -100,7 +107,10 @@ network_mode: host
 
 Le serveur OpenCode écoute sur un port localhost propre à chaque instance.
 
-Le réseau de l'hôte est utilisé notamment pour permettre au Thunderbird MCP d'accéder à l'extension Thunderbird via :
+Le réseau de l'hôte est utilisé pour les accès sortants des MCP : le MCP
+`mail-imap` (`imap-draft-mcp`) parle au serveur IMAP du fournisseur
+(IMAP/TLS :993). Il permet aussi au Thunderbird MCP (module optionnel)
+d'accéder à l'extension Thunderbird via :
 
 ```text
 127.0.0.1:45678
@@ -405,7 +415,8 @@ modules/
 │   ├── check.sh         vérifications spécifiques du diagnostic (optionnel)
 │   ├── rules/           règles chargées avec le module
 │   └── plugin/          plugins OpenCode chargés avec le module
-├── thunderbird/         sans image (binaire monté depuis l'hôte)
+├── thunderbird/         sans image (binaire monté depuis l'hôte, optionnel)
+├── mail-imap/           sans image (binaire monté depuis l'hôte, jamais d'envoi)
 ├── penpot/              sans image (MCP distant officiel, clé MCP)
 ├── playwright/          image + fragment X11/seccomp
 └── project-runner/      fragment socket + règles worktrees
@@ -428,6 +439,7 @@ Pour un module, la note résume ce que son activation implique :
 MODULE          ÉTAT     APRÈS ACTIVATION                  DESCRIPTION
 --------------  -------  -------------------------------  -----------------------------
 gitlab          actif    rebuild image, restart, prérequis  Tickets, issues, MR et disc…
+mail-imap       inactif  restart, prérequis                 Emails (lecture, recherche, brou…
 gortex          inactif  rebuild image, restart             Graphe de connaissance du d…
 thunderbird     inactif  restart, prérequis                 Emails (lecture, recherche…
 ```
@@ -853,7 +865,8 @@ Il ne doit jamais être versionné dans Git.
 
 L'image OpenCode est construite localement à partir de Debian Bookworm Slim.
 
-Cette approche est utilisée car le binaire Linux du Thunderbird MCP nécessite un environnement compatible **glibc**.
+Cette approche est utilisée car le binaire Linux du Thunderbird MCP (module
+optionnel) nécessite un environnement compatible **glibc**.
 
 Le Dockerfile installe OpenCode Server 2.0.29 via le binaire du paquet npm versionné `@opencode/cli-linux-x64` :
 
@@ -904,8 +917,8 @@ Le port et le projet réellement utilisés sont fournis par `compose.yaml` et `b
 Le fichier `compose.yaml` définit une instance OpenCode générique (cœur).
 
 Les paramètres spécifiques au projet sont injectés par `.env`. Les parties
-propres aux modules (jeton GitLab, clé Penpot, montages Thunderbird,
-X11/seccomp Playwright, socket du runner) vivent dans
+propres aux modules (jeton GitLab, clé Penpot, identifiants IMAP,
+montages Thunderbird, X11/seccomp Playwright, socket du runner) vivent dans
 `modules/<nom>/compose.yaml` et
 sont fusionnées automatiquement selon les modules actifs de l'instance.
 
@@ -957,15 +970,23 @@ dans le `HOME` de l'instance par `boilersuit asset enable|disable`
 (voir [Skills](#skills-fonctionnalités-activables)). OpenCode les découvre
 dans le répertoire `skills/` de sa configuration.
 
-Le Thunderbird MCP est monté en lecture seule :
+Le binaire `imap-draft-mcp` (module `mail-imap`) est monté en lecture seule :
+
+```text
+${HOME}/imap-draft-mcp:/opt/imap-draft-mcp:ro
+```
+
+Ses identifiants IMAP sont fournis par un fichier `env_file` non versionné :
+
+```text
+${HOME}/.config/opencode/imap-mcp.env
+```
+
+Le Thunderbird MCP (module optionnel) monte en lecture seule son binaire et
+son fichier d'authentification :
 
 ```text
 ${HOME}/thunderbird-mcp:/opt/thunderbird-mcp:ro
-```
-
-Le fichier d'authentification Thunderbird MCP est également monté en lecture seule :
-
-```text
 ${HOME}/.thunderbird-mcp-auth:/tmp/opencode-home/.thunderbird-mcp-auth:ro
 ```
 
@@ -978,7 +999,62 @@ security_opt:
 
 ---
 
-# Thunderbird MCP
+# MCP mail-imap
+
+Le serveur `mail-imap` donne accès à la boîte mail : recherche, lecture et
+préparation de brouillons. Il ne sait **ni envoyer ni supprimer** — le
+binaire ne contient aucun code SMTP : l'envoi reste humain, depuis le
+client mail de l'utilisateur.
+
+Il est fourni par le module `mail-imap` (`modules/mail-imap/`) via le
+binaire [`imap-draft-mcp`](https://github.com/zedong-peng/imap-draft-mcp)
+(licence MIT) : le binaire vit sur l'hôte et est monté par le fragment
+Compose du module. Voir
+[Modules](#modules-fonctionnalités-activables) pour l'activation.
+
+Architecture :
+
+```text
+OpenCode
+   │
+   │ stdio
+   ▼
+imap-draft-mcp-linux-amd64
+   │
+   │ IMAP :993
+   ▼
+Serveur IMAP du fournisseur
+```
+
+Le binaire est installé sur l'hôte :
+
+```text
+~/imap-draft-mcp/imap-draft-mcp-linux-amd64
+```
+
+Il est monté dans le conteneur sous :
+
+```text
+/opt/imap-draft-mcp/imap-draft-mcp-linux-amd64
+```
+
+Les identifiants IMAP sont fournis par le fichier d'environnement :
+
+```text
+~/.config/opencode/imap-mcp.env
+```
+
+contenant la variable `EMAIL_CREDENTIALS`
+(`adresse:mot-de-passe[:hôte-imap[:port]]`, mot de passe d'application de
+préférence). Ce fichier contient un secret et ne doit jamais être
+versionné. Ne jamais afficher son contenu avec `cat` ou une commande
+équivalente.
+
+Procédure détaillée : [INSTALL.md](INSTALL.md) § 2.3.
+
+---
+
+# Thunderbird MCP (optionnel)
 
 Le Thunderbird MCP permet à OpenCode d'accéder à Thunderbird via un serveur MCP local.
 
@@ -1034,14 +1110,14 @@ Ne jamais afficher son contenu avec `cat` ou une commande équivalente.
 
 ---
 
-# Installation Thunderbird MCP
+# Installation Thunderbird MCP (optionnel)
 
 L'extension MCP Server doit être installée et active dans Thunderbird.
 
 Source : [`mareurs/thunderbird-mcp`](https://github.com/mareurs/thunderbird-mcp)
 (licence MIT) — la [release v0.1.1](https://github.com/mareurs/thunderbird-mcp/releases/tag/v0.1.1)
 contient `mcp-server.xpi` (extension) et `thunderbird-mcp-linux-x86_64`
-(binaire). Procédure détaillée : [INSTALL.md](INSTALL.md) § 2.3.
+(binaire). Procédure détaillée : [INSTALL.md](INSTALL.md) § 2.4.
 
 Le binaire doit être disponible :
 
@@ -1270,7 +1346,7 @@ Projet : /home/slavielle/workspace/refonte-stgs
 ========================================
 
 ✓ gitlab          connected
-✓ thunderbird     connected
+✓ mail-imap       connected
 ```
 
 ---
@@ -1292,7 +1368,7 @@ Elle vérifie notamment :
 * la présence du fichier de jeton GitLab ;
 * l'injection du jeton dans le conteneur ;
 * la connexion MCP GitLab ;
-* la connexion Thunderbird MCP.
+* la présence des identifiants IMAP et la connexion au MCP mail-imap.
 
 Cette commande est recommandée en premier en cas de problème.
 
@@ -1832,12 +1908,34 @@ Résultat attendu :
 ```text
 ✓ gitlab          connected
 ✓ penpot          connected
-✓ thunderbird     connected
+✓ mail-imap       connected
 ```
 
 ---
 
-## Binaire Thunderbird MCP
+## Binaire imap-draft-mcp
+
+```bash
+docker compose exec -T opencode \
+  sh -c 'ls -l /opt/imap-draft-mcp/imap-draft-mcp-linux-amd64'
+```
+
+---
+
+## Identifiants IMAP
+
+Vérifier l'injection de la variable (sans jamais afficher sa valeur) :
+
+```bash
+docker compose exec -T opencode sh -c 'env | grep -c EMAIL_CREDENTIALS'
+```
+
+Le résultat attendu est `1`. Ne pas utiliser `cat`, `env | grep EMAIL_`
+ou une commande équivalente qui afficherait le secret.
+
+---
+
+## Binaire Thunderbird MCP (optionnel)
 
 ```bash
 docker compose exec -T opencode \
@@ -1846,7 +1944,7 @@ docker compose exec -T opencode \
 
 ---
 
-## Authentification Thunderbird MCP
+## Authentification Thunderbird MCP (optionnel)
 
 Vérifier uniquement l'existence du fichier :
 
@@ -2168,7 +2266,40 @@ Le `restart` recrée le conteneur avec la nouvelle clé.
 
 ---
 
-# MCP Thunderbird
+# MCP mail-imap
+
+Le serveur `mail-imap` est déclaré comme MCP local :
+
+```jsonc
+"mail-imap": {
+  "type": "local",
+  "command": [
+    "/opt/imap-draft-mcp/imap-draft-mcp-linux-amd64"
+  ]
+}
+```
+
+Le binaire est fourni au conteneur par :
+
+```yaml
+- ${HOME}/imap-draft-mcp:/opt/imap-draft-mcp:ro
+```
+
+Les identifiants IMAP sont fournis par :
+
+```yaml
+env_file:
+  - path: ${HOME}/.config/opencode/imap-mcp.env
+    required: false
+```
+
+Le montage est en lecture seule ; le fichier d'identifiants n'est jamais
+versionné. Les trois outils (`search`, `read`, `draft`) ne couvrent ni
+l'envoi ni la suppression : c'est structurel, pas une convention.
+
+---
+
+# MCP Thunderbird (optionnel)
 
 Le serveur Thunderbird est déclaré comme MCP local :
 
@@ -2209,6 +2340,9 @@ Les principales mesures d'isolation sont :
 * le conteneur utilise l'UID/GID de l'utilisateur ;
 * `no-new-privileges` est activé ;
 * le serveur OpenCode est accessible localement ;
+* le binaire imap-draft-mcp est monté en lecture seule ;
+* le MCP mail-imap ne sait ni envoyer ni supprimer de messages ;
+* les identifiants IMAP sont fournis par un fichier `env_file` non versionné ;
 * le binaire Thunderbird MCP est monté en lecture seule ;
 * le secret Thunderbird MCP est monté en lecture seule ;
 * le jeton GitLab est fourni par un fichier `env_file` non versionné ;
@@ -2226,6 +2360,7 @@ Les fichiers de jetons situés sur l'hôte sont également sensibles :
 
 ```text
 ~/.config/opencode/gitlab-mcp.env
+~/.config/opencode/imap-mcp.env
 ~/.config/opencode/mimo-token-plan.env
 ```
 
@@ -2314,6 +2449,13 @@ Le répertoire :
 
 est également situé en dehors du dépôt.
 
+Même règle pour les éléments du module `mail-imap` :
+
+```text
+~/imap-draft-mcp/
+~/.config/opencode/imap-mcp.env
+```
+
 ---
 
 # Workflow normal
@@ -2341,7 +2483,7 @@ Conteneur OpenCode
   │
   ├── Projet courant
   ├── GitLab MCP
-  └── Thunderbird MCP
+  └── mail-imap MCP
   │
   ▼
 OpenCode Desktop
@@ -2393,13 +2535,19 @@ Base de l'image Docker :
 Debian Bookworm Slim
 ```
 
-Thunderbird :
+imap-draft-mcp (module `mail-imap`) :
+
+```text
+0.2.0
+```
+
+Thunderbird (module `thunderbird`, optionnel) :
 
 ```text
 140.7.1 ESR
 ```
 
-Thunderbird MCP :
+Thunderbird MCP (module `thunderbird`, optionnel) :
 
 ```text
 0.1.1
@@ -2409,7 +2557,7 @@ MCP configurés :
 
 ```text
 GitLab
-Thunderbird
+mail-imap
 ```
 
 Port de base :
@@ -2418,7 +2566,7 @@ Port de base :
 4096
 ```
 
-Port Thunderbird MCP :
+Port Thunderbird MCP (module optionnel) :
 
 ```text
 45678
