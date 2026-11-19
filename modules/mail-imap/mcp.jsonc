@@ -1,0 +1,21 @@
+{
+  // imap-draft-mcp — binaire statique hébergé sur l'hôte et monté en
+  // lecture seule dans le conteneur (voir compose.yaml du module).
+  //
+  // Trois outils : search, read, draft. AUCUN outil d'envoi ni de
+  // suppression, et aucun code SMTP dans le binaire : l'agent prépare
+  // des brouillons, l'envoi reste humain (règle du module,
+  // rules/session-mail.md).
+  //
+  // Les identifiants IMAP sont fournis par la variable
+  // EMAIL_CREDENTIALS, injectée par le fichier hôte
+  // ~/.config/opencode/imap-mcp.env monté par le fragment compose
+  // (forme adresse:mot-de-passe[:hôte-imap[:port]]).
+  // Ne jamais les écrire dans ce fichier : il est versionné.
+  "mail-imap": {
+    "type": "local",
+    "command": [
+      "/opt/imap-draft-mcp/imap-draft-mcp-linux-amd64"
+    ]
+  }
+}
