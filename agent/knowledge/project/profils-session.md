@@ -4,7 +4,8 @@
 > `tools/profile_config/`, la commande `profile`, le plugin
 > `plugins/profiles/` et la règle `rules/profils-session.md`. Modèle
 > conceptuel : `business/assets-enfichables.md` (section « Profils de
-> session »).
+> session »). Mise à jour : 2026-11-19 — contexte chargé vs skills
+> disponibles.
 
 ## En bref
 
@@ -126,6 +127,21 @@ que le socle.
 - pourquoi les textes sont embarqués : la session ne doit dépendre
   d'aucune copie d'instance ni d'état pour lire un asset — la charge se
   suffit à elle-même, y compris en mode container.
+
+### Contexte chargé vs skills disponibles (2026-11-19)
+
+Le profil décide du **contexte chargé** (entrées d'instructions), pas de
+la **disponibilité des skills** : un skill installé dans l'instance
+reste joignable par l'outil `skill` même s'aucun profil ne le charge
+dans ses `includes` — constaté sur `maj-knowledge`, absent du profil
+`developpement`. Conséquences :
+
+- `fin-session` juge les sauvegardes proposées à la **disponibilité**
+  du skill (`sauve-context`, `maj-knowledge`), pas à son chargement par
+  le profil ;
+- enrichir un profil d'un skill change le **contexte livré** en début de
+  session (sa procédure est en contexte d'ouverture), pas son
+  accessibilité.
 
 ### Choix de conception (validés, 2026-11-17)
 
