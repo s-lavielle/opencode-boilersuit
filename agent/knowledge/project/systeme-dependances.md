@@ -4,7 +4,8 @@
 > (modules, skills, règles, fragments de contexte) — voir le modèle
 > conceptuel dans `business/assets-enfichables.md`.
 > Mise à jour : 2026-11-17 — type « context » (fragments de schéma du
-> contexte projet), vocabulaire « asset ».
+> contexte projet), vocabulaire « asset ». Mise à jour : 2026-11-19 —
+> conception « dépendances par capacité » (non implémentée).
 
 ## En bref
 
@@ -112,3 +113,82 @@ Les entrées manuscrites de `instructions` pointant vers
 réécrites par la région générée — un seul chargement. Les entrées dont
 le nom est hors catalogue ne sont pas touchées. Validé sur une copie de
 l'instance réelle de refonte-stgs (2026-11-11).
+
+## Évolution conçue : dépendances par capacité (2026-11-19, non implémentée)
+
+> Conception validée en discussion le 2026-11-19. **Non implémentée** :
+> aucun code ne la couvre encore. Documentée pour être retrouvée à
+> l'implémentation.
+
+### Pourquoi
+
+`depends.modules` nomme une **implémentation** (un module = un MCP) :
+remplacer le MCP par un équivalent casse les consommateurs, alors que
+leur besoin est « lire du mail », pas « utiliser thunderbird ». Trois
+altitudes de dépendance — prendre la plus basse qui reste honnête :
+
+| Tier | Vocabulaire | Exemple | Sens |
+|---|---|---|---|
+| Implémentation | `depends.modules` (inchangé) | `[mail-imap]` | ce module précis (quirks, plugin attaché) |
+| Produit | `produit.famille.verbe` | `gitlab.mr.get` | ce produit, n'importe quelle implémentation |
+| Transverse | `std.famille.verbe` | `std.mail.get` | ce besoin, n'importe quel produit |
+
+### Grammaire des clés (figée)
+
+Toute clé a **exactement 3 segments** : `portée.famille.verbe`. Portée :
+`std` (réservé, contrat transverse) ou un produit déclaré ; famille :
+domaine ouvert (`mail`, `issue`, `mr`) ; verbe : `get`, `send`,
+`comment`… Joker `préfixe.*` (1 ou 2 segments), interdit en milieu.
+Alternance `|` côté consommateur seulement (`gitlab.* | github.*`).
+
+### Dictionnaire (`capabilities.yaml`, un par source)
+
+- `scopes` : portées connues (`std` réservé + produits) — détection des
+  fautes de frappe dans les jokers. Les **familles restent ouvertes** :
+  pas d'énumération obligatoire d'une surface.
+- `capabilities` : une entrée par clé, **définie quand un consommateur
+  en a besoin** — elle porte le contrat (sémantique normalisée) que
+  tout raffinement engage à honorer.
+- `refines:` déclare les exceptions de raffinement.
+
+### Exigence et signature
+
+- consommateur : `depends.capabilities` (clés précises, jokers,
+  alternance) — jamais de nom d'outil ni de MCP dans la procédure, le
+  mapping outils reste dans le `rules/usage.md` du fournisseur ;
+- fournisseur : `provides` (clés précises et jokers — le joker est une
+  **promesse ouverte**, « je couvre toute la surface »), à signer **à la
+  plus basse portée honnête**. Exemple réel : `mail-imap` signe
+  `std.mail.get` (et les brouillons) mais **pas** `std.mail.send` (« jamais
+  d'envoi ») ; `thunderbird` signe `std.mail.*` ; `gitlab` signe
+  `gitlab.*` (MR, pipelines = concepts produits).
+
+### Satisfaction et raffinement
+
+- exigence de famille `f.*` = « le type présent » : satisfaite par un
+  fournisseur qui réclame `f.*` ou signe au moins une clé de `f` ;
+- exigence de clé précise `k` : satisfaite par une signature de `k`, ou
+  d'un **raffinement** de `k`, ou d'une famille qui **couvre** `k` ;
+- alternance : satisfaite si au moins une branche l'est intégralement ;
+- raffinement **mécanique** par retrait de portée (`gitlab.issue.get`
+  raffine `std.issue.get`) ; `refines:` pour les exceptions
+  (`github.pr.get` → `std.change.get`) ; les familles produit-seulement
+  (`mr`) n'ont pas de contrepartie `std`. Un raffinement est une
+  **obligation de contrat**.
+
+### Résolution
+
+Le swap de fournisseur ne casse aucun consommateur : `enable <nouveau>`
+puis `disable <l'ancien>`, sans `--cascade`, dès lors que les clés
+restent couvertes. « en attente » inchangé. Points de choix **posés à
+l'utilisateur** (jamais devinés) : fournisseur quand plusieurs couvrent
+une clé, branche d'alternance à provisionner ; message d'erreur par
+branche. Fournisseurs multiples pour une même clé : autorisés, avec
+avertissement (le routage se fait par le contexte projet et les règles
+des fournisseurs).
+
+### Migration
+
+Non cassante : `depends.modules` reste lu tel quel ; les modules
+remplissent `provides:` progressivement ; les consommateurs migrent
+vers `depends.capabilities` quand on y touche.
