@@ -156,9 +156,13 @@ marqueurs sont régénérées :
   (écrite par `asset generate --type rule`).
 
 Les marqueurs portent le nom de la commande génératrice ; les anciens
-marqueurs (avant `asset`) restent reconnus à la lecture : la région est
-remplacée au marqueur près, les instances se remettent à jour d'elles-
-mêmes.
+marqueurs restent reconnus à la lecture : la région est remplacée au
+marqueur près, les instances se remettent à jour d'elles-mêmes. Trois
+générations coexistent (2026-11-19) : `boilersuit asset` (courant),
+`opencode-project-py asset` et les formes de l'ancien découpage
+(`opencode-project module|rule`) — voir
+`tools/module_config/{regions,agents_md}.py` et leurs tests de
+non-régression.
 
 Les entrées en dehors de ces régions ne sont modifiées que pour
 nettoyer les doublons (entrées manuscrites historiques portant un
