@@ -21,7 +21,7 @@ from common.errors import CommandError  # noqa: E402
 from common.paths import REPO_ROOT  # noqa: E402
 import common.runtime as runtime  # noqa: E402
 
-LAUNCHER = REPO_ROOT / "opencode-project-py"
+LAUNCHER = REPO_ROOT / "boilersuit"
 
 
 class ModeTest(unittest.TestCase):
@@ -127,7 +127,7 @@ class LauncherTest(unittest.TestCase):
         """
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            launcher = root / "opencode-project-py"
+            launcher = root / "boilersuit"
             shutil.copy2(LAUNCHER, launcher)
             (root / "opencode-home").mkdir()
             (root / "opencode-home" / ".runtime").write_text(
@@ -157,7 +157,7 @@ class LauncherTest(unittest.TestCase):
         """
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            launcher = root / "opencode-project-py"
+            launcher = root / "boilersuit"
             shutil.copy2(LAUNCHER, launcher)
             (root / "opencode-home").mkdir()
             (root / "opencode-home" / ".runtime").write_text(

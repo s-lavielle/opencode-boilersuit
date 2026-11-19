@@ -40,7 +40,7 @@ ROOT = {
         "chaque instance OpenCode). Il décrit la structure, les types et les "
         "formats attendus. La présence est portée par les extensions x-required "
         "(obligatoire) et x-recommended (recommandé), listes de chemins points "
-        "contrôlées par opencode-project : une valeur vide (null, chaîne vide, "
+        "contrôlées par boilersuit : une valeur vide (null, chaîne vide, "
         "collection vide) est considérée comme absente. Une violation de schéma "
         "rend le contexte invalide (code de sortie 3) ; un chemin x-required "
         "absent le rend incomplet (code 1) ; un chemin x-recommended absent est "

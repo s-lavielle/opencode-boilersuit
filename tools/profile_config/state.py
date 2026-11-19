@@ -43,7 +43,7 @@ def write_manifest(config_dir: Path | str, enabled: list[str],
                    disabled: list[str]) -> None:
     lines = [
         "# Profils de session proposés pour cette instance.",
-        "# Géré par `opencode-project-py profile enable|disable` "
+        "# Géré par `boilersuit profile enable|disable` "
         "— ne pas éditer à la main.",
         "enabled:",
     ]

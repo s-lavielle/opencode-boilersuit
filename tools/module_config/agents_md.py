@@ -33,13 +33,19 @@ from .regions import splice
 CFG = "opencode.jsonc"
 AGENTS = "AGENTS.md"
 
-BEGIN = ("<!-- BEGIN loaded-rules — généré par `opencode-project-py asset` "
+BEGIN = ("<!-- BEGIN loaded-rules — généré par `boilersuit asset` "
          "(ne pas éditer) -->")
 END = "<!-- END loaded-rules -->"
 
-# Marqueur historique : reconnu à la lecture, jamais réécrit.
-LEGACY_BEGIN = ("<!-- BEGIN loaded-rules — généré par `opencode-project` "
-                "(ne pas éditer) -->")
+# Marqueurs historiques : reconnus à la lecture, jamais réécrits.
+# `opencode-project-py asset` = avant le renommage en `boilersuit`
+# (2026-11-19) ; `opencode-project` = ancien découpage par commandes.
+LEGACY_BEGINS = (
+    "<!-- BEGIN loaded-rules — généré par `opencode-project-py asset` "
+    "(ne pas éditer) -->",
+    "<!-- BEGIN loaded-rules — généré par `opencode-project` "
+    "(ne pas éditer) -->",
+)
 
 # Préfixe des entrées `instructions` propres à l'instance (HOME du conteneur).
 HOME_PREFIX = "~/.config/opencode/"
@@ -99,8 +105,7 @@ def write_agents_rules(config_dir: Path) -> list[str]:
 
     region = render_loaded_rules(blocks)
     base = agents.read_text() if agents.is_file() else ""
-    found = BEGIN if BEGIN in base else (
-        LEGACY_BEGIN if LEGACY_BEGIN in base else None)
+    found = next((m for m in (BEGIN, *LEGACY_BEGINS) if m in base), None)
     if found and END in base:
         text = splice(base, region, found, END)
     else:

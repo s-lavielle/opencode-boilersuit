@@ -21,7 +21,7 @@ import assets.state as state
 MANIFEST = "contexts.yaml"
 
 TITLE = "# Fragments de schéma actifs pour cette instance."
-HINT = ("# Géré par `opencode-project-py asset enable|disable` "
+HINT = ("# Géré par `boilersuit asset enable|disable` "
         "— ne pas éditer à la main.")
 
 

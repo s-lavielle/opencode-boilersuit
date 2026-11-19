@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Point d'entrée de la commande Python `opencode-project-py`.
+"""Point d'entrée de la commande `boilersuit`.
 
-C'est la commande de référence : l'ancien script bash `./opencode-project`,
-aujourd'hui déprécié, partage les mêmes fichiers d'état (`.env.d/`,
-`opencode-home/`, …). Les commandes d'assets (règles, skills, modules,
-fragments) ne vivent que ici, famille `asset`.
+C'est la commande de référence (ex-`opencode-project-py`) : l'ancien
+script bash `./opencode-project`, déprécié, a été supprimé — il
+partageait les mêmes fichiers d'état (`.env.d/`, `opencode-home/`, …).
+Les commandes d'assets (règles, skills, modules, fragments) vivent ici,
+famille `asset`.
 """
 
 from __future__ import annotations

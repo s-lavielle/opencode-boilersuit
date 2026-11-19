@@ -10,13 +10,13 @@ avant `ouvrir-fenetre` ou `liberer-fenetre` en cas de doute.
 
 ## Déroulé
 
-1. **Verrou et fenêtre** : `opencode-project-py worktree status <repo>` (ou
+1. **Verrou et fenêtre** : `boilersuit worktree status <repo>` (ou
    `webtest status`) — détenteur, ancienneté (péremption 30 min), mode
    d'activation, éventuellement le worktree servi.
 2. **Branche de travail** : branche courante, SHA, propreté
    (`git -C <projet> branch --show-current`, `git log --oneline -1`,
    `git status --short`).
-3. **Worktrees** : `git worktree list` (+ `opencode-project-py worktree list
+3. **Worktrees** : `git worktree list` (+ `boilersuit worktree list
    <repo>`) — chaque worktree, sa branche, son HEAD. Noter les **lots
    livrés** signalés : supprimables via `worktree close <repo> <nom>` ou
    `worktree prune <repo>` (jamais le worktree courant de la session).

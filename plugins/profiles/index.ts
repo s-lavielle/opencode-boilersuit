@@ -1,6 +1,6 @@
 // Plugin `profiles` — profils de session.
 //
-// Installé par `opencode-project-py profile generate <projet>` (ou la
+// Installé par `boilersuit profile generate <projet>` (ou la
 // synchro) dans `<config-dir>/plugins/profiles/`, avec son `data.json` :
 // profils, fermetures de dépendances précalculées, table des serveurs
 // MCP par module. Le plugin ne dépend ni du checkout opencode-boilersuit ni

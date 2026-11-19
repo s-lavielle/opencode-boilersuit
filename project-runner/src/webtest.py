@@ -22,7 +22,7 @@ Deux mécanismes d'activation, sélectionnés par `mode=` dans
   `.worktrees/.webroot-backup/` et remplacé par un lien vers le worktree.
   Nécessite un docroot complet dans le worktree (fichiers trackés).
 
-Usage CLI (utilisé par opencode-project et le MCP project-runner) :
+Usage CLI (utilisé par boilersuit et le MCP project-runner) :
 
     webtest.py reserve  <repo> --owner LABEL
     webtest.py activate <repo> <worktree> --token T
@@ -395,7 +395,7 @@ def _activate_checkout(repo: Path, feature: str) -> str:
     if not target_sha:
         raise WebtestError(
             f"Impossible de déterminer le commit du worktree {feature} depuis l'hôte. "
-            "Créez les worktrees avec 'opencode-project worktree add' (côté hôte)."
+            "Créez les worktrees avec 'boilersuit worktree add' (côté hôte)."
         )
 
     git(repo, "checkout", "--detach", target_sha)

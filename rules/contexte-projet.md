@@ -16,7 +16,7 @@ Les fichiers de contexte sont dupliqués dans le répertoire du projet,
 
 - Faits structurés (URLs, dépôt GitLab, intervenants, conventions) :
   `<projet>/agent/context/project-context.yaml`
-- État validé (généré par `opencode-project-py`) :
+- État validé (généré par `boilersuit`) :
   `<projet>/agent/context/project-context.status`
 
 `<projet>` est la racine du projet courant (OPENCODE_PROJECT).
@@ -101,7 +101,7 @@ Je peux néanmoins continuer la session.
 
 Si `state=invalid` : signaler les erreurs listées dans le fichier d'état
 (`errors=`), puis continuer. Le détail complet est donné par
-`./opencode-project-py validate-context <projet>`.
+`./boilersuit validate-context <projet>`.
 
 ## Règles
 

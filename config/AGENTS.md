@@ -38,7 +38,7 @@ contexte d'une session qui choisit « pas de profil ».
 > **Note technique.** OpenCode v2 accepte le champ `instructions` mais n'en
 > charge pas les entrées en session (issue upstream #51341). Les règles
 > listées sont donc **assemblées dans ce fichier**, en fin de document,
-> dans une région générée (`loaded-rules`) par `opencode-project-py sync`,
+> dans une région générée (`loaded-rules`) par `boilersuit sync`,
 > `asset generate` et `asset refresh-rules`. Le champ
 > `instructions` reste la liste de référence. Quand OpenCode chargera à
 > nouveau `instructions` (montée de version au-delà de la correction
@@ -48,10 +48,10 @@ contexte d'une session qui choisit « pas de profil ».
 ## Activation par instance
 
 Une seule commande gère les quatre familles d'assets — règles, skills,
-modules, fragments de contexte : `opencode-project-py asset <action>
+modules, fragments de contexte : `boilersuit asset <action>
 [--type <famille>]` (famille `all` par défaut).
 
-Le noyau de règles s'active par projet : `opencode-project-py asset
+Le noyau de règles s'active par projet : `boilersuit asset
 enable|disable <projet> …` décide quelles règles sont copiées dans
 l'instance (manifeste `rules.yaml`, état `(socle ∪ enabled) − disabled`).
 Les modules s'activent de même (`--type module`), ce qui maintient à la
@@ -64,19 +64,19 @@ pas depuis le répertoire de configuration.
 
 Les **skills** suivent le même principe : le catalogue vit dans `skills/`
 (source `generique`) et `entreprise/skills/` (source `entreprise`), et
-`opencode-project-py asset enable|disable` décide quels skills sont
+`boilersuit asset enable|disable` décide quels skills sont
 copiés dans l'instance. Seuls les skills installés sont disponibles dans
 la session.
 
 Le **contexte projet** est modulaire lui aussi : son schéma de validation
 est assemblé depuis des fragments (`contexts/`, commandes
-`opencode-project-py asset enable|disable`, manifeste `contexts.yaml`).
+`boilersuit asset enable|disable`, manifeste `contexts.yaml`).
 Les assets déclarent les fragments qu'ils exploitent
 (`depends.contexts`) ; une section remplie d'un fragment inactif est
 tolérée dans `project-context.yaml` mais non validée, signalée dans
 `project-context.status`.
 
-`opencode-project-py start|restart|sync` resynchronise `AGENTS.md` et les
+`boilersuit start|restart|sync` resynchronise `AGENTS.md` et les
 règles actives depuis les catalogues, mais ne touche jamais au
 `opencode.jsonc` local de l'instance (hors régions générées) ni à
 `project-context.yaml`.

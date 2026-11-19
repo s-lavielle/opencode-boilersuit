@@ -57,7 +57,7 @@ RUN curl -fsSL \
 # ---------------------------------------------------------------------------
 # Chaque module de modules/ peut porter un script image/install.sh, exécuté
 # ici en root. L'ensemble des modules à installer est passé par le build
-# arg MODULES (voir `opencode-project-py asset enable` / `build`) :
+# arg MODULES (voir `boilersuit asset enable` / `build`) :
 # ne construire que les modules actifs garde l'image minimale et le cache
 # Docker efficace (la couche cœur ci-dessus n'est jamais rebâtie).
 #

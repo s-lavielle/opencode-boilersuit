@@ -21,6 +21,7 @@ import module_config as mc  # noqa: E402
 from common import render  # noqa: E402
 from assets import cli as asset_cli  # noqa: E402
 from deps.apply import load_snapshot  # noqa: E402
+from module_config.regions import BEGIN_MCP, LEGACY_BEGINS, region_begin  # noqa: E402
 
 MODULE_ALPHA = """\
 id: alpha
@@ -289,6 +290,30 @@ plugins:
         text = (self.config_dir / "opencode.jsonc").read_text()
         self.assertEqual(text.count('"plugins"'), 1)
         self.assertEqual(text.count("ticket-question"), 1)
+
+
+class RegionBeginTest(unittest.TestCase):
+    """Reconnaissance des marqueurs de région à la lecture.
+
+    Non-régression (renommage de la commande en `boilersuit`, 2026-11-19) :
+    les opencode.jsonc d'instances existantes portent les marqueurs des
+    générations précédentes (`opencode-project-py asset`,
+    `opencode-project module|rule`) ; sans leur reconnaissance, la
+    resynchronisation dupliquerait les régions au lieu de les remplacer.
+    """
+
+    def test_marqueur_actuel_reconnu(self):
+        self.assertEqual(region_begin(BEGIN_MCP + "\n", BEGIN_MCP), BEGIN_MCP)
+
+    def test_toutes_les_generations_historiques_reconnues(self):
+        for current, legacies in LEGACY_BEGINS.items():
+            for legacy in legacies:
+                with self.subTest(legacy=legacy):
+                    self.assertEqual(region_begin(legacy + "\n", current),
+                                     legacy)
+
+    def test_marqueur_absent(self):
+        self.assertIsNone(region_begin("texte sans marqueur", BEGIN_MCP))
 
 
 if __name__ == "__main__":

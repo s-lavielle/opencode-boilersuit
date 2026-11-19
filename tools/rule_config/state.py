@@ -17,7 +17,7 @@ MANIFEST = "rules.yaml"
 RULES_SUBDIR = "rules"
 
 TITLE = "# Règles actives pour cette instance."
-HINT = "# Géré par `opencode-project-py asset enable|disable` — ne pas éditer à la main."
+HINT = "# Géré par `boilersuit asset enable|disable` — ne pas éditer à la main."
 
 
 # ------------------------------------------------------------ manifeste

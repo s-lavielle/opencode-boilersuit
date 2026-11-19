@@ -37,7 +37,7 @@ nommé de graines. Voir `project/profils-session.md`.
 ## Activation par projet
 
 Chaque projet n'active que les assets dont il a besoin, par la commande
-unique `opencode-project-py asset enable|disable <projet>` (famille avec
+unique `boilersuit asset enable|disable <projet>` (famille avec
 `--type rule|skill|module|context`, toutes par défaut). Par famille, un
 asset est :
 

@@ -28,7 +28,7 @@ Règles :
 - **Maintenir** — quand l'outillage change, la fiche suit : mise à jour et
   élagage selon `entretien-guides.md`.
 
-opencode-boilersuit documente ainsi ses propres commandes (`opencode-project-py`,
+opencode-boilersuit documente ainsi ses propres commandes (`boilersuit`,
 `webtest`…) ; chaque projet géré documente les siennes, dans son repo. Voir
 `choix-outils.md` (quel outil utiliser) et `pourquoi.md` (garder la raison
 des décisions).

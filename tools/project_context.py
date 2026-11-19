@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""shim de compatibilité pour ./opencode-project (bash) ; le code vit dans tools/project_context/"""
+"""shim de compatibilité (ancien script ./opencode-project, supprimé) ; le code vit dans tools/project_context/"""
 
 import os
 import sys
