@@ -36,6 +36,8 @@ profiles:
     includes:
       modules:
         - project-runner
+        - gitlab
+        - github
       skills:
         - demarrer-session
         - ouvrir-fenetre
@@ -68,5 +70,6 @@ profiles:
     includes:
       modules:
         - gitlab
+        - github
       rules:
         - perimetre-projet
