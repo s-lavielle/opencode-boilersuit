@@ -32,5 +32,3 @@ mcp: mcp.jsonc
 rules:
   - rules/usage.md
   - rules/session-gitlab.md
-plugins:
-  - plugin/ticket-question

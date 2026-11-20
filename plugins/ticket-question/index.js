@@ -1,7 +1,10 @@
-// Question d'ouverture « ticket GitLab » — plugin OpenCode v2.
+// Question d'ouverture « ticket » — plugin OpenCode v2.
 //
-// Porté par le module gitlab (modules/gitlab/plugin/). Le plugin complète la
-// règle modules/gitlab/rules/session-gitlab.md (chargée via AGENTS.md) par un
+// Plugin CŒUR (plugins/ du dépôt) : installé sur toute instance, il ne se
+// réveille que si le contexte projet déclare une forge (repository.gitlab /
+// repository.github) et que son MCP est actif. Il complète les règles
+// modules/gitlab/rules/session-gitlab.md et
+// modules/github/rules/session-github.md (chargées via AGENTS.md) par un
 // rappel MÉCANIQUE au premier tour de session :
 //
 // - au premier prompt de l'utilisateur, si son message ne contient ni numéro
@@ -9,21 +12,27 @@
 //   de repli) enjoint l'agent de poser la question d'ouverture et d'attendre
 //   la réponse AVANT de commencer le travail demandé ;
 // - si la demande contient un numéro de ticket : aucun rappel, la session est
-//   renommée « #<iid> — <titre du ticket> » (API GitLab) ;
+//   renommée « #<numéro> — <titre du ticket> » (API de la forge) ;
 // - si le ticket ne ressortit pas du projet de la session (absence de dépôt
-//   GitLab dans le contexte projet, ou ticket introuvable dans ce dépôt) :
+//   dans le contexte projet, ou ticket introuvable dans ce dépôt) :
 //   pas de renommage et rappel « périmètre » injecté
 //   (règle config/rules/perimetre-projet.md) ;
 // - si la demande contient « pas de ticket » : rien n'est injecté ;
 // - une seule fois par session (garde persistante `ctx.storage`) ;
 // - jamais pour les sous-sessions (agents explore/plan, fork) ;
-// - respecte la « Condition » de la règle : projet avec `repository.gitlab.url`
-//   renseigné ET serveur MCP `gitlab` actif.
+// - respecte la « Condition » des règles : dépôt déclaré dans le contexte
+//   projet ET serveur MCP de la forge actif.
 //
-// La question est posée par l'agent via son outil `question` : elle s'affiche
-// sous forme de liste de choix dans l'interface complète. Le texte de la
-// question est celui de la règle session-gitlab.md (les deux doivent rester
-// alignés).
+// MULTI-FOURNISSEUR : le plugin est un consommateur « lire le ticket de la
+// session », pas un client de forge. Chaque fournisseur (GitLab, GitHub)
+// apporte son adaptateur (contexte, API, jeton, libellés) ; la sélection est
+// déterministe (gitlab puis github) et suit le contexte projet. Le jour où
+// les dépendances par capacité existent
+// (knowledge/project/systeme-dependances.md), ce plugin est déjà un
+// consommateur `std.issue.*` : aucun couplage à un nom de module.
+//
+// La question d'ouverture n'est PAS dupliquée ici : son texte unique vit
+// dans les règles session-gitlab.md / session-github.md (source de vérité).
 //
 // Renommage : outil `set_session_title` (pour l'agent, dès qu'il connaît le
 // ticket) + renommage direct quand le numéro figure dans le premier prompt.
@@ -32,9 +41,6 @@
 import { existsSync, readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import path from "node:path"
-
-// La question d'ouverture n'est PAS dupliquée ici : son texte unique vit dans
-// la règle modules/gitlab/rules/session-gitlab.md (source de vérité).
 
 // La demande contient-elle déjà une réponse ? (numéro de ticket ou refus)
 const ANSWERED = /\bticket\b\D{0,6}\d|\bpas\s+de\s+ticket\b|\bsans\s+ticket\b|\baucun(e)?\s+ticket\b/i
@@ -48,7 +54,7 @@ function log(...args) {
   } catch {}
 }
 
-// Condition 1 : le contexte projet référence un dépôt GitLab.
+// Condition 1 : le contexte projet référence un dépôt de forge.
 // Le contexte vit à la racine projet (`agent/context/` n'est pas tracké :
 // absent des worktrees) — on cherche donc depuis plusieurs racines
 // candidates, puis en remontant depuis la location courante.
@@ -83,45 +89,156 @@ function repositorySection(text) {
   return m ? m[0] : rest
 }
 
-function projectHasGitlab(text) {
-  return fieldValue((repositorySection(text).match(/^\s*url:\s*(\S+)/m) || [])[1]) !== ''
+// Sous-section d'un fournisseur dans `repository:` (`gitlab:` / `github:`).
+// La section peut porter les deux forges : ne jamais prendre « le premier
+// url: » — on découpe par clé de premier niveau.
+function repositorySubsection(text, key) {
+  const sec = repositorySection(text)
+  if (!sec) return ""
+  const out = []
+  let inside = false
+  for (const line of sec.split("\n")) {
+    const m = line.match(/^  ([A-Za-z0-9_-]+):/)
+    if (m) {
+      inside = m[1] === key
+      if (inside) out.push(line)
+      continue
+    }
+    if (!inside) continue
+    if (line.trim() === "" || /^\s+\S/.test(line)) {
+      out.push(line)
+      continue
+    }
+    inside = false
+  }
+  return out.join("\n")
 }
 
 // Valeur d'un champ YAML : guillemets retirés, chaîne vide si absente.
 // Le squelette de contexte porte `url: ""` : une valeur vide vaut absence
-// de dépôt GitLab déclaré.
+// de dépôt déclaré.
 function fieldValue(value) {
   return (value || '').trim().replace(/^["']+|["']+$/g, '')
 }
 
-// Condition 1 (tri-état : true / false / null = indéterminé).
-function gitlabContext(location) {
-  const found = findProjectContext(location)
-  if (!found) return null
-  return projectHasGitlab(found.text)
+function fieldOf(sec, name) {
+  return fieldValue((sec.match(new RegExp(name + ":\\s*(\\S+)")) || [])[1])
 }
 
-// Référence projet + base API depuis le contexte (project_id ou chemin d'URL).
-function gitlabTarget(location) {
+// ---------------------------------------------------------- fournisseurs
+//
+// Chaque adaptateur décrit sa forge : libellés, MCP, jeton(s), dérivation de
+// la cible API depuis le contexte projet, et appel du ticket. Rien d'autre
+// du plugin ne connaît une forge.
+
+const PROVIDERS = {
+  gitlab: {
+    label: "GitLab",
+    ruleName: "Contexte de session GitLab",
+    mcpName: "gitlab",
+    fallbackTitle: "ticket GitLab",
+    token: () =>
+      process.env.MCP_GITLAB_TOKEN || process.env.GITLAB_PERSONAL_ACCESS_TOKEN,
+    // Cible API : origin + /api/v4 ; référence = project_id ou chemin d'URL.
+    target: (sec) => {
+      const url = fieldOf(sec, "url")
+      const id = fieldOf(sec, "project_id")
+      if (!url && !id) return null
+      let base = "https://gitlab.makina-corpus.net/api/v4"
+      let ref = id
+      try {
+        const u = new URL(url)
+        base = u.origin + "/api/v4"
+        if (!ref) ref = decodeURIComponent(u.pathname.replace(/^\/+|\/+$/g, ""))
+      } catch {}
+      if (!ref) return null
+      return { base, ref }
+    },
+    fetchIssue: async (target, iid, token) => {
+      const res = await fetch(
+        target.base + "/projects/" + encodeURIComponent(target.ref) +
+          "/issues/" + encodeURIComponent(iid),
+        { headers: { "PRIVATE-TOKEN": token } },
+      )
+      if (res.status === 404) return { status: "not-found" }
+      if (!res.ok) return { status: "unverified" }
+      const data = await res.json()
+      return { status: "ok", title: data && data.title ? data.title : null }
+    },
+  },
+  github: {
+    label: "GitHub",
+    ruleName: "Contexte de session GitHub",
+    mcpName: "github",
+    fallbackTitle: "ticket GitHub",
+    token: () =>
+      process.env.MCP_GITHUB_TOKEN || process.env.GITHUB_PERSONAL_ACCESS_TOKEN,
+    // Cible API : api.github.com (ou <host>/api/v3 pour GHE) ;
+    // référence = repo « compte/nom » ou chemin d'URL.
+    target: (sec) => {
+      const url = fieldOf(sec, "url")
+      let repo = fieldOf(sec, "repo")
+      if (!url && !repo) return null
+      let base = "https://api.github.com"
+      try {
+        const u = new URL(url)
+        if (u.hostname !== "github.com" && u.hostname !== "www.github.com") {
+          base = u.origin + "/api/v3"
+        }
+        if (!repo) repo = decodeURIComponent(u.pathname.replace(/^\/+|\/+$/g, ""))
+      } catch {}
+      if (!repo) return null
+      return { base, ref: repo }
+    },
+    fetchIssue: async (target, iid, token) => {
+      const res = await fetch(
+        target.base + "/repos/" + target.ref + "/issues/" + encodeURIComponent(iid),
+        {
+          headers: {
+            "Authorization": "Bearer " + token,
+            "Accept": "application/vnd.github+json",
+          },
+        },
+      )
+      if (res.status === 404) return { status: "not-found" }
+      if (!res.ok) return { status: "unverified" }
+      const data = await res.json()
+      return { status: "ok", title: data && data.title ? data.title : null }
+    },
+  },
+}
+
+// Ordre de priorité déterministe quand les deux forges sont déclarées
+// (cas marginal) : jamais de devinette.
+const ORDER = ["gitlab", "github"]
+
+// Condition 1 (tri-état : true / false / null = indéterminé) par fournisseur.
+// Le suivi n'a lieu que si `repository.<forge>.url` est renseigné (même
+// sémantique que la « Condition » des règles session-*.md).
+function providerContext(location, key) {
   const found = findProjectContext(location)
   if (!found) return null
-  const sec = repositorySection(found.text)
-  const url = fieldValue((sec.match(/url:\s*(\S+)/) || [])[1])
-  const id = fieldValue((sec.match(/project_id:\s*(\S+)/) || [])[1])
-  if (!url && !id) return null
-  let base = "https://gitlab.makina-corpus.net/api/v4"
-  let ref = id
-  try {
-    const u = new URL(url)
-    base = u.origin + "/api/v4"
-    if (!ref) ref = decodeURIComponent(u.pathname.replace(/^\/+|\/+$/g, ""))
-  } catch {}
-  if (!ref) return null
-  return { base, ref }
+  return fieldOf(repositorySubsection(found.text, key), "url") !== ""
+}
+
+function targetOf(location, key) {
+  const found = findProjectContext(location)
+  if (!found) return null
+  return PROVIDERS[key].target(repositorySubsection(found.text, key))
+}
+
+// Fournisseurs déclarés dans le contexte projet (url renseignée).
+function declaredProviders(location) {
+  return ORDER.filter((k) => providerContext(location, k) === true)
+}
+
+// Fournisseur de résolution de ticket : le premier déclaré.
+function ticketProvider(location) {
+  return declaredProviders(location)[0] || null
 }
 
 export default {
-  id: "gitlab-ticket-question",
+  id: "ticket-question",
   async setup(ctx) {
     const alreadyAsked = async (sessionID) => {
       try {
@@ -161,40 +278,31 @@ export default {
     // Vérifie le périmètre du ticket et retourne son titre (règle
     // « Périmètre de session », config/rules/perimetre-projet.md) :
     // - 'ok'        : le ticket appartient au projet de la session ;
-    // - 'no-repo'   : aucun dépôt GitLab n'est déclaré dans le contexte
+    // - 'no-repo'   : aucun dépôt de forge n'est déclaré dans le contexte
     //                 projet — un ticket n'a rien à faire ici ;
     // - 'not-found' : le ticket n'existe pas dans le projet de la session ;
     // - 'unverified': vérification impossible (absence de token, erreur API).
-    const checkTicket = async (iid) => {
-      const target = gitlabTarget(ctx.location)
-      const token = process.env.MCP_GITLAB_TOKEN || process.env.GITLAB_PERSONAL_ACCESS_TOKEN
-      if (!target) return { status: "no-repo" }
-      if (!token) return { status: "unverified", ref: target.ref }
+    const checkTicket = async (iid, key) => {
+      const provider = PROVIDERS[key]
+      const target = targetOf(ctx.location, key)
+      const token = provider.token()
+      if (!target) return { status: "no-repo", provider: key }
+      if (!token) return { status: "unverified", ref: target.ref, provider: key }
       try {
-        const res = await fetch(
-          target.base + "/projects/" + encodeURIComponent(target.ref) + "/issues/" + encodeURIComponent(iid),
-          { headers: { "PRIVATE-TOKEN": token } },
-        )
-        if (res.status === 404) return { status: "not-found", ref: target.ref }
-        if (!res.ok) return { status: "unverified", ref: target.ref }
-        const data = await res.json()
-        return {
-          status: "ok",
-          ref: target.ref,
-          title: data && data.title ? data.title : null,
-        }
+        const r = await provider.fetchIssue(target, iid, token)
+        return { ...r, ref: target.ref, provider: key }
       } catch {
-        return { status: "unverified", ref: target.ref }
+        return { status: "unverified", ref: target.ref, provider: key }
       }
     }
 
     // Rappel « périmètre » quand le ticket ne ressortit pas du projet.
     const deliverScopeWarning = async (sessionID, iid, status, ref) => {
       const note = status === "no-repo"
-        ? "⚠️ Périmètre — aucun dépôt GitLab n’est déclaré dans le contexte " +
-          "projet de cette session : le ticket " + iid + " n’y a pas sa place. " +
-          "Ne traite pas ce sujet ici ; signale-le à l’utilisateur (règle " +
-          "« Périmètre de session »)."
+        ? "⚠️ Périmètre — aucun dépôt de forge (GitLab / GitHub) n’est " +
+          "déclaré dans le contexte projet de cette session : le ticket " +
+          iid + " n’y a pas sa place. Ne traite pas ce sujet ici ; " +
+          "signale-le à l’utilisateur (règle « Périmètre de session »)."
         : "⚠️ Périmètre — le ticket " + iid + " n’existe pas dans le projet de " +
           "cette session (" + ref + ") : il concerne probablement un autre " +
           "projet. Ne traite pas ce sujet ici ; signale-le à l’utilisateur " +
@@ -217,7 +325,13 @@ export default {
     }
 
     const renameFromTicket = async (sessionID, iid) => {
-      const check = await checkTicket(iid)
+      const key = ticketProvider(ctx.location)
+      if (!key) {
+        const via = await deliverScopeWarning(sessionID, iid, "no-repo", "")
+        log("ticket " + iid + " hors périmètre (no-repo) : rappel injecté via " + via)
+        return { status: "no-repo", provider: null }
+      }
+      const check = await checkTicket(iid, key)
       if (check.status === "no-repo" || check.status === "not-found") {
         const via = await deliverScopeWarning(sessionID, iid, check.status, check.ref)
         log("ticket " + iid + " hors périmètre (" + check.status + ") : rappel injecté via " + via)
@@ -225,20 +339,21 @@ export default {
       }
       const title = check.title
       const short = title && title.length > 56 ? title.slice(0, 55) + "…" : title
-      await setDesiredTitle(sessionID, "#" + iid + " — " + (short || "ticket GitLab"))
+      await setDesiredTitle(
+        sessionID, "#" + iid + " — " + (short || PROVIDERS[key].fallbackTitle))
       return check
     }
 
     // Outil agent : renommage dès que le ticket est connu (couvre le cas
     // « réponse à la question » où le numéro n'est pas dans un prompt).
-    // L'agent ne fournit que le NUMÉRO : le titre vient de l'API GitLab,
+    // L'agent ne fournit que le NUMÉRO : le titre vient de l'API de la forge,
     // jamais d'une invention de l'agent.
     try {
       await ctx.tool.transform((editor) => {
         editor.add({
           name: "set_session_title",
           description:
-            "Renomme la session en cours (titre d'onglet) d'après le ticket GitLab. À utiliser dès qu'un ticket est identifié. Fournir uniquement le numéro (iid) du ticket : le titre est récupéré automatiquement.",
+            "Renomme la session en cours (titre d'onglet) d'après le ticket de la forge (GitLab ou GitHub). À utiliser dès qu'un ticket est identifié. Fournir uniquement le numéro du ticket : le titre est récupéré automatiquement.",
           input: {
             type: "object",
             properties: { iid: { type: "string" } },
@@ -253,7 +368,7 @@ export default {
             if (check.status === "no-repo") {
               return {
                 content:
-                  "Aucun dépôt GitLab n’est déclaré dans le contexte projet : " +
+                  "Aucun dépôt de forge n’est déclaré dans le contexte projet : " +
                   "le ticket " + iid + " ne peut pas être traité dans cette " +
                   "session. Rappel « périmètre » injecté — signale-le à " +
                   "l’utilisateur (règle « Périmètre de session »).",
@@ -317,24 +432,33 @@ export default {
       }
     }
 
-    // Condition 2 : MCP gitlab disponible.
-    const gitlabMcpActive = async () => {
+    // Condition 2 : MCP de la forge disponible.
+    const mcpActive = async (name) => {
       try {
         const out = await ctx.mcp.list()
         const list = (out && out.data) || out || []
         const names = list.map((s) => (Array.isArray(s) ? s[0] : (s && (s.name || s.id)) || ""))
-        return names.includes("gitlab")
+        return names.includes(name)
       } catch {
         return false
       }
     }
 
+    // Fournisseur du rappel d'ouverture : déclaré dans le contexte ET MCP
+    // actif (la « Condition » des règles session-*.md).
+    const activeProvider = async () => {
+      for (const key of declaredProviders(ctx.location)) {
+        if (await mcpActive(PROVIDERS[key].mcpName)) return key
+      }
+      return null
+    }
+
     // Condition 3 : ouverture non orchestrée par les profils. Quand le
     // plugin `profiles` gère l'instance, la question du ticket n'a de
-    // sens qu'APRÈS le choix du profil (sa règle session-gitlab arrive
-    // avec lui) : le rappel post-activation de `profiles` déclenche alors
+    // sens qu'APRÈS le choix du profil (sa règle session-*.md arrive avec
+    // lui) : le rappel post-activation de `profiles` déclenche alors
     // les ouvertures des règles du profil. Résultat : jamais de question
-    // ticket avant le choix, ni pour un profil sans gitlab, ni en « pas
+    // ticket avant le choix, ni pour un profil sans forge, ni en « pas
     // de profil ».
     const profilesManaged = () => {
       try {
@@ -355,13 +479,13 @@ export default {
 
     // Rappel injecté au premier tour. Mécanisme : `synthetic` (message hors
     // conversation utilisateur) si disponible, sinon `prompt` (repli visible).
-    const deliver = async (sid) => {
+    const deliver = async (sid, key) => {
       const note =
-        "⚠️ Rappel d'ouverture — applique maintenant la règle « Contexte de " +
-        "session GitLab » : si la demande de l'utilisateur ne contient ni numéro " +
-        "de ticket ni « pas de ticket », pose la question d'ouverture (outil de " +
-        "question si disponible) et attends sa réponse AVANT de commencer le " +
-        "travail. Sinon, ignore ce rappel."
+        "⚠️ Rappel d'ouverture — applique maintenant la règle « " +
+        PROVIDERS[key].ruleName + " » : si la demande de l'utilisateur ne " +
+        "contient ni numéro de ticket ni « pas de ticket », pose la question " +
+        "d'ouverture (outil de question si disponible) et attends sa réponse " +
+        "AVANT de commencer le travail. Sinon, ignore ce rappel."
       try {
         if (typeof ctx.session.synthetic === "function") {
           await ctx.session.synthetic({ sessionID: sid, text: note })
@@ -401,13 +525,9 @@ export default {
 
       // Sinon : rappel d'ouverture (si conditions réunies).
       if (await alreadyAsked(sid)) return
-      if (!(await gitlabMcpActive())) {
-        log("rappel ignoré (" + sid + ") : MCP gitlab inactif")
-        return
-      }
-      const ctxGitlab = gitlabContext(ctx.location)
-      if (ctxGitlab === false) {
-        log("rappel ignoré (" + sid + ") : pas de repository.gitlab.url")
+      const key = await activeProvider()
+      if (!key) {
+        log("rappel ignoré (" + sid + ") : aucune forge déclarée avec MCP actif")
         return
       }
       if (profilesManaged()) {
@@ -415,8 +535,8 @@ export default {
         return
       }
       await markAsked(sid)
-      const via = await deliver(sid)
-      log("rappel d'ouverture injecté (" + sid + ") via " + via)
+      const via = await deliver(sid, key)
+      log("rappel d'ouverture injecté (" + sid + ") via " + via + " (" + key + ")")
     })
   },
 }

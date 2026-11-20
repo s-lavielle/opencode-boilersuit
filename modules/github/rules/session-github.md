@@ -41,9 +41,9 @@ en cours — sauf si elle contient déjà un numéro de ticket ou la mention
 
 - Utiliser le MCP GitHub pour retrouver le ticket indiqué (issue).
 - Lire les informations pertinentes du ticket : titre, description et, si nécessaire, commentaires/discussions.
-- **Renommer la session d'après le ticket** (« #\<numéro\> — \<titre du
-  ticket\> », outil de renommage de session disponible, ex.
-  `session_rename`) : le titre d'onglet devient descriptif.
+- **Renommer la session d'après le ticket** (outil `set_session_title`, y
+  fournir uniquement le numéro du ticket — le titre est récupéré
+  automatiquement) : le titre d'onglet devient descriptif.
 - Utiliser ces informations comme contexte de la session pour les actions suivantes.
 - Recharger le contexte sauvegardé du ticket s'il existe : lire le fichier
   `<projet>/agent/context/<issue-number>.md`.

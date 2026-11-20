@@ -414,7 +414,7 @@ modules/
 │   ├── image/install.sh installation dans l'image Docker (optionnel)
 │   ├── check.sh         vérifications spécifiques du diagnostic (optionnel)
 │   ├── rules/           règles chargées avec le module
-│   └── plugin/          plugins OpenCode chargés avec le module
+│   └── plugin/          plugins OpenCode chargés avec le module (optionnel)
 ├── github/              image : binaire officiel vérifié téléchargé au build
 ├── thunderbird/         sans image (binaire monté depuis l'hôte, optionnel)
 ├── mail-imap/           image : binaire téléchargé et vérifié au build (jamais d'envoi)
@@ -765,8 +765,8 @@ absents du profil sont retirés du catalogue d'outils de chaque requête,
 leurs outils deviennent injoignables, et leur invocation est refusée par
 le hook de permissions. **Limite** : le serveur reste connecté au niveau
 instance (la portée d'une session ne va pas jusqu'à la déconnexion), et
-les outils apportés par les plugins de modules (ex. `set_session_title`)
-ne sont pas encore rattachés à leur module — ils restent visibles.
+les outils apportés par les plugins (ex. `set_session_title`) ne sont
+pas rattachés à un module — ils restent visibles.
 
 > **Bundle et profils.** Le bundle `AGENTS.md` (contournement #51341)
 > ne porte plus que les règles marquées `bundle: true` (ouverture :
@@ -1658,15 +1658,15 @@ Chaque instance OpenCode peut disposer d'un contexte projet structuré
 
 - nom et description ;
 - URLs des environnements ;
-- dépôt GitLab et identifiants du projet ;
+- dépôt de forge (GitLab ou GitHub) et identifiants du projet ;
 - intervenants ;
 - conventions techniques (branche de travail, branches principales et leur
   contexte d'utilisation) ;
-- suivi des tickets (tags du board GitLab, dans l'ordre d'avancement).
+- suivi des tickets (tags du board, dans l'ordre d'avancement).
 
 Le suivi des tickets est **strictement optionnel** : sans la liste
-`tickets.labels`, l'agent ignore le suivi des tags (règle du module
-gitlab).
+`tickets.labels`, l'agent ignore le suivi des tags (règle du module de
+tickets activé : gitlab ou github).
 
 La validation est déterministe et repose sur un schéma **assemblé en
 fragments** (voir ci-dessous), validé par la bibliothèque `jsonschema` :
