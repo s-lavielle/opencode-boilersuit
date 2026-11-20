@@ -1270,6 +1270,19 @@ démarrage : OpenCode reste utilisable sans le MCP GitLab.
 
 Aucune authentification interactive n'est lancée automatiquement.
 
+Avant d'agir, `start` et `restart` signalent les **dépendances d'assets
+non satisfaites** de l'instance (skills, modules ou règles « en
+attente » — voir `asset check`) :
+
+```
+[WARN] 2 dépendances ne sont pas satisfaites : 2 assets en attente seront absents de l'instance.
+Que faire ? [c]ontinuer / [i]nterrompre / [d]étails
+```
+
+`détails` liste les assets concernés et ce qui leur manque, puis repose
+la question. Sans terminal interactif (script, CI, sous-agent),
+l'avertissement s'affiche et la commande continue.
+
 ---
 
 # Plusieurs projets simultanément
@@ -1354,6 +1367,9 @@ La commande redémarre le conteneur puis vérifie :
 * le serveur OpenCode ;
 * le MCP GitLab ;
 * la connexion MCP.
+
+Le même contrôle des dépendances d'assets non satisfaites que `start`
+s'applique avant le redémarrage (continuer / interrompre / détails).
 
 ---
 
