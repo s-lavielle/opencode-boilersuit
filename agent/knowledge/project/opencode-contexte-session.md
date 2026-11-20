@@ -73,7 +73,7 @@ métadonnée par source**. Le contexte se pilote par les hooks de plugin
 - Un **message synthétique** d'ouverture (`ctx.session.synthetic`, repli
   `ctx.session.prompt` en `delivery: "queue"`) est en revanche suivi :
   c'est le mécanisme fiable pour déclencher un comportement de début de
-  session (patron `modules/gitlab/plugin/ticket-question`, repris par
+  session (patron `plugins/ticket-question`, repris par
   `plugins/profiles`).
 
 ### Diagnostiquer une session d'une instance

@@ -5,6 +5,8 @@
 > Mise à jour : 2026-11-17 — schéma **modulaire en fragments**
 > (`contexts/`, `tools/project_context/{catalog,assembly,state}.py`,
 > `tools/context_config/`).
+> Mise à jour : 2026-11-20 — fragments de forge (`github-base`),
+> `git-tags` indépendant de la forge.
 
 ## En bref
 
@@ -51,12 +53,24 @@ l'outillage réel**.
 **Mécanique.** Un fragment (`contexts/<nom>/`) porte `fragment.yaml`
 (description, socle `default`, `depends.contexts`) et `schema.json`
 (contribution partielle + `x-required`/`x-recommended`). Deux natures :
-**de section** (introduit `repository.gitlab`) et **d'extension**
+**de section** (introduit `repository.gitlab`, `repository.github`) et
+**d'extension**
 (enrichit la structure d'un autre fragment — `people-git-user` ajoute
 `gitlab_username` sous `people`, avec dépendances `people` **et**
 `git-base`). L'assemblage est une union récursive (contraintes
 identiques ou erreur de catalogue, `required` unifié) ; le schéma
 d'instance (IDE) est généré à la synchro.
+
+**Forges multiples (2026-11-20).** `git-base` (GitLab) et `github-base`
+(GitHub) sont des fragments de section **symétriques**
+(`repository.gitlab` / `repository.github`) : un projet déclare la
+forge qui l'héberge, jamais les deux pour de vrai. `git-tags`
+(vocabulaire `tickets.labels`) est **indépendant de la forge** — les
+labels du board ont le même rôle chez les deux — et ne dépend plus de
+`git-base` (dépendance retirée le 2026-11-20 : elle imposait un dépôt
+GitLab à un projet GitHub qui voulait suivre ses tickets). Chaque
+module de forge déclare son fragment de dépôt et les deux consomment
+`git-tags` — voir `project/modules-forge.md`.
 
 **État et dépendances.** `(socle ∪ enabled) − disabled` via le manifeste
 `contexts.yaml` ; **sans manifeste, tous actifs** — la validation reste
@@ -67,8 +81,9 @@ suivent le moteur commun (`tools/deps/`) : **consommateur → fragment**
 
 **Vigilance — « exploite » vs « exige ».** `depends.contexts` active le
 fragment, donc ses chemins `x-required` deviennent exigés : ne déclarer
-un tel fragment que si l'asset assume l'exigence (le module gitlab
-déclare `git-base` ; `perimetre-projet`, lecteur souple « si renseigné »,
+un tel fragment que si l'asset assume l'exigence (les modules de forge
+déclarent leur fragment de dépôt — `git-base`, `github-base` ;
+`perimetre-projet`, lecteur souple « si renseigné »,
 ne déclare rien). Les fragments sans `x-required` sont sans risque.
 
 **Tolérance.** Une section remplie alors que son fragment est inactif

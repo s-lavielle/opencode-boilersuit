@@ -79,11 +79,11 @@ config ne les efface plus.
 - **Ouverture orchestrée** (2026-11-18) : après `profile_activate`, un
   rappel synthétique générique pousse les consignes d'ouverture des
   règles du profil (« pose-les avec l'outil `question` si disponible » —
-  affichage structuré). Les rappels d'ouverture propres aux modules
+  affichage structuré). Les autres rappels d'ouverture
   (ex. `ticket-question`) sont **suspendus** quand le plugin profiles
   gère l'instance : la question du ticket n'arrive qu'après le choix du
   profil, jamais en « pas de profil », jamais pour un profil sans
-  gitlab. Chaque règle porte sa propre ouverture (source de vérité).
+  forge. Chaque règle porte sa propre ouverture (source de vérité).
 - `profile_activate` injecte le contenu des assets en entrées
   d'instructions, clés `profil-<type>-<nom>` :
   - règles, règles de modules et skills : leur **texte complet**, lu
@@ -142,8 +142,8 @@ que sur une demande explicite de changement de profil.
   requête ; le hook de permissions refuse leur invocation.
 - **Limite** : le serveur reste connecté au niveau instance — le
   masquage est par session, ce n'est pas une déconnexion. Les outils
-  apportés par les plugins de modules (ex. `set_session_title`) ne sont
-  pas encore rattachés à leur module et restent visibles.
+  apportés par les plugins (ex. `set_session_title`) ne sont pas rattachés
+  à un module et restent visibles.
 
 ### Bundle et profils (contrat de contexte, 2026-11-18)
 

@@ -1,7 +1,8 @@
 # Architecture de l'outillage (`tools/`)
 
 > Première rédaction : 2026-11-12. Mise à jour : 2026-11-19 — commande
-> renommée `boilersuit`, script bash supprimé.
+> renommée `boilersuit`, script bash supprimé. Mise à jour : 2026-11-20 —
+> tests sautés silencieusement sans `jsonschema`.
 
 ## En bref
 
@@ -41,6 +42,10 @@ L'ancien script bash déprécié appelle le shim `tools/asset_config.py`
 des profils, non encore appelé par le bash. Les tests vivent dans
 `tools/tests/` (`python3 -m unittest discover -s tools -p 'test_*.py'`),
 sans dépendance externe hormis `jsonschema` (validation du contexte projet).
+**Sans `jsonschema` sur l'hôte, les tests `RealSchemaTest` sont sautés
+silencieusement** — la suite passe au vert sans les avoir exécutés :
+vérifier le décompte des sautés, ou rejouer la suite dans l'image
+d'outillage (constaté 2026-11-20).
 
 ### Catalogues multi-sources
 
