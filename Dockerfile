@@ -64,7 +64,7 @@ RUN curl -fsSL \
 # Par défaut, tous les modules sont installés (comportement historique).
 # ---------------------------------------------------------------------------
 
-ARG MODULES="gitlab mail-imap playwright project-runner"
+ARG MODULES="gitlab mail-mini mail-imap playwright project-runner"
 
 COPY modules/ /tmp/modules/
 
