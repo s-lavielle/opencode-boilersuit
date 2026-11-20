@@ -1,0 +1,9 @@
+# Fragment Compose du module mail-mini.
+services:
+  opencode:
+    env_file:
+      # Identifiants IMAP (IMAP_HOST, IMAP_USER, IMAP_PASS) pour
+      # imap-mini-mcp. `required: false` laisse les commandes de
+      # consultation (status, list…) fonctionner même sans ce fichier.
+      - path: ${HOME}/.config/opencode/mailmini-mcp.env
+        required: false

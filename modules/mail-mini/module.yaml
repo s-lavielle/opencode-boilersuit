@@ -1,0 +1,29 @@
+# Métadonnées du module — consommées par `boilersuit asset`.
+#
+# depends   : dépendances entre assets (vocabulaire unifié de
+#             tools/deps : modules, skills, rules). Sans `--cascade`,
+#             `asset enable` refuse si une dépendance manque.
+# requires  : prérequis vérifiés à l'activation et par `diagnose`
+#             (niveau avertissement : l'absence est signalée, pas bloquante).
+# image     : script d'installation dans l'image Docker (exécuté en root
+#             pendant le build, uniquement si le module est actif).
+# compose   : fragment de configuration Compose fusionné à l'exécution
+#             (`docker compose -f compose.yaml -f <fragment>`).
+# mcp       : définition(s) du/des serveur(s) MCP du module.
+# rules     : règles d'instructions chargées avec le module.
+id: mail-mini
+description: Emails (lecture, recherche, brouillons) via imap-mini-mcp — jamais d'envoi ni de suppression
+depends:
+requires:
+  env:
+    - IMAP_HOST
+    - IMAP_USER
+    - IMAP_PASS
+  host_files:
+    - ~/.config/opencode/mailmini-mcp.env
+image: image/install.sh
+compose: compose.yaml
+mcp: mcp.jsonc
+rules:
+  - rules/usage.md
+  - rules/session-mail.md
