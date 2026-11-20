@@ -106,3 +106,17 @@ Faits collectés en préparation de la montée 2.0.29 → 2.3.2 :
   vérifs `diagnose` + plugins + appels MCP), puis généralisation ;
 - les points « écart doc » de ce document sont à **revérifier sur la
   version montée**.
+
+État d'exécution (2026-11-20) :
+
+- version cible confirmée (`latest` npm de `@opencode/cli-linux-x64` =
+  2.3.2) ; changement **commité** (`build(docker) — OpenCode 2.0.29 →
+  2.3.2`, branche `feature/montee-opencode-2.3.2` : Dockerfile + doc) ;
+- backups des trois `opencode.db` faits via l'**API SQLite `backup`** :
+  une copie `cp` d'une base en **mode WAL** (fichiers `-shm`/`-wal`
+  présents) est incohérente — toujours sauvegarder une base vivante par
+  l'API (rectifié le 2026-11-20, la recette du brief disait `cp`) ;
+- la suite (build/restart pilote stgs, vérifs, retest `mail-imap`,
+  généralisation) est **déléguée à l'hôte** — `build`/`restart` y sont
+  seuls exécutables, voir `architecture-execution.md` : procédure et
+  rollback dans `tmp/runbook-montee-opencode-2.3.2.md` (éphémère).

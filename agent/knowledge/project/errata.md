@@ -110,3 +110,10 @@ et PR [#63881](https://github.com/anomalyco/opencode/pull/63881)
 Test de non-régression : deux appels d'outils consécutifs. Retest de
 `mail-imap` prévu après la montée d'OpenCode (≥ 2.2.1), qui rendra
 l'erreur lisible — voir `opencode-contexte-session.md` pour la montée.
+
+**État 2026-11-20** : la montée à 2.3.2 est commitée (branche
+`feature/montee-opencode-2.3.2`) ; le retest (deux appels consécutifs +
+brouillon, puis `mail-imap`) reste à dérouler sur l'hôte après
+build/restart — procédure dans `tmp/runbook-montee-opencode-2.3.2.md`.
+En cas d'échec persistant, l'erreur lisible (correctif #60102) doit
+permettre de cibler le composant fautif.

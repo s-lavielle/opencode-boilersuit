@@ -6,6 +6,8 @@
 > Mise à jour : 2026-11-17 — type « context » (fragments de schéma du
 > contexte projet), vocabulaire « asset ». Mise à jour : 2026-11-19 —
 > conception « dépendances par capacité » (non implémentée).
+> Mise à jour : 2026-11-20 — diagnostic des « en attente » et pré-check
+> de démarrage.
 
 ## En bref
 
@@ -113,6 +115,32 @@ Les entrées manuscrites de `instructions` pointant vers
 réécrites par la région générée — un seul chargement. Les entrées dont
 le nom est hors catalogue ne sont pas touchées. Validé sur une copie de
 l'instance réelle de refonte-stgs (2026-11-11).
+
+### Diagnostiquer les « en attente » (2026-11-20)
+
+- `boilersuit asset check <projet>` : une ligne par asset actif —
+  `EN ATTENTE <asset> : nécessite : <dépendance>` pour les non
+  satisfaits, `OK` sinon ; les `PROBLEME` signalent les prérequis hôtes
+  manquants (fichiers `~/.config/opencode/*.env`…).
+- **Piège** : `asset check` **sans projet** ne passe en revue que le
+  catalogue (prérequis, cohérence) et répond `OK` même pour un asset en
+  attente — trompeur (constaté deux fois le 2026-11-20). L'état
+  voulu/installable de l'instance n'est calculé qu'avec le projet.
+- Autres lectures : `asset info <nom>` (ligne `nécessite :`),
+  `profile info <nom>` (charge du profil + dépendances tirées),
+  `boilersuit sync` (signale les en attente à chaque synchro).
+- **Un skill non invocable en session** est souvent un skill non
+  installé pour cause de dépendance non satisfaite (ex. les skills de
+  conduite de session attendant `module project-runner`) — et non un
+  problème de profil : voir `profils-session.md`, « Contexte chargé vs
+  skills disponibles ».
+- **Pré-check de démarrage** : `start` et `restart` signalent les
+  dépendances non satisfaites avant d'agir — `[c]ontinuer /
+  [i]nterrompre / [d]étails` ; sans TTY, avertissement puis
+  continuation. Pourquoi : l'absence ne se lisait qu'au `asset check`,
+  souvent découvert trop tard. Implémenté le 2026-11-20 (branche
+  `feature/precheck-dependances`, tests `tools/tests/test_precheck.py`) ;
+  `build` volontairement exclu du périmètre.
 
 ## Évolution conçue : dépendances par capacité (2026-11-19, non implémentée)
 

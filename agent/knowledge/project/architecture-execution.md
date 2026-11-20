@@ -3,6 +3,7 @@
 > Première rédaction : 2026-11-12. Concerne le montage des instances
 > (`compose.yaml`), le module `project-runner` et l'usage de la CLI.
 > Mise à jour : 2026-11-18 — emplacement et déplacement du checkout.
+> Mise à jour : 2026-11-20 — commandes Compose hôte-seulement.
 
 ## En bref
 
@@ -74,6 +75,14 @@ agent (conteneur OpenCode) → proxy Node (conteneur) → socket Unix → runner
   verrou depuis une session de projet géré.
 
 ### Conséquences pour les agents
+
+- **Les commandes Compose sont hôte-seulement** : `start`, `stop`,
+  `restart`, `build`, `forget` appellent `docker compose` — depuis le
+  conteneur OpenCode, ni la CLI docker ni le socket ne sont là : la
+  commande échoue (« docker est introuvable » en mode container, code
+  127 en mode host), **y compris depuis une session opencode-boilersuit**
+  où le checkout est monté (constaté le 2026-11-20). Les opérations
+  d'infrastructure d'instance se lancent depuis l'hôte.
 
 - **Worktrees depuis une session de projet géré** : par `git` direct
   (le projet est monté au même chemin, le `gitdir` reste valide) ; les

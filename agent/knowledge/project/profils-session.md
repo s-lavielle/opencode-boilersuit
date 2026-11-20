@@ -180,7 +180,12 @@ dans ses `includes` — constaté sur `maj-knowledge`, absent du profil
   le profil ;
 - enrichir un profil d'un skill change le **contexte livré** en début de
   session (sa procédure est en contexte d'ouverture), pas son
-  accessibilité.
+  accessibilité ;
+- autre cause de skill indisponible, distincte du profil : une
+  **dépendance non satisfaite** laisse le skill « en attente » (jamais
+  installé, donc non invoquable) — constaté le 2026-11-20 sur
+  `demarrer-session` ; diagnostic dans `systeme-dependances.md`,
+  « Diagnostiquer les en attente ».
 
 ### Choix de conception (validés, 2026-11-17)
 
