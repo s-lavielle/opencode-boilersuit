@@ -147,6 +147,9 @@ repository:
   gitlab:
     url: "https://gitlab.makina-corpus.net/group/selectour"
     project_id: "1234"
+  github:
+    url: "https://github.com/example/selectour"
+    repo: "example/selectour"
 
 environments:
   local:

@@ -34,6 +34,9 @@ repository:
   gitlab:
     url: ""
     project_id: ""
+  github:
+    url: ""
+    repo: ""
 
 environments:
   local:
@@ -73,7 +76,7 @@ conventions:
   # Doit figurer dans le .gitignore du projet. Défaut : tmp
   exchange_dir: "tmp"
 
-# Suivi des tickets : tags du board GitLab, dans l'ordre d'avancement.
+# Suivi des tickets : tags du board, dans l'ordre d'avancement.
 # Strictement optionnel : sans cette liste, l'agent ignore le suivi des
 # tags. Exemple :
 #

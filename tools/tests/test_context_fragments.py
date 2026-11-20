@@ -45,6 +45,7 @@ FRAGMENT_NAMES = [
     "git-base",
     "git-branches",
     "git-tags",
+    "github-base",
     "people",
     "people-git-user",
     "project",
@@ -83,7 +84,10 @@ class CatalogTest(unittest.TestCase):
         fragments = catalog.load_fragments()
         socle = {n for n, f in fragments.items() if f.is_default}
         self.assertEqual(socle, {"project", "environments", "people"})
-        self.assertEqual(fragments["git-tags"].contexts, ["git-base"])
+        # git-tags est un vocabulaire de board indépendant de la forge :
+        # ni git-base (GitLab) ni github-base (GitHub) n'en dépendent.
+        self.assertEqual(fragments["git-tags"].contexts, [])
+        self.assertEqual(fragments["github-base"].contexts, [])
         self.assertEqual(
             fragments["people-git-user"].contexts, ["people", "git-base"])
         self.assertEqual(fragments["tests-e2e"].contexts, ["environments"])
