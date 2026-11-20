@@ -65,3 +65,20 @@ ensembles présents de **toutes** les familles, pour l'affichage comme
 pour la synchro — les deux calculs coïncident par construction.
 Non-régression : `tools/tests/test_assets_cli.py`
 (`test_dependance_fragment_active_installe_la_regle`).
+
+## ticket-question sans test automatisé (missing-test)
+
+**Constaté** : 2026-11-20 (portage multi-fournisseur du plugin).
+
+Le plugin `plugins/ticket-question/` porte un comportement riche —
+rappel d'ouverture, rappel de périmètre, renommage de session avec garde
+anti-écrasement, garde une fois par session, auto-garage par contexte et
+MCP — sans aucun test intégré à `tools/tests/`. Le portage gitlab →
+multi-fournisseur a été validé par un test de fumée ad hoc (ctx mocké,
+4 scénarios : enregistrement de l'outil, rappel ciblant la bonne règle,
+MCP inactif, « pas de ticket », forge absente), **non conservé** (choix
+explicite de la session).
+
+Si le comportement évolue → intégrer un test de non-régression
+(`tools/tests/` exécutant node, sauté si node absent). Si le point
+revient → en faire un check.
