@@ -13,7 +13,10 @@ Le script `boilersuit` permet de gérer plusieurs projets OpenCode **simultaném
 La configuration intègre deux serveurs MCP :
 
 * **GitLab MCP** (tiers `@zereight/mcp-gitlab`) avec authentification par jeton d'accès GitLab (PAT) ;
-* **mail-imap MCP** (`imap-draft-mcp`) permettant à OpenCode de lire les emails et d'en préparer des brouillons — l'envoi reste toujours humain.
+* **mailmini MCP** (`imap-mini-mcp`) permettant à OpenCode de lire les emails, les classer et en préparer des brouillons — l'envoi reste toujours humain.
+
+Le module `mail-imap` (`imap-draft-mcp`) reste en place pour retest après
+la montée de version d'OpenCode (§ « MCP mail-imap »).
 
 Le **Thunderbird MCP** (accès aux emails, contacts et calendriers *via* Thunderbird) reste disponible en module optionnel.
 
@@ -32,7 +35,8 @@ Environnement utilisé :
 * Docker Compose 5.5.0
 * OpenCode Desktop
 * OpenCode Server 2.0.29
-* imap-draft-mcp 0.2.0 (module `mail-imap`)
+* imap-mini-mcp (commit 950d7327, module `mail-mini`)
+* imap-draft-mcp 0.2.0 (module `mail-imap`, en retest)
 * Thunderbird 140.7.1 ESR (module `thunderbird`, optionnel)
 * Thunderbird MCP 0.1.1 (module `thunderbird`, optionnel)
 
@@ -51,13 +55,13 @@ Environnement utilisé :
                  │                         │ IMAP :993
                  ▼                         │
         ┌───────────────────────┐          │
-        │  opencode-boilersuit  │   imap-draft-mcp
-        │      instance 1       │   (MCP mail-imap)
+        │  opencode-boilersuit  │   imap-mini-mcp
+        │      instance 1       │   (MCP mailmini)
         └───────────┬───────────┘          │
                     │                      │ stdio
                     ├── Projet A           │
                     ├── GitLab MCP         │
-                    └── mail-imap MCP ─────┘
+                    └── mailmini MCP ─────┘
 
 
         ┌───────────────────────┐
@@ -67,14 +71,14 @@ Environnement utilisé :
                     │
                     ├── Projet B
                     ├── GitLab MCP
-                    └── mail-imap MCP ───▶ imap-draft-mcp ───▶ IMAP
+                    └── mailmini MCP ───▶ imap-mini-mcp ───▶ IMAP
 ```
 
 Chaque projet possède sa propre instance OpenCode.
 
 > Le module `thunderbird` (optionnel) ajoute la chaîne Thunderbird MCP :
 > OpenCode → binaire → extension Thunderbird (HTTP 127.0.0.1:45678) →
-> Thunderbird. Voir [INSTALL.md](INSTALL.md) § 2.4.
+> Thunderbird. Voir [INSTALL.md](INSTALL.md) § 2.5.
 
 Par exemple :
 
@@ -418,6 +422,7 @@ modules/
 ├── github/              image : binaire officiel vérifié téléchargé au build
 ├── thunderbird/         sans image (binaire monté depuis l'hôte, optionnel)
 ├── mail-imap/           image : binaire téléchargé et vérifié au build (jamais d'envoi)
+├── mail-mini/           image : imap-mini-mcp compilé au build (jamais d'envoi)
 ├── penpot/              sans image (MCP distant officiel, clé MCP)
 ├── playwright/          image + fragment X11/seccomp
 └── project-runner/      fragment socket + règles worktrees
@@ -441,6 +446,7 @@ MODULE          ÉTAT     APRÈS ACTIVATION                  DESCRIPTION
 --------------  -------  -------------------------------  -----------------------------
 gitlab          actif    rebuild image, restart, prérequis  Tickets, issues, MR et disc…
 mail-imap       inactif  rebuild image, restart, prérequis  Emails (lecture, recherche, brou…
+mail-mini       inactif  rebuild image, restart, prérequis  Emails (lecture, recherche, brouill…
 gortex          inactif  rebuild image, restart             Graphe de connaissance du d…
 thunderbird     inactif  restart, prérequis                 Emails (lecture, recherche…
 ```
@@ -997,7 +1003,47 @@ security_opt:
 
 ---
 
-# MCP mail-imap
+# MCP mailmini
+
+Le serveur `mailmini` est la voie par défaut pour les emails : recherche,
+lecture (pièces jointes téléchargeables), organisation (dossiers, labels,
+étoiles) et brouillons. Il ne sait **ni envoyer ni supprimer** — l'envoi
+reste humain, depuis le client mail de l'utilisateur.
+
+Il est fourni par le module `mail-mini` (`modules/mail-mini/`) via
+[`imap-mini-mcp`](https://github.com/florianbuetow/imap-mini-mcp)
+(licence MIT) : installé et compilé dans l'image au build par
+`image/install.sh` du module (commit épinglé — le SHA sert d'empreinte
+d'intégrité). Voir [Modules](#modules-fonctionnalités-activables) pour
+l'activation.
+
+Le binaire est installé dans l'image sous :
+
+```text
+/opt/mailmini/dist/index.js
+```
+
+Les identifiants IMAP sont fournis par le fichier d'environnement :
+
+```text
+~/.config/opencode/mailmini-mcp.env
+```
+
+(`IMAP_HOST`, `IMAP_USER`, `IMAP_PASS` — mot de passe d'application de
+préférence). Ce fichier contient un secret et ne doit jamais être
+versionné. Ne jamais afficher son contenu avec `cat` ou une commande
+équivalente.
+
+Procédure détaillée : [INSTALL.md](INSTALL.md) § 2.3.
+
+---
+
+# MCP mail-imap (en retest)
+
+> Conservé en l'état pour retest après la montée de version d'OpenCode :
+> les appels d'outils échouent après le premier appel, l'erreur réelle
+> étant avalée (bugs amont opencode #60102 et #63555). La voie par défaut
+> est le MCP `mailmini` (voir ci-dessus).
 
 Le serveur `mail-imap` donne accès à la boîte mail : recherche, lecture et
 préparation de brouillons. Il ne sait **ni envoyer ni supprimer** — le
@@ -1046,7 +1092,7 @@ préférence). Ce fichier contient un secret et ne doit jamais être
 versionné. Ne jamais afficher son contenu avec `cat` ou une commande
 équivalente.
 
-Procédure détaillée : [INSTALL.md](INSTALL.md) § 2.3.
+Procédure détaillée : [INSTALL.md](INSTALL.md) § 2.4.
 
 ---
 
@@ -1113,7 +1159,7 @@ L'extension MCP Server doit être installée et active dans Thunderbird.
 Source : [`mareurs/thunderbird-mcp`](https://github.com/mareurs/thunderbird-mcp)
 (licence MIT) — la [release v0.1.1](https://github.com/mareurs/thunderbird-mcp/releases/tag/v0.1.1)
 contient `mcp-server.xpi` (extension) et `thunderbird-mcp-linux-x86_64`
-(binaire). Procédure détaillée : [INSTALL.md](INSTALL.md) § 2.4.
+(binaire). Procédure détaillée : [INSTALL.md](INSTALL.md) § 2.5.
 
 Le binaire doit être disponible :
 
@@ -1342,7 +1388,7 @@ Projet : /home/slavielle/workspace/refonte-stgs
 ========================================
 
 ✓ gitlab          connected
-✓ mail-imap       connected
+✓ mailmini        connected
 ```
 
 ---
@@ -1364,7 +1410,7 @@ Elle vérifie notamment :
 * la présence du fichier de jeton GitLab ;
 * l'injection du jeton dans le conteneur ;
 * la connexion MCP GitLab ;
-* la présence des identifiants IMAP et la connexion au MCP mail-imap.
+* la présence des identifiants IMAP et la connexion au MCP mailmini.
 
 Cette commande est recommandée en premier en cas de problème.
 
@@ -1904,7 +1950,7 @@ Résultat attendu :
 ```text
 ✓ gitlab          connected
 ✓ penpot          connected
-✓ mail-imap       connected
+✓ mailmini        connected
 ```
 
 ---
@@ -2262,6 +2308,41 @@ Le `restart` recrée le conteneur avec la nouvelle clé.
 
 ---
 
+# MCP mailmini
+
+Le serveur `mailmini` est déclaré comme MCP local :
+
+```jsonc
+"mailmini": {
+  "type": "local",
+  "command": [
+    "node",
+    "/opt/mailmini/dist/index.js"
+  ]
+}
+```
+
+Le binaire est installé et compilé dans l'image au build (script du
+module, exécuté par le Dockerfile uniquement si le module est actif) :
+
+```text
+/opt/mailmini/dist/index.js
+```
+
+Les identifiants IMAP sont fournis par :
+
+```yaml
+env_file:
+  - path: ${HOME}/.config/opencode/mailmini-mcp.env
+    required: false
+```
+
+Le fichier d'identifiants n'est jamais versionné. Les outils du module
+couvrent la lecture, l'organisation et les brouillons — ni l'envoi ni la
+suppression : c'est structurel, pas une convention.
+
+---
+
 # MCP mail-imap
 
 Le serveur `mail-imap` est déclaré comme MCP local :
@@ -2338,7 +2419,7 @@ Les principales mesures d'isolation sont :
 * `no-new-privileges` est activé ;
 * le serveur OpenCode est accessible localement ;
 * le binaire imap-draft-mcp est téléchargé au build avec vérification SHA256 (empreinte épinglée) ;
-* le MCP mail-imap ne sait ni envoyer ni supprimer de messages ;
+* les MCP mail (`mailmini`, `mail-imap`) ne savent ni envoyer ni supprimer de messages ;
 * les identifiants IMAP sont fournis par un fichier `env_file` non versionné ;
 * le binaire Thunderbird MCP est monté en lecture seule ;
 * le secret Thunderbird MCP est monté en lecture seule ;
@@ -2357,6 +2438,7 @@ Les fichiers de jetons situés sur l'hôte sont également sensibles :
 
 ```text
 ~/.config/opencode/gitlab-mcp.env
+~/.config/opencode/mailmini-mcp.env
 ~/.config/opencode/imap-mcp.env
 ~/.config/opencode/mimo-token-plan.env
 ```
@@ -2446,9 +2528,10 @@ Le répertoire :
 
 est également situé en dehors du dépôt.
 
-Même règle pour le fichier d'identifiants du module `mail-imap` :
+Même règle pour les fichiers d'identifiants des modules mail :
 
 ```text
+~/.config/opencode/mailmini-mcp.env
 ~/.config/opencode/imap-mcp.env
 ```
 
@@ -2479,7 +2562,7 @@ Conteneur OpenCode
   │
   ├── Projet courant
   ├── GitLab MCP
-  └── mail-imap MCP
+  └── mailmini MCP
   │
   ▼
 OpenCode Desktop
@@ -2531,7 +2614,13 @@ Base de l'image Docker :
 Debian Bookworm Slim
 ```
 
-imap-draft-mcp (module `mail-imap`) :
+imap-mini-mcp (module `mail-mini`) :
+
+```text
+commit 950d7327
+```
+
+imap-draft-mcp (module `mail-imap`, en retest) :
 
 ```text
 0.2.0
@@ -2553,7 +2642,8 @@ MCP configurés :
 
 ```text
 GitLab
-mail-imap
+mailmini
+mail-imap (en retest)
 ```
 
 Port de base :

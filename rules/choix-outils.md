@@ -12,7 +12,7 @@ Utilise le bon outil dès le premier essai, sans essais infructueux :
 - **Recherche d'information web externe** → `webfetch` / `websearch`
 
 Le mapping des modules activés (MCP `gitlab`, `project-runner`,
-`playwright`, `mail-imap`, `thunderbird`…) complète cette liste par leurs
-propres règles, chargées en même temps que le module.
+`playwright`, `mailmini`, `mail-imap`, `thunderbird`…) complète cette
+liste par leurs propres règles, chargées en même temps que le module.
 
 Si un outil échoue, ne pas en essayer un autre au hasard : relis cette liste.
