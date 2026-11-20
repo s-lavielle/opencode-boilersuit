@@ -415,6 +415,7 @@ modules/
 │   ├── check.sh         vérifications spécifiques du diagnostic (optionnel)
 │   ├── rules/           règles chargées avec le module
 │   └── plugin/          plugins OpenCode chargés avec le module
+├── github/              image : binaire officiel vérifié téléchargé au build
 ├── thunderbird/         sans image (binaire monté depuis l'hôte, optionnel)
 ├── mail-imap/           image : binaire téléchargé et vérifié au build (jamais d'envoi)
 ├── penpot/              sans image (MCP distant officiel, clé MCP)
