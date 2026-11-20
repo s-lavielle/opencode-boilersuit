@@ -643,7 +643,7 @@ git pull
 ```
 
 La version d'OpenCode Server est fixée par `OPENCODE_VERSION` dans le
-`Dockerfile` (actuellement `2.0.29`) : l'incrémenter puis `build` + `restart`
+`Dockerfile` (actuellement `2.3.2`) : l'incrémenter puis `build` + `restart`
 pour changer de version.
 
 ## 7. Désinstallation

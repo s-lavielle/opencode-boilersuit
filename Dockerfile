@@ -1,6 +1,6 @@
 FROM debian:bookworm-slim
 
-ARG OPENCODE_VERSION=2.0.29
+ARG OPENCODE_VERSION=2.3.2
 
 # ---------------------------------------------------------------------------
 # Paquets système (cœur)

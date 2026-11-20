@@ -34,7 +34,7 @@ Environnement utilisé :
 * Docker 29.7.2
 * Docker Compose 5.5.0
 * OpenCode Desktop
-* OpenCode Server 2.0.29
+* OpenCode Server 2.3.2
 * imap-mini-mcp (commit 950d7327, module `mail-mini`)
 * imap-draft-mcp 0.2.0 (module `mail-imap`, en retest)
 * Thunderbird 140.7.1 ESR (module `thunderbird`, optionnel)
@@ -875,12 +875,12 @@ L'image OpenCode est construite localement à partir de Debian Bookworm Slim.
 Cette approche est utilisée car le binaire Linux du Thunderbird MCP (module
 optionnel) nécessite un environnement compatible **glibc**.
 
-Le Dockerfile installe OpenCode Server 2.0.29 via le binaire du paquet npm versionné `@opencode/cli-linux-x64` :
+Le Dockerfile installe OpenCode Server 2.3.2 via le binaire du paquet npm versionné `@opencode/cli-linux-x64` :
 
 ```dockerfile
 FROM debian:bookworm-slim
 
-ARG OPENCODE_VERSION=2.0.29
+ARG OPENCODE_VERSION=2.3.2
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
@@ -1902,7 +1902,7 @@ Adapter le port au projet concerné. Le mot de passe est celui défini dans
 Réponse attendue :
 
 ```json
-{"version":"2.0.29","pid":123,"urls":["http://127.0.0.1:4101"],"paths":{"tmp":"/tmp/opencode"},"capabilities":{"persistentPty":true}}
+{"version":"2.3.2","pid":123,"urls":["http://127.0.0.1:4101"],"paths":{"tmp":"/tmp/opencode"},"capabilities":{"persistentPty":true}}
 ```
 
 Le contrôle simple `curl -s http://127.0.0.1:<port>/` (UI web) répond `200`
@@ -2605,7 +2605,7 @@ Pour supprimer l'instance OpenCode tout en conservant le projet source :
 OpenCode Server :
 
 ```text
-2.0.29
+2.3.2
 ```
 
 Base de l'image Docker :
