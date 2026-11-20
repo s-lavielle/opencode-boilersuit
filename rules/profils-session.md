@@ -29,6 +29,13 @@ travail demandé :
 
 Cette question ne doit être posée qu'une seule fois par session.
 
+Quelle que soit la formulation (« relance la session », « on
+continue », « reprends »…), une interruption suivie d'une reprise est
+une reprise de travail, pas un redémarrage : le profil déjà actif est
+conservé et cette question ne revient jamais. Seule une demande
+explicite de changement de profil la relance (voir « Changement de
+profil »).
+
 ## Activation
 
 - Appeler `profile_activate` avec le profil choisi.
