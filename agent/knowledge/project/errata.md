@@ -82,3 +82,31 @@ explicite de la session).
 Si le comportement évolue → intégrer un test de non-régression
 (`tools/tests/` exécutant node, sauté si node absent). Si le point
 revient → en faire un check.
+
+## MCP mail : appels d'outils qui échouent après le premier appel
+
+**Constaté** : 2026-11-19 → 2026-11-20 (instances refonte-stgs puis
+opencode-boilersuit, module `mail-imap` puis `mail-mini`).
+
+L'appel d'un outil mail depuis `execute` renvoie
+`Unable to execute <serveur>_<outil>` **sans aucun détail**. Patron
+reproductible : le premier appel après une (re)connexion passe, tous les
+suivants échouent jusqu'au redémarrage de l'instance. Constaté pour
+**trois produits mail différents** — `imap-draft-mcp` (SDK Go récent),
+`imap-mini-mcp` (SDK ancien) et `thunderbird` — donc indépendant du
+binaire et du SDK ; les MCP non-mail (`gitlab`, `github`, `penpot`)
+fonctionnent par le même chemin de code. Le stdio direct du même binaire
+fonctionne (appels consécutifs, résultats conformes aux `outputSchema`).
+
+**Cause racine non identifiée** : le message provient du wrapper MCP
+d'OpenCode, qui remplace toute erreur non applicative par ce texte
+(bug amont [#60102](https://github.com/anomalyco/opencode/pull/60102),
+corrigé en 2.2.1 — absent de notre 2.0.29). Pistes amont encore
+ouvertes : [#63555](https://github.com/anomalyco/opencode/issues/63555)
+et PR [#63881](https://github.com/anomalyco/opencode/pull/63881)
+(actions de permission à tiret non normalisées) — **non confirmées**.
+
+**Atténuation** : redémarrer l'instance (réarme le premier appel).
+Test de non-régression : deux appels d'outils consécutifs. Retest de
+`mail-imap` prévu après la montée d'OpenCode (≥ 2.2.1), qui rendra
+l'erreur lisible — voir `opencode-contexte-session.md` pour la montée.

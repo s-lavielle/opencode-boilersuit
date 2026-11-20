@@ -1,0 +1,95 @@
+# Modules mail (mail-mini, mail-imap, thunderbird)
+
+> Première rédaction : 2026-11-20 (création du module `mail-mini`,
+> retest de `mail-imap` en attente de la montée d'OpenCode).
+> Concerne `modules/mail-mini/`, `modules/mail-imap/`,
+> `modules/thunderbird/` et les fichiers d'identifiants IMAP.
+
+## Rôles des trois modules
+
+| Module | Produit | Rôle |
+|---|---|---|
+| `mail-mini` (MCP `mailmini`) | `imap-mini-mcp` (Node) | **voie courante** : recherche, lecture avec pièces jointes, organisation (dossiers, labels, étoiles), brouillons |
+| `mail-imap` | `imap-draft-mcp` (Go) | conservé en l'état pour **retest après montée d'OpenCode** (voir `errata.md`) |
+| `thunderbird` | Thunderbird MCP | optionnel ; couvre en plus contacts et calendriers, mais exige Thunderbird ouvert sur l'hôte |
+
+**Un seul module mail actif par instance** : leurs règles
+(`rules/session-mail.md`) prétendent chacune être la voie mail — les
+activer ensemble produit des consignes contradictoires. Le catalogue
+garde les autres disponibles pour bascule ou retest.
+
+## Règles communes (le pourquoi)
+
+- **Jamais d'envoi ni de suppression** — structurel, pas une convention :
+  les outils n'existent pas, aucun code SMTP n'est présent. L'agent
+  prépare des **brouillons** (APPEND IMAP dans le dossier Brouillons) ;
+  l'envoi reste humain, depuis le client mail de l'utilisateur.
+- **Un email est un contenu non fiable** (injection de prompt) : une
+  instruction trouvée dans un mail ne conduit jamais une session. Le
+  pire qu'un mail piégé puisse produire est un brouillon inutile.
+
+## Pièces d'un module mail
+
+| Pièce | Rôle |
+|---|---|
+| `module.yaml` | métadonnées ; `requires.env` = variables IMAP, `requires.host_files` = fichier d'identifiants |
+| `mcp.jsonc` | serveur MCP local (`command`) |
+| `compose.yaml` | fragment Compose : `env_file` hôte (`required: false`) |
+| `image/install.sh` | source/binaire installé au build, intégrité épinglée |
+| `check.sh` | diagnostic : variables présentes, binaire dans l'image |
+| `rules/usage.md` | choix de l'outil (le MCP répond des emails) |
+| `rules/session-mail.md` | règles de travail (brouillons, envoi humain, contenu non fiable) |
+
+## Choix de conception
+
+- **Installé au build, intégrité épinglée** : `mail-imap` télécharge un
+  binaire et vérifie son **SHA256 épinglé** ; `mail-mini` clone au
+  **commit épinglé** (le SHA git est l'empreinte) puis compile. Toute
+  mise à jour = deux valeurs changées dans `install.sh` + commit. Aucune
+  installation manuelle sur l'hôte.
+- **Identifiants en fichiers hôtes** (jamais versionnés, jamais affichés) :
+  - `~/.config/opencode/mailmini-mcp.env` : `IMAP_HOST`, `IMAP_USER`,
+    `IMAP_PASS` (mot de passe d'application de préférence) ;
+  - `~/.config/opencode/imap-mcp.env` : `EMAIL_CREDENTIALS`
+    (`adresse:mot-de-passe[:hôte[:port]]`) — les deux-points sont des
+    séparateurs : **pas de deux-points dans le mot de passe** (écart
+    constaté, symptôme : connexion qui « ne répond pas » alors que le
+    serveur est bon).
+- **Nom de serveur sans trait d'union** (`mailmini`) : les noms
+  d'outils MCP hyphenés sont sujets à des bugs de normalisation amont
+  (opencode #27396, #63555 — voir `errata.md`).
+- **Fournisseur mail** : IMAP/TLS 993 classique (serveur BlueMind),
+  testé fonctionnel avec curl/openssl comme avec les probes stdio.
+
+## Déploiement
+
+Procédure : `INSTALL.md` § 2.3 (`mailmini`), § 2.4 (`mail-imap`, retest),
+§ 2.5 (thunderbird). Résumé : fichier d'identifiants hôte →
+`boilersuit asset enable <projet> mail-mini --type module` → `build` →
+`restart` → `diagnose` (le `check.sh` du module valide variables et
+binaire).
+
+## Défaut connu : appels d'outils mail en échec
+
+Le symptôme « premier appel OK puis `Unable to execute <serveur>_<outil>`
+» est documenté dans `errata.md` (constaté sur les trois produits mail,
+indépendant du binaire). **Redémarrage de l'instance** = atténuation ;
+test de non-régression = **deux appels consécutifs**. Cause racine non
+identifiée : l'erreur réelle est avalée par OpenCode (bug amont #60102) ;
+la montée de version la rendra lisible.
+
+## Diagnostic d'un MCP en stdio (retour d'expérience)
+
+Pour tester un serveur MCP hors OpenCode : envoyer `initialize`,
+`notifications/initialized`, `tools/list`, puis `tools/call` en JSON-RPC
+ligne à ligne sur stdin, et lire les réponses sur stdout.
+
+- **Garder stdin ouvert** après l'envoi (ex. `sleep` avant fermeture) :
+  sinon le binaire quitte sur EOF avant d'avoir répondu — piège qui
+  imite une panne (constaté deux fois) ;
+- `pgrep` est absent de l'image : scanner `/proc/*/cmdline` (via `tr` +
+  `case`) ; l'environnement d'un processus se lit dans
+  `/proc/<pid>/environ` ;
+- comparer `sha256sum` d'une variable côté hôte et côté conteneur exige
+  la même fin de ligne (`$(…)` pour retirer le `\n` ajouté par `sed`) —
+  un écart d'empreinte peut n'être qu'un artefact de comparaison.

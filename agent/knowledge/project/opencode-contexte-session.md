@@ -86,3 +86,23 @@ de voir ce qu'une session a **réellement** fait : `session_v2` (sessions),
 comparer deux sessions montre si une règle y figurait). Outil précieux
 quand une règle « ne marche pas » : distinguer le cas où elle n'était
 pas dans le contexte de celui où le modèle l'a ignorée.
+
+## Montée de version — points de vigilance (2026-11-20)
+
+Faits collectés en préparation de la montée 2.0.29 → 2.3.2 :
+
+- le correctif **#60102** (erreurs MCP avalées, cf. `errata.md`) est
+  inclus **depuis 2.2.1** ; la dernière version est **2.3.2** (2026-11-18)
+  ; le paquet `@opencode/cli-linux-x64` conserve `package/bin/opencode`
+  — le chemin d'installation du Dockerfile est inchangé ;
+- les migrations de `opencode.db` sont **unidirectionnelles** : sauvegarder
+  les bases avant montée, tout retour arrière exige une restauration ;
+- les **plugins maison** (`profiles`, `ticket-question`) sont à revérifier
+  après montée : l'API de plugin évolue (2.3.0 exporte `Tool` depuis
+  `@opencode/plugin/effect`), et `ticket-question`/`profiles` utilisent
+  l'API **expérimentale** `/api/experimental/session/…` — vérifier la
+  question d'ouverture, le renommage de session et l'injection des règles ;
+- stratégie recommandée : montée **pilote sur une instance** (batterie de
+  vérifs `diagnose` + plugins + appels MCP), puis généralisation ;
+- les points « écart doc » de ce document sont à **revérifier sur la
+  version montée**.
