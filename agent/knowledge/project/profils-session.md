@@ -5,7 +5,8 @@
 > `plugins/profiles/` et la règle `rules/profils-session.md`. Modèle
 > conceptuel : `business/assets-enfichables.md` (section « Profils de
 > session »). Mise à jour : 2026-11-19 — contexte chargé vs skills
-> disponibles.
+> disponibles ; 2026-11-20 — reprise de session : état du profil,
+> clause anti re-demande, limites connues.
 
 ## En bref
 
@@ -93,6 +94,44 @@ config ne les efface plus.
   plugin par session (un rechargement de plugin conserve l'état).
 - Changement de profil : les entrées du profil précédent sont retirées ;
   OpenCode annonce chaque suppression en frontière de step.
+
+### Reprise de session (2026-11-20)
+
+**Où vit l'état du profil** — deux écritures, toutes deux indexées par
+l'identifiant de session (opencode.db) :
+
+- le stockage plugin (table `kv`) : clés `plugin:<id-hex>:active:<sid>`
+  et `nudged:<sid>` (rappel d'ouverture déjà envoyé) ;
+- l'entrée d'instructions `profil-actif`, avec les entrées
+  `profil-<type>-<nom>` des assets chargés.
+
+Les entrées d'instructions sont transportées dans l'historique comme
+**messages `system` uniques** (« Instructions updated: api/… », blocs
+`<context key=…>`) — elles ne sont pas réinjectées à chaque requête.
+
+**Diagnostic** (session « Alternatives au MCP Thunderbird pour agents ») :
+après interruption, la phrase de réveil « relance la session » a été lue
+comme un **redémarrage** : l'agent a rejoué l'ouverture de session et
+re-demandé le profil, alors que l'état était intact (kv, entrées et
+marqueur en historique). La clause « ne pas reposer la question » de la
+règle était surchargée par la lecture littérale de la demande. La phrase
+« relance la commande » n'a pas eu cet effet — d'où le côté intermittent.
+
+**Correction** : clause dans `rules/profils-session.md` (commit
+b3e4664) — quelle que soit la formulation, une reprise après interruption
+est une reprise de travail, jamais un redémarrage : la sélection ne rouvre
+que sur une demande explicite de changement de profil.
+
+**Limites connues** (constatées dans opencode.db) :
+
+- les sessions filles (sous-agents) n'héritent d'aucune entrée ni état
+  de leur parent ;
+- les clés `active:`/`nudged:` ne sont pas nettoyées à la suppression
+  d'une session — des clés orphelines subsistent ;
+- un historique compacté ou tronqué peut faire disparaître le marqueur
+  `profil-actif` ; le rappel synthétique ne se redéclenche pas alors
+  (état kv intact), c'est la règle seule qui s'applique — d'où l'intérêt
+  de la clause, qui ne dépend pas du marqueur.
 
 ### Masquage des modules absents du profil
 
