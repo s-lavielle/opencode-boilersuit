@@ -21,8 +21,10 @@ Prérequis sur l'hôte :
 | Python 3.13+ (venv) | — | mode classique (runner MCP) — inutile en mode container |
 | OpenCode Desktop | — | oui (client graphique) |
 | Binaire `imap-draft-mcp` (module `mail-imap`) | 0.2.0 | non — téléchargé et vérifié au build (voir § 2.3 et § 5) |
+| Binaire `github-mcp-server` (module `github`) | 2.2.0 | non — téléchargé et vérifié au build (voir § 2.6) |
 | Thunderbird + extension « MCP Server » + binaire `thunderbird-mcp` | Thunderbird 140 ESR / MCP 0.1.1 | non (voir § 2.4 et § 5) |
 | Jeton d'accès GitLab (PAT, scope `api`) | — | non (voir § 5) |
+| Jeton d'accès GitHub (PAT) | — | non (MCP GitHub, voir § 2.6) |
 | Clés API des fournisseurs de modèles (MiMo, OVHcloud) | — | oui (modèles IA) |
 
 Étapes :
@@ -123,6 +125,7 @@ Compose injecte ces fichiers dans le conteneur. Les créer dans
 | `~/.config/opencode/mimo-token-plan.env` | `MIMO_API_KEY=…` | clé API MiMo (Token Plan Xiaomi) | oui (modèle par défaut) |
 | `~/.config/opencode/ovh-ai-endpoints.env` | `OVH_AI_ENDPOINTS_ACCESS_TOKEN=…` | clé API OVHcloud AI Endpoints | oui (exigé par `compose.yaml`) |
 | `~/.config/opencode/gitlab-mcp.env` | `MCP_GITLAB_TOKEN=glpat-…` | PAT GitLab, scope `api` | non (MCP GitLab) |
+| `~/.config/opencode/github-mcp.env` | `MCP_GITHUB_TOKEN=ghp_…` | PAT GitHub (voir § 2.6) | non (MCP GitHub) |
 | `~/.config/opencode/imap-mcp.env` | `EMAIL_CREDENTIALS=adresse:mot-de-passe:hôte-imap` | identifiants IMAP (mot de passe d'application de préférence) | non (MCP mail-imap, voir § 2.3) |
 
 Création :
@@ -351,6 +354,83 @@ curl -s -o /dev/null -w '%{http_code}\n' \
 ```
 
 `200` : jeton accepté. `401` : jeton invalide ou expiré.
+
+### 2.6 MCP GitHub (module `github`, optionnel)
+
+Le MCP GitHub est le [GitHub MCP Server
+officiel](https://github.com/github/github-mcp-server) : un binaire
+statique Go qui parle directement aux API REST et GraphQL. Le périmètre
+du module est complet (`--toolsets all`) : issues, pull requests, dépôts,
+actions, code scanning, notifications, projects, gists, discussions…
+
+#### Activation sur un projet
+
+```bash
+./boilersuit asset enable <projet> github --type module --cascade
+```
+
+`--cascade` active aussi les fragments de contexte `github-base`
+(`repository.github`) et `git-tags` (`tickets.labels`). Déclarer ensuite
+le dépôt dans `agent/context/project-context.yaml` :
+
+```yaml
+repository:
+  github:
+    url: "https://github.com/compte/projet"   # obligatoire
+    repo: "compte/projet"                     # recommandé (owner/repo)
+```
+
+Puis construire et redémarrer l'instance (voir « Binaire » ci-dessous) :
+
+```bash
+./boilersuit build <projet> && ./boilersuit restart <projet>
+```
+
+#### Binaire (installé au build)
+
+Aucune installation manuelle : `modules/github/image/install.sh`
+télécharge la [release
+v2.2.0](https://github.com/github/github-mcp-server/releases/tag/v2.2.0)
+pendant le build de l'image et vérifie son empreinte SHA256 (épinglée
+dans le script) avant de l'installer dans `/usr/local/bin/github-mcp-server`.
+Le script n'est exécuté que si le module est actif (build arg `MODULES`
+du Dockerfile).
+
+Pour une mise à jour : changer `VERSION` et `SHA256` dans
+`modules/github/image/install.sh` (l'empreinte est celle du fichier de
+checksums publié avec la release), puis rebâtir l'image (`build`) — le
+changement reste tracé dans Git.
+
+#### Jeton GitHub
+
+Créer un PAT GitHub (avatar → Settings → Developer settings → Personal
+access tokens), avec les scopes selon les outils voulus — pour le
+périmètre complet : `repo`, `workflow`, `read:org`, `project`, `gist`,
+`notifications`, `read:user` — puis le stocker dans
+`~/.config/opencode/github-mcp.env` (voir § 1.4) :
+
+```bash
+printf 'MCP_GITHUB_TOKEN=%s\n' 'votre-pat' > ~/.config/opencode/github-mcp.env
+chmod 600 ~/.config/opencode/github-mcp.env
+```
+
+⚠️ `~/.config/opencode/github-mcp.env` est un secret : ne jamais le
+versionner ni en afficher le contenu (`cat` interdit).
+
+#### Vérification
+
+```bash
+./boilersuit diagnose /chemin/du/projet
+```
+
+Le diagnostic vérifie la présence de `MCP_GITHUB_TOKEN` dans le
+conteneur et teste le jeton contre l'API REST GitHub
+(`modules/github/check.sh`).
+
+#### GitHub Enterprise Server / ghe.com
+
+Ajouter `--gh-host <url>` (ou la variable `GITHUB_HOST`) à la commande
+du serveur dans `modules/github/mcp.jsonc`, puis `restart` l'instance.
 
 ## 3. Premier démarrage
 
