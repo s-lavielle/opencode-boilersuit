@@ -14,7 +14,9 @@ set -e
 
 VERSION="2.2.0"
 SHA256="157c5664b273e5070126d414f88cbab765630acde588f75dafdf9998c2235c51"
-URL="https://github.com/github/github-mcp-server/releases/download/v${VERSION}/github-mcp-server_${VERSION}_Linux_x86_64.tar.gz"
+# Attention : l'asset de la release ne porte PAS le numéro de version dans
+# son nom (contrairement au fichier de checksums).
+URL="https://github.com/github/github-mcp-server/releases/download/v${VERSION}/github-mcp-server_Linux_x86_64.tar.gz"
 
 curl -fsSL -o /tmp/github-mcp-server.tar.gz "$URL"
 echo "${SHA256}  /tmp/github-mcp-server.tar.gz" | sha256sum -c -
