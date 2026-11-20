@@ -140,6 +140,15 @@ le fragment (les nœuds partagés — `conventions` — ne sont pas sondés).
 - **`resolve_path` descend dans les listes** (`people.0.email`) : les
   chemins d'erreur jsonschema s'y rapportent. Les chemins
   `x-required`/`x-recommended`, eux, restent limités aux mappings.
+- **`agent/context/project-context.yaml` est une copie, pas la source.**
+  La source de vérité vit dans le HOME d'instance
+  (`opencode-home/<instance>/.config/opencode/project-context.yaml`) ;
+  `sync_agent_context` la **duplique** vers `agent/context/` à chaque
+  synchro (l'agent n'a pas accès au HOME d'instance). Éditer le miroir
+  fonctionne… jusqu'à la prochaine synchro, qui le régénère et efface
+  la modification (constaté le 2026-11-20 : une déclaration
+  `repository.github` posée dans le miroir a disparu au `restart`
+  suivant). Voir INSTALL.md § 3.2 pour l'emplacement à éditer.
 - **Import tardif de `jsonschema`** : l'import est local à
   `check_schema`, pour que le parseur YAML et les contrôles de présence
   restent sans dépendance. Bibliothèque absente → `YamlError` explicite

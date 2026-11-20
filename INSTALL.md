@@ -20,11 +20,12 @@ Prérequis sur l'hôte :
 | Git, curl, bash, coreutils, iproute2 (`ss`) | — | oui |
 | Python 3.13+ (venv) | — | mode classique (runner MCP) — inutile en mode container |
 | OpenCode Desktop | — | oui (client graphique) |
-| Binaire `imap-draft-mcp` (module `mail-imap`) | 0.2.0 | non — téléchargé et vérifié au build (voir § 2.3 et § 5) |
-| Binaire `github-mcp-server` (module `github`) | 2.2.0 | non — téléchargé et vérifié au build (voir § 2.6) |
-| Thunderbird + extension « MCP Server » + binaire `thunderbird-mcp` | Thunderbird 140 ESR / MCP 0.1.1 | non (voir § 2.4 et § 5) |
+| `imap-mini-mcp` (module `mail-mini`, par défaut) | commit 950d7327 | non — installé au build (voir § 2.3 et § 5) |
+| `imap-draft-mcp` (module `mail-imap`, en retest) | 0.2.0 | non — installé au build (voir § 2.4 et § 5) |
+| Binaire `github-mcp-server` (module `github`) | 2.2.0 | non — téléchargé et vérifié au build (voir § 2.7) |
+| Thunderbird + extension « MCP Server » + binaire `thunderbird-mcp` | Thunderbird 140 ESR / MCP 0.1.1 | non (voir § 2.5 et § 5) |
 | Jeton d'accès GitLab (PAT, scope `api`) | — | non (voir § 5) |
-| Jeton d'accès GitHub (PAT) | — | non (MCP GitHub, voir § 2.6) |
+| Jeton d'accès GitHub (PAT) | — | non (MCP GitHub, voir § 2.7) |
 | Clés API des fournisseurs de modèles (MiMo, OVHcloud) | — | oui (modèles IA) |
 
 Étapes :
@@ -35,7 +36,7 @@ Prérequis sur l'hôte :
    en mode container)
 3. Créer les fichiers de jetons dans ~/.config/opencode/
 4. Vérifier la session graphique (X11)
-5. Créer les identifiants IMAP du module mail-imap
+5. Créer les identifiants IMAP du module mail-mini (mailimap)
 6. (Optionnel) Installer Thunderbird MCP
 7. Démarrer un premier projet : ./boilersuit start <projet>
 8. Connecter OpenCode Desktop : ./boilersuit pair <projet>
@@ -125,8 +126,9 @@ Compose injecte ces fichiers dans le conteneur. Les créer dans
 | `~/.config/opencode/mimo-token-plan.env` | `MIMO_API_KEY=…` | clé API MiMo (Token Plan Xiaomi) | oui (modèle par défaut) |
 | `~/.config/opencode/ovh-ai-endpoints.env` | `OVH_AI_ENDPOINTS_ACCESS_TOKEN=…` | clé API OVHcloud AI Endpoints | oui (exigé par `compose.yaml`) |
 | `~/.config/opencode/gitlab-mcp.env` | `MCP_GITLAB_TOKEN=glpat-…` | PAT GitLab, scope `api` | non (MCP GitLab) |
-| `~/.config/opencode/github-mcp.env` | `MCP_GITHUB_TOKEN=ghp_…` | PAT GitHub (voir § 2.6) | non (MCP GitHub) |
-| `~/.config/opencode/imap-mcp.env` | `EMAIL_CREDENTIALS=adresse:mot-de-passe:hôte-imap` | identifiants IMAP (mot de passe d'application de préférence) | non (MCP mail-imap, voir § 2.3) |
+| `~/.config/opencode/github-mcp.env` | `MCP_GITHUB_TOKEN=ghp_…` | PAT GitHub (voir § 2.7) | non (MCP GitHub) |
+| `~/.config/opencode/mailmini-mcp.env` | `IMAP_HOST=…`, `IMAP_USER=…`, `IMAP_PASS=…` | identifiants IMAP (mot de passe d'application de préférence) | non (MCP mailmini, voir § 2.3) |
+| `~/.config/opencode/imap-mcp.env` | `EMAIL_CREDENTIALS=adresse:mot-de-passe:hôte-imap` | identifiants IMAP (mot de passe d'application de préférence) | non (MCP mail-imap, voir § 2.4) |
 
 Création :
 
@@ -200,7 +202,66 @@ pour revenir au classique, `runtime` pour l'état) ; la variable
 et prime sur l'enregistré. Les deux modes exécutent le même code, monté
 depuis le checkout. Détail des montages : README, « Image d'outillage ».
 
-### 2.3 MCP mail-imap (par défaut)
+### 2.3 MCP mailimap (par défaut)
+
+Le MCP `mailmini` est le projet open source (licence MIT)
+[`florianbuetow/imap-mini-mcp`](https://github.com/florianbuetow/imap-mini-mcp) :
+un serveur Node qui parle directement au serveur IMAP du fournisseur.
+Recherche, lecture (pièces jointes téléchargeables), organisation
+(dossiers, labels, étoiles) et brouillons — il ne sait **ni envoyer ni
+supprimer** : ces outils n'existent pas, l'envoi reste humain.
+
+```text
+OpenCode ──stdio──▶ node /opt/mailmini/dist/index.js ──IMAP :993──▶ serveur IMAP du fournisseur
+```
+
+Prérequis :
+
+* une boîte mail IMAP avec mot de passe (ou **mot de passe
+  d'application**, de préférence) ;
+* Node.js — déjà présent dans l'image.
+
+#### Binaire (installé au build)
+
+Aucune installation manuelle : `modules/mail-mini/image/install.sh`
+clone le dépôt amont au **commit épinglé** (le SHA sert d'empreinte
+d'intégrité, vérifiée par git), le compile (`tsc`) et l'installe dans
+`/opt/mailmini` — uniquement si le module est actif au build.
+
+Pour une mise à jour : changer `COMMIT` dans
+`modules/mail-mini/image/install.sh`, puis rebâtir l'image (`build`) — le
+changement reste tracé dans Git.
+
+#### Identifiants IMAP
+
+Créer le fichier de credentials :
+
+```bash
+printf 'IMAP_HOST=%s\nIMAP_USER=%s\nIMAP_PASS=%s\n' \
+  'mail.exemple.fr' 'adresse@exemple.fr' 'mot-de-passe' \
+  > ~/.config/opencode/mailmini-mcp.env
+chmod 600 ~/.config/opencode/mailmini-mcp.env
+ls -l ~/.config/opencode/mailmini-mcp.env
+```
+
+⚠️ `~/.config/opencode/mailmini-mcp.env` est un secret : ne jamais le
+versionner ni en afficher le contenu (`cat` interdit).
+
+#### Vérification
+
+```bash
+./boilersuit diagnose /chemin/du/projet
+```
+
+Le diagnostic vérifie la présence des variables IMAP dans le conteneur et
+celle du binaire dans l'image (`modules/mail-mini/check.sh`).
+
+### 2.4 MCP mail-imap (imap-draft-mcp — en retest)
+
+> Module conservé en l'état pour **retest après la montée de version
+> d'OpenCode** : les appels d'outils échouent après le premier appel
+> (erreurs avalées — bugs amont opencode #60102 et #63555). La voie par
+> défaut est le MCP mailimap (§ 2.3).
 
 Le MCP mail-imap est le projet open source (licence MIT)
 [`zedong-peng/imap-draft-mcp`](https://github.com/zedong-peng/imap-draft-mcp) :
@@ -258,10 +319,10 @@ versionner ni en afficher le contenu (`cat` interdit).
 Le diagnostic vérifie la présence de `EMAIL_CREDENTIALS` dans le conteneur
 et celle du binaire dans l'image (`modules/mail-imap/check.sh`).
 
-### 2.4 Thunderbird MCP (optionnel)
+### 2.5 Thunderbird MCP (optionnel)
 
 Module optionnel : voir § 5 pour un déploiement sans Thunderbird. Les
-emails sont par défaut accessibles sans Thunderbird via le MCP mail-imap
+emails sont par défaut accessibles sans Thunderbird via les MCP mail
 (§ 2.3) ; ce module couvre en plus les contacts et calendriers *via*
 Thunderbird.
 
@@ -335,7 +396,7 @@ répond ; `000` ou timeout = extension inactive ou non installée.
 Limites connues du MCP (staléité IMAP, dossier spam, `create_event`
 dialogué…) : voir le README du projet amont.
 
-### 2.5 Adapter la configuration à son GitLab (si MCP GitLab)
+### 2.6 Adapter la configuration à son GitLab (si MCP GitLab)
 
 L'URL de l'API GitLab est écrite dans `config/opencode.jsonc`
 (`GITLAB_API_URL`, instance `gitlab.makina-corpus.net`). Pour une autre
@@ -355,7 +416,7 @@ curl -s -o /dev/null -w '%{http_code}\n' \
 
 `200` : jeton accepté. `401` : jeton invalide ou expiré.
 
-### 2.6 MCP GitHub (module `github`, optionnel)
+### 2.7 MCP GitHub (module `github`, optionnel)
 
 Le MCP GitHub est le [GitHub MCP Server
 officiel](https://github.com/github/github-mcp-server) : un binaire
@@ -371,7 +432,10 @@ actions, code scanning, notifications, projects, gists, discussions…
 
 `--cascade` active aussi les fragments de contexte `github-base`
 (`repository.github`) et `git-tags` (`tickets.labels`). Déclarer ensuite
-le dépôt dans `agent/context/project-context.yaml` :
+le dépôt dans le contexte projet — **la source de vérité** est
+`opencode-home/<instance>/.config/opencode/project-context.yaml` (voir
+§ 3.2) ; sa copie `agent/context/project-context.yaml` est régénérée à
+chaque synchro et ne doit jamais être éditée :
 
 ```yaml
 repository:
@@ -517,22 +581,24 @@ Résultat attendu pour `status` :
 [OK] Serveur : ACTIF
 
 ✓ gitlab          connected
-✓ mail-imap       connected
+✓ mailmini        connected
 ```
 
-## 5. Déploiement allégé (sans mail-imap, sans Thunderbird et/ou sans GitLab)
+## 5. Déploiement allégé (sans MCP mail, sans Thunderbird et/ou sans GitLab)
 
-La configuration par défaut suppose le MCP mail-imap et un jeton GitLab.
+La configuration par défaut suppose le MCP mailimap et un jeton GitLab.
 Pour s'en passer, adapter les fichiers de configuration **avant** le
 premier démarrage.
 
-Sans MCP mail-imap :
+Sans MCP mailimap (ni MCP mail-imap) :
 
-* ne pas créer `~/.config/opencode/imap-mcp.env` (prérequis non bloquant —
+* ne pas créer `~/.config/opencode/mailmini-mcp.env` ni
+  `~/.config/opencode/imap-mcp.env` (prérequis non bloquants —
   `required: false` côté Compose) ;
-* ne pas activer le module : son `image/install.sh` ne s'exécute alors
-  pas au build de l'image ;
-* dans `config/opencode.jsonc`, retirer le bloc `mail-imap` de `mcp.servers`.
+* ne pas activer les modules `mail-mini` et `mail-imap` : leurs
+  `image/install.sh` ne s'exécutent alors pas au build de l'image ;
+* dans `config/opencode.jsonc`, retirer les blocs `mailmini` et
+  `mail-imap` de `mcp.servers`.
 
 Sans Thunderbird MCP :
 
@@ -613,8 +679,9 @@ l'instance sont perdues.
 | `permission denied` sur le socket Docker | utilisateur hors du groupe `docker` | ajouter au groupe, re-login |
 | `Démarrage du runner MCP…` puis échec | mode classique : venv absent ou Python < 3.13 ; mode container : image d'outillage absente | § 2.2 |
 | `MCP GitLab n'est pas connecté` | jeton absent/expiré ou image non reconstruite | `./boilersuit diagnose <projet>` ; puis `build` + `restart` |
-| Thunderbird MCP `disconnected` | extension inactive ou binaire/fichier d'authentification absents | § 2.4, puis `restart` |
-| mail-imap `disconnected` | `EMAIL_CREDENTIALS` absent ou binaire absent de l'image (module non actif au build) | § 2.3 ; `build` puis `restart` |
+| Thunderbird MCP `disconnected` | extension inactive ou binaire/fichier d'authentification absents | § 2.5, puis `restart` |
+| mailmini `disconnected` | `IMAP_HOST`/`IMAP_USER`/`IMAP_PASS` absents ou binaire absent de l'image | § 2.3 ; `build` puis `restart` |
+| mail-imap `disconnected` | `EMAIL_CREDENTIALS` absent ou binaire absent de l'image (module non actif au build) | § 2.4 ; `build` puis `restart` |
 | port déjà attribué inattendu | réservation conservée dans `opencode-home/.ports` | normal : `forget` libère le port |
 | Chromium ne s'affiche pas | pas de session X11 / droits X | § 1.2 ; vérifier `xhost` et `/tmp/.X11-unix` |
 
