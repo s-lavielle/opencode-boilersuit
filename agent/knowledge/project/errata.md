@@ -4,6 +4,28 @@
 > revient devient une proposition de règle, de test ou de check — un
 > principe général n'est écrit qu'après ratification.
 
+## Marqueurs de région dupliqués : « marqueurs introuvables » trompeur
+
+**Constaté** : 2026-11-21 (session saisie du contexte à l'activation,
+essai sur instance fabriquée à la main).
+
+Un `opencode.jsonc` écrit à la main avec un marqueur de région
+approximatif (ex. `// BEGIN module-rules — généré (ne pas éditer)`, ni
+courant ni historique) ne fait pas échouer la génération : le repli
+(`find_top_level_key`, `module_config/regions.py`) insère une région
+bien formée **à côté** de l'erronée, et le fichier garde deux `BEGIN`
+(deux `END`). L'`asset generate` suivant échoue alors dans `splice`
+avec « marqueurs introuvables » — alors que des marqueurs sont
+présents : le `find` du `END` tombe sur celui de la région erronée,
+**avant** le `BEGIN` de la bonne.
+
+**Pour la suite** : pour fabriquer une instance de test, copier les
+marqueurs exacts (constantes `BEGIN_*` de
+`tools/module_config/regions.py`) — une instance réelle
+(`boilersuit start`) les pose correctement. **Correctif possible** si
+le cas revient : message « marqueurs dupliqués ou mal ordonnés » plutôt
+que « introuvables », ou déduplication à la lecture.
+
 ## Virgule avalée dans le commentaire de fin de région (cosmétique)
 
 **Constaté** : 2026-11-11 (session assets enfichables, test sur

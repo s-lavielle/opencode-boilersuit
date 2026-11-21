@@ -7,7 +7,8 @@
 > contexte projet), vocabulaire « asset ». Mise à jour : 2026-11-19 —
 > conception « dépendances par capacité » (non implémentée).
 > Mise à jour : 2026-11-20 — diagnostic des « en attente » et pré-check
-> de démarrage.
+> de démarrage. Mise à jour : 2026-11-21 — prompt interactif partagé
+> (`common/prompt.py`), migration du pré-check prévue.
 
 ## En bref
 
@@ -140,7 +141,11 @@ l'instance réelle de refonte-stgs (2026-11-11).
   continuation. Pourquoi : l'absence ne se lisait qu'au `asset check`,
   souvent découvert trop tard. Implémenté le 2026-11-20 (branche
   `feature/precheck-dependances`, tests `tools/tests/test_precheck.py`) ;
-  `build` volontairement exclu du périmètre.
+  `build` volontairement exclu du périmètre. Le prompt interactif est
+  désormais partagé dans `common/prompt.py` (2026-11-21, créé pour la
+  saisie du contexte à l'activation d'un asset — voir
+  `contexte-projet.md`) : le `_ask` de `precheck.py` y migrera à
+  l'atterrissage de la branche, pour un seul patron de saisie.
 
 ## Évolution conçue : dépendances par capacité (2026-11-19, non implémentée)
 
