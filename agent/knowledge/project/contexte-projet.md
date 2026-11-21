@@ -7,6 +7,9 @@
 > `tools/context_config/`).
 > Mise à jour : 2026-11-20 — fragments de forge (`github-base`),
 > `git-tags` indépendant de la forge.
+> Mise à jour : 2026-11-21 — saisie des données manquantes à
+> l'activation d'un asset (`project_context/{fill,edit}.py`,
+> `common/prompt.py`).
 
 ## En bref
 
@@ -90,6 +93,37 @@ ne déclare rien). Les fragments sans `x-required` sont sans risque.
 est acceptée mais **non validée** (squelette de noms sans contrainte),
 signalée dans `warnings=` par le chemin le plus externe détenu seul par
 le fragment (les nœuds partagés — `conventions` — ne sont pas sondés).
+
+### Saisie des données à l'activation (2026-11-21)
+
+**Pourquoi.** Les chemins `x-required` manquants n'étaient signalés
+qu'après coup (`validate-context`, fichier d'état) : on activait un
+asset dont les données de contexte manquaient sans que rien ne le dise
+au moment utile.
+
+**Mécanique.** `asset enable` confronte les chemins apportés par les
+fragments de l'asset activé et de ses dépendances (fermeture
+`tools/deps`, `depends.contexts`) au `project-context.yaml`, puis
+propose de les renseigner : **requis d'abord, recommandé ensuite**
+(`Entrée` = sauter). Chaîne : `tools/project_context/fill.py` (collecte
+— descriptions et types tirés de la contribution de schéma —,
+confrontation, récapitulatif), `common/prompt.py` (saisie `ask`,
+isatty), `project_context/edit.py` (écriture ciblée : la valeur
+scalaire est remplacée, commentaires et forme préservés — le contexte
+est un document rédigé, jamais re-dumpé). La confrontation utilise
+`check_paths` : « manquant » veut dire exactement `missing_required=`
+du fichier d'état. Après l'activation, l'état est régénéré et la copie
+`agent/context/` resynchronisée par la couche CLI.
+
+**Replis — jamais bloquant.** Hors interaction (script, CI, `--json`) :
+les manquants sont listés, l'activation est faite. Une donnée non
+scalaire (`people`, une liste) ou sans clé correspondante dans le
+fichier n'est pas demandée : signalée pour un remplissage manuel. Un
+requis laissé vide est un avertissement, pas une erreur.
+
+**Tests.** `tools/tests/test_project_context_edit.py` (écriture
+ciblée), `tools/tests/test_project_context_fill.py` (collecte, replis,
+intégration `cmd_enable`).
 
 ### Choix de conception (pourquoi)
 

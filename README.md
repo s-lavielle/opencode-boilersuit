@@ -1782,6 +1782,23 @@ non validée** : signalée par un avertissement, jamais rejetée.
 ./boilersuit asset generate <projet>                # schéma assemblé (IDE)
 ```
 
+## Saisie des données à l'activation
+
+`boilersuit asset enable` complète aussi le contexte projet : les
+fragments apportés par l'asset activé et ses dépendances
+(`depends.contexts`) déclarent leurs chemins `x-required` /
+`x-recommended` — ce qui manque encore dans `project-context.yaml` est
+demandé à la saisie, **requis d'abord, recommandé ensuite**
+(`Entrée` = sauter). Les valeurs sont écrites en place (commentaires et
+forme du fichier préservés) ; l'état (`project-context.status`) est
+régénéré et la copie `agent/context/` resynchronisée en fin
+d'activation.
+
+Jamais bloquant : hors interaction (script, CI, `--json`), les données
+manquantes sont seulement listées. Une donnée non scalaire (liste,
+objet) ou sans clé correspondante dans le fichier n'est pas demandée :
+elle est signalée pour un remplissage manuel.
+
 ## Fichiers
 
 ```text
