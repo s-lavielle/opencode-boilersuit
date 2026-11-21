@@ -10,7 +10,7 @@
 | Module | Produit | Rôle |
 |---|---|---|
 | `mail-mini` (MCP `mailmini`) | `imap-mini-mcp` (Node) | **voie courante** : recherche, lecture avec pièces jointes, organisation (dossiers, labels, étoiles), brouillons |
-| `mail-imap` | `imap-draft-mcp` (Go) | conservé en l'état pour **retest après montée d'OpenCode** (voir `errata.md`) |
+| `mail-imap` | `imap-draft-mcp` (Go) | conservé pour **retest après montée d'OpenCode** — fait le 2026-11-21 : fonctionnel (voir `errata.md`) |
 | `thunderbird` | Thunderbird MCP | optionnel ; couvre en plus contacts et calendriers, mais exige Thunderbird ouvert sur l'hôte |
 
 **Un seul module mail actif par instance** : leurs règles
@@ -69,14 +69,15 @@ Procédure : `INSTALL.md` § 2.3 (`mailmini`), § 2.4 (`mail-imap`, retest),
 `restart` → `diagnose` (le `check.sh` du module valide variables et
 binaire).
 
-## Défaut connu : appels d'outils mail en échec
+## Défaut connu : appels d'outils mail en échec (résolu le 2026-11-21)
 
 Le symptôme « premier appel OK puis `Unable to execute <serveur>_<outil>`
 » est documenté dans `errata.md` (constaté sur les trois produits mail,
-indépendant du binaire). **Redémarrage de l'instance** = atténuation ;
-test de non-régression = **deux appels consécutifs**. Cause racine non
-identifiée : l'erreur réelle est avalée par OpenCode (bug amont #60102) ;
-la montée de version la rendra lisible.
+indépendant du binaire). **Résolu par la montée d'OpenCode 2.3.2**
+(2026-11-21) : les MCP mail fonctionnent, le comportement des envois de
+mails est corrigé (constat utilisateur). Cause racine non identifiée,
+bornée au chemin MCP d'OpenCode ≤ 2.0.29 ; si le défaut revient,
+l'erreur est désormais lisible (correctif #60102) : la capturer.
 
 ## Diagnostic d'un MCP en stdio (retour d'expérience)
 

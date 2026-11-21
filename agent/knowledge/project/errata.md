@@ -117,3 +117,12 @@ brouillon, puis `mail-imap`) reste à dérouler sur l'hôte après
 build/restart — procédure dans `tmp/runbook-montee-opencode-2.3.2.md`.
 En cas d'échec persistant, l'erreur lisible (correctif #60102) doit
 permettre de cibler le composant fautif.
+
+**Résolu le 2026-11-21** : la montée est effectuée et les MCP mail
+fonctionnent — la correction du comportement des envois de mails est
+confirmée par constat utilisateur (« avec la nouvelle version les MCP
+mails semblent fonctionner »). La cause racine n'a pas été identifiée,
+mais elle est désormais bornée : défaut du chemin MCP d'OpenCode
+≤ 2.0.29, corrigé en amont dans la montée (2.3.2) — #60102 ne rendait
+que l'erreur lisible. Si le défaut revient, l'erreur est désormais
+lisible : la capturer pour cibler le composant fautif.

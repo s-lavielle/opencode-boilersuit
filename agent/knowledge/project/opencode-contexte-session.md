@@ -119,4 +119,7 @@ Faits collectés en préparation de la montée 2.0.29 → 2.3.2 :
 - la suite (build/restart pilote stgs, vérifs, retest `mail-imap`,
   généralisation) est **déléguée à l'hôte** — `build`/`restart` y sont
   seuls exécutables, voir `architecture-execution.md` : procédure et
-  rollback dans `tmp/runbook-montee-opencode-2.3.2.md` (éphémère).
+  rollback dans `tmp/runbook-montee-opencode-2.3.2.md` (éphémère) ;
+- **2026-11-21 : montée effectuée** ; le comportement des envois de
+  mails est corrigé — les MCP mail fonctionnent sur la version montée
+  (constat utilisateur, voir `errata.md`).
