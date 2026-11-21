@@ -8,7 +8,10 @@ Usage (moteur — la couche `cli/commands/assets.py` traduit <projet>) :
 Actions :
   list           état des assets (tableau, une colonne TYPE)
   info <nom>     détail d'un asset (résolution de nom si --type all)
-  enable <nom>…  active (--cascade : + dépendances)
+  enable <nom>…  active (--cascade : + dépendances) puis propose les
+                 données project-context manquantes des fragments
+                 apportés (x-required / x-recommended ; hors interaction :
+                 liste, jamais bloqué)
   disable <nom>… désactive (--cascade : + dépendants)
   generate       synchronise copies et artefacts
   check          diagnostic (état, en attente, prérequis)
@@ -212,9 +215,17 @@ def _toggle(args, snap, enable: bool) -> dict:
         raise SystemExit(str(exc))
     lines = _summary_lines(report, snap, kinds)
     lines += report_lines(report)
+    fill = {"lines": [], "filled": [], "skipped": [], "manual": [], "missing": []}
+    if enable and snap.config_dir is not None:
+        # Données project-context apportées par les fragments de l'activation
+        # (x-required / x-recommended) : saisie guidée, jamais bloquante.
+        from project_context.fill import fill_after_enable
+
+        fill = fill_after_enable(snap, report, interactive=not args.json)
+        lines += fill["lines"]
     actives = {k.key: sorted(n for n in report["new_wanted"][k.key]
                              if n in k.items(snap)) for k in kinds}
-    return {"lines": lines, "active": actives}
+    return {"lines": lines, "active": actives, "context_fill": fill}
 
 
 # ------------------------------------------------------------- generate

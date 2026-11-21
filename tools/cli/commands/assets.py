@@ -11,6 +11,10 @@ Sous-commandes :
   asset servers [<projet>]
   asset refresh-rules <projet>
 
+`enable` propose en plus de renseigner les données project-context
+manquantes des fragments apportés par l'asset (saisie interactive ;
+hors interaction, liste sans blocage).
+
 --type : rule | skill | module | context | all (défaut : all).
 """
 
@@ -156,4 +160,12 @@ def cmd_asset(args: list[str]) -> int:
         info(f"Redémarrez l'instance pour appliquer : {PROG} restart {project_arg}")
     elif action == "refresh-rules":
         success("Règles des modules resynchronisées.")
+    if action == "enable":
+        # L'activation peut avoir renseigné le contexte projet : régénérer
+        # l'état et resynchroniser la copie lisible par l'agent.
+        from instance.context import show_context_state, sync_agent_context
+
+        if not flags.get("json"):
+            show_context_state(inst)
+        sync_agent_context(inst)
     return 0
