@@ -10,6 +10,9 @@
 > Mise à jour : 2026-11-21 — saisie des données manquantes à
 > l'activation d'un asset (`project_context/{fill,edit}.py`,
 > `common/prompt.py`).
+> Mise à jour : 2026-11-22 — saisie **obligatoire** : sans interaction,
+> un requis manquant refuse l'activation ; TTY conditionnel du lanceur
+> container.
 
 ## En bref
 
@@ -115,11 +118,18 @@ est un document rédigé, jamais re-dumpé). La confrontation utilise
 du fichier d'état. Après l'activation, l'état est régénéré et la copie
 `agent/context/` resynchronisée par la couche CLI.
 
-**Replis — jamais bloquant.** Hors interaction (script, CI, `--json`) :
-les manquants sont listés, l'activation est faite. Une donnée non
-scalaire (`people`, une liste) ou sans clé correspondante dans le
-fichier n'est pas demandée : signalée pour un remplissage manuel. Un
-requis laissé vide est un avertissement, pas une erreur.
+**Replis — saisie obligatoire (2026-11-22).** Sans interaction possible
+(script, CI, `--json`, EOF), un **requis** manquant fait échouer
+l'activation **avant toute modification d'état** — un repli silencieux
+(« liste puis on continue ») laissait activer un asset en contexte
+incomplet, exactement ce que la saisie devait empêcher.
+L'automatisation pré-remplit `project-context.yaml`. Restent de simples
+avertissements : les recommandés manquants, un requis laissé vide
+volontairement (`Entrée`), et les données non scalaires (`people`, une
+liste) ou sans clé correspondante — jamais demandées, signalées pour un
+remplissage manuel. En mode container, le lanceur `boilersuit` n'alloue
+le TTY Docker que si l'appelant en a un : les prompts marchent depuis un
+terminal, un pipe reste non interactif.
 
 **Tests.** `tools/tests/test_project_context_edit.py` (écriture
 ciblée), `tools/tests/test_project_context_fill.py` (collecte, replis,

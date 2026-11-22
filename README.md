@@ -1794,10 +1794,13 @@ forme du fichier préservés) ; l'état (`project-context.status`) est
 régénéré et la copie `agent/context/` resynchronisée en fin
 d'activation.
 
-Jamais bloquant : hors interaction (script, CI, `--json`), les données
-manquantes sont seulement listées. Une donnée non scalaire (liste,
-objet) ou sans clé correspondante dans le fichier n'est pas demandée :
-elle est signalée pour un remplissage manuel.
+La saisie est **obligatoire** : sans interaction possible (script, CI,
+`--json`), une donnée **requise** manquante fait échouer la commande
+**avant toute modification d'état** — l'automatisation pré-remplit
+`project-context.yaml`. Les recommandés manquants restent un simple
+avertissement, et une donnée non scalaire (liste, objet) ou sans clé
+correspondante n'est pas demandée : signalée pour un remplissage
+manuel.
 
 ## Fichiers
 
