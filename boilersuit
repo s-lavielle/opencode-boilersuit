@@ -58,6 +58,13 @@ case "$RUNTIME" in
       else
         echo "Avertissement : groupe du socket Docker introuvable — les appels docker dans le conteneur risquent d'échouer." >&2
       fi
+      # TTY : alloué seulement si l'appelant en a un — les prompts
+      # interactifs (saisie du contexte projet) marchent dans le
+      # conteneur ; un pipe ou un appel sans TTY reste non interactif.
+      TTY_ARGS=()
+      if [ -t 0 ] && [ -t 1 ]; then
+        TTY_ARGS=(-t)
+      fi
       # Parité des chemins : les montages reprennent les mêmes chemins
       # absolus que sur l'hôte (checkout, HOME, /tmp, socket Docker).
       # DISPLAY/XAUTHORITY sont transmis pour l'interpolation Compose de
@@ -65,13 +72,14 @@ case "$RUNTIME" in
       # OPENCODE_TOOLS_MOUNTS ajoute des `-v src:dst` espacés pour les
       # projets hors de ces racines. Les mots ne sont pas quotés exprès :
       # la variable est une liste d'arguments.
-      exec docker run --rm -i \
+      exec docker run --rm -i ${TTY_ARGS[@]+"${TTY_ARGS[@]}"} \
         --user "$(id -u):$(id -g)" \
         ${GROUP_ARGS[@]+"${GROUP_ARGS[@]}"} \
         --network host \
         -e HOME="$HOME" \
         -e DISPLAY \
         -e XAUTHORITY \
+        -e OPENCODE_PROJECT_PROG \
         -e OPENCODE_PROJECT_RUNTIME=container \
         -v "$SCRIPT_DIR:$SCRIPT_DIR" \
         -v "$HOME:$HOME" \

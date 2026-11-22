@@ -11,9 +11,10 @@ Sous-commandes :
   asset servers [<projet>]
   asset refresh-rules <projet>
 
-`enable` propose en plus de renseigner les données project-context
-manquantes des fragments apportés par l'asset (saisie interactive ;
-hors interaction, liste sans blocage).
+`enable` demande en plus les données project-context manquantes des
+fragments apportés par l'asset (saisie interactive obligatoire ; sans
+TTY, un requis manquant refuse l'activation avant tout changement d'état
+— l'automatisation pré-remplit project-context.yaml).
 
 --type : rule | skill | module | context | all (défaut : all).
 """

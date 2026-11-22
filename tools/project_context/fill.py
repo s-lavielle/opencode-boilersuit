@@ -3,12 +3,20 @@
 Un asset dépend de fragments de contexte (`depends.contexts`, transitif)
 dont le schéma déclare des chemins de présence `x-required` /
 `x-recommended`. À l'activation (`asset enable`), ce module confronte ces
-chemins au contexte projet et propose de les renseigner : en interactif,
-saisie guidée valeur par valeur (Entrée = sauter) ; hors interaction
-(script, CI, sous-agent, `--json`), liste des manquants.
+chemins au contexte projet et **demande** les valeurs manquantes :
+requis d'abord, recommandés ensuite (`Entrée` = sauter).
 
-Jamais bloquant : l'activation a déjà eu lieu. Ce qui reste manquant est
-signalé, pour être renseigné dans `project-context.yaml`.
+La saisie est **obligatoire** : sans interaction possible (script, CI,
+`--json`, EOF), une donnée **requise** manquante fait échouer
+l'activation **avant toute modification d'état** — l'automatisation
+pré-remplit `project-context.yaml`. Les recommandés manquants restent un
+simple avertissement. Une donnée non scalaire (liste, objet) ou sans clé
+correspondante n'est jamais demandée : signalée pour un remplissage
+manuel.
+
+Pourquoi l'obligation : un repli silencieux (« liste puis on continue »)
+laissait activer un asset en contexte incomplet, exactement ce que la
+saisie devait empêcher — décision du 2026-11-22.
 """
 
 from __future__ import annotations
@@ -27,7 +35,7 @@ NON_SCALAR_TYPES = {"array", "object"}
 
 def _empty() -> dict:
     return {"lines": [], "filled": [], "skipped": [], "manual": [],
-            "missing": []}
+            "missing": [], "blocked": False}
 
 
 class Entry(NamedTuple):
@@ -94,65 +102,115 @@ def brought_paths(snap, nodes) -> tuple[list[Entry], list[Entry]]:
     return required, recommended
 
 
-def fill_after_enable(snap, report, interactive: bool = True) -> dict:
-    """Étape de `asset enable` : données contexte des fragments apportés.
+def _read_context(context_file: Path):
+    """(texte, données, note) — note non nulle si absent ou illisible."""
+    if not context_file.is_file():
+        return None, None, f"contexte projet absent ({context_file})"
+    try:
+        return (context_file.read_text(encoding="utf-8"),
+                load_yaml_file(context_file), None)
+    except (OSError, YamlError) as exc:
+        return None, None, f"contexte projet illisible ({exc})"
 
-    Retourne le résumé `{"lines", "filled", "skipped", "manual", "missing"}`.
+
+def _split(text, context, entries):
+    """Manquants : [(entry, requis, promptable)].
+
+    Sémantique du validateur (`check_paths`) : ce qui est « manquant »
+    est exactement ce que le rapport de validation signale. Promptable =
+    scalaire avec une clé présente dans le fichier ; sinon, remplissage
+    manuel — la donnée n'est jamais demandée.
     """
-    requests = set(report.get("requests") or ())
-    if not requests:
-        return _empty()
-    required, recommended = brought_paths(snap, snap.graph.closure_down(requests))
-    if not required and not recommended:
+    if context is None:
+        return [(entry, req, False) for entry, req in entries]
+    present = {path for path, ok in check_paths([e.path for e, _ in entries],
+                                                context) if ok}
+    out = []
+    for entry, is_required in entries:
+        if entry.path in present:
+            continue
+        promptable = (entry.scalar and text is not None
+                      and scalar_line(text, entry.path) is not None)
+        out.append((entry, is_required, promptable))
+    return out
+
+
+def _entries(snap, nodes) -> list[tuple[Entry, bool]]:
+    required, recommended = brought_paths(
+        snap, snap.graph.closure_down(set(nodes)))
+    return [(entry, True) for entry in required] \
+        + [(entry, False) for entry in recommended]
+
+
+def pending_context(snap, nodes) -> dict:
+    """Données manquantes pour l'activation, avant toute modification.
+
+    `{"required", "recommended", "manual", "note"}` — `required` liste
+    **tous** les requis manquants (promptables ou non) : c'est ce qui
+    fait erreur sans interaction possible. `manual` recoupe les manquants
+    non promptables, tous niveaux. `note` décrit un contexte absent ou
+    illisible.
+    """
+    out = {"required": [], "recommended": [], "manual": [], "note": None}
+    entries = _entries(snap, nodes)
+    if not entries:
+        return out
+    text, context, note = _read_context(
+        Path(snap.config_dir) / "project-context.yaml")
+    out["note"] = note
+    for entry, is_required, promptable in _split(text, context, entries):
+        if not promptable:
+            out["manual"].append(entry.path)
+        if is_required:
+            out["required"].append(entry.path)
+        elif promptable:
+            out["recommended"].append(entry.path)
+    return out
+
+
+def fill_for_enable(snap, nodes, interactive: bool = True) -> dict:
+    """Étape de `asset enable` : saisie des données des fragments apportés.
+
+    Retourne `{"lines", "filled", "skipped", "manual", "missing",
+    "blocked"}` — `blocked` : des **requis** restent manquants
+    (interaction impossible en cours de route) ; l'appelant doit refuser
+    l'activation.
+    """
+    entries = _entries(snap, nodes)
+    if not entries:
         return _empty()
     return fill_context(Path(snap.config_dir) / "project-context.yaml",
-                        required, recommended, interactive)
+                        entries, interactive)
 
 
-def fill_context(context_file, required, recommended,
-                 interactive: bool = True) -> dict:
+def fill_context(context_file, entries, interactive: bool = True) -> dict:
     """Confronte les chemins au contexte, saisit, écrit, récapitule.
 
-    Les chemins requis passent avant les recommandés ; un chemin dont la
-    clé est absente ou non scalaire n'est pas demandé (`manual`), un
-    chemin déjà présent n'est jamais redemandé.
+    `entries` : [(Entry, requis)]. Les chemins requis passent avant les
+    recommandés ; un chemin déjà présent n'est jamais redemandé.
     """
     summary = _empty()
-    entries = [(entry, True) for entry in required] \
-        + [(entry, False) for entry in recommended]
+    entries = list(entries)
     if not entries:
         return summary
 
     context_file = Path(context_file)
-    if not context_file.is_file():
+    text, context, note = _read_context(context_file)
+    if note is not None:
         summary["missing"] = [entry.path for entry, _ in entries]
         summary["lines"].append(
-            "AVERTISSEMENT contexte projet absent (%s) : à renseigner "
-            "manuellement — %s" % (context_file, ", ".join(summary["missing"])))
+            f"AVERTISSEMENT {note} : à renseigner manuellement — "
+            + ", ".join(summary["missing"]))
+        summary["blocked"] = any(req for _, req in entries)
         return summary
 
-    try:
-        text = context_file.read_text(encoding="utf-8")
-        context = load_yaml_file(context_file)
-    except (OSError, YamlError) as exc:
-        summary["missing"] = [entry.path for entry, _ in entries]
-        summary["lines"].append(
-            f"AVERTISSEMENT contexte projet illisible ({exc}) : "
-            f"données non renseignées — {', '.join(summary['missing'])}")
-        return summary
-
-    # Sémantique du validateur (check_paths) : ce qui est « manquant » ici
-    # est exactement ce que le rapport de validation signale.
-    present = {path for path, ok in check_paths([e.path for e, _ in entries],
-                                                context) if ok}
-    todo = [(entry, is_required) for entry, is_required in entries
-            if entry.path not in present]
+    todo = _split(text, context, entries)
     if not todo:
         return summary
 
     can_ask = interactive
-    for entry, is_required in todo:
-        if not entry.scalar or scalar_line(text, entry.path) is None:
+    for entry, is_required, promptable in todo:
+        if not promptable:
             summary["manual"].append(entry.path)
             continue
         if not can_ask:
@@ -180,13 +238,16 @@ def fill_context(context_file, required, recommended,
 
     if summary["filled"]:
         context_file.write_text(text, encoding="utf-8")
-    summary["lines"] = _summary_lines(summary, required, recommended)
+    summary["lines"] = _summary_lines(summary, entries)
+    missing = set(summary["missing"])
+    summary["blocked"] = any(req and entry.path in missing
+                             for entry, req in entries)
     return summary
 
 
-def _summary_lines(summary: dict, required, recommended) -> list[str]:
+def _summary_lines(summary: dict, entries) -> list[str]:
     """Récapitulatif : renseigné / laissé vide / manquant / manuel."""
-    required_paths = {entry.path for entry in required}
+    required_paths = {entry.path for entry, req in entries if req}
     lines = []
     if summary["filled"]:
         lines.append("contexte projet : renseigné — "

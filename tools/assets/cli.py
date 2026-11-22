@@ -8,10 +8,11 @@ Usage (moteur — la couche `cli/commands/assets.py` traduit <projet>) :
 Actions :
   list           état des assets (tableau, une colonne TYPE)
   info <nom>     détail d'un asset (résolution de nom si --type all)
-  enable <nom>…  active (--cascade : + dépendances) puis propose les
+  enable <nom>…  active (--cascade : + dépendances) et demande les
                  données project-context manquantes des fragments
-                 apportés (x-required / x-recommended ; hors interaction :
-                 liste, jamais bloqué)
+                 apportés (x-required / x-recommended) ; sans interaction,
+                 un requis manquant refuse l'activation avant tout
+                 changement d'état
   disable <nom>… désactive (--cascade : + dépendants)
   generate       synchronise copies et artefacts
   check          diagnostic (état, en attente, prérequis)
@@ -208,6 +209,34 @@ def cmd_disable(args, snap) -> dict:
 def _toggle(args, snap, enable: bool) -> dict:
     kinds = select(args.type)
     nodes = _resolve_requests(args, snap, kinds)
+    fill = {"lines": [], "filled": [], "skipped": [], "manual": [],
+            "missing": [], "blocked": False}
+    if enable and snap.config_dir is not None:
+        # Validation AVANT toute modification : dépendances, puis données
+        # project-context — la saisie est obligatoire (fill.py), sans
+        # interaction une donnée requise manquante refuse l'activation.
+        from common.prompt import interactive as stdin_interactive
+        from deps.plan import plan_enable
+        from project_context.fill import fill_for_enable, pending_context
+
+        try:
+            plan_enable(snap.graph, snap.wanted, snap.present, nodes,
+                        args.cascade)
+        except DepError as exc:
+            raise SystemExit(str(exc))
+        can_ask = not args.json and stdin_interactive()
+        pending = pending_context(snap, nodes)
+        if pending["required"] and not can_ask:
+            raise SystemExit(
+                "données project-context requises manquantes : "
+                + ", ".join(pending["required"])
+                + " — les renseigner dans project-context.yaml avant "
+                  "l'activation, ou lancer dans un terminal interactif")
+        fill = fill_for_enable(snap, nodes, interactive=can_ask)
+        if fill["blocked"]:
+            raise SystemExit(
+                "activation refusée, données requises non renseignées — "
+                + " ; ".join(fill["lines"]))
     op = apply_enable if enable else apply_disable
     try:
         report = op(snap, nodes, args.cascade)
@@ -215,14 +244,7 @@ def _toggle(args, snap, enable: bool) -> dict:
         raise SystemExit(str(exc))
     lines = _summary_lines(report, snap, kinds)
     lines += report_lines(report)
-    fill = {"lines": [], "filled": [], "skipped": [], "manual": [], "missing": []}
-    if enable and snap.config_dir is not None:
-        # Données project-context apportées par les fragments de l'activation
-        # (x-required / x-recommended) : saisie guidée, jamais bloquante.
-        from project_context.fill import fill_after_enable
-
-        fill = fill_after_enable(snap, report, interactive=not args.json)
-        lines += fill["lines"]
+    lines += fill["lines"]
     actives = {k.key: sorted(n for n in report["new_wanted"][k.key]
                              if n in k.items(snap)) for k in kinds}
     return {"lines": lines, "active": actives, "context_fill": fill}

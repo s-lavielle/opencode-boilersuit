@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Tests du renseignement du contexte projet à l'activation (fill).
 
-Pourquoi ces tests : la fonction protège le contrat « demander les
-données requises par un asset, jamais bloquer » — ils vérifient que les
-chemins sont pris dans la fermeture transitive de l'activation, que le
-repli non interactif ne fait qu'avertir (une automatisation ne doit
-jamais attendre une saisie), et que rien n'est écrit sans réponse
+Pourquoi ces tests : la fonctionnalité protège le contrat « demander les
+données requises par un asset, **obligatoirement** » — ils vérifient que
+les chemins sont pris dans la fermeture transitive de l'activation, que
+sans interaction un requis manquant **refuse l'activation avant toute
+modification d'état** (décision 2026-11-22 : un repli silencieux laissait
+activer en contexte incomplet), et que rien n'est écrit sans réponse
 explicite de l'utilisateur.
 
 Lancement :
@@ -93,10 +94,19 @@ class FillTest(unittest.TestCase):
     def fill(self, answers=(), interactive=True):
         ask = FakeAsk(answers)
         with mock.patch.object(fill_mod, "ask", ask):
-            summary = fill_mod.fill_after_enable(
-                self.snap(), {"requests": {("skill", "outil")}},
-                interactive=interactive)
+            summary = fill_mod.fill_for_enable(
+                self.snap(), {("skill", "outil")}, interactive=interactive)
         return summary, ask
+
+    def enable(self, name, *, tty, answers=()):
+        """cmd_enable avec TTY simulé et saisie jouée (jamais d'entrée réelle)."""
+        ask = FakeAsk(answers)
+        with mock.patch("common.prompt.interactive", return_value=tty), \
+                mock.patch.object(fill_mod, "ask", ask):
+            return asset_cli.cmd_enable(
+                argparse.Namespace(config_dir=str(self.config_dir), json=False,
+                                   cascade=False, names=[name], type="all"),
+                self.snap())
 
     # ------------------------------------------------------- collecte
 
@@ -112,24 +122,52 @@ class FillTest(unittest.TestCase):
         self.assertTrue(required[0].scalar)
         self.assertFalse(recommended[1].scalar)  # liste : pas de saisie ligne
 
-    # --------------------------------------------------- non interactif
+    # ------------------------------------------------- sans interaction
 
-    def test_repli_non_interactif_liste_sans_ecrire(self):
+    def test_sans_interaction_requis_manquants_bloquent(self):
         summary, ask = self.fill(interactive=False)
         self.assertEqual(ask.questions, [])
         self.assertEqual(summary["missing"], ["urls.local", "urls.staging"])
         self.assertEqual(summary["manual"], ["people"])
-        self.assertEqual(summary["filled"], [])
+        self.assertTrue(summary["blocked"])  # requis manquant : on refuse
         self.assertEqual(self.context_file.read_text(), CONTEXT_YAML)
         text = "\n".join(summary["lines"])
         self.assertIn("données requises manquantes", text)
         self.assertIn("urls.local", text)
+
+    def test_enable_sans_tty_refuse_avant_toute_modification(self):
+        make_skill(self.root / "skills", "outil2", default=False,
+                   contexts=("base",))
+        with self.assertRaises(SystemExit) as ctx:
+            self.enable("outil2", tty=False)
+        message = str(ctx.exception)
+        self.assertIn("requises", message)
+        self.assertIn("urls.local", message)
+        # Rien n'a été activé, rien n'a été écrit.
+        self.assertFalse((self.config_dir / "skills.yaml").exists())
+        self.assertEqual(self.context_file.read_text(), CONTEXT_YAML)
+
+    def test_enable_sans_tty_recommandes_seuls_passent(self):
+        self.context_file.write_text(
+            '# conservé\nurls:\n  local: "http://localhost"\n'
+            '  staging: ""\npeople:\n')
+        make_skill(self.root / "skills", "outil2", default=False,
+                   contexts=("base",))
+        payload = self.enable("outil2", tty=False)
+        self.assertEqual(payload["context_fill"]["missing"], ["urls.staging"])
+        self.assertEqual(payload["context_fill"]["manual"], ["people"])
+        self.assertIn("recommandées manquantes",
+                      "\n".join(payload["lines"]))
+        # Activé (aucun requis manquant), contexte inchangé.
+        self.assertIn("outil2", (self.config_dir / "skills.yaml").read_text())
+        self.assertIn("conservé", self.context_file.read_text())
 
     def test_non_scalaire_jamais_demande(self):
         summary, ask = self.fill(answers=["http://localhost", "https://s"])
         # « people » (liste) : pas de prompt, à compléter manuellement.
         self.assertEqual(len(ask.questions), 2)
         self.assertEqual(summary["manual"], ["people"])
+        self.assertFalse(summary["blocked"])
         self.assertIn("manuellement", "\n".join(summary["lines"]))
 
     # ------------------------------------------------------ interactif
@@ -138,14 +176,26 @@ class FillTest(unittest.TestCase):
         summary, _ = self.fill(answers=["http://localhost:8080", ""])
         self.assertEqual(summary["filled"], ["urls.local"])
         self.assertEqual(summary["skipped"], ["urls.staging"])
+        self.assertFalse(summary["blocked"])
         text = self.context_file.read_text()
         self.assertIn('  local: "http://localhost:8080"', text)
         self.assertIn("# Contexte de test", text)
         self.assertEqual(load_yaml_file(self.context_file)["urls"]["staging"], "")
 
-    def test_requis_saute_est_signale(self):
+    def test_enable_interactif_remplit_le_contexte(self):
+        make_skill(self.root / "skills", "outil2", default=False,
+                   contexts=("base",))
+        payload = self.enable("outil2", tty=True,
+                              answers=["https://gitlab.example.org/p", ""])
+        self.assertEqual(payload["context_fill"]["filled"], ["urls.local"])
+        self.assertEqual(payload["context_fill"]["skipped"], ["urls.staging"])
+        self.assertIn('local: "https://gitlab.example.org/p"',
+                      self.context_file.read_text())
+
+    def test_requis_saute_volontairement_est_signale_sans_refuser(self):
         summary, _ = self.fill(answers=["", ""])
         self.assertEqual(summary["skipped"], ["urls.local", "urls.staging"])
+        self.assertFalse(summary["blocked"])  # saut explicite : avertissement
         self.assertIn("requis laissé vide", "\n".join(summary["lines"]))
 
     def test_reponse_vide_ne_modifie_pas_le_fichier(self):
@@ -159,30 +209,15 @@ class FillTest(unittest.TestCase):
         summary, ask = self.fill(answers=[])
         self.assertEqual(ask.questions, [])
         self.assertEqual(summary["lines"], [])
+        self.assertFalse(summary["blocked"])
 
-    def test_eof_bascule_sans_bloquer(self):
+    def test_eof_avec_requis_restant_refuse(self):
         summary, ask = self.fill(answers=[None])
-        # Une seule tentative, puis repli non interactif.
+        # Une seule tentative, puis bascule : le requis restant bloque.
         self.assertEqual(len(ask.questions), 1)
         self.assertEqual(summary["missing"], ["urls.local", "urls.staging"])
         self.assertEqual(summary["manual"], ["people"])
-
-    # ------------------------------------------------ intégration CLI
-
-    def test_asset_enable_declenche_le_remplissage(self):
-        make_skill(self.root / "skills", "outil2", default=False,
-                   contexts=("base",))
-        ask = FakeAsk([])  # jamais de saisie réelle dans un test
-        with mock.patch.object(fill_mod, "ask", ask):
-            payload = asset_cli.cmd_enable(
-                argparse.Namespace(config_dir=str(self.config_dir), json=False,
-                                   cascade=False, names=["outil2"], type="all"),
-                self.snap())
-        self.assertEqual(payload["context_fill"]["missing"],
-                         ["urls.local", "urls.staging"])
-        self.assertEqual(payload["context_fill"]["manual"], ["people"])
-        self.assertIn("AVERTISSEMENT contexte projet",
-                      "\n".join(payload["lines"]))
+        self.assertTrue(summary["blocked"])
 
 
 if __name__ == "__main__":
