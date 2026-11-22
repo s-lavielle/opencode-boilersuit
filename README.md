@@ -1802,6 +1802,27 @@ avertissement, et une donnée non scalaire (liste, objet) ou sans clé
 correspondante n'est pas demandée : signalée pour un remplissage
 manuel.
 
+### Valeurs des fragments désactivés (mise en sommeil)
+
+`asset disable` **propose** (jamais silencieusement) de mettre en
+sommeil les valeurs devenues orphelines : détenues uniquement par les
+fragments désactivés. Elles sont commentées en place avec un marqueur
+daté qui garde leur chemin — la valeur reste à sa place structurelle,
+y compris les champs dispersés dans les listes
+(`people.*.gitlab_username`) :
+
+```yaml
+people:
+  - name: "Jean"
+    # [retiré 2026-11-22 people.gitlab_username]     gitlab_username: "jdupont"
+```
+
+Invisible pour le parseur (aucune collision de schéma), réversible au
+caractère près. À la réactivation du fragment, la valeur en sommeil est
+**reproposée à la saisie** : valeur par défaut pour un scalaire
+(`Entrée` = réveiller), réveil d'unité entière pour un bloc — jamais
+une ligne isolée dans un bloc endormi, qui corromprait la structure.
+
 ## Fichiers
 
 ```text

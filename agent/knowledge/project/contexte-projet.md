@@ -12,7 +12,9 @@
 > `common/prompt.py`).
 > Mise à jour : 2026-11-22 — saisie **obligatoire** : sans interaction,
 > un requis manquant refuse l'activation ; TTY conditionnel du lanceur
-> container.
+> container. Mise en sommeil des valeurs des fragments désactivés
+> (commentaire en place avec marqueur daté, re-proposition à la
+> réactivation).
 
 ## En bref
 
@@ -134,6 +136,50 @@ terminal, un pipe reste non interactif.
 **Tests.** `tools/tests/test_project_context_edit.py` (écriture
 ciblée), `tools/tests/test_project_context_fill.py` (collecte, replis,
 intégration `cmd_enable`).
+
+### Mise en sommeil des valeurs désactivées (2026-11-22)
+
+**Pourquoi.** Un fragment désactivé laissait ses valeurs dans le
+contexte : tolérées par la validation, mais sans statut — et perdues si
+on les supprimait. Le besoin : les **remiser sans les détruire**, et
+les **reproposer à la réactivation**.
+
+**Mécanique.** `asset disable` propose (confirmation `[o/N]`, jamais
+silencieux ; hors TTY : simple signalé) de mettre en sommeil les
+valeurs orphelines — chemins les plus externes remplis, détenus **seul**
+par un fragment désactivé (un chemin encore porté par un fragment actif
+ne bouge pas). La valeur est commentée en place :
+
+    # [retiré 2026-11-22 repository.gitlab.url]   url: "https://…"
+
+Le marqueur garde date **et chemin** ; la ligne d'origine est capturée
+verbatim (indentation comprise), la réversibilité est au caractère près.
+À la réactivation, la valeur en sommeil est reproposée à la saisie
+(`Entrée` = réveiller, `-` = laisser) : valeur par défaut pour un
+scalaire, réveil d'unité entière pour un bloc. Granularité y compris
+les champs dispersés des listes (`people.*.gitlab_username`, un prompt
+par intervenant avec son libellé).
+
+**Choix de conception (pourquoi le commentaire, et pas…).**
+- **Préfixe `_` sur la clé** : le schéma est strict
+  (`additionalProperties: false`) — `_url` deviendrait une propriété
+  inconnue (`invalid`) ; et une liste ne se préfixe pas proprement.
+- **Réserve latérale** (fichier à part) : la valeur sort de sa place
+  structurelle — pour un champ de liste il faudrait la réassocier par
+  index ou par identité (fragile). Le commentaire en place n'a aucune
+  coordonnée à mémoriser.
+- **Supprimer** : la perte de données de contexte est une douleur déjà
+  connue (valeurs effacées par une resync) — jamais.
+
+**Garde-fous (piège structurel).** Jamais commenter une ligne isolée
+**dans** un bloc endormi ni **une ligne d'item de liste** (`- name: …`
+est l'item lui-même : le commenter ferait disparaître l'item et
+casserait la liste — `edit.retire` refuse, le bloc parent couvre ce
+cas). Un bloc se réveille en entier ou pas du tout.
+
+**Tests.** `SommeilTest` (edit : aller-retour caractère près, garde-fous)
+et les tests « valeurs en sommeil » de `test_project_context_fill.py`
+(re-proposition, blocs, champs de liste, désactivation).
 
 ### Choix de conception (pourquoi)
 
