@@ -21,7 +21,14 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from project_context.edit import quote_scalar, scalar_line, set_scalar  # noqa: E402
+from project_context.edit import (  # noqa: E402
+    find_nodes,
+    quote_scalar,
+    retire,
+    restore,
+    scalar_line,
+    set_scalar,
+)
 from project_context.yaml import parse_yaml  # noqa: E402
 
 BASE = """\
@@ -94,10 +101,19 @@ class RefusTest(unittest.TestCase):
             self.assertFalse(ok, path)
             self.assertEqual(text, BASE)
 
-    def test_traversee_de_liste(self):
+    def test_traversee_de_liste_occurrence_unique(self):
+        # Une seule occurrence : la valeur appartient à l'item, elle
+        # s'écrit (décision 2026-11-22, nécessaire au réveil ciblé).
         text, ok = set_scalar(BASE, "people.email", "e@example.org")
-        self.assertFalse(ok)
-        self.assertEqual(text, BASE)
+        self.assertTrue(ok)
+        self.assertIn('email: "e@example.org"', text)
+
+    def test_traversee_de_liste_ambigue(self):
+        base = ('people:\n  - name: "X"\n    email: ""\n'
+                '  - name: "Y"\n    email: ""\n')
+        text, ok = set_scalar(base, "people.email", "e@example.org")
+        self.assertFalse(ok)  # deux intervenants : jamais d'écriture à l'aveugle
+        self.assertEqual(text, base)
 
     def test_liste_non_feuille(self):
         # `people` est un bloc de séquence : pas une valeur scalaire.
@@ -107,6 +123,69 @@ class RefusTest(unittest.TestCase):
         text, ok = set_scalar(BASE, "project.description", "d")
         self.assertTrue(ok)
         self.assertIn('  description: "d"', text)
+
+
+class SommeilTest(unittest.TestCase):
+    """Mise en sommeil / réveil des valeurs (fragments désactivés).
+
+    La valeur commentée reste à sa place structurelle et redevient
+    exactement l'originale au réveil : la réversibilité est le contrat.
+    """
+
+    def test_retire_reveille_scalaire(self):
+        text, count = retire(BASE, "urls.staging", "2026-11-22")
+        self.assertEqual(count, 1)
+        self.assertIn('# [retiré 2026-11-22 urls.staging]   staging: ""', text)
+        # Invisible pour le parseur : valeur absente, schéma intact.
+        self.assertIsNone(parse_yaml(text)["urls"].get("staging"))
+        text2, count2 = restore(text, "urls.staging")
+        self.assertEqual(count2, 1)
+        self.assertEqual(text2, BASE)  # réversible au caractère près
+
+    def test_retire_reveille_bloc(self):
+        base = "repository:\n  gitlab:\n    url: \"x\"  # note\n    project_id: \"1\"\n"
+        text, count = retire(base, "repository.gitlab", "2026-11-22")
+        self.assertEqual(count, 3)
+        self.assertIn("# [retiré 2026-11-22 repository.gitlab]   gitlab:", text)
+        self.assertIn("# [retiré 2026-11-22]     url: \"x\"  # note", text)
+        self.assertNotIn("gitlab:", parse_yaml(text).get("repository") or {})
+        text2, count2 = restore(text, "repository.gitlab")
+        self.assertEqual((text2, count2), (base, 3))
+
+    def test_retire_champ_de_liste(self):
+        base = ('people:\n  - name: "X"\n    email: ""\n'
+                '  - name: "Y"\n    email: ""\n')
+        text, count = retire(base, "people.email", "2026-11-22")
+        self.assertEqual(count, 2)  # un item = une unité
+        self.assertIn('# [retiré 2026-11-22 people.email]     email: ""', text)
+        self.assertEqual(restore(text, "people.email"), (base, 2))
+
+    def test_ne_commente_jamais_une_ligne_d_item(self):
+        # `- name: "X"` EST l'item : le commenter ferait disparaître
+        # l'item et casserait la liste. Le bloc parent couvre ce cas.
+        base = ('people:\n  - name: "X"\n    email: ""\n'
+                '  - name: "Y"\n    email: ""\n')
+        text, count = retire(base, "people.name", "2026-11-22")
+        self.assertEqual(count, 0)
+        self.assertEqual(text, base)
+
+    def test_reveil_unitaire(self):
+        base = ('people:\n  - name: "X"\n    email: ""\n'
+                '  - name: "Y"\n    email: ""\n')
+        text, _ = retire(base, "people.email", "2026-11-22")
+        # Une seule unité : celle de la ligne d'entête indiquée.
+        first = [n for n in find_nodes(text, "people.email")][0]
+        text2, count = restore(text, "people.email", first.num)
+        self.assertEqual(count, 1)
+        self.assertIn('    email: ""', text2)
+        self.assertIn('# [retiré', text2)  # l'autre item reste en sommeil
+
+    def test_marqueur_avec_commentaire_en_ligne(self):
+        text, _ = retire(BASE, "project.name", "2026-11-22")
+        self.assertIn('# [retiré 2026-11-22 project.name]   name: ""  '
+                      '# nom du projet', text)
+        text2, _ = restore(text, "project.name")
+        self.assertEqual(text2, BASE)
 
 
 if __name__ == "__main__":

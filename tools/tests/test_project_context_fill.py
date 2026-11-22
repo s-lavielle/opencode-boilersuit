@@ -28,6 +28,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from assets import cli as asset_cli  # noqa: E402
 from deps.apply import load_snapshot  # noqa: E402
 from project_context import fill as fill_mod  # noqa: E402
+from project_context.edit import retire  # noqa: E402
 from project_context.yaml import load_yaml_file  # noqa: E402
 from tests.test_assets_cli import make_skill  # noqa: E402
 from tests.test_context_config import make_context_fragment  # noqa: E402
@@ -41,7 +42,13 @@ BASE_SCHEMA = {
                 "staging": {"type": ["string", "null"]},
             }
         },
-        "people": {"type": ["array", "null"]},
+        "people": {
+            "type": ["array", "null"],
+            "items": {"properties": {
+                "name": {"type": "string"},
+                "gitlab_username": {"type": ["string", "null"]},
+            }},
+        },
     },
     "x-required": ["urls.local"],
     "x-recommended": ["urls.staging", "people"],
@@ -98,12 +105,15 @@ class FillTest(unittest.TestCase):
                 self.snap(), {("skill", "outil")}, interactive=interactive)
         return summary, ask
 
-    def enable(self, name, *, tty, answers=()):
-        """cmd_enable avec TTY simulé et saisie jouée (jamais d'entrée réelle)."""
+    def enable(self, name, *, tty, answers=(), action="enable"):
+        """cmd_enable/disable avec TTY simulé et saisie jouée (jamais
+        d'entrée réelle dans un test)."""
         ask = FakeAsk(answers)
         with mock.patch("common.prompt.interactive", return_value=tty), \
                 mock.patch.object(fill_mod, "ask", ask):
-            return asset_cli.cmd_enable(
+            command = (asset_cli.cmd_enable if action == "enable"
+                       else asset_cli.cmd_disable)
+            return command(
                 argparse.Namespace(config_dir=str(self.config_dir), json=False,
                                    cascade=False, names=[name], type="all"),
                 self.snap())
@@ -218,6 +228,113 @@ class FillTest(unittest.TestCase):
         self.assertEqual(summary["missing"], ["urls.local", "urls.staging"])
         self.assertEqual(summary["manual"], ["people"])
         self.assertTrue(summary["blocked"])
+
+    # ------------------------------------------ valeurs en sommeil
+
+    def _sleep(self, path):
+        text, _ = retire(self.context_file.read_text(), path, "2026-11-22")
+        self.context_file.write_text(text)
+
+    def _filled_context(self, extra=""):
+        self.context_file.write_text(
+            '# conservé\nurls:\n  local: "http://ancien"\n  staging: ""\n'
+            f'people:\n{extra}')
+
+    def test_reveil_scalaire_propose_la_valeur(self):
+        self._filled_context()
+        self._sleep("urls.local")
+        summary, ask = self.fill(answers=["", ""])
+        # La valeur en sommeil est proposée par défaut, réveillée sur Entrée.
+        self.assertIn("http://ancien", ask.questions[0])
+        self.assertEqual(summary["restored"], ["urls.local"])
+        self.assertEqual(summary["skipped"], ["urls.staging"])
+        text = self.context_file.read_text()
+        self.assertIn('  local: "http://ancien"', text)
+        self.assertNotIn("[retiré", text)
+
+    def test_reveil_nouvelle_valeur_remplace(self):
+        self._filled_context()
+        self._sleep("urls.local")
+        summary, _ = self.fill(answers=["http://nouveau", ""])
+        self.assertEqual(summary["filled"], ["urls.local"])
+        self.assertIn('  local: "http://nouveau"', self.context_file.read_text())
+
+    def test_reveil_laisse_en_sommeil_sur_saut(self):
+        self._filled_context()
+        self._sleep("urls.local")
+        summary, _ = self.fill(answers=["-", ""])
+        self.assertEqual(summary["skipped"], ["urls.local", "urls.staging"])
+        self.assertIn("[retiré", self.context_file.read_text())
+
+    def test_reveil_bloc_entier(self):
+        self._filled_context(extra='  - name: "X"\n    gitlab_username: "x"\n')
+        self._sleep("people")
+        summary, _ = self.fill(answers=["", ""])
+        # Le bloc est réveillé en entier — jamais ses lignes une par une.
+        self.assertEqual(summary["restored"], ["people"])
+        text = self.context_file.read_text()
+        self.assertNotIn("[retiré", text)
+        self.assertIn('  - name: "X"', text)
+
+    def test_extras_reveille_les_champs_de_liste(self):
+        self._filled_context(
+            extra='  - name: "X"\n    gitlab_username: "x1"\n'
+                  '  - name: "Y"\n    gitlab_username: "y1"\n')
+        self._sleep("people.gitlab_username")
+        summary, ask = self.fill(answers=["", "", ""])
+        # Un prompt par intervenant, libellé à l'appui.
+        sleeping_prompts = [q for q in ask.questions if "gitlab_username" in q]
+        self.assertEqual(len(sleeping_prompts), 2)
+        self.assertIn("X", sleeping_prompts[0])
+        self.assertEqual(summary["restored"], ["people.gitlab_username"] * 2)
+        self.assertNotIn("[retiré", self.context_file.read_text())
+
+    def test_extras_non_interactif_laissent_en_sommeil(self):
+        self._filled_context(
+            extra='  - name: "X"\n    gitlab_username: "x1"\n')
+        self._sleep("people.gitlab_username")
+        summary, ask = self.fill(interactive=False)
+        self.assertEqual(ask.questions, [])
+        self.assertEqual(summary["sleeping"], ["people.gitlab_username"])
+        self.assertIn("en sommeil", "\n".join(summary["lines"]))
+        self.assertIn("[retiré", self.context_file.read_text())
+
+    # --------------------------------- mise en sommeil à la désactivation
+
+    def test_disable_propose_la_remise_en_sommeil(self):
+        self._filled_context()
+        payload = self.enable("base", tty=True, answers=["o"], action="disable")
+        text = self.context_file.read_text()
+        self.assertIn("# [retiré", text)
+        self.assertIn("urls] ", text)          # le bloc urls part en sommeil
+        self.assertIn("# conservé", text)      # le reste du document intact
+        self.assertIn("en sommeil", "\n".join(payload["lines"]))
+
+    def test_disable_refus_ne_touche_rien(self):
+        self._filled_context()
+        payload = self.enable("base", tty=True, answers=["n"], action="disable")
+        self.assertEqual(self.context_file.read_text(),
+                         '# conservé\nurls:\n  local: "http://ancien"\n'
+                         '  staging: ""\npeople:\n')
+        self.assertIn("laissées en place", "\n".join(payload["lines"]))
+
+    def test_disable_non_interactif_ne_touche_rien(self):
+        self._filled_context()
+        payload = self.enable("base", tty=False, action="disable")
+        self.assertNotIn("[retiré", self.context_file.read_text())
+        self.assertIn("laissées en place", "\n".join(payload["lines"]))
+
+    def test_chemin_encore_porte_ne_bouge_pas(self):
+        # urls.local est aussi déclaré par base2 (actif) : pas orpheline.
+        make_context_fragment(self.root / "contexts", "base2", {
+            "properties": {"urls": {"properties": {
+                "local": {"type": "string"}}}},
+            "x-required": ["urls.local"],
+        }, default=True)
+        self._filled_context()
+        payload = self.enable("base", tty=True, answers=["o"], action="disable")
+        self.assertNotIn("[retiré", self.context_file.read_text())
+        self.assertNotIn("en sommeil", "\n".join(payload["lines"]))
 
 
 if __name__ == "__main__":

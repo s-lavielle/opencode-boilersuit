@@ -244,6 +244,14 @@ def _toggle(args, snap, enable: bool) -> dict:
         raise SystemExit(str(exc))
     lines = _summary_lines(report, snap, kinds)
     lines += report_lines(report)
+    if not enable and snap.config_dir is not None:
+        # Valeurs des fragments désactivés : remise en sommeil **proposée**
+        # (jamais silencieuse), commentaires en place avec marqueur daté.
+        from common.prompt import interactive as stdin_interactive
+        from project_context.fill import retire_orphans
+
+        lines += retire_orphans(snap, report,
+                                interactive=not args.json and stdin_interactive())
     lines += fill["lines"]
     actives = {k.key: sorted(n for n in report["new_wanted"][k.key]
                              if n in k.items(snap)) for k in kinds}
