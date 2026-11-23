@@ -39,8 +39,8 @@ from .schema import check_paths, path_present
 from .yaml import YamlError, _parse_scalar, load_yaml_file
 
 NON_SCALAR_TYPES = {"array", "object"}
-ABANDON = "a"
 INTERRUPTED = "processus interrompu — aucune modification"
+CLEAR = object()      # vidage explicite (`v`) : effacer la valeur écrite
 
 
 class Entry(NamedTuple):
@@ -273,7 +273,8 @@ def fill_context(context_file, entries, interactive: bool = True) -> dict:
 
     # Les valeurs désactivées redeviennent leurs valeurs : le parcours
     # les propose comme défaut ; un abandon les laisse commentées.
-    text, woken = _wake_values(text, entries)
+    original = text
+    text, _ = _wake_values(text, entries)
 
     for entry, is_required in entries:
         result = _review_entry(text, entry, is_required, summary)
@@ -283,7 +284,7 @@ def fill_context(context_file, entries, interactive: bool = True) -> dict:
             return summary
         text = result
 
-    if summary["filled"] or woken:
+    if text != original:
         context_file.write_text(text, encoding="utf-8")
     summary["lines"] = _summary_lines(summary, entries)
     return summary
@@ -354,6 +355,10 @@ def _review_entry(text, entry, is_required, summary):
         answer = _ask_value(entry, is_required, _item_of(node), default)
         if answer is None:            # abandon
             return None
+        if answer is CLEAR:
+            text, _ok = set_scalar(text, entry.path, "")
+            summary["skipped"].append(entry.path)
+            continue
         if answer == "":
             if default:
                 summary["kept"].append(entry.path)
@@ -376,11 +381,12 @@ def _unfillable(text, entry, is_required, summary, cause):
 
 
 def _ask_value(entry, is_required, item, default):
-    """Saisie d'une valeur — None = abandon.
+    """Saisie d'une valeur — None = abandon de l'activation.
 
-    Requis : jamais de saut — `Entrée` garde la valeur par défaut, sinon
-    il faut saisir ; `a` abandonne. Sinon : `Entrée` garde (ou laisse
-    vide), saisie libre.
+    Grammaire de touches (2026-11-23) : `Entrée` garde la valeur
+    antérieure, `m` demande une nouvelle valeur (sous-saisie, vide =
+    annuler), `v` met à vide (non requis seulement), `a` abandonne
+    l'activation (aucune modification).
     """
     label = "requis" if is_required else (
         "recommandé" if entry.recommended else "optionnel")
@@ -392,23 +398,39 @@ def _ask_value(entry, is_required, item, default):
         head += f" — {entry.description}"
     while True:
         if default:
-            shown, hint = f" [« {default} »]", "Entrée = garder, a = abandonner"
-        elif is_required:
-            shown, hint = "", "a = abandonner"
+            subject = f"valeur antérieure [« {default} »]"
+            actions = ["Entrée = garder", "m = modifier"]
         else:
-            shown, hint = "", "Entrée = laisser vide, a = abandonner"
-        answer = ask(f"{head}\n  valeur{shown} ({hint}) : ")
+            subject = "valeur"
+            actions = ["m = saisir"]
+        if not is_required:
+            actions.append("v = vide")
+        actions.append("a = abandonner l'activation")
+        answer = ask(f"{head}\n  {subject} ({', '.join(actions)}) : ")
         if answer is None:            # EOF : interruption, jamais silencieuse
             return None
         answer = answer.strip()
-        if answer.lower() == ABANDON:
+        if answer.lower() == "a":
             return None
-        if answer == "":
-            if default or not is_required:
-                return ""
+        if answer.lower() == "m":
+            new = ask("  nouvelle valeur : ")
+            if new is None:
+                return None
+            if new.strip() == "":
+                continue              # annulation : retour au prompt
+            return new.strip()
+        if answer.lower() == "v":
+            if not is_required:
+                return CLEAR          # effacer la valeur (y compris antérieure)
             head += " — valeur obligatoire"
             continue
-        return answer
+        if answer == "":
+            if default or not is_required:
+                return ""             # garder, ou laisser vide
+            head += " — valeur obligatoire"
+            continue
+        head += " — touches : Entrée, m, " + ("" if is_required else "v, ") + "a"
+        continue
 
 
 def _item_of(node) -> str:

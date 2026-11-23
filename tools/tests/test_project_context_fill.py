@@ -171,7 +171,7 @@ class FillTest(unittest.TestCase):
         self.assertEqual(summary["kept"][:2], ["urls.local", "urls.staging"])
 
     def test_nouvelle_valeur_saisie(self):
-        summary, _ = self.fill(answers=["http://localhost", ""])
+        summary, _ = self.fill(answers=["m", "http://localhost", ""])
         self.assertEqual(summary["filled"], ["urls.local"])
         self.assertEqual(summary["skipped"], ["urls.staging"])
         self.assertIn('  local: "http://localhost"',
@@ -179,10 +179,11 @@ class FillTest(unittest.TestCase):
         self.assertIn("# Contexte de test", self.context_file.read_text())
 
     def test_requis_ne_se_saute_pas(self):
-        summary, ask = self.fill(answers=["", "http://obtenu", ""])
+        summary, ask = self.fill(answers=["", "m", "http://obtenu", ""])
         # Première réponse vide sur un requis : redemandée, jamais sautée.
-        self.assertEqual(len(ask.questions), 3)
+        self.assertEqual(len(ask.questions), 4)
         self.assertIn("obligatoire", ask.questions[1])
+        self.assertIn("nouvelle valeur", ask.questions[2])
         self.assertEqual(summary["filled"], ["urls.local"])
 
     def test_abandon_ne_modifie_rien(self):
@@ -195,7 +196,7 @@ class FillTest(unittest.TestCase):
     def test_abandon_apres_saisie_ne_modifie_rien(self):
         # Transactionnel : une valeur tapée puis un abandon = rien du tout.
         before = self.context_file.read_text()
-        summary, _ = self.fill(answers=["http://perdu", "a"])
+        summary, _ = self.fill(answers=["m", "http://perdu", "a"])
         self.assertTrue(summary["aborted"])
         self.assertEqual(self.context_file.read_text(), before)
 
@@ -207,8 +208,11 @@ class FillTest(unittest.TestCase):
         self.assertEqual(self.context_file.read_text(), CONTEXT_YAML)
 
     def test_non_saisissables_signales(self):
-        summary, ask = self.fill(answers=["http://l", "https://s"])
-        self.assertEqual(len(ask.questions), 2)  # people et champs sans clé
+        summary, ask = self.fill(
+            answers=["m", "http://l", "m", "https://s"])
+        # 2 valeurs × (prompt + sous-saisie) ; people et champs sans clé
+        # ne sont jamais demandés.
+        self.assertEqual(len(ask.questions), 4)
         self.assertEqual(summary["manual"],
                          ["people", "people.gitlab_username", "people.name"])
         self.assertIn("manuellement", "\n".join(summary["lines"]))
@@ -223,6 +227,45 @@ class FillTest(unittest.TestCase):
         self.assertIn("« X »", by_path[0])
         self.assertIn("« Y »", by_path[1])
         self.assertEqual(len(summary["kept"]), 6)
+
+    # ------------------------------------------------- grammaire des touches
+
+    def test_grammaire_des_touches(self):
+        self._filled_context()
+        summary, ask = self.fill(answers=["", "", ""])
+        # Valeur antérieure, requise : garder / modifier / abandon.
+        self.assertIn("valeur antérieure [« http://ancien »]", ask.questions[0])
+        self.assertIn("Entrée = garder, m = modifier, "
+                      "a = abandonner l'activation", ask.questions[0])
+        # Recommandée : la touche v = vide s'ajoute.
+        self.assertIn("v = vide", ask.questions[1])
+        self.assertEqual(summary["kept"][:2], ["urls.local", "urls.staging"])
+
+    def test_m_modifie_la_valeur(self):
+        self._filled_context()
+        summary, _ = self.fill(answers=["m", "http://nouveau", "", ""])
+        self.assertEqual(summary["filled"], ["urls.local"])
+        self.assertIn('  local: "http://nouveau"',
+                      self.context_file.read_text())
+
+    def test_v_vide_efface_ancienne_valeur(self):
+        # `v` n'existe que sur les non requis : il efface réellement
+        # l'ancienne valeur (elle redevient absente).
+        self._filled_context()
+        summary, _ = self.fill(answers=["", "v"])
+        self.assertEqual(summary["skipped"][:1], ["urls.staging"])
+        self.assertIn('  staging: ""', self.context_file.read_text())
+
+    def test_v_refuse_sur_requis(self):
+        self._filled_context()
+        summary, ask = self.fill(answers=["v", "", ""])
+        self.assertIn("valeur obligatoire", ask.questions[1])
+        self.assertEqual(summary["kept"][:1], ["urls.local"])
+
+    def test_touche_inconnue_rappelle_les_touches(self):
+        summary, ask = self.fill(answers=["x", "m", "http://valide", "", ""])
+        self.assertIn("touches : Entrée, m, a", ask.questions[1])
+        self.assertEqual(summary["filled"], ["urls.local"])
 
     # ------------------------------------------ valeurs désactivées
 
@@ -290,7 +333,7 @@ class FillTest(unittest.TestCase):
         make_skill(self.root / "skills", "outil2", default=False,
                    contexts=("base",))
         payload = self.enable("outil2", tty=True,
-                              answers=["https://gitlab.example.org/p", ""])
+                              answers=["m", "https://gitlab.example.org/p", ""])
         self.assertEqual(payload["context_fill"]["filled"], ["urls.local"])
         self.assertIn('local: "https://gitlab.example.org/p"',
                       self.context_file.read_text())
