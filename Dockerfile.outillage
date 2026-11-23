@@ -19,7 +19,7 @@
 #   par la CLI et le runner (worktrees, sondage du serveur, ports).
 #
 # Les dépendances Python sont celles des composants exécutés :
-# - `mcp[cli]` (project-runner/pyproject.toml) — garder en phase ;
+# - `mcp[cli]` (project-runner/host-runner pyproject.toml) — garder en phase ;
 # - `jsonschema[format]` (validation du contexte projet, IDEA-010) —
 #   même contrat que le mode classique (INSTALL.md).
 FROM python:3.13-slim

@@ -172,6 +172,7 @@ Arborescence du dépôt :
 ├── opencode-home/
 │   └── .gitkeep
 ├── project-runner/
+├── host-runner/
 ├── tools/
 └── skills/            catalogue des skills activables par projet
 ```
@@ -425,7 +426,8 @@ modules/
 ├── mail-mini/           image : imap-mini-mcp compilé au build (jamais d'envoi)
 ├── penpot/              sans image (MCP distant officiel, clé MCP)
 ├── playwright/          image + fragment X11/seccomp
-└── project-runner/      fragment socket + règles worktrees
+├── project-runner/      fragment socket + règles worktrees
+└── host-runner/         fragment socket + règles d'usage (alias hôtes)
 ```
 
 ## Commandes
@@ -498,6 +500,59 @@ que les fragments `compose.yaml` des modules actifs
 2. Renseigner `module.yaml` et `mcp.jsonc`, et au besoin `compose.yaml`,
    `image/install.sh`, `check.sh`, `rules/`, `plugin/` ;
 3. `./boilersuit asset enable <projet> <nom>`.
+
+## Host-runner : commandes hôtes pré-déclarées
+
+Le module `host-runner` (code : `host-runner/`) donne accès à l'**hôte**
+depuis la session — là où `project-runner.run` ne vise que le conteneur
+applicatif. Contrainte absolue : l'agent n'exécute **jamais** de ligne de
+commande libre sur l'hôte. Il invoque des **alias nommés** par
+`host_run(name, project_dir, params, token)`, en ne fournissant que des
+valeurs de paramètres — validées (énumération ou regexp ancrée) puis
+reconduites telles quelles dans une liste d'arguments exécutée **sans
+shell**.
+
+Deux sources d'alias :
+
+- la famille de confiance **`boilersuit.*`** (embarquée) : lecture
+  (`list`, `validate-context`, `asset list|info`, `worktree list|status`)
+  et gestion des worktrees (`worktree add|remove|close|prune` + actions à
+  jeton `reserve|activate|restore|release|force`). Les commandes de vie de
+  l'instance (`start`, `restart`, `sync`, `asset enable|disable`, …) ne
+  sont **jamais** exposées : elles restent humaines ;
+- le catalogue **`host-commands.yaml`** à la racine du projet, édité par
+  l'humain — chaque alias nomme un binaire, sa liste d'arguments avec
+  placeholders `{param}`, et ses paramètres autorisés :
+
+```yaml
+version: 1
+commands:
+  journal-service:
+    description: "Consulter le journal d'un service"
+    argv: ["journalctl", "-u", "{service}", "-n", "{lignes}"]
+    params:
+      service:
+        required: true
+        enum: [apache2, postgresql]
+      lignes:
+        required: false
+        default: "100"
+        pattern: "^[0-9]{1,4}$"
+    requires_lock: false   # true : jeton du verrou de test exigé
+    timeout: 30
+```
+
+Règles du format (validation totale à chaque appel — un catalogue
+invalide est refusé en bloc) : `argv` est une liste, un placeholder est un
+élément entier (la valeur devient un seul argument) ; chaque paramètre
+déclare `enum` ou `pattern` (ancrée), éventuellement `required` /
+`default` / `flag: --option` ; les binaires doivent exister. Les valeurs
+hors format sont refusées **avant** exécution.
+
+Vérification du catalogue : `./boilersuit hostcheck <projet>` (0 = valide
+ou absent, 1 = invalide). Chaque exécution est journalisée (alias,
+paramètres, code de sortie) dans `opencode-home/<instance>/host-runner.log`.
+Les règles d'usage de l'agent sont dans `modules/host-runner/rules/usage.md`.
 
 ## Migrer une instance existante
 

@@ -162,26 +162,35 @@ Le répertoire `skills/` du dépôt est le **catalogue des skills** (versionné,
 rien à créer) : les skills actifs de chaque projet y sont copiés dans le
 `HOME` de l'instance par `sync` et `asset enable|disable`.
 
-### 2.2 Créer l'environnement Python du runner MCP
+### 2.2 Créer l'environnement Python des runners MCP
 
-Le runner MCP du **mode classique** s'exécute sur l'hôte via
-`project-runner/.venv/bin/python` : ce chemin est préféré par la commande
-`boilersuit`, par `socket_server.py` et par l'ancien script bash
-déprécié, avec repli sur le `python3` courant si le venv est absent.
-Le créer une fois **par checkout** (y compris les worktrees de test) :
+Les runners MCP du **mode classique** s'exécutent sur l'hôte via leur
+venv propre : `project-runner/.venv/bin/python` (commandes dans le
+conteneur applicatif) et `host-runner/.venv/bin/python` (alias de
+commandes hôtes pré-déclarées, si le module `host-runner` est activé).
+Ces chemins sont préférés par la commande `boilersuit`, par
+`socket_server.py` et par l'ancien script bash déprécié, avec repli sur
+le `python3` courant si le venv est absent. Les créer une fois **par
+checkout** (y compris les worktrees de test) :
 
 ```bash
 python3.13 -m venv project-runner/.venv
 project-runner/.venv/bin/pip install -e ./project-runner
+
+# module host-runner activé seulement :
+python3.13 -m venv host-runner/.venv
+host-runner/.venv/bin/pip install -e ./host-runner
 ```
 
 Vérification :
 
 ```bash
 project-runner/.venv/bin/python -c 'import mcp; print("runner OK")'
+host-runner/.venv/bin/python -c 'import mcp; print("host-runner OK")'
 ```
 
-Sans ce venv, la commande `start` échoue au démarrage du runner MCP.
+Sans son venv, la commande `start` échoue au démarrage du runner
+concerné.
 
 #### Alternative : mode container (expérimental)
 
@@ -677,7 +686,7 @@ l'instance sont perdues.
 | `env file … mimo-token-plan.env not found` | fichier de jeton absent | § 1.4 |
 | erreur de montage `:/tmp/.Xauthority` | `XAUTHORITY` non défini | § 1.2 |
 | `permission denied` sur le socket Docker | utilisateur hors du groupe `docker` | ajouter au groupe, re-login |
-| `Démarrage du runner MCP…` puis échec | mode classique : venv absent ou Python < 3.13 ; mode container : image d'outillage absente | § 2.2 |
+| `Démarrage du runner MCP…` (ou `du runner hôtes (host-runner)…`) puis échec | mode classique : venv absent ou Python < 3.13 ; mode container : image d'outillage absente | § 2.2 |
 | `MCP GitLab n'est pas connecté` | jeton absent/expiré ou image non reconstruite | `./boilersuit diagnose <projet>` ; puis `build` + `restart` |
 | Thunderbird MCP `disconnected` | extension inactive ou binaire/fichier d'authentification absents | § 2.5, puis `restart` |
 | mailmini `disconnected` | `IMAP_HOST`/`IMAP_USER`/`IMAP_PASS` absents ou binaire absent de l'image | § 2.3 ; `build` puis `restart` |
