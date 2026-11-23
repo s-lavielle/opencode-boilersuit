@@ -79,7 +79,7 @@ skills et règles qui en dépendent.
   installé, signalé, installé automatiquement une fois satisfait
   (réévalué à chaque synchro et à chaque activation).
 
-État effectif skills/règles/fragments : `(socle ∪ enabled) − disabled`.
+État effectif (toutes familles) : `(socle ∪ enabled) − disabled`.
 Les manifestes sont écrits au premier `enable`/`disable` ; avant,
 l'état est **inféré** (fichiers présents dans l'instance, **plus le
 socle**) : un socle ajouté au catalogue atterrit à la prochaine synchro,
@@ -87,14 +87,16 @@ sans intervention. (Correctif 2026-11-17 : l'inférence ne prenait que
 les fichiers installés — un socle nouveau restait jamais installé ;
 piège constaté deux fois sur refonte-stgs, non-régression dans
 `tools/tests/test_rule_config.py`.) Une désactivation explicite reste
-stable : elle ne revient qu'à un `enable`.
-**Exception — les modules de socle** (2026-11-23) : un module marqué
-`default: true` (actuellement `project-runner` et `host-runner`,
-indispensables au fonctionnement de boilersuit) ne se désactive pas :
+stable : elle ne revient qu'à un `enable`. Migration : l'ancien
+manifeste modules au format plat `active:` est lu comme `enabled`,
+converti à la première écriture (2026-11-23).
+**Modules de socle** (2026-11-23) : un module marqué `default: true`
+(actuellement `project-runner` et `host-runner`, indispensables au
+fonctionnement de boilersuit) ne se désactive pas normalement :
 `asset disable` le refuse, y compris « par ricochet » via `--cascade`,
 sauf `--force` explicite (garde-fous `_guard_socle_modules`,
-`tools/assets/cli.py`). Les autres familles gardent la sémantique
-ci-dessus (socle désactivable explicitement).
+`tools/assets/cli.py`) — la trace va dans `disabled`, stable. Les
+autres familles se désactivent normalement, socle compris.
 Spécificité des **fragments de contexte** : sans manifeste, **tous sont
 actifs** (équivalent du schéma monolithique historique — voir
 `contexte-projet.md`) et non inférés depuis des fichiers installés.

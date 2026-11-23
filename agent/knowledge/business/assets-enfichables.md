@@ -44,6 +44,10 @@ asset est :
 - **socle** — installé d'office sur tout projet ;
 - **optionnel** — il attend une activation explicite.
 
+Un **module de socle** (indispensable au fonctionnement de l'outillage)
+ne se désactive pas par erreur : la commande refuse, sauf demande
+explicite (`--force`).
+
 Une désactivation explicite est stable : l'asset ne revient pas
 aux synchronisations suivantes. Les éléments présents dans le projet
 mais inconnus des catalogues (skills ou règles personnels) ne sont

@@ -60,19 +60,24 @@ Comportement d'un déplacement du checkout (constaté 2026-11-18) :
   réinitialisée. La régénération par `write_env` protège, à condition de
   repasser par la CLI.
 
-### Le MCP `project-runner`
+### Les runners MCP (project-runner et host-runner)
 
 ```text
 agent (conteneur OpenCode) → proxy Node (conteneur) → socket Unix → runner Python (hôte ou image d'outillage)
 ```
 
-- `project-runner.run` exécute la commande dans le conteneur `app`
+Deux runners partagent cette tuyauterie (un socket par runner et par
+instance, même relais `socket_server.py`) — tous deux au **socle de
+modules** :
+
+- `project-runner` : `run` exécute la commande dans le conteneur `app`
   (`docker exec`) — `requires_lock` / `token` y déclarent la dépendance
-  au code modifié ;
-- `project-runner.webtest` (reserve / activate / restore / release /
+  au code modifié ; `webtest` (reserve / activate / restore / release /
   status / force) s'exécute **côté runner** (hôte en mode classique,
-  conteneur d'outillage en mode container) : c'est le seul canal de
-  verrou depuis une session de projet géré.
+  conteneur d'outillage en mode container) : canal du verrou de test ;
+- `host-runner` : `host_run` exécute des **alias de commandes hôtes
+  pré-déclarés** (jamais de ligne de commande libre sur l'hôte) — voir
+  `knowledge/project/host-runner.md`.
 
 ### Conséquences pour les agents
 
