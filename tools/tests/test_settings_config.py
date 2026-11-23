@@ -26,7 +26,25 @@ from project_settings.state import read_manifest, write_manifest  # noqa: E402
 from tests.test_settings_fragments import make_fragment  # noqa: E402
 
 
-def make_context_fragment(root: Path, name: str, schema: dict,
+def make_module(root: Path, name: str, default=False, settings=()) -> None:
+    """Module de test (module.yaml + mcp.jsonc minimal).
+
+    Copie locale du helper de test_assets_cli : les deux fichiers
+    s'importent mutuellement via leurs helpers, il ne faut pas de cycle.
+    """
+    dep = ""
+    if settings:
+        dep = "depends:\n  settings:\n" + "".join(f"    - {s}\n" for s in settings)
+    d = root / name
+    d.mkdir(parents=True)
+    (d / "module.yaml").write_text(
+        f"id: {name}\ndescription: Module {name}\n"
+        f"default: {'true' if default else 'false'}\n{dep}", encoding="utf-8")
+    (d / "mcp.jsonc").write_text(
+        '{"srv": {"type": "local", "command": ["echo"]}}', encoding="utf-8")
+
+
+def make_settings_fragment(root: Path, name: str, schema: dict,
                           depends=(), default=False) -> None:
     """Fragment avec fragment.yaml (depends.settings, socle)."""
     meta = [f"id: {name}", f"description: Fragment {name}",
@@ -47,7 +65,7 @@ class CheckFragmentsTest(unittest.TestCase):
     def test_dependance_inconnue(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            make_context_fragment(root, "a", {}, depends=("ghost",))
+            make_settings_fragment(root, "a", {}, depends=("ghost",))
             problems = assembly.check_fragments(catalog.load_fragments(root))
         self.assertTrue(any("inconnue" in p for p in problems), problems)
 
@@ -55,7 +73,7 @@ class CheckFragmentsTest(unittest.TestCase):
         """Une extension sans dépendance qui porte sa section est signalée."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            make_context_fragment(root, "a", {
+            make_settings_fragment(root, "a", {
                 "properties": {"people": {"items": {
                     "properties": {"gitlab_username": {}}}}}})
             problems = assembly.check_fragments(catalog.load_fragments(root))
@@ -64,15 +82,15 @@ class CheckFragmentsTest(unittest.TestCase):
     def test_chemin_x_inconnu(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            make_context_fragment(root, "a", {"x-required": ["section.absente"]})
+            make_settings_fragment(root, "a", {"x-required": ["section.absente"]})
             problems = assembly.check_fragments(catalog.load_fragments(root))
         self.assertTrue(any("section.absente" in p for p in problems), problems)
 
     def test_cycle(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            make_context_fragment(root, "a", {}, depends=("b",))
-            make_context_fragment(root, "b", {}, depends=("a",))
+            make_settings_fragment(root, "a", {}, depends=("b",))
+            make_settings_fragment(root, "b", {}, depends=("a",))
             problems = assembly.check_fragments(catalog.load_fragments(root))
         self.assertTrue(any("cycle" in p for p in problems), problems)
 
@@ -85,20 +103,21 @@ class CmdTest(unittest.TestCase):
         base = Path(self._tmp.name)
         self.settings_dir = base / "settings"
         self.settings_dir.mkdir()
-        make_context_fragment(self.settings_dir, "base",
+        make_settings_fragment(self.settings_dir, "base",
                               {"properties": {"base": {"type": ["object", "null"]}}},
                               default=True)
-        make_context_fragment(self.settings_dir, "extra",
+        make_settings_fragment(self.settings_dir, "extra",
                               {"properties": {"extra": {"type": ["object", "null"]}}},
                               depends=("base",))
-        make_context_fragment(self.settings_dir, "top",
+        make_settings_fragment(self.settings_dir, "top",
                               {"properties": {"top": {"type": ["object", "null"]}}},
                               depends=("extra",))
         self.config_dir = base / "config"
         self.config_dir.mkdir()
         (base / "skills").mkdir()
         (base / "rules").mkdir()
-        # Manifeste explicite : socle seul actif (sinon : tous actifs).
+        # Manifeste explicite : socle seul, le reste dérivé (sinon, sans
+        # manifeste, l'état dérivé masquerait les écritures du manifeste).
         write_manifest(self.config_dir, [], [])
 
     def tearDown(self):
@@ -122,24 +141,40 @@ class CmdTest(unittest.TestCase):
         return code, out.getvalue()
 
     def test_enable_ecrit_le_manifeste(self):
+        """Le manifeste porte le socle listé et l'ajout explicite."""
         self.run_cmd("enable", "extra")
-        self.assertEqual(read_manifest(self.config_dir), (["extra"], []))
+        self.assertEqual(read_manifest(self.config_dir), (["base", "extra"], []))
 
-    def test_enable_sans_cascade_refuse_dependance_manquante(self):
-        with self.assertRaises(SystemExit):
-            self.run_cmd("enable", "top")
-        self.assertEqual(read_manifest(self.config_dir), ([], []))
+    def test_enable_sans_cascade_tire_par_derivation(self):
+        """Les dépendances `settings` ne bloquent jamais : elles dérivent.
 
-    def test_enable_cascade_tire_la_dependance(self):
+        Pourquoi : un fragment est une dépendance de données, pas de
+        fonctionnement — exiger `--cascade` imposait une incantation sans
+        effet réel (la dérivation tire le fragment de toute façon).
+        """
+        self.run_cmd("enable", "top")
+        self.assertEqual(read_manifest(self.config_dir), (["base", "top"], []))
+
+    def test_enable_cascade_ne_fige_pas_les_derives(self):
+        """--cascade tire les dépendances sans les écrire au manifeste.
+
+        Seul l'ajout explicite est un écart ; les fragments tirés
+        (extra, via top) suivent leur consommateur, pas le manifeste.
+        """
         self.run_cmd("enable", "--cascade", "top")
-        self.assertEqual(read_manifest(self.config_dir), (["extra", "top"], []))
+        self.assertEqual(read_manifest(self.config_dir), (["base", "top"], []))
 
-    def test_disable_cascade_retire_les_dependants(self):
+    def test_disable_derogation_meme_avec_consommateur(self):
+        """Un fragment peut être retiré alors qu'un actif le tire encore.
+
+        C'est la dérogation (cas refonte-stgs : gitlab tire git-base) :
+        l'arête `settings` ne cascade jamais vers les consommateurs et ne
+        bloque pas le retrait. Le manifeste garde le retrait explicite.
+        """
         self.run_cmd("enable", "--cascade", "top")
-        with self.assertRaises(SystemExit):
-            self.run_cmd("disable", "extra")
-        self.run_cmd("disable", "--cascade", "extra")
-        self.assertEqual(read_manifest(self.config_dir), ([], []))
+        self.run_cmd("disable", "extra")  # plus de refus : top tire pourtant extra
+        self.assertEqual(
+            read_manifest(self.config_dir), (["base", "top"], ["extra"]))
 
     def test_generate_ecrit_le_schema(self):
         self.run_cmd("enable", "extra")
@@ -166,9 +201,9 @@ class CascadeTest(unittest.TestCase):
             base = Path(tmp)
             settings_dir = base / "settings"
             settings_dir.mkdir()
-            make_context_fragment(settings_dir, "git-base", {
+            make_settings_fragment(settings_dir, "git-base", {
                 "properties": {"repository": {"type": ["object", "null"]}}})
-            make_context_fragment(settings_dir, "git-tags", {
+            make_settings_fragment(settings_dir, "git-tags", {
                 "properties": {"tickets": {"type": ["object", "null"]}}},
                 depends=("git-base",))
             skills_dir = base / "skills"
@@ -184,8 +219,8 @@ class CascadeTest(unittest.TestCase):
             rules_dir.mkdir()
             config_dir = base / "config"
             config_dir.mkdir()
-            # État explicite : aucun fragment actif, sinon le défaut
-            # « sans manifeste : tous actifs » masquerait le tirage.
+            # Manifeste vierge : rendre visibles les écritures du manifeste
+            # (sinon read_manifest rendrait None, sans manifeste).
             write_manifest(config_dir, [], [])
 
             snap = load_snapshot(config_dir, MODULES_DIR,
@@ -193,7 +228,60 @@ class CascadeTest(unittest.TestCase):
                                  [("generique", rules_dir)],
                                  [("generique", settings_dir)])
             report = apply_enable(snap, {("skill", "outil")}, cascade=True)
-            self.assertEqual(report["new_wanted"]["settings"], {"git-base", "git-tags"})
-            self.assertEqual(
-                read_manifest(config_dir),
-                (["git-base", "git-tags"], []))
+            # L'état effectif tire les fragments du skill...
+            self.assertEqual(report["new_wanted"]["settings"],
+                             {"git-base", "git-tags"})
+            # ... mais le manifeste ne les fige pas : ils suivent le skill,
+            # ils ne sont pas des choix de l'utilisateur.
+            self.assertEqual(read_manifest(config_dir), ([], []))
+
+
+class DerivationTest(unittest.TestCase):
+    """Un fragment ne suit que ses consommateurs réellement actifs.
+
+    Non-régression (refonte-stgs, 2026-11-23) : sans manifeste, l'ancienne
+    politique « tous actifs » faisait exiger `repository.github.url` sur
+    un projet dont le module github n'était pourtant pas actif. La
+    dérivation ne demande que les données des outils actifs — et ne fige
+    jamais les fragments tirés dans le manifeste.
+    """
+
+    def test_fragment_suit_son_module(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            settings_dir = base / "settings"
+            settings_dir.mkdir()
+            make_settings_fragment(settings_dir, "github-base", {
+                "properties": {"repository": {"type": ["object", "null"]}}})
+            modules_dir = base / "modules"
+            modules_dir.mkdir()
+            make_module(modules_dir, "github", default=False,
+                        settings=("github-base",))
+            skills_dir = base / "skills"
+            skills_dir.mkdir()
+            rules_dir = base / "rules"
+            rules_dir.mkdir()
+            config_dir = base / "config"
+            config_dir.mkdir()
+            # Pas de manifeste : cas des instances antérieures (legacy).
+
+            snap = load_snapshot(config_dir, modules_dir,
+                                 [("generique", skills_dir)],
+                                 [("generique", rules_dir)],
+                                 [("generique", settings_dir)])
+            # Module inactif : github-base n'est ni actif ni exigé.
+            self.assertNotIn("github-base", snap.wanted["settings"])
+
+            # Activation du module : le fragment suit, sans être figé.
+            report = apply_enable(snap, {("module", "github")}, cascade=True)
+            self.assertIn("github-base", report["new_wanted"]["settings"])
+            self.assertEqual(read_manifest(config_dir), ([], []))
+
+            # Désactivation : le fragment repart avec lui.
+            from deps.apply import apply_disable
+            snap2 = load_snapshot(config_dir, modules_dir,
+                                  [("generique", skills_dir)],
+                                  [("generique", rules_dir)],
+                                  [("generique", settings_dir)])
+            report2 = apply_disable(snap2, {("module", "github")}, cascade=True)
+            self.assertNotIn("github-base", report2["new_wanted"]["settings"])

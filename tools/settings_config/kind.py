@@ -40,14 +40,14 @@ class ContextKind(Kind):
     none_word = "(aucun)"
     unknown_one = "fragment inconnu"
     unknown_many = "fragment(s) inconnu(s)"
-    no_manifest_note = "[sans manifeste : tous actifs]"
+    no_manifest_note = "[sans manifeste : dérivé]"
     attr = "settings"
 
     def load(self, roots) -> dict:
         return load_fragments(roots)
 
-    def effective_state(self, config_dir, items):
-        return effective_state(config_dir, items)
+    def effective_state(self, config_dir, items, closure=None):
+        return effective_state(config_dir, items, closure)
 
     def has_manifest(self, config_dir):
         return has_manifest(config_dir)
@@ -57,8 +57,8 @@ class ContextKind(Kind):
         # schéma assemblé (IDE).
         return None
 
-    def write_state(self, config_dir, items, state):
-        enabled, disabled = split_state(items, state)
+    def write_state(self, config_dir, items, state, closure=None):
+        enabled, disabled = split_state(items, state, closure)
         write_manifest(config_dir, enabled, disabled)
 
     def generate(self, config_dir, items, state, actives):

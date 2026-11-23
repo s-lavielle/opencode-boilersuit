@@ -43,6 +43,8 @@ from .schema import (
 )
 from .state import (
     effective_state,
+    evolve,
+    generate_manifest,
     read_manifest,
     socle_names,
     split_state,

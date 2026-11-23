@@ -19,7 +19,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from assets import cli as asset_cli  # noqa: E402
 from assets.kinds import ORDER, select  # noqa: E402
 from deps.apply import load_snapshot  # noqa: E402
-from tests.test_settings_config import make_context_fragment  # noqa: E402
+from tests.test_settings_config import make_settings_fragment  # noqa: E402
 from tests.test_rule_config import make_rule  # noqa: E402
 
 
@@ -44,11 +44,15 @@ def make_skill(root: Path, name: str, description="Skill de test",
 
 
 def make_module(root: Path, name: str, description="Module de test",
-                default=False, settings=(), capabilities=()):
+                default=False, settings=(), modules=(), capabilities=()):
     dep = ""
     caps = ""
-    if settings:
-        dep = "depends:\n  settings:\n" + "".join(f"    - {c}\n" for c in settings)
+    if modules or settings:
+        dep = "depends:\n"
+        if modules:
+            dep += "  modules:\n" + "".join(f"    - {m}\n" for m in modules)
+        if settings:
+            dep += "  settings:\n" + "".join(f"    - {c}\n" for c in settings)
     if capabilities:
         caps = "capabilities:\n" + "".join(f"  - {c}\n" for c in capabilities)
     d = root / name
@@ -92,7 +96,7 @@ class ResolutionTest(unittest.TestCase):
         make_rule(root / "rules", "commits", default=True)
         make_skill(root / "skills", "commits", default=False)
         make_skill(root / "skills", "relecture", default=False)
-        make_context_fragment(root / "settings", "base",
+        make_settings_fragment(root / "settings", "base",
                               {"properties": {"base": {}}}, default=False)
         self.root = root
 
@@ -154,7 +158,7 @@ class SocleModuleDisableTest(unittest.TestCase):
         self.config_dir.mkdir()
         make_module(root / "modules", "socle-runner", default=True)
         make_module(root / "modules", "optionnel", default=False)
-        make_context_fragment(root / "settings", "base",
+        make_settings_fragment(root / "settings", "base",
                               {"properties": {"base": {}}}, default=False)
         make_module(root / "modules", "socle-dep", default=True,
                     settings=("base",))
@@ -189,20 +193,33 @@ class SocleModuleDisableTest(unittest.TestCase):
             self.args("optionnel", type="module"), self.snap())
         self.assertNotIn("optionnel", payload["active"]["module"])
 
-    def test_cascade_ricochet_refuse(self):
-        """Un --cascade ne peut pas emporter un module de socle par ricochet."""
-        asset_cli.cmd_enable(self.args("socle-dep", "base"), self.snap())
-        with self.assertRaises(SystemExit) as ctx:
-            asset_cli.cmd_disable(
-                self.args("base", type="settings", cascade=True), self.snap())
-        self.assertIn("socle", str(ctx.exception))
+    def test_desactivation_fragment_laisse_vivre_ses_consommateurs(self):
+        """Un --cascade n'emporte jamais les consommateurs d'un fragment.
 
-    def test_cascade_ricochet_force(self):
+        Arête `settings` souple : la dérogation (retirer un fragment dont
+        un actif dépend encore) reste possible, y compris avec un module
+        de socle comme consommateur — il survit. C'est le cas refonte-
+        stgs : gitlab tire git-base, sans que le fragment soit figé.
+        """
         asset_cli.cmd_enable(self.args("socle-dep", "base"), self.snap())
         payload = asset_cli.cmd_disable(
-            self.args("base", type="settings", cascade=True, force=True),
-            self.snap())
+            self.args("base", type="settings", cascade=True), self.snap())
         self.assertNotIn("base", payload["active"]["settings"])
+        self.assertIn("socle-dep", self.snap().wanted["module"])
+
+    def test_ricochet_module_socle_refuse(self):
+        """Le garde-fou vaut toujours pour les ricochets module -> module.
+
+        La souplesse ne concerne que les arêtes `settings` : un --cascade
+        qui emporterait un module de socle par une arête module reste
+        refusé (project-runner et host-runner sont indispensables).
+        """
+        make_module(self.root / "modules", "socle-dep-2", default=True,
+                    modules=("optionnel",))
+        with self.assertRaises(SystemExit) as ctx:
+            asset_cli.cmd_disable(
+                self.args("optionnel", type="module", cascade=True), self.snap())
+        self.assertIn("socle", str(ctx.exception))
 
 
 class NoProjectTest(unittest.TestCase):
@@ -256,7 +273,7 @@ class RegressionTest(unittest.TestCase):
                 (root / family).mkdir()
             config = root / "config"
             config.mkdir()
-            make_context_fragment(root / "settings", "base",
+            make_settings_fragment(root / "settings", "base",
                                   {"properties": {"base": {}}}, default=False)
             # Socle : la règle est voulue d'office, comme
             # rules/fichiers-echange.md dans le catalogue réel.

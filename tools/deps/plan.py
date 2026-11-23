@@ -1,11 +1,16 @@
 """Plans d'activation/désactivation sur le graphe de dépendances.
 
-Sémantique identique pour `module`, `skill`, `rule` et `context` :
+Sémantique identique pour `module`, `skill` et `rule` :
 
 - `enable` sans `--cascade` : erreur actionnable si une dépendance
   directe manque ; avec `--cascade`, la fermeture descendante est tirée ;
 - `disable` sans `--cascade` : erreur si un actif dépend encore de ce
   qu'on retire ; avec `--cascade`, la fermeture montante est retirée.
+
+Les arêtes vers `settings` (fragments de schéma) sont **souples** : ce
+sont des dépendances de données, tirées par dérivation quand leur
+consommateur est actif, jamais bloquantes ni cascadantes (voir
+graph.closure_up et project_settings.state).
 
 Les ensembles sont fournis par type (`module`, `skill`, `rule`,
 `context`) : `wanted` (état voulu : manifeste) et `present` (actif ou
@@ -50,9 +55,13 @@ def plan_enable(
 
     if not cascade:
         for node in sorted(requests):
+            # Les dépendances `settings` sont tirées par dérivation au
+            # moment où la requête devient active : elles ne bloquent
+            # jamais (arêtes souples, voir graph.closure_up).
             missing = [
                 d for d in sorted(graph.deps(node))
-                if d not in present_total and d not in requests
+                if d[0] != "settings"
+                and d not in present_total and d not in requests
             ]
             missing += [
                 t for t in graph.unknown(node)

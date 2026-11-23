@@ -166,14 +166,30 @@ def _settings_file(instance: Instance):
 
 
 def init_project_settings(instance: Instance) -> bool:
-    """Migre les anciens noms, puis crée le squelette s'il est absent."""
+    """Migre les anciens noms, puis crée squelette et manifeste si absents.
+
+    Le manifeste `settings.yaml` est généré systématiquement à l'ajout du
+    projet (socle seul) : l'état reste dérivé des assets actifs, mais les
+    dérogations ont un fichier pour s'inscrire. Idempotent.
+    """
     migrate_instance_settings(instance)
-    if instance.settings_file.is_file() or not SETTINGS_EXAMPLE.is_file():
-        return False
-    instance.settings_file.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(SETTINGS_EXAMPLE, instance.settings_file)
-    info(f"Settings du projet initialisé : {instance.settings_file}")
-    return True
+    created = False
+    if not instance.settings_file.is_file() and SETTINGS_EXAMPLE.is_file():
+        instance.settings_file.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(SETTINGS_EXAMPLE, instance.settings_file)
+        info(f"Settings du projet initialisé : {instance.settings_file}")
+        created = True
+    try:
+        from project_settings.catalog import load_fragments
+        from project_settings.state import generate_manifest
+
+        if generate_manifest(instance.config_dir, load_fragments()):
+            info(f"Manifeste settings généré : "
+                 f"{instance.config_dir / 'settings.yaml'}")
+            created = True
+    except Exception as exc:  # noqa: BLE001 — jamais bloquant
+        warn(f"Manifeste settings non généré ({exc}).")
+    return created
 
 
 def sync_agent_settings(instance: Instance) -> None:

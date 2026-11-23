@@ -30,13 +30,13 @@ RESYNC_ORDER = ("module", "skill", "rule", "settings")
 class Snapshot:
     """Catalogues, états et graphe des quatre familles d'assets."""
 
-    def __init__(self, config_dir, modules, skills, rules, contexts, wanted,
+    def __init__(self, config_dir, modules, skills, rules, settings, wanted,
                  present, dictionary=None):
         self.config_dir = config_dir
         self.modules = modules
         self.skills = skills
         self.rules = rules
-        self.settings = contexts
+        self.settings = settings
         self.wanted = wanted    # type -> noms voulus (manifeste)
         self.present = present  # type -> noms actifs ou installés
         self.dictionary = dictionary or {}  # compétences connues {nom: description}
@@ -52,10 +52,28 @@ class Snapshot:
         for name, rule in rules.items():
             devices[("rule", name)] = rule.depends
             caps[("rule", name)] = rule.depends_capabilities
-        for name, frag in contexts.items():
+        for name, frag in settings.items():
             devices[("settings", name)] = frag.depends
             caps[("settings", name)] = frag.depends_capabilities
         self.graph = DepGraph(devices, capability_needs=caps)
+
+
+def _devices(modules, skills, rules, settings) -> dict[Node, dict[str, list[str]]]:
+    """Dépendances seules (sans capacités) — pour la fermeture des settings.
+
+    La dérivation (project_settings.state) n'a besoin que des arêtes
+    `depends` ; le graphe complet du Snapshot embarque aussi les capacités.
+    """
+    devices: dict[Node, dict[str, list[str]]] = {}
+    for name, mod in modules.items():
+        devices[("module", name)] = mod.depends
+    for name, sk in skills.items():
+        devices[("skill", name)] = sk.depends
+    for name, rule in rules.items():
+        devices[("rule", name)] = rule.depends
+    for name, frag in settings.items():
+        devices[("settings", name)] = frag.depends
+    return devices
 
 
 def load_snapshot(config_dir, modules_dir, skills_dir, rules_dir,
@@ -78,7 +96,7 @@ def load_snapshot(config_dir, modules_dir, skills_dir, rules_dir,
              "rule": rules_dir, "settings": settings_dir}
     items = {key: fam.load(roots[key]) for key, fam in FAMILIES.items()}
     modules, skills = items["module"], items["skill"]
-    rules, contexts = items["rule"], items["settings"]
+    rules, settings = items["rule"], items["settings"]
     dictionary = load_dictionary(
         capabilities_dir or dictionary_sources(modules_dir))
     for key, catalog in items.items():
@@ -88,15 +106,31 @@ def load_snapshot(config_dir, modules_dir, skills_dir, rules_dir,
             check_declared(dictionary, item.depends_capabilities, label)
     if config_dir is None:
         wanted = {kind: set() for kind in KINDS}
-        return Snapshot(None, modules, skills, rules, contexts, wanted,
+        return Snapshot(None, modules, skills, rules, settings, wanted,
                         {**{kind: set() for kind in KINDS}, COVERED_KEY: set()},
                         dictionary=dictionary)
 
     config_dir = Path(config_dir)
+    # Les settings dérivent des autres familles : leur état se calcule en
+    # dernier, à partir de la fermeture des actifs et des dérogations
+    # (modèle dérivé, voir project_settings.state).
+    from project_settings.state import (
+        closure_for as settings_closure_for,
+        read_manifest as settings_read_manifest,
+    )
+
     wanted = {key: fam.effective_state(config_dir, items[key])
-              for key, fam in FAMILIES.items()}
+              for key, fam in FAMILIES.items() if key != "settings"}
+    graph = DepGraph(_devices(modules, skills, rules, settings))
+    asset_nodes = {(kind, name) for kind in ("module", "skill", "rule")
+                   for name in wanted[kind]}
+    enabled_m, disabled_m = settings_read_manifest(config_dir) or ([], [])
+    closure = settings_closure_for(graph, asset_nodes, settings,
+                                   enabled_m, disabled_m)
+    wanted["settings"] = FAMILIES["settings"].effective_state(
+        config_dir, settings, closure)
     present = _present(config_dir, items, wanted)
-    return Snapshot(config_dir, modules, skills, rules, contexts, wanted,
+    return Snapshot(config_dir, modules, skills, rules, settings, wanted,
                     present, dictionary=dictionary)
 
 
@@ -167,10 +201,32 @@ def _apply(
 ) -> dict:
     from assets.kinds import KINDS as FAMILIES
 
+    from project_settings.state import evolve as settings_evolve
+
     changed = [kind for kind in KINDS if new_wanted[kind] != snap.wanted[kind]]
     for key in changed:
+        if key == "settings":
+            continue  # écrit plus bas, en écarts seulement
         FAMILIES[key].write_state(snap.config_dir, _items(snap, key),
                                   new_wanted[key])
+
+    # Settings : le manifeste ne porte que les écarts (ajouts/retraits
+    # explicites), la fermeture des actifs étant dérivée. Il est ré-écrit
+    # à chaque opération — les écarts redevenus dérivés sont retirés.
+    asset_nodes = {(kind, name) for kind in ("module", "skill", "rule")
+                   for name in new_wanted[kind]}
+    # `requests` porte les deux sens : présent dans le nouvel état voulu,
+    # c'est un ajout explicite ; retiré, c'est une dérogation de retrait.
+    req = {name for kind, name in requests if kind == "settings"}
+    adds = {name for name in req if name in new_wanted["settings"]}
+    drops = (req - adds) | {
+        name for kind, name in removed if kind == "settings"}
+    eff = settings_evolve(snap.config_dir, _items(snap, "settings"),
+                          snap.graph, asset_nodes, adds, drops)
+    if eff != new_wanted["settings"]:
+        if "settings" not in changed:
+            changed.append("settings")
+        new_wanted["settings"] = eff
 
     # Resynchronise copies et artefacts : les « en attente » débloqués par
     # l'opération s'installent, les sortis de l'état sont purgés.
