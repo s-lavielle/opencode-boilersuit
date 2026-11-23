@@ -36,6 +36,7 @@ profiles:
     includes:
       modules:
         - project-runner
+        - host-runner
         - gitlab
         - github
       skills:
