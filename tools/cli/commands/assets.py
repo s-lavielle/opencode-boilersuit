@@ -4,7 +4,7 @@ Sous-commandes :
   asset list [<projet>] [--type T] [--json]
   asset info <nom> [--type T] [--json]
   asset enable <projet> <nom>... [--type T] [--cascade] [--json]
-  asset disable <projet> <nom>... [--type T] [--cascade] [--json]
+  asset disable <projet> <nom>... [--type T] [--cascade] [--force] [--json]
   asset generate <projet> [--type T] [--json]
   asset check [<projet>] [--type T] [--json]
   asset active [<projet>] [--type T]
@@ -42,7 +42,7 @@ USAGE = {
     "list": f"{PROG} asset list [<projet>] [--type T]",
     "info": f"{PROG} asset info <nom> [--type T]",
     "enable": f"{PROG} asset enable <projet> <nom>... [--type T] [--cascade]",
-    "disable": f"{PROG} asset disable <projet> <nom>... [--type T] [--cascade]",
+    "disable": f"{PROG} asset disable <projet> <nom>... [--type T] [--cascade] [--force]",
     "generate": f"{PROG} asset generate <projet> [--type T]",
     "check": f"{PROG} asset check [<projet>] [--type T]",
     "active": f"{PROG} asset active [<projet>] [--type T]",
@@ -76,6 +76,10 @@ def _split_flags(argv: list[str]) -> tuple[dict, list[str]]:
             flags["cascade"] = True
             i += 1
             continue
+        if arg == "--force":
+            flags["force"] = True
+            i += 1
+            continue
         if arg == "--json":
             flags["json"] = True
             i += 1
@@ -96,6 +100,8 @@ def _engine_argv(action: str, flags: dict, names: list[str],
         argv += ["--type", flags["type"]]
     if flags.get("cascade"):
         argv += ["--cascade"]
+    if flags.get("force"):
+        argv += ["--force"]
     if flags.get("json"):
         argv += ["--json"]
     return argv + list(names)

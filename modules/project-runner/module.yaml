@@ -1,6 +1,7 @@
 # Métadonnées du module — voir modules/gitlab/module.yaml pour la description.
 id: project-runner
 description: Commandes dans le conteneur applicatif du projet (runner exécuté sur l'hôte, relayé par socket)
+default: true
 depends:
   contexts:
     - git-branches

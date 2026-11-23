@@ -1,5 +1,8 @@
 # Métadonnées du module — consommées par `boilersuit asset`.
 #
+# default    : `true` = socle — activé d'office sur toute instance, et
+#             `asset disable` le refuse sauf `--force` (modules
+#             indispensables au fonctionnement de boilersuit).
 # depends   : dépendances entre assets (vocabulaire unifié de
 #             tools/deps : modules, skills, rules). Sans `--cascade`,
 #             `asset enable` refuse si une dépendance manque.

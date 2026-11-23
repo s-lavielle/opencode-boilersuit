@@ -203,7 +203,45 @@ def cmd_enable(args, snap) -> dict:
 
 
 def cmd_disable(args, snap) -> dict:
+    if snap.config_dir is not None and not getattr(args, "force", False):
+        _guard_socle_modules(args, snap)
     return _toggle(args, snap, enable=False)
+
+
+def _guard_socle_modules(args, snap) -> None:
+    """Refuse de désactiver un module de socle, sauf `--force`.
+
+    Porte sur la fermeture entière : un `--cascade` ne peut pas emporter
+    un module de socle « par ricochet » (dépendant d'un asset désactivé).
+    Les autres familles gardent leur sémantique actuelle — leur socle
+    reste désactivable explicitement.
+
+    Pourquoi : project-runner et host-runner sont indispensables au
+    fonctionnement de boilersuit (commandes dans le conteneur applicatif,
+    alias hôtes, worktrees) : leur absence silencieuse casse les
+    procédures de session en cours de route.
+    """
+    from deps.graph import DepError
+    from deps.plan import plan_disable
+
+    kinds = select(args.type)
+    nodes = _resolve_requests(args, snap, kinds)
+    try:
+        _, removed = plan_disable(
+            snap.graph, snap.wanted, snap.present, nodes, args.cascade
+        )
+    except DepError:
+        return  # le plan échouera juste après, avec son propre message
+
+    socle = {("module", name) for name, mod in snap.modules.items() if mod.is_default}
+    hit = socle & (nodes | removed)
+    if hit:
+        names = ", ".join(sorted(n for _, n in hit))
+        raise SystemExit(
+            f"refus : {names} — module(s) de socle (indispensables au "
+            "fonctionnement de boilersuit, activés en permanence) ; "
+            "--force pour désactiver quand même"
+        )
 
 
 def _toggle(args, snap, enable: bool) -> dict:
@@ -375,6 +413,8 @@ def main(argv=None) -> int:
                          "défaut : voisins de --modules-dir)")
     ap.add_argument("--config-dir")
     ap.add_argument("--cascade", action="store_true")
+    ap.add_argument("--force", action="store_true",
+                    help="disable : y compris un module de socle")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("names", nargs="*")
     args = ap.parse_intermixed_args(argv)

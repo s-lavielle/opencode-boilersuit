@@ -43,6 +43,22 @@ def make_skill(root: Path, name: str, description="Skill de test",
     return d
 
 
+def make_module(root: Path, name: str, description="Module de test",
+                default=False, contexts=()):
+    dep = ""
+    if contexts:
+        dep = "depends:\n  contexts:\n" + "".join(f"    - {c}\n" for c in contexts)
+    d = root / name
+    d.mkdir(parents=True)
+    (d / "module.yaml").write_text(
+        f"id: {name}\ndescription: {description}\n"
+        f"default: {'true' if default else 'false'}\n{dep}",
+        encoding="utf-8")
+    (d / "mcp.jsonc").write_text(
+        '{"srv": {"type": "local", "command": ["echo"]}}', encoding="utf-8")
+    return d
+
+
 class TypeSelectionTest(unittest.TestCase):
     """--type : défaut all, valeurs explicites, ordre des familles."""
 
@@ -116,6 +132,74 @@ class ResolutionTest(unittest.TestCase):
         self.assertIn("Fragments actifs : base", "\n".join(payload["lines"]))
         self.assertEqual(payload["active"]["skill"], ["relecture"])
         self.assertEqual(payload["active"]["context"], ["base"])
+
+
+class SocleModuleDisableTest(unittest.TestCase):
+    """Modules de socle : `asset disable` refuse, sauf `--force`.
+
+    Choix validé le 2026-11-23 : project-runner et host-runner sont
+    indispensables au fonctionnement de boilersuit ; leur désactivation ne
+    doit arriver ni par erreur, ni « par ricochet » via un `--cascade`.
+    """
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        root = Path(self._tmp.name)
+        for family in ("modules", "rules", "skills", "contexts"):
+            (root / family).mkdir()
+        self.config_dir = root / "config"
+        self.config_dir.mkdir()
+        make_module(root / "modules", "socle-runner", default=True)
+        make_module(root / "modules", "optionnel", default=False)
+        make_context_fragment(root / "contexts", "base",
+                              {"properties": {"base": {}}}, default=False)
+        make_module(root / "modules", "socle-dep", default=True,
+                    contexts=("base",))
+        self.root = root
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def snap(self):
+        return load_snapshot(str(self.config_dir), self.root / "modules",
+                             self.root / "skills", self.root / "rules",
+                             self.root / "contexts")
+
+    def args(self, *names, type="all", cascade=False, force=False):
+        return argparse.Namespace(
+            config_dir=str(self.config_dir), json=False, cascade=cascade,
+            force=force, names=list(names), type=type)
+
+    def test_disable_socle_refuse(self):
+        with self.assertRaises(SystemExit) as ctx:
+            asset_cli.cmd_disable(
+                self.args("socle-runner", type="module"), self.snap())
+        self.assertIn("socle", str(ctx.exception))
+
+    def test_disable_socle_force(self):
+        payload = asset_cli.cmd_disable(
+            self.args("socle-runner", type="module", force=True), self.snap())
+        self.assertNotIn("socle-runner", payload["active"]["module"])
+
+    def test_disable_optionnel_sans_force(self):
+        payload = asset_cli.cmd_disable(
+            self.args("optionnel", type="module"), self.snap())
+        self.assertNotIn("optionnel", payload["active"]["module"])
+
+    def test_cascade_ricochet_refuse(self):
+        """Un --cascade ne peut pas emporter un module de socle par ricochet."""
+        asset_cli.cmd_enable(self.args("socle-dep", "base"), self.snap())
+        with self.assertRaises(SystemExit) as ctx:
+            asset_cli.cmd_disable(
+                self.args("base", type="context", cascade=True), self.snap())
+        self.assertIn("socle", str(ctx.exception))
+
+    def test_cascade_ricochet_force(self):
+        asset_cli.cmd_enable(self.args("socle-dep", "base"), self.snap())
+        payload = asset_cli.cmd_disable(
+            self.args("base", type="context", cascade=True, force=True),
+            self.snap())
+        self.assertNotIn("base", payload["active"]["context"])
 
 
 class NoProjectTest(unittest.TestCase):
