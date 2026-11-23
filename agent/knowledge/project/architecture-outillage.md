@@ -26,14 +26,14 @@ stabilisation) — voir « Deux modes d'exécution » plus bas.
 | `common/` | noyau partagé (console, chemins, sources de catalogue, git, erreurs, rendu des tableaux, choix du runtime) |
 | `instance/` | identité d'instance (hash du chemin), `.env.d/`, ports, HOME |
 | `compose/` | unique frontière Docker (stacks projet + image d'outillage) |
-| `runner/` | runner MCP (backends hôte et container), diagnostics |
+| `runner/` | runners MCP — project-runner (conteneur applicatif) et host-runner (alias hôtes) : backends hôte et container, diagnostics |
 | `worktrees/` | worktrees, lots de travail et verrou d'essai (voir `knowledge/project/worktrees.md`) |
 | `deps/` | système de dépendances (graph, plan, apply) |
 | `assets/` | moteur commun des assets : catalogue multi-sources, manifestes, synchro, commande unique `asset` |
 | `rule_config/`, `skill_config/`, `context_config/` | adaptateurs des familles règle, skill, fragment (spécificités de copie et de génération) |
 | `module_config/` | adaptateur du module + mécanique du opencode.jsonc (`jsonc`, `regions`, `agents_md`) |
 | `plugin_config/` | plugins cœur (`plugins/` du dépôt) : installation sur toute instance, entrées du tableau `plugins` (région écrite par `module_config`) |
-| `project_context/` | contexte projet : catalogue de fragments, validation JSON Schema, parseur YAML minimal |
+| `project_context/` | contexte projet : catalogue de fragments, validation JSON Schema, parseur YAML minimal (séquences en ligne supportées) |
 | `profile_config/` | profils de session (catalogue `profiles.yaml`, manifeste, commande `profile`) — ensembles d'assets, hors du modèle d'assets (voir `knowledge/project/profils-session.md`) |
 | `cli/` | commandes Python (`boilersuit`) |
 
