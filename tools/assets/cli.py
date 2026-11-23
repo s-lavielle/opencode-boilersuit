@@ -37,7 +37,7 @@ from deps.graph import DepError, fmt
 from .catalog import Asset
 from .kind import Ambiguous, Kind, Unknown, resolve_name
 from .kinds import KINDS, ORDER, select
-from common.render import render_listing, use_color
+from common.render import render_listing, render_table, use_color
 
 TABLE_HEADER = ["ASSET", "TYPE", "SOURCE", "ÉTAT", "NATURE", "DÉPEND DE",
                 "NOTES", "DESCRIPTION"]
@@ -235,7 +235,7 @@ def cmd_capabilities(args, snap) -> dict:
                      "providers": provs, "active": active})
         table_rows.append([
             cap,
-            truncate(snap.dictionary.get(cap, "—"), DESC_MAX),
+            snap.dictionary.get(cap, "—"),  # pas de troncature : le rendu replie
             ", ".join(provs) or "—",
             ", ".join(active) or "—",
         ])
