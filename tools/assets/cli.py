@@ -209,12 +209,13 @@ def cmd_disable(args, snap) -> dict:
 def _toggle(args, snap, enable: bool) -> dict:
     kinds = select(args.type)
     nodes = _resolve_requests(args, snap, kinds)
-    fill = {"lines": [], "filled": [], "skipped": [], "manual": [],
-            "missing": [], "blocked": False}
+    fill = {"lines": [], "kept": [], "filled": [], "skipped": [], "manual": [],
+            "missing": [], "aborted": False}
     if enable and snap.config_dir is not None:
         # Validation AVANT toute modification : dépendances, puis données
-        # project-context — la saisie est obligatoire (fill.py), sans
-        # interaction une donnée requise manquante refuse l'activation.
+        # project-context — la saisie est obligatoire (fill.py) ; hors
+        # interaction, un requis manquant refuse l'activation ; l'assistant
+        # s'interrompt sur abandon, sans rien modifier.
         from common.prompt import interactive as stdin_interactive
         from deps.plan import plan_enable
         from project_context.fill import fill_for_enable, pending_context
@@ -233,10 +234,9 @@ def _toggle(args, snap, enable: bool) -> dict:
                 + " — les renseigner dans project-context.yaml avant "
                   "l'activation, ou lancer dans un terminal interactif")
         fill = fill_for_enable(snap, nodes, interactive=can_ask)
-        if fill["blocked"]:
-            raise SystemExit(
-                "activation refusée, données requises non renseignées — "
-                + " ; ".join(fill["lines"]))
+        if fill["aborted"]:
+            raise SystemExit("activation interrompue — "
+                             + " ; ".join(fill["lines"]))
     op = apply_enable if enable else apply_disable
     try:
         report = op(snap, nodes, args.cascade)

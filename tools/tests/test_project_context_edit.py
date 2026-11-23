@@ -135,7 +135,7 @@ class SommeilTest(unittest.TestCase):
     def test_retire_reveille_scalaire(self):
         text, count = retire(BASE, "urls.staging", "2026-11-22")
         self.assertEqual(count, 1)
-        self.assertIn('# [retiré 2026-11-22 urls.staging]   staging: ""', text)
+        self.assertIn('# [désactivée 2026-11-22 urls.staging]   staging: ""', text)
         # Invisible pour le parseur : valeur absente, schéma intact.
         self.assertIsNone(parse_yaml(text)["urls"].get("staging"))
         text2, count2 = restore(text, "urls.staging")
@@ -146,8 +146,8 @@ class SommeilTest(unittest.TestCase):
         base = "repository:\n  gitlab:\n    url: \"x\"  # note\n    project_id: \"1\"\n"
         text, count = retire(base, "repository.gitlab", "2026-11-22")
         self.assertEqual(count, 3)
-        self.assertIn("# [retiré 2026-11-22 repository.gitlab]   gitlab:", text)
-        self.assertIn("# [retiré 2026-11-22]     url: \"x\"  # note", text)
+        self.assertIn("# [désactivée 2026-11-22 repository.gitlab]   gitlab:", text)
+        self.assertIn("# [désactivée 2026-11-22]     url: \"x\"  # note", text)
         self.assertNotIn("gitlab:", parse_yaml(text).get("repository") or {})
         text2, count2 = restore(text, "repository.gitlab")
         self.assertEqual((text2, count2), (base, 3))
@@ -157,7 +157,7 @@ class SommeilTest(unittest.TestCase):
                 '  - name: "Y"\n    email: ""\n')
         text, count = retire(base, "people.email", "2026-11-22")
         self.assertEqual(count, 2)  # un item = une unité
-        self.assertIn('# [retiré 2026-11-22 people.email]     email: ""', text)
+        self.assertIn('# [désactivée 2026-11-22 people.email]     email: ""', text)
         self.assertEqual(restore(text, "people.email"), (base, 2))
 
     def test_ne_commente_jamais_une_ligne_d_item(self):
@@ -178,11 +178,19 @@ class SommeilTest(unittest.TestCase):
         text2, count = restore(text, "people.email", first.num)
         self.assertEqual(count, 1)
         self.assertIn('    email: ""', text2)
-        self.assertIn('# [retiré', text2)  # l'autre item reste en sommeil
+        self.assertIn('# [désactivée', text2)  # l'autre item reste en sommeil
+
+    def test_marqueur_historique_lisible(self):
+        # « retiré » est la forme du 2026-11-22 : toujours lue.
+        base = 'urls:\n  local: ""\n'
+        text, _ = retire(base, "urls.local", "2026-11-22")
+        legacy = text.replace("[désactivée ", "[retiré ")
+        text2, count = restore(legacy, "urls.local")
+        self.assertEqual((text2, count), (base, 1))
 
     def test_marqueur_avec_commentaire_en_ligne(self):
         text, _ = retire(BASE, "project.name", "2026-11-22")
-        self.assertIn('# [retiré 2026-11-22 project.name]   name: ""  '
+        self.assertIn('# [désactivée 2026-11-22 project.name]   name: ""  '
                       '# nom du projet', text)
         text2, _ = restore(text, "project.name")
         self.assertEqual(text2, BASE)

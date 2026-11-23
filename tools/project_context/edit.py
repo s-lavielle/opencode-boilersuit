@@ -39,7 +39,10 @@ from .yaml import (
 )
 
 # Marqueur : date obligatoire, chemin optionnel (absent = suite de bloc).
-DORMANT_RE = re.compile(r"^# \[retiré (\d{4}-\d{2}-\d{2})(?: ([^\]]+))?\] (.*)$")
+# « retiré » est la forme historique (2026-11-22), « désactivée » la forme
+# courante (vocabulaire retenu le 2026-11-23) — les deux sont lues.
+DORMANT_RE = re.compile(
+    r"^# \[(?:retiré|désactivée) (\d{4}-\d{2}-\d{2})(?: ([^\]]+))?\] (.*)$")
 
 
 def quote_scalar(value: str) -> str:
@@ -257,9 +260,9 @@ def retire(text: str, path: str, date: str) -> tuple[str, int]:
             continue
         for index, num in enumerate(_span(node)):
             if index == 0:
-                mark = f"# [retiré {date} {path}] "
+                mark = f"# [désactivée {date} {path}] "
             else:
-                mark = f"# [retiré {date}] "
+                mark = f"# [désactivée {date}] "
             raw_lines[num - 1] = mark + _original(raw_lines[num - 1])
             count += 1
     return "\n".join(raw_lines), count
