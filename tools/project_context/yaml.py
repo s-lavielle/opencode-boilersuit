@@ -1,4 +1,11 @@
-"""Parseur YAML sous-ensemble (code déplacé de tools/project_context.py)."""
+"""Parseur YAML sous-ensemble (code déplacé de tools/project_context.py).
+
+Sous-ensemble : mappings, séquences (en bloc `- item`), scalaires chaînes,
+et **séquences en ligne `[a, "b", c]`** (sans imbrication) — ces dernières
+servent notamment aux catalogues `host-commands.yaml` du module host-runner.
+Les mappings en ligne `{...}`, ancres, alias et blocs `|`/`>` restent
+non pris en charge.
+"""
 
 # ============================================================
 # Parser YAML (sous-ensemble)
@@ -77,12 +84,78 @@ def _significant_lines(text):
     return lines
 
 
+def _parse_flow_sequence(text, num):
+    """Parse une séquence YAML en ligne `[a, "b", c]` (sans imbrication)."""
+    inner = text[1:-1]
+    if not inner.strip():
+        return []
+
+    parts = []
+    buf = []
+    quote = None
+    i = 0
+
+    while i < len(inner):
+        char = inner[i]
+
+        if quote is not None:
+            if quote == '"' and char == "\\" and i + 1 < len(inner):
+                buf.append(char)
+                buf.append(inner[i + 1])
+                i += 2
+                continue
+            if char == quote:
+                quote = None
+                buf.append(char)
+                i += 1
+                continue
+            buf.append(char)
+            i += 1
+            continue
+
+        if char in ("'", '"'):
+            quote = char
+            buf.append(char)
+            i += 1
+            continue
+
+        if char == ",":
+            parts.append("".join(buf))
+            buf = []
+            i += 1
+            continue
+
+        if char in "[]{}":
+            raise YamlError(
+                "imbrication non prise en charge dans une sequence en ligne", num
+            )
+
+        buf.append(char)
+        i += 1
+
+    if quote is not None:
+        raise YamlError("chaine non terminee (guillemet manquant)", num)
+
+    parts.append("".join(buf))
+
+    items = []
+    for part in parts:
+        item = part.strip()
+        if not item:
+            raise YamlError("element vide dans une sequence en ligne", num)
+        items.append(_parse_scalar(item, num))
+    return items
+
+
 def _parse_scalar(text, num):
     """Parse un scalaire YAML (chaine, nombre, booleen) en valeur Python."""
     text = text.strip()
 
     if text == "" or text in ("~", "null", "Null", "NULL"):
         return None
+
+    if text.startswith("[") and text.endswith("]"):
+        return _parse_flow_sequence(text, num)
 
     if text[0] in FORBIDDEN_SCALAR_STARTS:
         raise YamlError(

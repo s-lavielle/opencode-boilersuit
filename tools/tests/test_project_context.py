@@ -223,9 +223,27 @@ class YamlParserTest(unittest.TestCase):
         with self.assertRaises(pc.YamlError):
             self.parse("a: 1\na: 2\n")
 
-    def test_flow_collection_rejected(self):
+    def test_flow_sequence_supported(self):
+        """Séquences en ligne `[a, "b"]` : supportées depuis le catalogue host-commands.
+
+        Extension volontaire du sous-ensemble (module host-runner) : les
+        catalogues d'alias de commandes hôtes déclarent `argv: [...]` et
+        `enum: [...]` en forme validée. Le mapping en ligne reste rejeté
+        (test_flow_mapping_rejected) : sans lui, tout le reste du
+        sous-ensemble est inchangé.
+        """
+        self.assertEqual(self.parse('a: [1, "b", c]\n'), {"a": ["1", "b", "c"]})
+        self.assertEqual(self.parse("a: []\n"), {"a": []})
+
+    def test_flow_sequence_errors_rejected(self):
         with self.assertRaises(pc.YamlError):
-            self.parse("a: [1, 2]\n")
+            self.parse("a: [1, [2]]\n")
+        with self.assertRaises(pc.YamlError):
+            self.parse("a: [, 1]\n")
+        with self.assertRaises(pc.YamlError):
+            self.parse("a: [1, 2\n")
+
+    def test_flow_mapping_rejected(self):
         with self.assertRaises(pc.YamlError):
             self.parse("a: {b: 1}\n")
 
