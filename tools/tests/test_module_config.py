@@ -56,39 +56,97 @@ def fake_module(install=None, compose=None, env=(), files=(), bins=()):
     )
 
 
-class TruncateTest(unittest.TestCase):
-    def test_court_inchange(self):
-        self.assertEqual(render.truncate("abc", 10), "abc")
-
-    def test_exact(self):
-        self.assertEqual(render.truncate("abc", 3), "abc")
-
-    def test_tronque_avec_ellipsis(self):
-        out = render.truncate("x" * 70, 60)
-        self.assertEqual(len(out), 60)
-        self.assertTrue(out.endswith("…"))
-
-
 class RenderTableTest(unittest.TestCase):
     def test_alignement_et_separateur(self):
         rows = [["aa", "b"], ["ccc", "dd"]]
         self.assertEqual(
-            render.render_table(["X", "Y"], rows, color=False),
+            render.render_table(["X", "Y"], rows, color=False, width=40),
             ["X    Y", "---  --", "aa   b", "ccc  dd"],
         )
 
     def test_couleurs_seulement_si_demandees(self):
         rows = [[("ok", "vert"), "x"]]
-        colorise = render.render_table(["A", "B"], rows, color=True)[2]
-        neutre = render.render_table(["A", "B"], rows, color=False)[2]
+        colorise = render.render_table(["A", "B"], rows, color=True, width=40)[2]
+        neutre = render.render_table(["A", "B"], rows, color=False, width=40)[2]
         self.assertIn(render.COLORS["vert"], colorise)
         self.assertIn(render.RESET, colorise)
         self.assertNotIn("\x1b", neutre)
 
     def test_sans_lignes(self):
         self.assertEqual(
-            render.render_table(["A", "B"], [], color=False),
+            render.render_table(["A", "B"], [], color=False, width=40),
             ["A  B", "-  -"],
+        )
+
+    def test_repli_aligne_sous_la_colonne(self):
+        """Anti-régression « retours de ligne intempestifs ».
+
+        `profile list` produisait des lignes de ~490 caractères que le
+        terminal repliait en fragments décalés, illisibles. Le repli est
+        maintenant maîtrisé : la cellule trop large repart sur les lignes
+        suivantes, alignée sous sa colonne, et la ligne reste droite.
+        """
+        rows = [["alpha", "un deux trois quatre cinq six sept"]]
+        self.assertEqual(
+            render.render_table(["NOM", "CHARGE"], rows, color=False, width=30),
+            [
+                "NOM    CHARGE",
+                "-----  -----------------------",
+                "alpha  un deux trois quatre",
+                "       cinq six sept",
+            ],
+        )
+
+    def test_largeur_totale_toujours_respectee(self):
+        rows = [["x" * 80, "mot " * 40, "court"]]
+        lines = render.render_table(["A", "B", "C"], rows, color=False, width=60)
+        self.assertTrue(all(len(line) <= 60 for line in lines), lines)
+
+    def test_couleur_sur_chaque_ligne_de_repli(self):
+        rows = [[("mot mot mot mot mot", "vert"), "x"]]
+        lines = render.render_table(["A", "B"], rows, color=True, width=20)
+        replis = [line for line in lines[2:] if "\x1b" in line]
+        self.assertGreater(len(replis), 1)
+        for line in replis:
+            self.assertIn(render.COLORS["vert"], line)
+            self.assertIn(render.RESET, line)
+
+
+class RenderBlocksTest(unittest.TestCase):
+    def test_bloc_par_enregistrement(self):
+        rows = [["alpha", "b", "x y z"]]
+        self.assertEqual(
+            render.render_blocks(["NOM", "ÉTAT", "SUITE"], rows, color=False, width=30),
+            ["alpha", "  ÉTAT : b", "  SUITE : x y z"],
+        )
+
+    def test_valeur_repliee_avec_retrait(self):
+        rows = [["alpha", "aaaa bbbb cccc dddd"]]
+        self.assertEqual(
+            render.render_blocks(["NOM", "SUITE"], rows, color=False, width=20),
+            ["alpha", "  SUITE : aaaa bbbb", "          cccc dddd"],
+        )
+
+
+class RenderListingTest(unittest.TestCase):
+    def test_tableau_quand_les_mots_tiennent(self):
+        lines = render.render_listing(["NOM", "V"], [["alpha", "b"]],
+                                      color=False, width=40)
+        self.assertEqual(lines[-1], "alpha  b")
+
+    def test_blocs_quand_les_mots_ne_tiennent_plus(self):
+        """Anti-régression du repli vertical.
+
+        Quand les mots entiers ne tiennent plus dans la grille (terminal
+        étroit), la table devient illisible : mots coupés, colonnes de
+        deux lettres. Le repli vertical garde toute l'information dans un
+        bloc par enregistrement, lisible à toute largeur — jamais le
+        terminal qui reprend la main.
+        """
+        rows = [["preparation-projet", "optionnel"]]
+        self.assertEqual(
+            render.render_listing(["NOM", "TYPE"], rows, color=False, width=20),
+            ["preparation-projet", "  TYPE : optionnel"],
         )
 
 

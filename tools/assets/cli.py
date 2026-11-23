@@ -37,7 +37,7 @@ from deps.graph import DepError, fmt
 from .catalog import Asset
 from .kind import Ambiguous, Kind, Unknown, resolve_name
 from .kinds import KINDS, ORDER, select
-from common.render import DESC_MAX, render_table, truncate, use_color
+from common.render import render_listing, use_color
 
 TABLE_HEADER = ["ASSET", "TYPE", "SOURCE", "ÉTAT", "NATURE", "DÉPEND DE",
                 "NOTES", "DESCRIPTION"]
@@ -177,11 +177,10 @@ def cmd_list(args, snap) -> dict:
                          "description": item.description})
             table_rows.append([
                 name, kind.key, item.source or "—", (status, STATE_COLOR[status]),
-                item.type, _depends_line(item), note,
-                truncate(item.description, DESC_MAX),
+                item.type, _depends_line(item), note, item.description,
             ])
     lines = (
-        render_table(TABLE_HEADER, table_rows, color=use_color() and not args.json)
+        render_listing(TABLE_HEADER, table_rows, color=use_color() and not args.json)
         if table_rows else ["(aucun asset)"]
     )
     lines.append("")
