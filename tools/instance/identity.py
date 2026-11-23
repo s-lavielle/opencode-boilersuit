@@ -60,6 +60,14 @@ class Instance:
         return self.home / "project-runner.pid"
 
     @property
+    def host_runner_socket(self) -> Path:
+        return self.home / "host-runner.sock"
+
+    @property
+    def host_runner_pid_file(self) -> Path:
+        return self.home / "host-runner.pid"
+
+    @property
     def service_port(self) -> int:
         """Port du service managé OpenCode v2 (OPENCODE_PORT + 10000)."""
         return self.port + SERVICE_PORT_OFFSET

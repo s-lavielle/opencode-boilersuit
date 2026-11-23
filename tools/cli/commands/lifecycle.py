@@ -19,7 +19,7 @@ from instance.envfile import write_env
 from instance.home import init_project_home
 from instance.ports import forget_project
 from runner.health import check_modules, wait_for_server
-from runner.lifecycle import start_runner, stop_runner
+from runner.lifecycle import start_host_runner, start_runner, stop_host_runner, stop_runner
 
 from cli.commands.sync import sync_common_config
 
@@ -61,6 +61,12 @@ def cmd_start(project_dir: Path) -> int:
         if not start_runner(inst):
             return 1
 
+    # Idem pour le host-runner (alias de commandes hôtes) : son socket doit
+    # exister avant le montage Compose.
+    if "host-runner" in active_module_names(inst):
+        if not start_host_runner(inst):
+            return 1
+
     compose = compose_for(inst)
     if compose.service_running():
         _warn_if_foreign_container(compose, inst)
@@ -100,9 +106,11 @@ def cmd_stop(project_dir: Path) -> int:
         if result.returncode != 0:
             return result.returncode
         stop_runner(inst)
+        stop_host_runner(inst)
         success("Conteneur arrêté.")
     else:
         stop_runner(inst)
+        stop_host_runner(inst)
         info("Le conteneur est déjà arrêté.")
     return 0
 
@@ -127,6 +135,10 @@ def cmd_restart(project_dir: Path) -> int:
     # le socket doit exister avant le montage Compose).
     if "project-runner" in active_module_names(inst):
         if not start_runner(inst):
+            return 1
+
+    if "host-runner" in active_module_names(inst):
+        if not start_host_runner(inst):
             return 1
 
     info("Redémarrage du conteneur OpenCode...")
@@ -174,6 +186,7 @@ def cmd_build(project_dir: Path) -> int:
 def cmd_forget(project_dir: Path) -> int:
     inst = write_env(project_dir)
     stop_runner(inst)
+    stop_host_runner(inst)
 
     print()
     print("========================================")

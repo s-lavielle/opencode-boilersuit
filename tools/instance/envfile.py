@@ -73,6 +73,7 @@ def write_env(project_dir: Path) -> Instance:
         f"OPENCODE_PORT={inst.port}\n"
         f"OPENCODE_HOME={inst.home}\n"
         f"RUNNER_SOCKET={inst.runner_socket}\n"
+        f"HOST_RUNNER_SOCKET={inst.host_runner_socket}\n"
         f"OPENCODE_PASSWORD={inst.password}\n"
     )
     inst.env_file.write_text(content, encoding="utf-8")

@@ -45,6 +45,12 @@ RUNNER_DIR = REPO_ROOT / "project-runner"
 RUNNER_VENV_PYTHON = RUNNER_DIR / ".venv" / "bin" / "python"
 RUNNER_SRC_DIR = RUNNER_DIR / "src"
 
+# Composant host-runner (alias de commandes hôtes pré-déclarés, IDEA-014/015).
+# Venv séparé, même contrat d'installation que project-runner (INSTALL § 2.2).
+HOST_RUNNER_DIR = REPO_ROOT / "host-runner"
+HOST_RUNNER_VENV_PYTHON = HOST_RUNNER_DIR / ".venv" / "bin" / "python"
+HOST_RUNNER_SRC_DIR = HOST_RUNNER_DIR / "src"
+
 # Image d'outillage (mode container, voir Dockerfile.outillage) : environnement
 # d'exécution Python de la CLI et du runner, hors stack Compose des projets.
 OUTILLAGE_DOCKERFILE = REPO_ROOT / "Dockerfile.outillage"

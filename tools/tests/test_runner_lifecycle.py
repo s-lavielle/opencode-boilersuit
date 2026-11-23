@@ -154,5 +154,47 @@ class RunnerRunningTest(unittest.TestCase):
                 self.assertFalse(lifecycle.runner_running(pid_file, "opencode-runner-x"))
 
 
+class HostRelayTest(unittest.TestCase):
+    """Le second relais par instance (host-runner) et sa tuyauterie."""
+
+    def setUp(self):
+        self.addCleanup(os.environ.pop, "OPENCODE_TOOLS_MOUNTS", None)
+        os.environ.pop("OPENCODE_TOOLS_MOUNTS", None)
+        self.inst = make_instance(Path("/home/alice/projet"), port=4096)
+
+    def test_nom_conteneur(self):
+        self.assertEqual(
+            lifecycle.host_runner_container_name(self.inst.instance_id),
+            f"opencode-host-runner-{self.inst.instance_id}",
+        )
+
+    def test_relay_command(self):
+        """Le relais partagé reçoit le chemin du serveur MCP (project = défaut)."""
+        project = lifecycle.project_relay(self.inst)
+        self.assertEqual(
+            project.relay_command,
+            [str(lifecycle.RELAY_SCRIPT), str(self.inst.runner_socket)],
+        )
+        host = lifecycle.host_relay(self.inst)
+        self.assertEqual(
+            host.relay_command,
+            [
+                str(lifecycle.RELAY_SCRIPT),
+                str(self.inst.host_runner_socket),
+                str(Path(__file__).resolve().parents[2] / "host-runner" / "src" / "server.py"),
+            ],
+        )
+
+    def test_commande_conteneur_host_runner(self):
+        host = lifecycle.host_relay(self.inst)
+        cmd = lifecycle._container_start_command(
+            self.inst, Path("/home/alice"), "988", host
+        )
+        self.assertIn(f"opencode-host-runner-{self.inst.instance_id}", cmd)
+        self.assertEqual(cmd[-3], str(lifecycle.RELAY_SCRIPT))
+        self.assertEqual(cmd[-2], str(self.inst.host_runner_socket))
+        self.assertEqual(cmd[-1], host.relay_command[-1])
+
+
 if __name__ == "__main__":
     unittest.main()
