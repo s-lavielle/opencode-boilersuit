@@ -21,8 +21,8 @@ from common.paths import PROG, RUNNER_SRC_DIR
 
 KNOWN_COMMANDS = {
     "start", "stop", "restart", "status", "diagnose", "sync", "forget",
-    "list", "validate-context", "worktree", "pair", "build", "asset",
-    "profile", "outillage", "runtime",
+    "list", "validate-context", "hostcheck", "worktree", "pair", "build",
+    "asset", "profile", "outillage", "runtime",
 }
 
 # Ces commandes gèrent elles-mêmes leurs arguments (pas de <projet> obligatoire).
@@ -49,6 +49,8 @@ Commandes:
   pair              Génère un lien d'appairage pour connecter un client (Desktop, app)
   sync              Synchronise la configuration commune et les assets actifs
   validate-context  Valide le contexte projet (code de retour non nul si incomplet)
+  hostcheck         Valide le catalogue host-commands.yaml du projet (alias
+                    de commandes hôtes pré-déclarées, module host-runner)
 
 Assets (règles, skills, modules, fragments de contexte) :
   asset list [<projet>] [--type T]       État des assets (famille T : rule,
@@ -204,6 +206,10 @@ def main(argv: list[str] | None = None) -> int:
             from cli.commands.validate import cmd_validate
 
             return cmd_validate(project_dir)
+        if command == "hostcheck":
+            from cli.commands.hostcheck import cmd_hostcheck
+
+            return cmd_hostcheck(project_dir)
         if command == "asset":
             from cli.commands.assets import cmd_asset
 
