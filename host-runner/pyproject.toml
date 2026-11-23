@@ -1,0 +1,8 @@
+[project]
+name = "opencode-host-runner"
+version = "0.1.0"
+description = "MCP runner pour exécuter des alias de commandes hôtes pré-déclarés (jamais de ligne de commande libre)"
+requires-python = ">=3.13"
+dependencies = [
+    "mcp[cli]>=1,<2"
+]
