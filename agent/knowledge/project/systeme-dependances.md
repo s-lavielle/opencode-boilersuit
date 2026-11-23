@@ -88,6 +88,13 @@ les fichiers installés — un socle nouveau restait jamais installé ;
 piège constaté deux fois sur refonte-stgs, non-régression dans
 `tools/tests/test_rule_config.py`.) Une désactivation explicite reste
 stable : elle ne revient qu'à un `enable`.
+**Exception — les modules de socle** (2026-11-23) : un module marqué
+`default: true` (actuellement `project-runner` et `host-runner`,
+indispensables au fonctionnement de boilersuit) ne se désactive pas :
+`asset disable` le refuse, y compris « par ricochet » via `--cascade`,
+sauf `--force` explicite (garde-fous `_guard_socle_modules`,
+`tools/assets/cli.py`). Les autres familles gardent la sémantique
+ci-dessus (socle désactivable explicitement).
 Spécificité des **fragments de contexte** : sans manifeste, **tous sont
 actifs** (équivalent du schéma monolithique historique — voir
 `contexte-projet.md`) et non inférés depuis des fichiers installés.

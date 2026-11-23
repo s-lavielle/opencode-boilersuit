@@ -64,6 +64,10 @@ le chemin du serveur MCP est un argument), `tools/project_context/yaml.py`
 
 ### Points à connaître
 
+- **Le module fait partie du socle** (`default: true`, avec
+  `project-runner`) : activé d'office sur toute instance, et
+  `asset disable` le refuse sauf `--force` (décision du 2026-11-23,
+  voir README « Socle de modules »).
 - **En mode container**, « l'hôte » désigne le périmètre hors conteneur
   OpenCode : les alias s'exécutent dans l'image d'outillage. Les binaires
   du catalogue doivent y exister — le contrôle de chargement (et

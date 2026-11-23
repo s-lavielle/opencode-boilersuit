@@ -436,7 +436,7 @@ modules/
 ./boilersuit asset list [<projet>] --type module       état des modules
 ./boilersuit asset info <nom> --type module            détail d'un module
 ./boilersuit asset enable <projet> <nom>… --type module    activation (--cascade : + dépendances)
-./boilersuit asset disable <projet> <nom>… --type module   désactivation (--cascade : + dépendants)
+./boilersuit asset disable <projet> <nom>… --type module   désactivation (--cascade : + dépendants ; --force : y compris un module de socle)
 ./boilersuit asset generate <projet> --type module     régénération de la config
 ```
 
@@ -479,6 +479,16 @@ retire — le message indique quoi lancer ; avec le flag, la fermeture est
 propagée (descendante pour `enable`, montante pour `disable`, y compris
 vers les skills et les règles). Les prérequis déclarés (`requires` dans
 `module.yaml`) sont vérifiés à l'activation et par le diagnostic.
+
+**Socle de modules.** Un module marqué `default: true` dans son
+`module.yaml` est au **socle** : activé d'office sur toute instance (les
+instances existantes l'attrapent à la synchro), et `asset disable` le
+**refuse** — y compris « par ricochet » via un `--cascade` — sauf
+`--force` explicite. Ce socle porte les modules indispensables au
+fonctionnement de boilersuit : `project-runner` (commandes dans le
+conteneur applicatif, worktrees, verrou de test) et `host-runner` (alias
+de commandes hôtes). Les autres familles gardent leur sémantique
+habituelle : leur socle est désactivable explicitement.
 
 ## Image et Compose
 
