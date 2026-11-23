@@ -114,11 +114,13 @@ au moment utile.
 valeurs des fragments apportés et de leurs dépendances (fermeture
 `tools/deps`, `depends.contexts`) sont repassées **une par une** —
 feuilles déclarées plus chemins `x-*` (l'exigence vient de là). Valeur
-existante (y compris désactivée) = **valeur par défaut** (`Entrée` =
-garder), sinon saisie libre (`Entrée` = laisser vide) ; `a` =
-**abandonner**, interruption totale **sans rien modifier** ; un requis
-n'est jamais sauté (gardé, saisi, ou abandon). Par élément de liste,
-un prompt par occurrence avec son libellé. Chaîne :
+existante (y compris désactivée) = **valeur antérieure** proposée
+(`Entrée` = garder, `m` = modifier), sinon `m` = saisir ; `v` = vide
+(non requis, efface une éventuelle ancienne valeur) ; `a` = **abandonner
+l'activation**, interruption totale **sans rien modifier** ; un requis
+n'est jamais vidé ni sauté (gardé, saisi, ou abandon). Toute autre
+frappe rappelle les touches. Par élément de liste, un prompt par
+occurrence avec son libellé. Chaîne :
 `tools/project_context/fill.py` (assistant — `review_entries`,
 confrontation, récapitulatif), `common/prompt.py` (saisie `ask`,
 isatty), `project_context/edit.py` (écriture ciblée, valeurs

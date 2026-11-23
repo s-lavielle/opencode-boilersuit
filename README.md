@@ -1788,13 +1788,15 @@ non validée** : signalée par un avertissement, jamais rejetée.
 complet** : toutes les valeurs des fragments apportés par l'asset et ses
 dépendances (`depends.contexts`) sont repassées **une par une** :
 
-- une valeur qui existe déjà est **proposée comme valeur par défaut**
-  (`Entrée` = garder) ; sinon, saisie libre (`Entrée` = laisser vide) ;
-- `a` = **abandonner** : le processus s'interrompt **sans rien
-  modifier** — ni le contexte, ni l'activation ;
-- les valeurs **requises** (`x-required`) sont obligatoires : gardées ou
-  saisies, jamais sautées ; les recommandées et optionnelles sont
-  sautables ;
+- une valeur qui existe déjà est **proposée comme valeur antérieure**
+  : `Entrée` = garder, `m` = modifier ; sinon, `m` = saisir ;
+- `v` = **vide** (recommandées et optionnelles seulement — sur un
+  requis, la touche est refusée), `a` = **abandonner l'activation** :
+  le processus s'interrompt **sans rien modifier** — ni le contexte, ni
+  l'activation ; toute autre frappe rappelle les touches ;
+- les valeurs **requises** (`x-required`) sont obligatoires : gardées
+  ou saisies, jamais mises à vide ; les recommandées et optionnelles
+  sont sautables ;
 - une donnée non scalaire (liste, objet) ou sans clé correspondante ne
   se saisit pas au prompt : signalée pour un remplissage manuel.
 
