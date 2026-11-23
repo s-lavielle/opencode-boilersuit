@@ -3,52 +3,10 @@ from pathlib import Path
 
 from mcp.server.fastmcp import FastMCP
 
+import projects as projects_lib
 import webtest as webtest_lib
 
 mcp = FastMCP("opencode-project-runner")
-
-
-def known_projects() -> set[str]:
-    """Retourne les projets enregistrés par boilersuit."""
-    env_dir = Path(__file__).resolve().parent.parent.parent / ".env.d"
-
-    projects = set()
-
-    for env_file in env_dir.glob("*.env"):
-        for line in env_file.read_text().splitlines():
-            if line.startswith("OPENCODE_PROJECT="):
-                projects.add(line.split("=", 1)[1].strip())
-
-    return projects
-
-
-def resolve_project_root(project_dir: str) -> str | None:
-    """Retourne la racine enregistrée correspondant à project_dir.
-
-    Accepte la racine elle-même ou n'importe quel sous-chemin (typiquement
-    un worktree `<repo>/.worktrees/<feature>`). La comparaison se fait après
-    résolution des liens symboliques.
-    """
-    path = Path(project_dir).resolve()
-    known = known_projects()
-
-    if str(path) in known:
-        return str(path)
-
-    best = None
-
-    for project in known:
-        root = Path(project)
-
-        try:
-            path.relative_to(root)
-        except ValueError:
-            continue
-
-        if best is None or len(root.parts) > len(Path(best).parts):
-            best = project
-
-    return best
 
 
 @mcp.tool()
@@ -68,7 +26,7 @@ def run(
     verrou de test (webtest) est alors exigé. Les lectures et opérations
     git restent sans verrou.
     """
-    root = resolve_project_root(project_dir)
+    root = projects_lib.resolve_project_root(project_dir)
 
     if root is None:
         return f"Projet non enregistré : {project_dir}"
@@ -151,7 +109,7 @@ def webtest(
     jamais de force sur un verrou actif ; ne modifiez jamais les fichiers de
     la stack Docker du projet.
     """
-    root = resolve_project_root(project_dir)
+    root = projects_lib.resolve_project_root(project_dir)
 
     if root is None:
         return f"Projet non enregistré : {project_dir}"
