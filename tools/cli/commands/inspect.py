@@ -15,7 +15,11 @@ from compose.client import BASE_COMPOSE_FILE, Compose, compose_for
 from instance.context import show_context_state, sync_agent_context
 from instance.envfile import read_env_file, write_env
 from runner.health import _http_ok, check_modules, mcp_list_output
-from runner.lifecycle import runner_container_name, runner_running
+from runner.lifecycle import (
+    host_runner_container_name,
+    runner_container_name,
+    runner_running,
+)
 
 
 def _banner_status() -> None:
@@ -102,6 +106,37 @@ def _colored(text: str, color: str, width: int = 10) -> str:
     return f"{color}{_pad(text, width)}{NC}"
 
 
+def _runner_label(running: bool, expected: bool | None) -> tuple[str, str]:
+    """(libellé, couleur) d'un runner : en marche, arrêté, ou non attendu.
+
+    `expected` : le module est actif sur l'instance (None = inconnu, repli
+    sur l'affichage historique « ARRÊTÉ »). Un runner dont le module est
+    inactif affiche « — » plutôt qu'un faux « ARRÊTÉ ».
+    """
+    if running:
+        return "EN MARCHE", GREEN
+    if expected is False:
+        return "—", NC
+    return "ARRÊTÉ", RED
+
+
+def _active_modules(home: Path) -> set[str] | None:
+    """Modules actifs de l'instance (best-effort : None si inconnable).
+
+    Jamais bloquant : `list` reste une lecture rapide, même si le
+    catalogue des modules ne se charge pas.
+    """
+    try:
+        from common.sources import family_sources
+        from module_config import effective_active, load_modules
+
+        return set(effective_active(
+            home / ".config" / "opencode",
+            load_modules(family_sources("modules"))))
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def cmd_list() -> int:
     print()
     print("========================================")
@@ -115,8 +150,8 @@ def cmd_list() -> int:
         print()
         return 0
 
-    print(f"{_pad('PROJET', 50)} {_pad('PORT', 6)} {_pad('CONTENEUR', 10)} {_pad('RUNNER', 10)} {_pad('SERVEUR', 10)}")
-    print(f"{_pad('------', 50)} {_pad('----', 6)} {_pad('---------', 10)} {_pad('------', 10)} {_pad('-------', 10)}")
+    print(f"{_pad('PROJET', 50)} {_pad('PORT', 6)} {_pad('CONTENEUR', 10)} {_pad('RUNNER', 10)} {_pad('HOST', 10)} {_pad('SERVEUR', 10)}")
+    print(f"{_pad('------', 50)} {_pad('----', 6)} {_pad('---------', 10)} {_pad('------', 10)} {_pad('----', 10)} {_pad('-------', 10)}")
 
     count = 0
     for env_file in env_files:
@@ -140,20 +175,30 @@ def cmd_list() -> int:
             container_running = False
             container_status = _pad("ABSENT", 10)
 
-        # Le runner tourne sur deux backends : pid (hôte) ou conteneur
-        # `opencode-runner-<id>` (mode container, sans pid file).
-        pid_file = home / "project-runner.pid"
-        if runner_running(pid_file, runner_container_name(env_file.stem)):
-            runner_status = _colored("EN MARCHE", GREEN)
-        else:
-            runner_status = _colored("ARRÊTÉ", RED)
+        # Les runners tournent sur deux backends : pid (hôte) ou conteneur
+        # `opencode-runner-<id>` / `opencode-host-runner-<id>` (mode
+        # container, sans pid file). Un runner dont le module est inactif
+        # n'est pas attendu : « — » plutôt qu'un faux « ARRÊTÉ ».
+        active = _active_modules(home)
+
+        text, color = _runner_label(
+            runner_running(home / "project-runner.pid",
+                           runner_container_name(env_file.stem)),
+            None if active is None else "project-runner" in active)
+        runner_status = _colored(text, color)
+
+        text, color = _runner_label(
+            runner_running(home / "host-runner.pid",
+                           host_runner_container_name(env_file.stem)),
+            None if active is None else "host-runner" in active)
+        host_status = _colored(text, color)
 
         if container_running and _http_ok(f"http://127.0.0.1:{port}", timeout=1):
             server_status = _colored("ACTIF", GREEN)
         else:
             server_status = _colored("INACTIF", RED)
 
-        print(f"{_pad(project_dir, 50)} {_pad(port, 6)} {container_status} {runner_status} {server_status}")
+        print(f"{_pad(project_dir, 50)} {_pad(port, 6)} {container_status} {runner_status} {host_status} {server_status}")
         count += 1
 
     print()
