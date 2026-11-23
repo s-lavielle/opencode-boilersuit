@@ -18,6 +18,7 @@ from project_settings.state import (
     effective_state,
     has_manifest,
     read_manifest,
+    socle_names,
     split_state,
     write_manifest,
 )
@@ -72,8 +73,19 @@ class ContextKind(Kind):
         }
 
     def note(self, item, snap):
+        """Consommateurs + dérogation éventuelle (modèle dérivé)."""
+        parts = []
         consumers = _consumers(snap, item.name)
-        return f"consommé par : {', '.join(consumers)}" if consumers else "—"
+        parts.append(
+            f"consommé par : {', '.join(consumers)}" if consumers else "—")
+        if snap.config_dir:
+            enabled, disabled = read_manifest(snap.config_dir) or ([], [])
+            if item.name in disabled:
+                parts.append("dérogation : retrait")
+            elif (item.name in enabled
+                  and item.name not in socle_names(self.items(snap))):
+                parts.append("dérogation : ajout")
+        return " ; ".join(parts)
 
     def info_lines(self, item, snap):
         lines = []
@@ -88,8 +100,20 @@ class ContextKind(Kind):
     def check(self, snap):
         problems = check_fragments(self.items(snap))
         base = check_state(self, snap)
+        lines = [f"ERREUR {p}" for p in problems] + base["lines"]
+        # Garde-fou du modèle dérivé : un fragment ni de socle ni consommé
+        # ne sera jamais actif sans dérogation explicite — presque toujours
+        # un oubli de `depends.settings` côté catalogue. Avertissement, pas
+        # erreur : un fragment piloté seul par l'utilisateur est légitime.
+        socle = socle_names(self.items(snap))
+        for name in sorted(self.items(snap)):
+            if name not in socle and not _consumers(snap, name):
+                lines.append(
+                    f"AVERTISSEMENT settings:{name} : sans consommateur ni "
+                    "socle — jamais actif sans dérogation (oubli de "
+                    "depends.settings ?)")
         return {
-            "lines": [f"ERREUR {p}" for p in problems] + base["lines"],
+            "lines": lines,
             "problems": len(problems),
             "pending": base["pending"],
         }

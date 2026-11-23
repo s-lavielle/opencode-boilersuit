@@ -189,6 +189,8 @@ class CmdTest(unittest.TestCase):
         code, out = self.run_cmd("check", config_dir=False)
         self.assertEqual(code, 0)
         self.assertIn("OK fragment base", out)
+        # Garde-fou dérivé : `top` n'a pas de consommateur ni de socle.
+        self.assertIn("AVERTISSEMENT settings:top", out)
         code, out = self.run_cmd("list")
         self.assertIn("extra", out)
 
