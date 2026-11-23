@@ -1784,44 +1784,46 @@ non validée** : signalée par un avertissement, jamais rejetée.
 
 ## Saisie des données à l'activation
 
-`boilersuit asset enable` complète aussi le contexte projet : les
-fragments apportés par l'asset activé et ses dépendances
-(`depends.contexts`) déclarent leurs chemins `x-required` /
-`x-recommended` — ce qui manque encore dans `project-context.yaml` est
-demandé à la saisie, **requis d'abord, recommandé ensuite**
-(`Entrée` = sauter). Les valeurs sont écrites en place (commentaires et
-forme du fichier préservés) ; l'état (`project-context.status`) est
-régénéré et la copie `agent/context/` resynchronisée en fin
-d'activation.
+`boilersuit asset enable` complète le contexte projet par un **assistant
+complet** : toutes les valeurs des fragments apportés par l'asset et ses
+dépendances (`depends.contexts`) sont repassées **une par une** :
 
-La saisie est **obligatoire** : sans interaction possible (script, CI,
-`--json`), une donnée **requise** manquante fait échouer la commande
-**avant toute modification d'état** — l'automatisation pré-remplit
-`project-context.yaml`. Les recommandés manquants restent un simple
-avertissement, et une donnée non scalaire (liste, objet) ou sans clé
-correspondante n'est pas demandée : signalée pour un remplissage
-manuel.
+- une valeur qui existe déjà est **proposée comme valeur par défaut**
+  (`Entrée` = garder) ; sinon, saisie libre (`Entrée` = laisser vide) ;
+- `a` = **abandonner** : le processus s'interrompt **sans rien
+  modifier** — ni le contexte, ni l'activation ;
+- les valeurs **requises** (`x-required`) sont obligatoires : gardées ou
+  saisies, jamais sautées ; les recommandées et optionnelles sont
+  sautables ;
+- une donnée non scalaire (liste, objet) ou sans clé correspondante ne
+  se saisit pas au prompt : signalée pour un remplissage manuel.
 
-### Valeurs des fragments désactivés (mise en sommeil)
+Les valeurs sont écrites en place (commentaires et forme du fichier
+préservés) ; l'état (`project-context.status`) est régénéré et la copie
+`agent/context/` resynchronisée en fin d'activation.
 
-`asset disable` **propose** (jamais silencieusement) de mettre en
-sommeil les valeurs devenues orphelines : détenues uniquement par les
-fragments désactivés. Elles sont commentées en place avec un marqueur
-daté qui garde leur chemin — la valeur reste à sa place structurelle,
-y compris les champs dispersés dans les listes
-(`people.*.gitlab_username`) :
+Hors interaction (script, CI, `--json`), pas d'assistant : une donnée
+**requise** manquante fait échouer la commande **avant toute
+modification d'état** — l'automatisation pré-remplit
+`project-context.yaml`. Les recommandées manquantes sont signalées.
+
+### Valeurs désactivées
+
+Quand un fragment est désactivé, `asset disable` **propose** de retirer
+ses valeurs devenues orphelines (détenues uniquement par lui) : elles
+sont commentées en place avec un marqueur daté qui garde leur chemin —
+la valeur reste à sa place structurelle, y compris les champs dispersés
+dans les listes (`people.*.gitlab_username`) :
 
 ```yaml
 people:
   - name: "Jean"
-    # [retiré 2026-11-22 people.gitlab_username]     gitlab_username: "jdupont"
+    # [désactivée 2026-11-23 people.gitlab_username]     gitlab_username: "jdupont"
 ```
 
 Invisible pour le parseur (aucune collision de schéma), réversible au
-caractère près. À la réactivation du fragment, la valeur en sommeil est
-**reproposée à la saisie** : valeur par défaut pour un scalaire
-(`Entrée` = réveiller), réveil d'unité entière pour un bloc — jamais
-une ligne isolée dans un bloc endormi, qui corromprait la structure.
+caractère près. À la réactivation du fragment, la **valeur désactivée**
+redevient simplement la valeur proposée par défaut de l'assistant.
 
 ## Fichiers
 

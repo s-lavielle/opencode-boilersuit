@@ -15,6 +15,10 @@
 > container. Mise en sommeil des valeurs des fragments désactivés
 > (commentaire en place avec marqueur daté, re-proposition à la
 > réactivation).
+> Mise à jour : 2026-11-23 — **assistant complet** : toutes les valeurs
+> repassées une par une (existante = défaut), `a` = abandonner (aucune
+> modification), requis = rempli ou abandon. Vocabulaire « valeur
+> désactivée ».
 
 ## En bref
 
@@ -106,59 +110,64 @@ qu'après coup (`validate-context`, fichier d'état) : on activait un
 asset dont les données de contexte manquaient sans que rien ne le dise
 au moment utile.
 
-**Mécanique.** `asset enable` confronte les chemins apportés par les
-fragments de l'asset activé et de ses dépendances (fermeture
-`tools/deps`, `depends.contexts`) au `project-context.yaml`, puis
-propose de les renseigner : **requis d'abord, recommandé ensuite**
-(`Entrée` = sauter). Chaîne : `tools/project_context/fill.py` (collecte
-— descriptions et types tirés de la contribution de schéma —,
+**Mécanique.** `asset enable` lance un **assistant complet** : toutes les
+valeurs des fragments apportés et de leurs dépendances (fermeture
+`tools/deps`, `depends.contexts`) sont repassées **une par une** —
+feuilles déclarées plus chemins `x-*` (l'exigence vient de là). Valeur
+existante (y compris désactivée) = **valeur par défaut** (`Entrée` =
+garder), sinon saisie libre (`Entrée` = laisser vide) ; `a` =
+**abandonner**, interruption totale **sans rien modifier** ; un requis
+n'est jamais sauté (gardé, saisi, ou abandon). Par élément de liste,
+un prompt par occurrence avec son libellé. Chaîne :
+`tools/project_context/fill.py` (assistant — `review_entries`,
 confrontation, récapitulatif), `common/prompt.py` (saisie `ask`,
-isatty), `project_context/edit.py` (écriture ciblée : la valeur
-scalaire est remplacée, commentaires et forme préservés — le contexte
-est un document rédigé, jamais re-dumpé). La confrontation utilise
-`check_paths` : « manquant » veut dire exactement `missing_required=`
-du fichier d'état. Après l'activation, l'état est régénéré et la copie
-`agent/context/` resynchronisée par la couche CLI.
+isatty), `project_context/edit.py` (écriture ciblée, valeurs
+désactivées). La confrontation utilise `check_paths` : « manquant » veut
+dire exactement `missing_required=` du fichier d'état. Après
+l'activation, l'état est régénéré et la copie `agent/context/`
+resynchronisée par la couche CLI.
 
-**Replis — saisie obligatoire (2026-11-22).** Sans interaction possible
-(script, CI, `--json`, EOF), un **requis** manquant fait échouer
-l'activation **avant toute modification d'état** — un repli silencieux
-(« liste puis on continue ») laissait activer un asset en contexte
-incomplet, exactement ce que la saisie devait empêcher.
-L'automatisation pré-remplit `project-context.yaml`. Restent de simples
-avertissements : les recommandés manquants, un requis laissé vide
-volontairement (`Entrée`), et les données non scalaires (`people`, une
-liste) ou sans clé correspondante — jamais demandées, signalées pour un
-remplissage manuel. En mode container, le lanceur `boilersuit` n'alloue
-le TTY Docker que si l'appelant en a un : les prompts marchent depuis un
-terminal, un pipe reste non interactif.
+**Replis — saisie obligatoire (2026-11-22, 2026-11-23).** Sans
+interaction possible (script, CI, `--json`, EOF), un **requis** manquant
+fait échouer l'activation **avant toute modification d'état** — un repli
+silencieux (« liste puis on continue ») laissait activer un asset en
+contexte incomplet, exactement ce que la saisie devait empêcher.
+L'automatisation pré-remplit `project-context.yaml`. En interactif, un
+requis n'est jamais sauté : gardé, saisi, ou **abandon** (interruption
+totale sans modification). Restent de simples avertissements : les
+recommandés manquants et les données non scalaires (`people`, une
+liste) ou sans clé correspondante — jamais saisies au prompt, signalées
+pour un remplissage manuel. En mode container, le lanceur `boilersuit`
+n'alloue le TTY Docker que si l'appelant en a un : les prompts marchent
+depuis un terminal, un pipe reste non interactif.
 
 **Tests.** `tools/tests/test_project_context_edit.py` (écriture
 ciblée), `tools/tests/test_project_context_fill.py` (collecte, replis,
 intégration `cmd_enable`).
 
-### Mise en sommeil des valeurs désactivées (2026-11-22)
+### Valeurs désactivées (2026-11-22, vocabulaire 2026-11-23)
 
 **Pourquoi.** Un fragment désactivé laissait ses valeurs dans le
 contexte : tolérées par la validation, mais sans statut — et perdues si
-on les supprimait. Le besoin : les **remiser sans les détruire**, et
+on les supprimait. Le besoin : les **retirer sans les détruire**, et
 les **reproposer à la réactivation**.
 
 **Mécanique.** `asset disable` propose (confirmation `[o/N]`, jamais
-silencieux ; hors TTY : simple signalé) de mettre en sommeil les
-valeurs orphelines — chemins les plus externes remplis, détenus **seul**
-par un fragment désactivé (un chemin encore porté par un fragment actif
-ne bouge pas). La valeur est commentée en place :
+silencieux ; hors TTY : simple signalé) de retirer les valeurs
+orphelines — chemins les plus externes remplis, détenus **seul** par un
+fragment désactivé (un chemin encore porté par un fragment actif ne
+bouge pas). La valeur est commentée en place :
 
-    # [retiré 2026-11-22 repository.gitlab.url]   url: "https://…"
+    # [désactivée 2026-11-23 repository.gitlab.url]   url: "https://…"
 
 Le marqueur garde date **et chemin** ; la ligne d'origine est capturée
-verbatim (indentation comprise), la réversibilité est au caractère près.
-À la réactivation, la valeur en sommeil est reproposée à la saisie
-(`Entrée` = réveiller, `-` = laisser) : valeur par défaut pour un
-scalaire, réveil d'unité entière pour un bloc. Granularité y compris
-les champs dispersés des listes (`people.*.gitlab_username`, un prompt
-par intervenant avec son libellé).
+verbatim (indentation comprise), la réversibilité est au caractère près
+(« retiré » est la forme historique du 2026-11-22, toujours lue). À la
+réactivation, la valeur désactivée redevient simplement **la valeur par
+défaut de l'assistant** (voir ci-dessus) — aucun traitement particulier,
+le réveil des unités est mécanique et le texte n'est pas écrit en cas
+d'abandon. Granularité y compris les champs dispersés des listes
+(`people.*.gitlab_username`, un prompt par intervenant avec son libellé).
 
 **Choix de conception (pourquoi le commentaire, et pas…).**
 - **Préfixe `_` sur la clé** : le schéma est strict
@@ -172,14 +181,16 @@ par intervenant avec son libellé).
   connue (valeurs effacées par une resync) — jamais.
 
 **Garde-fous (piège structurel).** Jamais commenter une ligne isolée
-**dans** un bloc endormi ni **une ligne d'item de liste** (`- name: …`
+**dans** un bloc désactivé ni **une ligne d'item de liste** (`- name: …`
 est l'item lui-même : le commenter ferait disparaître l'item et
 casserait la liste — `edit.retire` refuse, le bloc parent couvre ce
-cas). Un bloc se réveille en entier ou pas du tout.
+cas). Un bloc désactivé est rétabli **en entier** (le réveil est
+mécanique) ; la relecture, elle, reste valeur par valeur.
 
-**Tests.** `SommeilTest` (edit : aller-retour caractère près, garde-fous)
-et les tests « valeurs en sommeil » de `test_project_context_fill.py`
-(re-proposition, blocs, champs de liste, désactivation).
+**Tests.** `SommeilTest` (edit : aller-retour caractère près,
+marqueurs, garde-fous) et les tests de `test_project_context_fill.py`
+(assistant complet, abandon transactionnel, valeurs désactivées
+reproposées, champs de liste par élément, désactivation).
 
 ### Choix de conception (pourquoi)
 
