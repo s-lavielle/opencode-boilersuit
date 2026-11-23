@@ -44,7 +44,7 @@ class ModuleKind(Kind):
         return None
 
     def write_state(self, config_dir, items, state):
-        write_manifest(config_dir, sorted(state))
+        write_manifest(config_dir, items, set(state))
 
     def generate(self, config_dir, items, state, actives):
         model_generate(config_dir, items, sorted(state))

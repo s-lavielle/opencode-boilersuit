@@ -15,7 +15,9 @@ import shutil
 from pathlib import Path
 
 from assets.catalog import Asset, load_entries
-from assets.state import read_active_manifest, write_active_manifest
+from assets.catalog import socle_names
+from assets.state import read_manifest as read_split_manifest, split_state
+from assets.state import write_manifest as write_split_manifest
 import plugin_config
 from project_context import load_yaml_file
 
@@ -86,17 +88,30 @@ def load_modules(roots) -> dict[str, Module]:
 # ------------------------------------------------------------ manifeste
 
 
-def read_manifest(config_dir: Path) -> list[str] | None:
-    """Liste des modules actifs, ou None si pas de manifeste (migration)."""
-    return read_active_manifest(config_dir, MANIFEST)
+def read_manifest(config_dir: Path) -> tuple[list[str], list[str]] | None:
+    """(enabled, disabled), ou None si pas de manifeste (migration).
+
+    Format historique (liste plate `active:`) accepté à la lecture : lu
+    comme `enabled` — le socle s'y ajoute dans `effective_active`, et la
+    première écriture bascule au format `enabled`/`disabled`.
+    """
+    path = config_dir / MANIFEST
+    if not path.is_file():
+        return None
+    data = load_yaml_file(path) or {}
+    if "active" in data and "enabled" not in data:
+        return [str(n) for n in (data.get("active") or [])], []
+    return read_split_manifest(config_dir, MANIFEST)
 
 
 def has_manifest(config_dir: Path | None) -> bool:
     return config_dir is not None and read_manifest(config_dir) is not None
 
 
-def write_manifest(config_dir: Path, active: list[str]) -> None:
-    write_active_manifest(config_dir, MANIFEST, TITLE, HINT, active)
+def write_manifest(config_dir: Path, modules: dict[str, Module], state_set: set[str]) -> None:
+    """Écrit l'état voulu, éclaté en optionnels actifs / socle retiré."""
+    enabled, disabled = split_state(modules, state_set)
+    write_split_manifest(config_dir, MANIFEST, TITLE, HINT, enabled, disabled)
 
 
 def infer_active(config_dir: Path, modules: dict[str, Module]) -> list[str]:
@@ -161,13 +176,19 @@ def sync_rules(config_dir: Path, modules: dict[str, Module], active: list[str]) 
 
 
 def effective_active(config_dir: Path | None, modules: dict[str, Module]) -> list[str]:
-    """Modules actifs : manifeste s'il existe, sinon inféré du opencode.jsonc."""
+    """Modules actifs : (socle ∪ enabled) − disabled, ou état inféré sans manifeste.
+
+    Le socle (`default: true`) est activé **en permanence** : il rejoint
+    l'état même sur une instance déjà initialisée, sauf désactivation
+    explicite avec `--force` (trace dans `disabled`, stable).
+    """
     if config_dir is None:
         return []
-    active = read_manifest(config_dir)
-    if active is not None:
-        return active
-    return infer_active(config_dir, modules)
+    manifest = read_manifest(config_dir)
+    if manifest is None:
+        return sorted(set(infer_active(config_dir, modules)) | socle_names(modules))
+    enabled, disabled = manifest
+    return sorted((socle_names(modules) | set(enabled)) - set(disabled))
 
 
 def generate(config_dir: Path, modules: dict[str, Module], active: list[str]) -> Path:

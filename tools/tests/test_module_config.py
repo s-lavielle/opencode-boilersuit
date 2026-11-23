@@ -33,6 +33,12 @@ requires:
     - ALPHA_TOKEN
 """
 
+MODULE_SOCLE = """\
+id: gamma
+description: Module de socle de test
+default: true
+"""
+
 MODULE_BETA = """\
 id: beta
 description: Module beta de test
@@ -162,7 +168,7 @@ class CmdListTest(unittest.TestCase):
             self.root / "skills", self.root / "rules", self.root / "contexts")
 
     def test_tableau_avec_projet(self):
-        mc.write_manifest(self.config_dir, ["alpha"])
+        mc.write_manifest(self.config_dir, mc.load_modules(self.modules_dir), {"alpha"})
         payload = asset_cli.cmd_list(self.list_args(), self.snap())
         lines = payload["lines"]
         self.assertEqual(
@@ -193,7 +199,7 @@ class CmdListTest(unittest.TestCase):
         self.assertIn("[état inféré du opencode.jsonc]", payload["lines"][-1])
 
     def test_payload_json_structure(self):
-        mc.write_manifest(self.config_dir, ["alpha"])
+        mc.write_manifest(self.config_dir, mc.load_modules(self.modules_dir), {"alpha"})
         payload = asset_cli.cmd_list(self.list_args(), self.snap())
         self.assertEqual(sorted(payload), ["active", "explicit", "lines", "rows"])
         self.assertEqual(payload["rows"][0],
@@ -220,6 +226,67 @@ class CmdListTest(unittest.TestCase):
                           self.root / "rules", self.root / "contexts"))
         self.assertEqual(payload["lines"][0], "(aucun asset)")
         self.assertEqual(payload["rows"], [])
+
+
+class ManifestSocleTest(unittest.TestCase):
+    """Socle de modules : activé en permanence, désactivable sauf --force.
+
+    Choix validé le 2026-11-23 (project-runner et host-runner au socle) :
+    même sémantique que les règles — `(socle ∪ enabled) − disabled` — et
+    migration de l'ancien manifeste plat `active:` (lu comme `enabled`).
+    """
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        root = Path(self._tmp.name)
+        self.config_dir = root / "config"
+        self.config_dir.mkdir()
+        self.modules_dir = root / "modules"
+        self.modules_dir.mkdir()
+        (self.modules_dir / "alpha").mkdir()
+        (self.modules_dir / "alpha" / "module.yaml").write_text(MODULE_ALPHA)
+        (self.modules_dir / "gamma").mkdir()
+        (self.modules_dir / "gamma" / "module.yaml").write_text(MODULE_SOCLE)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def modules(self):
+        return mc.load_modules(self.modules_dir)
+
+    def test_socle_sans_manifeste(self):
+        # L'inférence (opencode.jsonc absent) ne donne rien — le socle
+        # rejoint quand même l'état : activé en permanence.
+        self.assertEqual(mc.effective_active(self.config_dir, self.modules()),
+                         ["gamma"])
+
+    def test_socle_avec_manifeste(self):
+        # L'état voulu contient toujours le socle (sauf `--force`) : écrire
+        # l'état courant ne le retire pas. Écrire un état SANS le socle le
+        # marque `disabled` (équivalent de `--force`) — voir le test suivant.
+        mc.write_manifest(self.config_dir, self.modules(), {"alpha", "gamma"})
+        self.assertEqual(mc.effective_active(self.config_dir, self.modules()),
+                         ["alpha", "gamma"])
+
+    def test_format_historique_active(self):
+        # Migration : l'ancien manifeste plat `active:` est lu comme `enabled`.
+        (self.config_dir / mc.MANIFEST).write_text(
+            "# Modules actifs pour cette instance.\nactive:\n  - alpha\n")
+        self.assertEqual(mc.effective_active(self.config_dir, self.modules()),
+                         ["alpha", "gamma"])
+
+    def test_force_disable_socle_stable(self):
+        # Équivalent de `disable --force` : le socle retiré va dans
+        # `disabled` et n'en revient pas aux écritures suivantes.
+        mc.write_manifest(self.config_dir, self.modules(), {"alpha", "gamma"})
+        mc.write_manifest(self.config_dir, self.modules(), {"alpha"})
+        self.assertEqual(mc.effective_active(self.config_dir, self.modules()),
+                         ["alpha"])
+        _, disabled = mc.read_manifest(self.config_dir)
+        self.assertEqual(disabled, ["gamma"])
+        mc.write_manifest(self.config_dir, self.modules(), {"alpha"})
+        self.assertEqual(mc.effective_active(self.config_dir, self.modules()),
+                         ["alpha"])
 
 
 class PluginsTest(unittest.TestCase):
