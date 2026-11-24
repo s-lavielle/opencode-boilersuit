@@ -24,6 +24,8 @@ Prérequis sur l'hôte :
 | `imap-draft-mcp` (module `mail-imap`, en retest) | 0.2.0 | non — installé au build (voir § 2.4 et § 5) |
 | Binaire `github-mcp-server` (module `github`) | 2.2.0 | non — téléchargé et vérifié au build (voir § 2.7) |
 | Thunderbird + extension « MCP Server » + binaire `thunderbird-mcp` | Thunderbird 140 ESR / MCP 0.1.1 | non (voir § 2.5 et § 5) |
+| Binaire `gortex` (module `gortex`) | 0.64.11 | non — installé au build (voir § 2.8) |
+| Clé MCP Penpot (module `penpot`) | — | non (voir § 2.9 et § 5) |
 | Jeton d'accès GitLab (PAT, scope `api`) | — | non (voir § 5) |
 | Jeton d'accès GitHub (PAT) | — | non (MCP GitHub, voir § 2.7) |
 | Clés API des fournisseurs de modèles (MiMo, OVHcloud) | — | oui (modèles IA) |
@@ -62,15 +64,15 @@ avec X11 conviennent, à adapter aux paquets.
 | iproute2 (`ss`) | allocation des ports | `sudo apt install iproute2` | `ss -ltn` |
 | Python 3.13+ et `venv` | runner MCP du mode classique | `sudo add-apt-repository ppa:deadsnakes/ppa && sudo apt install python3.13 python3.13-venv` | `python3.13 --version` |
 | `jsonschema` (Python) | validation du contexte projet (`validate-context`) | `python3 -m pip install --user 'jsonschema[format]'` | `python3 -c "import jsonschema"` |
-| bash, coreutils, gawk | commande `boilersuit` (et ancien script bash) | installés par défaut | — |
+| bash, coreutils, gawk | commande `boilersuit` | installés par défaut | — |
 
 Points à ne pas oublier :
 
 * l'utilisateur doit pouvoir lancer `docker` (groupe `docker` ou équivalent) ;
 * Docker doit être démarré ;
-* Python **3.13 minimum** est requis par `project-runner/pyproject.toml` ;
-* Python **3.13 minimum** est requis par `project-runner/pyproject.toml` ;
-  le `python3` système exécute la commande `boilersuit`, dont la
+* Python **3.13 minimum** est requis par `project-runner/pyproject.toml` et
+  `host-runner/pyproject.toml` ;
+* le `python3` système exécute la commande `boilersuit`, dont la
   validation du contexte projet requiert la bibliothèque `jsonschema`
   (l'extra `format` active les contrôles URI et email) ;
 * Ces prérequis Python ne concernent que le **mode classique** (défaut) :
@@ -83,7 +85,10 @@ Docker.
 ### 1.2 Session graphique (X11)
 
 Chromium (Playwright) tourne dans le conteneur et affiche ses fenêtres sur le
-bureau de l'hôte. Le montage suivant de `compose.yaml` en dépend :
+bureau de l'hôte. Le montage suivant en dépend — il vit dans le fragment
+Compose du module `playwright` (`modules/playwright/compose.yaml`, avec les
+variables `DISPLAY`/`XAUTHORITY` et le profil seccomp), fusionné à
+l'exécution :
 
 ```yaml
 - ${XAUTHORITY}:/tmp/.Xauthority:ro
@@ -129,6 +134,7 @@ Compose injecte ces fichiers dans le conteneur. Les créer dans
 | `~/.config/opencode/github-mcp.env` | `MCP_GITHUB_TOKEN=ghp_…` | PAT GitHub (voir § 2.7) | non (MCP GitHub) |
 | `~/.config/opencode/mailmini-mcp.env` | `IMAP_HOST=…`, `IMAP_USER=…`, `IMAP_PASS=…` | identifiants IMAP (mot de passe d'application de préférence) | non (MCP mailmini, voir § 2.3) |
 | `~/.config/opencode/imap-mcp.env` | `EMAIL_CREDENTIALS=adresse:mot-de-passe:hôte-imap` | identifiants IMAP (mot de passe d'application de préférence) | non (MCP mail-imap, voir § 2.4) |
+| `~/.config/opencode/penpot-mcp.env` | `PENPOT_MCP_KEY=…` | clé MCP personnelle Penpot | non (MCP Penpot, voir § 2.9) |
 
 Création :
 
@@ -139,11 +145,16 @@ printf 'OVH_AI_ENDPOINTS_ACCESS_TOKEN=%s\n' 'votre-cle' > ~/.config/opencode/ovh
 chmod 600 ~/.config/opencode/*.env
 ```
 
-⚠️ Les deux premiers fichiers sont déclarés **obligatoires** dans
-`compose.yaml` : sans eux, toute commande Compose échoue. Même avec une seule
-clé valide, les créer tous les deux (une valeur vide suffit pour celui non
-utilisé, ou retirer la ligne correspondante de `compose.yaml` et de
-`config/opencode.jsonc` — voir § 5).
+⚠️ Les deux premiers fichiers sont déclarés **obligatoires** dans le
+`compose.yaml` de base : sans eux, toute commande Compose échoue. Même avec
+une seule clé valide, les créer tous les deux (une valeur vide suffit pour
+celui non utilisé, ou retirer la ligne correspondante de `compose.yaml` et
+le bloc `providers` de `config/opencode.jsonc` — voir § 5).
+
+Les fichiers des modules (`gitlab-mcp.env`, `github-mcp.env`,
+`mailmini-mcp.env`, `imap-mcp.env`, `penpot-mcp.env`) sont déclarés dans les
+fragments Compose des modules (`modules/<nom>/compose.yaml`, `required:
+false`) : ils ne sont injectés que pour les modules actifs.
 
 Ces fichiers ne sont **jamais** versionnés. Ne jamais afficher leur contenu.
 
@@ -168,10 +179,10 @@ Les runners MCP du **mode classique** s'exécutent sur l'hôte via leur
 venv propre : `project-runner/.venv/bin/python` (commandes dans le
 conteneur applicatif) et `host-runner/.venv/bin/python` (alias de
 commandes hôtes pré-déclarées, si le module `host-runner` est activé).
-Ces chemins sont préférés par la commande `boilersuit`, par
-`socket_server.py` et par l'ancien script bash déprécié, avec repli sur
-le `python3` courant si le venv est absent. Les créer une fois **par
-checkout** (y compris les worktrees de test) :
+Ces chemins sont préférés par la commande `boilersuit` et par
+`socket_server.py`, avec repli sur le `python3` courant si le venv est
+absent. Les créer une fois **par checkout** (y compris les worktrees de
+test) :
 
 ```bash
 python3.13 -m venv project-runner/.venv
@@ -234,8 +245,9 @@ Prérequis :
 
 Aucune installation manuelle : `modules/mail-mini/image/install.sh`
 clone le dépôt amont au **commit épinglé** (le SHA sert d'empreinte
-d'intégrité, vérifiée par git), le compile (`tsc`) et l'installe dans
-`/opt/mailmini` — uniquement si le module est actif au build.
+d'intégrité, vérifiée par git), l'installe (`npm ci`) et le compile
+(`npm run build`) dans `/opt/mailmini` — uniquement si le module est
+actif au build.
 
 Pour une mise à jour : changer `COMMIT` dans
 `modules/mail-mini/image/install.sh`, puis rebâtir l'image (`build`) — le
@@ -407,10 +419,11 @@ dialogué…) : voir le README du projet amont.
 
 ### 2.6 Adapter la configuration à son GitLab (si MCP GitLab)
 
-L'URL de l'API GitLab est écrite dans `config/opencode.jsonc`
-(`GITLAB_API_URL`, instance `gitlab.makina-corpus.net`). Pour une autre
-instance, l'adapter dans le **template** avant la première création d'instance
-(ou dans la copie de chaque instance, puis `restart`).
+L'URL de l'API GitLab est écrite dans `modules/gitlab/mcp.jsonc`
+(`GITLAB_API_URL`, instance `gitlab.makina-corpus.net`), recopiée dans la
+région générée `// BEGIN modules` de `config/opencode.jsonc`. Pour une autre
+instance, l'adapter dans le module puis régénérer la configuration de
+l'instance (`./boilersuit asset generate <projet>` ou `sync`) et `restart`.
 
 Créer son jeton sur GitLab : avatar → Edit profile → Access tokens → Add new
 token, scope `api`, puis le stocker dans
@@ -504,6 +517,69 @@ conteneur et teste le jeton contre l'API REST GitHub
 
 Ajouter `--gh-host <url>` (ou la variable `GITHUB_HOST`) à la commande
 du serveur dans `modules/github/mcp.jsonc`, puis `restart` l'instance.
+
+### 2.8 MCP Gortex (module `gortex`, optionnel)
+
+Le MCP `gortex` est le graphe de connaissance du code du dépôt
+([zzet/gortex](https://github.com/zzet/gortex)) : il indexe le dépôt en
+graphe — exploration, relations entre symboles, blast radius (« si je
+change ça, qu'est-ce qui casse ? ») — et remplace plusieurs lectures de
+fichiers. Méthode d'usage : `modules/gortex/rules/usage.md`.
+
+```text
+OpenCode ──stdio──▶ gortex (MCP) ──▶ graphe indexé du dépôt
+```
+
+#### Binaire (installé au build)
+
+Aucune installation manuelle : `modules/gortex/image/install.sh`
+télécharge l'archive de la release **épinglée** (`GORTEX_VERSION`,
+actuellement `0.64.11`), vérifie son empreinte SHA256 (checksums de la
+release) et installe `/usr/local/bin/gortex` — uniquement si le module
+est actif au build. Pour une mise à jour : changer `GORTEX_VERSION`
+dans le script, puis rebâtir l'image (`build`) — le changement reste
+tracé dans Git.
+
+#### Activation et vérification
+
+```bash
+./boilersuit asset enable <projet> gortex --type module
+./boilersuit build <projet> && ./boilersuit restart <projet>
+```
+
+Aucun secret, aucun montage Compose. Pas de `check.sh` dédié : vérifier
+la connexion du serveur avec `./boilersuit status <projet>`.
+
+### 2.9 MCP Penpot (module `penpot`, optionnel)
+
+Le MCP `penpot` accède aux **maquettes Penpot** en lecture et en écriture,
+via le MCP distant officiel de l'instance Penpot (`design.penpot.app`).
+Usage : `modules/penpot/rules/usage.md` et `session-penpot.md`.
+
+#### Clé MCP personnelle
+
+Activer le MCP dans Penpot (votre compte → Intégrations → MCP Server),
+puis copier la clé dans le fichier de credentials :
+
+```bash
+printf 'PENPOT_MCP_KEY=%s\n' 'votre-cle' \
+  > ~/.config/opencode/penpot-mcp.env
+chmod 600 ~/.config/opencode/penpot-mcp.env
+```
+
+⚠️ `~/.config/opencode/penpot-mcp.env` est un secret : ne jamais le
+versionner ni en afficher le contenu (`cat` interdit).
+
+#### Activation et vérification
+
+```bash
+./boilersuit asset enable <projet> penpot --type module
+./boilersuit restart <projet>
+./boilersuit diagnose <projet>
+```
+
+Le diagnostic vérifie la présence de `PENPOT_MCP_KEY` dans le conteneur
+et teste la clé contre le serveur MCP Penpot (`modules/penpot/check.sh`).
 
 ## 3. Premier démarrage
 
@@ -618,34 +694,48 @@ Sans MCP mailimap (ni MCP mail-imap) :
   `~/.config/opencode/imap-mcp.env` (prérequis non bloquants —
   `required: false` côté Compose) ;
 * ne pas activer les modules `mail-mini` et `mail-imap` : leurs
-  `image/install.sh` ne s'exécutent alors pas au build de l'image ;
-* dans `config/opencode.jsonc`, retirer les blocs `mailmini` et
-  `mail-imap` de `mcp.servers`.
+  `image/install.sh` ne s'exécutent alors pas au build de l'image, et
+  leurs serveurs MCP (blocs `mailmini` et `mail-imap`) restent absents de
+  la région générée `// BEGIN modules` de `config/opencode.jsonc`.
 
 Sans Thunderbird MCP :
 
-* dans `compose.yaml`, retirer les deux montages :
-  `${HOME}/thunderbird-mcp:/opt/thunderbird-mcp:ro` et
-  `${HOME}/.thunderbird-mcp-auth:/tmp/opencode-home/.thunderbird-mcp-auth:ro`
-  (sinon Docker crée des répertoires vides à la place des fichiers, et le MCP
-  Thunderbird ne peut pas démarrer) ;
-* dans `config/opencode.jsonc`, retirer le bloc `thunderbird` de `mcp.servers`.
+* ne pas activer le module `thunderbird` : ses deux montages
+  (`${HOME}/thunderbird-mcp:/opt/thunderbird-mcp:ro` et
+  `${HOME}/.thunderbird-mcp-auth:/tmp/opencode-home/.thunderbird-mcp-auth:ro`)
+  vivent dans son fragment Compose `modules/thunderbird/compose.yaml`, qui
+  n'est pas fusionné tant que le module est inactif (sinon Docker crée des
+  répertoires vides à la place des fichiers, et le MCP Thunderbird ne peut
+  pas démarrer) — son bloc `thunderbird` MCP reste absent de la région
+  générée.
 
 Sans MCP GitLab :
 
-* dans `config/opencode.jsonc`, retirer le bloc `gitlab` de `mcp.servers` ;
-* ne pas créer `~/.config/opencode/gitlab-mcp.env` (optionnel dans
-  `compose.yaml`).
+* ne pas activer le module `gitlab` : bloc `gitlab` MCP et injection de
+  `gitlab-mcp.env` suivent l'activation du module ;
+* ne pas créer `~/.config/opencode/gitlab-mcp.env`.
 
 Sans fournisseur OVHcloud (ou MiMo) :
 
-* retirer le fichier correspondant des `env_file` de `compose.yaml` ;
+* retirer le fichier correspondant des `env_file` du `compose.yaml` de
+  base ;
 * retirer le bloc `providers` correspondant de `config/opencode.jsonc` ;
   le modèle par défaut (`model`) doit rester défini sur un fournisseur
   configuré.
 
-Pour les instances déjà créées, appliquer les mêmes modifications dans la
-copie locale `opencode-home/<instance>/.config/opencode/opencode.jsonc` puis
+Pour les instances déjà créées, désactiver les modules concernés puis
+redémarrer — les blocs MCP et les montages Compose sont régénérés à partir
+des modules actifs, jamais édités à la main :
+
+```bash
+./boilersuit asset disable <projet> mail-mini mail-imap thunderbird gitlab --type module
+./boilersuit restart <projet>
+```
+
+(Seuls les modules réellement activés sont à lister ; `./boilersuit asset
+list <projet> --type module` donne l'état.) Les ajustements de fournisseurs
+(`providers`), eux, se font dans la copie locale
+`opencode-home/<instance>/.config/opencode/opencode.jsonc`, puis
 `./boilersuit restart <projet>`.
 
 ## 6. Mises à jour
