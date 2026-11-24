@@ -983,8 +983,10 @@ CMD ["opencode", "serve", "--hostname", "0.0.0.0", "--port", "4096"]
 
 Les étapes propres aux modules (MCP, navigateurs…) ne sont plus dans le
 Dockerfile : le build arg `MODULES` sélectionne les `image/install.sh`
-des modules actifs, exécutés après le cœur. Par défaut, tous les modules
-sont installés (voir [Modules](#modules-fonctionnalités-activables)).
+des modules actifs, exécutés après le cœur. `boilersuit build` ne passe
+que les modules actifs ; lancé à la main, le build garde un défaut
+historique (`gitlab mail-mini mail-imap playwright project-runner`).
+Voir [Modules](#modules-fonctionnalités-activables).
 
 Le port et le projet réellement utilisés sont fournis par `compose.yaml` et `boilersuit`.
 
@@ -1251,8 +1253,8 @@ Ne pas afficher le contenu du fichier d'authentification.
 # Gestion des projets
 
 La commande `./boilersuit` est l'interface principale pour gérer
-les instances OpenCode. L'ancien script bash `./boilersuit` est
-déprécié (voir [« Commande : Python »](#commande-boilersuit)).
+les instances OpenCode. L'ancien script bash `./opencode-project` a été
+supprimé (voir [« Commande `boilersuit` »](#commande-boilersuit)).
 
 La syntaxe générale est :
 
@@ -1309,12 +1311,10 @@ dans `project_context`.
 * Le runner MCP du mode classique exige son environnement Python propre
   à chaque checkout (voir [INSTALL.md](INSTALL.md) § 2.2) ; le mode
   container s'en passe (image d'outillage, voir plus bas).
-* Divergence connue : quand Docker est absent, le libellé de l'erreur
-  diffère entre les deux commandes (les codes de sortie sont identiques).
 
-**Fin de transition.** Le script bash déprécié sera supprimé ; le nom
-`./boilersuit` ne sera conservé, le cas échéant, que comme lanceur
-de la version Python.
+**Transition terminée.** L'ancien script bash `./opencode-project` a été
+supprimé ; `./boilersuit` est le lanceur de l'implémentation Python
+(`tools/`).
 
 ---
 
@@ -2061,11 +2061,12 @@ Le résultat doit correspondre au projet monté dans l'instance.
 docker compose exec opencode opencode mcp list
 ```
 
-Résultat attendu :
+Résultat attendu : un serveur `connected` par module actif de
+l'instance, par exemple :
 
 ```text
 ✓ gitlab          connected
-✓ penpot          connected
+✓ github          connected
 ✓ mailmini        connected
 ```
 
@@ -2609,7 +2610,6 @@ compose.yaml
 Dockerfile
 README.md
 .gitignore
-opencode-project
 boilersuit
 config/opencode.jsonc
 skills/
@@ -2742,6 +2742,12 @@ imap-draft-mcp (module `mail-imap`, en retest) :
 0.2.0
 ```
 
+github-mcp-server (module `github`) :
+
+```text
+2.2.0
+```
+
 Thunderbird (module `thunderbird`, optionnel) :
 
 ```text
@@ -2758,8 +2764,11 @@ MCP configurés :
 
 ```text
 GitLab
+GitHub
 mailmini
 mail-imap (en retest)
+Penpot (optionnel)
+Thunderbird (optionnel)
 ```
 
 Port de base :
