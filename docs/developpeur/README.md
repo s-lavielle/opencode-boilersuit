@@ -7,12 +7,14 @@
 > [../concepts.md](../concepts.md).
 > Première rédaction : 2026-11-24.
 
-Sommaire — guides à venir :
+Sommaire :
 
+- [skill-repositories.md](skill-repositories.md) — le registre des
+  repositories de skills connus (découverte, futur import) ;
 - `ajouter-un-asset.md` — créer une règle, un skill ou un module
-  (frontmatter, `depends`, activation) ;
+  (frontmatter, `depends`, activation) — à venir ;
 - `architecture.md` — l'outillage (`tools/`), les régions générées, les
-  tests.
+  tests — à venir.
 
 En attendant, deux ressources existent déjà :
 
