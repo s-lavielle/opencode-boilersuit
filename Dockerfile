@@ -61,7 +61,8 @@ RUN curl -fsSL \
 # ne construire que les modules actifs garde l'image minimale et le cache
 # Docker efficace (la couche cœur ci-dessus n'est jamais rebâtie).
 #
-# Par défaut, tous les modules sont installés (comportement historique).
+# Par défaut (build à la main), l'ensemble historique ci-dessus est
+# installé ; `boilersuit build` ne passe que les modules actifs.
 # ---------------------------------------------------------------------------
 
 ARG MODULES="gitlab mail-mini mail-imap playwright project-runner"
