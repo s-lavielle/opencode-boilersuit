@@ -8,7 +8,9 @@
 > conception « dépendances par capacité » (non implémentée).
 > Mise à jour : 2026-11-20 — diagnostic des « en attente » et pré-check
 > de démarrage. Mise à jour : 2026-11-21 — prompt interactif partagé
-> (`common/prompt.py`), migration du pré-check prévue.
+> (`common/prompt.py`), migration du pré-check prévue. Mise à jour :
+> 2026-11-24 — la conception « dépendances par capacité » est remplacée
+> par le modèle « compétences » (non implémenté).
 
 ## En bref
 
@@ -156,81 +158,76 @@ l'instance réelle de refonte-stgs (2026-11-11).
   `contexte-projet.md`) : le `_ask` de `precheck.py` y migrera à
   l'atterrissage de la branche, pour un seul patron de saisie.
 
-## Évolution conçue : dépendances par capacité (2026-11-19, non implémentée)
+## Évolution conçue : compétences (2026-11-24, non implémentée)
 
-> Conception validée en discussion le 2026-11-19. **Non implémentée** :
-> aucun code ne la couvre encore. Documentée pour être retrouvée à
-> l'implémentation.
+> Conception validée le 2026-11-24, **en remplacement** de l'ancienne
+> « dépendances par capacité » (2026-11-19) : grammaire à trois segments,
+> contrats et raffinement ont été écartés le 2026-11-24 — beaucoup pour
+> le besoin réel. Non implémentée : aucun code ne la couvre encore.
+> Documentée pour être retrouvée à l'implémentation.
 
 ### Pourquoi
 
-`depends.modules` nomme une **implémentation** (un module = un MCP) :
-remplacer le MCP par un équivalent casse les consommateurs, alors que
-leur besoin est « lire du mail », pas « utiliser thunderbird ». Trois
-altitudes de dépendance — prendre la plus basse qui reste honnête :
+Regrouper les modules par **catégorie fonctionnelle**. Deux modules qui
+exposent le même type de service (deux `mailer`, deux `forge`) n'ont
+aucun intérêt à être activés ensemble ; à l'inverse, un projet
+n'utilise ni GitHub ni GitLab mais **une** forge. Le consommateur
+(profil, règle, skill) a besoin de « une forge », pas de « module
+gitlab ». Et un module peut couvrir **plusieurs** compétences
+(`thunderbird` = `mailer` + `agenda`) : la relation est N-N.
 
-| Tier | Vocabulaire | Exemple | Sens |
-|---|---|---|---|
-| Implémentation | `depends.modules` (inchangé) | `[mail-imap]` | ce module précis (quirks, plugin attaché) |
-| Produit | `produit.famille.verbe` | `gitlab.mr.get` | ce produit, n'importe quelle implémentation |
-| Transverse | `std.famille.verbe` | `std.mail.get` | ce besoin, n'importe quel produit |
+### Modèle
 
-### Grammaire des clés (figée)
+- **Compétence** : catégorie fonctionnelle (`forge`, `mailer`,
+  `agenda`…). Une étiquette, pas un contrat : pas de grammaire, pas de
+  portée, pas de raffinement.
+- **Dictionnaire** : `capabilities.yaml` (un par source), une entrée par
+  compétence — nom + description. Il fait foi pour les noms ; une
+  entrée se crée quand un consommateur ou un fournisseur en a besoin.
+- **Fournisseur** : chaque module déclare les compétences qu'il couvre
+  (une ou plusieurs).
+- **Consommateur** : un profil (et, au besoin, une règle ou un skill)
+  demande **des compétences** (« une forge, un mailer »), jamais un nom
+  de module.
 
-Toute clé a **exactement 3 segments** : `portée.famille.verbe`. Portée :
-`std` (réservé, contrat transverse) ou un produit déclaré ; famille :
-domaine ouvert (`mail`, `issue`, `mr`) ; verbe : `get`, `send`,
-`comment`… Joker `préfixe.*` (1 ou 2 segments), interdit en milieu.
-Alternance `|` côté consommateur seulement (`gitlab.* | github.*`).
+### Exclusivité et substitution (décision 2026-11-24)
 
-### Dictionnaire (`capabilities.yaml`, un par source)
+Deux modules couvrant la même compétence sont des **alternatives**.
+Activer un module dont une compétence est déjà couverte ne passe jamais
+silencieusement : **pas de refus nu, une proposition de substitution
+motivée** — expliquer le point de conflit (« `A` couvre déjà `mailer` »),
+proposer de remplacer `A` par `B`, et dire ce que la substitution
+implique. Cas du module multi-compétences : remplacer un `mailer` +
+`agenda` par un simple `mailer` laisse `agenda` à couvrir — le dire. Le
+refus reste possible (l'utilisateur garde la main), mais il est motivé,
+jamais sec.
 
-- `scopes` : portées connues (`std` réservé + produits) — détection des
-  fautes de frappe dans les jokers. Les **familles restent ouvertes** :
-  pas d'énumération obligatoire d'une surface.
-- `capabilities` : une entrée par clé, **définie quand un consommateur
-  en a besoin** — elle porte le contrat (sémantique normalisée) que
-  tout raffinement engage à honorer.
-- `refines:` déclare les exceptions de raffinement.
+### Résolution (décision 2026-11-24)
 
-### Exigence et signature
+Une compétence demandée est satisfaite par un module qui la couvre :
 
-- consommateur : `depends.capabilities` (clés précises, jokers,
-  alternance) — jamais de nom d'outil ni de MCP dans la procédure, le
-  mapping outils reste dans le `rules/usage.md` du fournisseur ;
-- fournisseur : `provides` (clés précises et jokers — le joker est une
-  **promesse ouverte**, « je couvre toute la surface »), à signer **à la
-  plus basse portée honnête**. Exemple réel : `mail-imap` signe
-  `std.mail.get` (et les brouillons) mais **pas** `std.mail.send` (« jamais
-  d'envoi ») ; `thunderbird` signe `std.mail.*` ; `gitlab` signe
-  `gitlab.*` (MR, pipelines = concepts produits).
+- **un seul candidat** : activation automatique ;
+- **plusieurs candidats** : la question est posée à l'utilisateur
+  (jamais de choix deviné silencieusement).
 
-### Satisfaction et raffinement
+Le swap de fournisseur suit la règle de substitution ci-dessus : activer
+le nouveau propose de désactiver l'ancien. Les consommateurs ne
+cassent pas, puisqu'ils nomment des compétences, pas des modules.
 
-- exigence de famille `f.*` = « le type présent » : satisfaite par un
-  fournisseur qui réclame `f.*` ou signe au moins une clé de `f` ;
-- exigence de clé précise `k` : satisfaite par une signature de `k`, ou
-  d'un **raffinement** de `k`, ou d'une famille qui **couvre** `k` ;
-- alternance : satisfaite si au moins une branche l'est intégralement ;
-- raffinement **mécanique** par retrait de portée (`gitlab.issue.get`
-  raffine `std.issue.get`) ; `refines:` pour les exceptions
-  (`github.pr.get` → `std.change.get`) ; les familles produit-seulement
-  (`mr`) n'ont pas de contrepartie `std`. Un raffinement est une
-  **obligation de contrat**.
+### Ce qui disparaît de l'ancienne conception (« dépendances par capacité »)
 
-### Résolution
-
-Le swap de fournisseur ne casse aucun consommateur : `enable <nouveau>`
-puis `disable <l'ancien>`, sans `--cascade`, dès lors que les clés
-restent couvertes. « en attente » inchangé. Points de choix **posés à
-l'utilisateur** (jamais devinés) : fournisseur quand plusieurs couvrent
-une clé, branche d'alternance à provisionner ; message d'erreur par
-branche. Fournisseurs multiples pour une même clé : autorisés, avec
-avertissement (le routage se fait par le contexte projet et les règles
-des fournisseurs).
+- `depends.modules` (dépendance à une implémentation précise) est
+  **supprimé** : tout passe par les compétences ; un besoin ciblé
+  (« ce module précis et pas un autre ») se note dans la procédure de
+  l'asset, pas dans le manifeste.
+- La grammaire `portée.famille.verbe`, les jokers `préfixe.*`,
+  l'alternance `|`, les contrats de `capabilities.yaml` et le
+  raffinement (`refines:`) : la compétence est une étiquette, pas un
+  contrat.
 
 ### Migration
 
-Non cassante : `depends.modules` reste lu tel quel ; les modules
-remplissent `provides:` progressivement ; les consommateurs migrent
-vers `depends.capabilities` quand on y touche.
+Non cassante : `depends.modules` reste lu tant que des manifestes en
+portent ; les modules déclarent leurs compétences progressivement ; les
+profils migrent de la désignation par module vers la désignation par
+compétence à mesure.
