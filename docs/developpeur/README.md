@@ -1,0 +1,21 @@
+# Guides contributeur
+
+> Public : **contributeurs** — développeurs du code d'opencode-boilersuit
+> ou auteurs d'éléments ajoutés à l'outil (règles, skills, modules,
+> fragments de settings). Les guides utilisateurs sont dans
+> [../utilisateur/](../utilisateur/) ; le vocabulaire est partagé :
+> [../concepts.md](../concepts.md).
+> Première rédaction : 2026-11-24.
+
+Sommaire — guides à venir :
+
+- `ajouter-un-asset.md` — créer une règle, un skill ou un module
+  (frontmatter, `depends`, activation) ;
+- `architecture.md` — l'outillage (`tools/`), les régions générées, les
+  tests.
+
+En attendant, deux ressources existent déjà :
+
+- la **knowledge technique** : `agent/knowledge/project/` — architecture
+  d'exécution, système de dépendances, worktrees, profils de session… ;
+- la **référence technique** : [README.md](../../README.md).

@@ -24,6 +24,12 @@ Le **Thunderbird MCP** (accès aux emails, contacts et calendriers *via* Thunder
 > prérequis (outils de l'hôte, session graphique, jetons), installation pas à
 > pas, vérifications et dépannages.
 
+> **Documentation :** voir [docs/](docs/index.md) — glossaire des notions
+> ([concepts.md](docs/concepts.md)) et guides, avec deux entrées distinctes :
+> [utilisateurs](docs/utilisateur/README.md) et
+> [contributeurs](docs/developpeur/README.md). Ce README reste la référence
+> technique détaillée.
+
 ---
 
 # Configuration
