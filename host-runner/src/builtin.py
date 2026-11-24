@@ -1,6 +1,6 @@
 """Alias de confiance `boilersuit.*` (tier embarqué, non modifiable par le projet).
 
-Famille de confiance de la CLI `boilersuit`, en trois tiers :
+Famille de confiance de la CLI `boilersuit`, en quatre tiers :
 
 - lecture (toujours autorisée) : `list`, `validate-context`,
   `asset list|info`, `worktree list|status` ;
@@ -8,6 +8,9 @@ Famille de confiance de la CLI `boilersuit`, en trois tiers :
   actions à jeton `reserve|activate|restore|release|force` — pour ces
   dernières, c'est webtest.py (côté CLI) qui valide le jeton, source
   unique de vérité du verrou de test ;
+- effet visible borné : `web.open` — ouvre une URL http(s) dans le
+  navigateur par défaut de l'hôte (le lanceur relaie vers le démon
+  d'ouverture, tools/urlrelay.py), journaux oblige ;
 - jamais exposés : `start`, `restart`, `stop`, `forget`, `sync`, `build`,
   `asset enable|disable|generate`, `profile enable|disable`, `outillage`,
   `runtime`, `mcp` — vie de l'instance et auto-modification de sa
@@ -157,6 +160,15 @@ BUILTIN_SPECS: dict[str, dict] = {
         {
             **_PROJECT,
             "owner": {"description": "Label de la session détentrice.", "required": True, "pattern": OWNER_PATTERN, "flag": "--owner"},
+        },
+    ),
+
+    # --- tier 3 : effet visible borné (ouverture d'une page) ---
+    "boilersuit.web.open": _spec(
+        "Ouvre une URL http(s) dans le navigateur par défaut de l'hôte.",
+        [LAUNCHER, "open-url", "{url}"],
+        {
+            "url": {"description": "URL http(s) à ouvrir.", "required": True, "pattern": r"^https?://\S+$"},
         },
     ),
 }

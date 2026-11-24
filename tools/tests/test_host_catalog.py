@@ -207,8 +207,21 @@ class BuiltinTest(unittest.TestCase):
                     self.assertTrue(param.internal)
                     self.assertTrue(param.required)
 
+    def test_web_open_n_accepte_que_des_urls_http(self):
+        """Ouverture de page : http(s) seulement, refusée sinon avant exécution."""
+        alias = builtin.BUILTIN["boilersuit.web.open"]
+        url = alias.params["url"]
+
+        self.assertEqual(url.validate("https://exemple.test/x"), "https://exemple.test/x")
+        self.assertEqual(url.validate("http://127.0.0.1:4096/auth/connect/t"),
+                         "http://127.0.0.1:4096/auth/connect/t")
+
+        for refused in ("ftp://exemple.test", "https://x y", "file:///etc/passwd", ""):
+            with self.assertRaises(catalog.CatalogError):
+                url.validate(refused)
+
     def test_tiers_exposes(self):
-        # Lecture et worktrees : exposés.
+        # Lecture, worktrees et ouverture de page : exposés.
         for name in (
             "boilersuit.list",
             "boilersuit.validate-context",
@@ -218,6 +231,7 @@ class BuiltinTest(unittest.TestCase):
             "boilersuit.worktree.add",
             "boilersuit.worktree.reserve",
             "boilersuit.worktree.force",
+            "boilersuit.web.open",
         ):
             self.assertIn(name, builtin.BUILTIN)
 

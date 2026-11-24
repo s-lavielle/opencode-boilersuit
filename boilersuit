@@ -24,6 +24,43 @@ if [ "${1:-}" = "runtime" ]; then
   exec python3 "$SCRIPT_DIR/tools/cli/__main__.py" "$@"
 fi
 
+# Relais d'ouverture d'URL (tools/urlrelay.py / tools/urlrelayd.sh) : le
+# démon tourne sur l'hôte et appelle xdg-open — c'est lui qui ouvre les
+# pages quand la commande s'exécute dans un conteneur (mode container).
+# Il se pilote depuis l'hôte seulement : jamais depuis l'image
+# d'outillage (OPENCODE_OUTILLAGE=1), où l'on n'est pas sur l'hôte.
+URLRELAY_DIR="$SCRIPT_DIR/opencode-home/url-relay"
+URLRELAY_PID="$URLRELAY_DIR/daemon.pid"
+URLRELAY_LOG="$URLRELAY_DIR/daemon.log"
+
+urlrelay_running() {
+  [ -f "$URLRELAY_PID" ] && kill -0 "$(cat "$URLRELAY_PID" 2>/dev/null)" 2>/dev/null
+}
+
+start_urlrelay() {
+  [ "${OPENCODE_OUTILLAGE:-}" = "1" ] && return 0
+  urlrelay_running && return 0
+  mkdir -p "$URLRELAY_DIR"
+  nohup bash "$SCRIPT_DIR/tools/urlrelayd.sh" "$URLRELAY_DIR" "$URLRELAY_LOG" \
+    >>"$URLRELAY_LOG" 2>&1 &
+  echo $! > "$URLRELAY_PID"
+}
+
+stop_urlrelay() {
+  [ "${OPENCODE_OUTILLAGE:-}" = "1" ] && return 0
+  if urlrelay_running; then
+    kill "$(cat "$URLRELAY_PID" 2>/dev/null)" 2>/dev/null || true
+  fi
+  rm -f "$URLRELAY_PID"
+}
+
+# Le démon accompagne la stack : démarré quand elle démarre (et pour
+# pair, qui en a besoin même sans redémarrage), arrêté quand elle s'arrête.
+case "${1:-}" in
+  start|restart|pair) start_urlrelay ;;
+  stop|forget) stop_urlrelay ;;
+esac
+
 # Mode d'exécution : OPENCODE_PROJECT_RUNTIME (forcage ponctuel) prime,
 # puis la préférence enregistrée du checkout (commande `runtime`), puis
 # host. Garder en phase avec common/runtime.py (RUNTIME_FILE).

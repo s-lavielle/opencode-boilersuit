@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import re
 import shutil
-import subprocess
 import sys
 from pathlib import Path
 
@@ -21,10 +20,11 @@ from instance.envfile import write_env
 from instance.home import init_project_home
 from instance.ports import forget_project
 from runner.health import check_modules, wait_for_server
-from runner.hostcall import HostCallError, call_host_run
 from runner.lifecycle import start_host_runner, start_runner, stop_host_runner, stop_runner
 
 from cli.commands.sync import sync_common_config
+
+import urlrelay
 
 
 def _warn_if_foreign_container(compose: Compose, inst) -> None:
@@ -254,62 +254,11 @@ def _pair_link(output: str) -> str | None:
     return None
 
 
-def _open_in_browser(url: str) -> tuple[bool, str]:
-    """Tente d'ouvrir l'URL dans le navigateur par défaut (`xdg-open`).
-
-    Retourne (ok, cause) : cause vide si ok, sinon ce qui a échoué — le
-    navigateur ne s'ouvre pas depuis n'importe quel environnement (runtime
-    container sans `xdg-open`, session SSH sans affichage…). Un
-    `xdg-open` toujours vivant après le délai est supposé avoir lancé le
-    navigateur (certains restent bloqués dessus).
-    """
-    try:
-        result = subprocess.run(
-            ["xdg-open", url],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            timeout=5,
-        )
-    except subprocess.TimeoutExpired:
-        return True, ""
-    except FileNotFoundError:
-        return False, "xdg-open absent de cet environnement"
-    except OSError as exc:
-        return False, f"xdg-open inexploitable : {exc}"
-    if result.returncode == 0:
-        return True, ""
-    return False, f"xdg-open en échec (code {result.returncode})"
-
-
-# Alias du catalogue projet (host-commands.yaml) qui ouvre une URL sur
-# l'hôte — même voie que les sessions (MCP host_run). Voir
-# config/host-commands.example.yaml.
-OPEN_URL_ALIAS = "ouvrir-url"
-
-
-def _open_via_host_runner(link: str, inst, project_dir: Path) -> tuple[bool, str]:
-    """Fait ouvrir l'URL par l'hôte via le host-runner (alias `ouvrir-url`).
-
-    En mode container, la CLI n'a pas de navigateur sous la main et l'hôte
-    n'est joignable que par ce relais d'alias pré-déclarés. Retourne
-    (ok, détail) ; détail décrit l'échec quand ok est faux.
-    """
-    try:
-        ok, text = call_host_run(
-            inst.host_runner_socket, OPEN_URL_ALIAS, str(project_dir), {"url": link}
-        )
-    except HostCallError as exc:
-        return False, str(exc)
-    return ok, text
-
-
-def _propose_open(link: str, inst, project_dir: Path) -> None:
+def _propose_open(link: str) -> None:
     """Propose d'ouvrir le lien d'appairage dans le navigateur par défaut.
 
-    Chaîne de repli : `xdg-open` de l'environnement courant (mode host),
-    puis le relais host-runner (mode container : seul l'hôte peut lancer le
-    navigateur), sinon message avec les causes et le lien à ouvrir
-    manuellement.
+    Chaîne (urlrelay.open_url) : `xdg-open` local, puis le relais démon
+    côté hôte — en mode container, seul l'hôte peut lancer le navigateur.
     """
     # Sans terminal interactif, ne jamais bloquer sur une question.
     if not sys.stdin.isatty():
@@ -321,19 +270,13 @@ def _propose_open(link: str, inst, project_dir: Path) -> None:
     if answer.strip() not in ("y", "Y"):
         return
 
-    ok, cause = _open_in_browser(link)
+    ok, detail = urlrelay.open_url(link)
     if ok:
-        success("Lien ouvert dans le navigateur.")
-        return
-
-    ok, detail = _open_via_host_runner(link, inst, project_dir)
-    if ok:
-        success("Lien ouvert dans le navigateur (relais host-runner).")
+        success(f"Lien ouvert ({detail}).")
         return
 
     warn("Impossible d'ouvrir le lien automatiquement.")
-    info(f"  cause locale : {cause}")
-    info(f"  relais host-runner : {detail}")
+    info(f"  cause : {detail}")
     info(f"Ouvrez-le manuellement : {link}")
 
 
@@ -355,5 +298,5 @@ def cmd_pair(project_dir: Path, extra_args: list[str]) -> int:
     link = _pair_link(output)
     if link:
         print()
-        _propose_open(link, inst, project_dir)
+        _propose_open(link)
     return 0

@@ -531,11 +531,13 @@ shell**.
 Deux sources d'alias :
 
 - la famille de confiance **`boilersuit.*`** (embarquée) : lecture
-  (`list`, `validate-context`, `asset list|info`, `worktree list|status`)
-  et gestion des worktrees (`worktree add|remove|close|prune` + actions à
-  jeton `reserve|activate|restore|release|force`). Les commandes de vie de
-  l'instance (`start`, `restart`, `sync`, `asset enable|disable`, …) ne
-  sont **jamais** exposées : elles restent humaines ;
+  (`list`, `validate-context`, `asset list|info`, `worktree list|status`),
+  gestion des worktrees (`worktree add|remove|close|prune` + actions à
+  jeton `reserve|activate|restore|release|force`) et ouverture de page
+  (`web.open` → `boilersuit open-url` : URL http(s) validée, relayée vers
+  le démon d'ouverture côté hôte, `tools/urlrelay.py`). Les commandes de
+  vie de l'instance (`start`, `restart`, `sync`, `asset enable|disable`,
+  …) ne sont **jamais** exposées : elles restent humaines ;
 - le catalogue **`host-commands.yaml`** à la racine du projet, édité par
   l'humain — chaque alias nomme un binaire, sa liste d'arguments avec
   placeholders `{param}`, et ses paramètres autorisés :

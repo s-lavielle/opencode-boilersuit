@@ -22,12 +22,12 @@ from common.paths import PROG, RUNNER_SRC_DIR
 KNOWN_COMMANDS = {
     "start", "stop", "restart", "status", "diagnose", "sync", "forget",
     "list", "validate-context", "hostcheck", "worktree", "pair", "build",
-    "asset", "profile", "outillage", "runtime",
+    "asset", "profile", "outillage", "runtime", "open-url",
 }
 
 # Ces commandes gèrent elles-mêmes leurs arguments (pas de <projet> obligatoire).
 SELF_ARGV_COMMANDS = {"list", "worktree", "asset", "profile", "outillage",
-                      "runtime"}
+                      "runtime", "open-url"}
 
 # Familles d'assets : anciennes commandes, remplacées par `asset`.
 OLD_ASSET_COMMANDS = {"rule", "skill", "module", "context"}
@@ -47,6 +47,8 @@ Commandes:
   list              Liste tous les projets gérés et leur statut
   diagnose          Diagnostique Docker, jeton GitLab et MCP
   pair              Génère un lien d'appairage pour connecter un client (Desktop, app)
+  open-url          Ouvre une URL dans le navigateur par défaut (relais hôte
+                    si la commande tourne dans un conteneur)
   sync              Synchronise la configuration commune et les assets actifs
   validate-context  Valide le contexte projet (code de retour non nul si incomplet)
   hostcheck         Valide le catalogue host-commands.yaml du projet (alias
@@ -186,6 +188,10 @@ def main(argv: list[str] | None = None) -> int:
             from cli.commands.lifecycle import cmd_pair
 
             return cmd_pair(project_dir, rest[1:])
+        if command == "open-url":
+            from cli.commands.web import cmd_open_url
+
+            return cmd_open_url(rest)
         if command == "status":
             from cli.commands.inspect import cmd_status
 
