@@ -70,6 +70,23 @@ entrées ci-dessus : les promotions candidates « composant = localisation
 exige une action ») — proposition, à ratifier avant d'en faire un
 principe.
 
+## Jargon interne non défini dans la doc d'installation (doc-gap)
+
+**Constaté** : 2026-11-24 (relecture utilisateur de la liste des
+étapes).
+
+L'étape « Passer le checkout en mode nominal (container) : image
+d'outillage » employait trois notions internes sans les définir ni dire
+l'action à faire : « ce n'est vraiment pas clair ». Corrigé par le
+commit `44494aa` (commandes nommées, « image d'outillage » définie en
+langage courant, au premier usage).
+
+**Pour la suite** : dans les docs destinées à être suivies pas à pas,
+toute commande est nommée telle quelle et **tout terme technique est
+défini à sa première occurrence**. Quatrième leçon de clarté du jour :
+à joindre aux promotions `style-doc` ci-dessus lors de la ratification —
+proposition, pas un principe écrit.
+
 ## Marqueurs de région dupliqués : « marqueurs introuvables » trompeur
 
 **Constaté** : 2026-11-21 (session saisie du contexte à l'activation,
