@@ -2,6 +2,7 @@
 
 > Première rédaction : 2026-11-24 (initiation de la documentation
 > utilisateur). Concerne `docs/`, `README.md`, `INSTALL.md`.
+> Mise à jour : 2026-11-24 — ajout du guide `developpeur/skill-repositories.md`.
 
 ## En bref
 
@@ -24,8 +25,9 @@ docs/
 │   └── README.md       sommaire (guides à venir : session-de-travail,
 │                       assets, depannage)
 └── developpeur/        guides pour contribuer à l'outil
-    └── README.md       sommaire (guides à venir : ajouter-un-asset,
-                        architecture)
+    ├── README.md       sommaire
+    └── skill-repositories.md  le registre des repositories de skills
+                        connus (découverte, futur import)
 ```
 
 ### Deux publics, deux entrées (décision, 2026-11-24)
