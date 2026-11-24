@@ -84,7 +84,7 @@ Chaque projet possède sa propre instance OpenCode.
 
 > Le module `thunderbird` (optionnel) ajoute la chaîne Thunderbird MCP :
 > OpenCode → binaire → extension Thunderbird (HTTP 127.0.0.1:45678) →
-> Thunderbird. Voir [INSTALL.md](INSTALL.md) § 2.5.
+> Thunderbird. Voir [modules/thunderbird/README.md](modules/thunderbird/README.md).
 
 Par exemple :
 
@@ -1109,7 +1109,7 @@ préférence). Ce fichier contient un secret et ne doit jamais être
 versionné. Ne jamais afficher son contenu avec `cat` ou une commande
 équivalente.
 
-Procédure détaillée : [INSTALL.md](INSTALL.md) § 2.3.
+Procédure détaillée : [modules/mail-mini/README.md](modules/mail-mini/README.md).
 
 ---
 
@@ -1167,7 +1167,7 @@ préférence). Ce fichier contient un secret et ne doit jamais être
 versionné. Ne jamais afficher son contenu avec `cat` ou une commande
 équivalente.
 
-Procédure détaillée : [INSTALL.md](INSTALL.md) § 2.4.
+Procédure détaillée : [modules/mail-imap/README.md](modules/mail-imap/README.md).
 
 ---
 
@@ -1234,7 +1234,7 @@ L'extension MCP Server doit être installée et active dans Thunderbird.
 Source : [`mareurs/thunderbird-mcp`](https://github.com/mareurs/thunderbird-mcp)
 (licence MIT) — la [release v0.1.1](https://github.com/mareurs/thunderbird-mcp/releases/tag/v0.1.1)
 contient `mcp-server.xpi` (extension) et `thunderbird-mcp-linux-x86_64`
-(binaire). Procédure détaillée : [INSTALL.md](INSTALL.md) § 2.5.
+(binaire). Procédure détaillée : [modules/thunderbird/README.md](modules/thunderbird/README.md).
 
 Le binaire doit être disponible :
 
