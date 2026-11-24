@@ -59,4 +59,5 @@ voir `errata.md`) :
   **mode classique** ; le mode container s'en passe — voir
   `architecture-outillage.md`, « Deux modes d'exécution ».
 
-Détail des installations : `INSTALL.md`.
+Détail des installations : `INSTALL-dev.md` (dépendances épinglées) et
+la documentation de chaque module (`modules/<nom>/README.md`).

@@ -63,8 +63,8 @@ garde les autres disponibles pour bascule ou retest.
 
 ## Déploiement
 
-Procédure : `INSTALL.md`, sections « MCP mailimap » (`mailmini`),
-« MCP mail-imap » (retest),
+Procédure : `modules/mail-mini/README.md` (`mailmini`),
+`modules/mail-imap/README.md` (retest),
 § 2.5 (thunderbird). Résumé : fichier d'identifiants hôte →
 `boilersuit asset enable <projet> mail-mini --type module` → `build` →
 `restart` → `diagnose` (le `check.sh` du module valide variables et

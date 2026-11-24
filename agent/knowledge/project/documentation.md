@@ -49,19 +49,25 @@ l'entrée de l'autre public quand le lecteur pourrait en avoir besoin.
 | Document | Rôle |
 |---|---|
 | `README.md` | Référence technique détaillée (architecture, commandes, MCP, configuration). |
-| `INSTALL.md` | Déploiement nominal pas à pas : prérequis hôtes, installation, vérifications, dépannages. Aucun Python, aucune installation manuelle de modules. |
+| `INSTALL.md` | Installation du **socle** pas à pas : prérequis hôtes, jetons des fournisseurs, mode nominal, démarrage, vérifications, dépannages socle. Rien sur les modules. |
 | `INSTALL-dev.md` | Développement de l'outil et maintien : ancien mode `host` (Python, venvs), sandboxes sans Docker, dépendances épinglées des modules. |
+| `modules/<nom>/README.md` | Documentation de chaque **élément optionnel** : ce qu'il fait, activation, prérequis, identifiants, vérification, dépannage, désactivation. |
 | `docs/` | Documentation utilisateur et contributeur ; digère progressivement le README en renvoyant vers lui pour le détail. |
 
 ### Conventions
 
+- **Modèle socle / éléments optionnels** (décision, 2026-11-24) : le
+  **socle** est le minimum pour que l'outil fonctionne ; tout ce qui
+  s'active ou se désactive à la demande est un **élément optionnel**
+  (les modules), relevant de la **configuration** — documenté dans
+  l'élément lui-même (`modules/<nom>/README.md`), jamais dans
+  l'installation.
 - **Deux INSTALL distinctes** (décision, 2026-11-24) : `INSTALL.md` ne
-  contient que le parcours nominal — ce qui exige un geste sur l'hôte ;
-  le volet développement (Python, venvs, dépendances épinglées) vit dans
-  `INSTALL-dev.md`. Corollaire : **une liste de prérequis n'exige que des
-  actions** — les composants installés automatiquement (binaires de
-  modules dans l'image) sont décrits à part, jamais dans les prérequis
-  (voir `errata.md`).
+  contient que le socle ; le volet développement (Python, venvs,
+  dépendances épinglées) vit dans `INSTALL-dev.md`. Corollaire : **une
+  liste de prérequis n'exige que des actions** — les composants
+  installés automatiquement (binaires de modules dans l'image) sont
+  décrits à part, jamais dans les prérequis (voir `errata.md`).
 - **Dérogation « En bref » / « En détail » sur les INSTALL** (décision,
   2026-11-24) : la règle `style-doc` « En bref avant En détail » ne
   s'applique pas aux documents d'installation — un parcours pas à pas
