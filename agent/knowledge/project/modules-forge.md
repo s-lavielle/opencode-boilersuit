@@ -76,6 +76,7 @@ question ; les deux règles doivent rester alignées.
 
 ## Installation et usage
 
-Procédure complète : `INSTALL.md` § 2.5 (GitLab) et § 2.6 (GitHub) —
+Procédure complète : `INSTALL.md`, sections « Adapter la configuration à
+son GitLab » et « MCP GitHub » —
 activation avec `--cascade`, déclaration du dépôt, jeton, build,
 diagnostic, mise à jour, GitHub Enterprise. Ne pas dupliquer ici.

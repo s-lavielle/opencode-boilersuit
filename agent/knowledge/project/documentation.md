@@ -46,7 +46,8 @@ l'entrée de l'autre public quand le lecteur pourrait en avoir besoin.
 | Document | Rôle |
 |---|---|
 | `README.md` | Référence technique détaillée (architecture, commandes, MCP, configuration). |
-| `INSTALL.md` | Déploiement pas à pas : prérequis, installation, vérifications, dépannages. |
+| `INSTALL.md` | Déploiement nominal pas à pas : prérequis hôtes, installation, vérifications, dépannages. Aucun Python, aucune installation manuelle de modules. |
+| `INSTALL-dev.md` | Développement de l'outil et maintien : ancien mode `host` (Python, venvs), sandboxes sans Docker, dépendances épinglées des modules. |
 | `docs/` | Documentation utilisateur et contributeur ; digère progressivement le README en renvoyant vers lui pour le détail. |
 
 ### Conventions

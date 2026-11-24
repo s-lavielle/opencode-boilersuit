@@ -18,17 +18,20 @@ Prérequis sur l'hôte :
 | Linux avec serveur graphique X11 (ou XWayland) | Ubuntu 22.04 | oui |
 | Docker Engine + plugin Compose v2 | Docker 29.7.2 / Compose 5.5.0 | oui |
 | Git, curl, bash, coreutils, iproute2 (`ss`) | — | oui |
-| Python 3.13+ (venv) | — | non — jamais en installation nominale (ancien mode `host`, § 2.2) |
 | OpenCode Desktop | — | oui (client graphique) |
-| `imap-mini-mcp` (module `mail-mini`, par défaut) | commit 950d7327 | non — installé au build (voir § 2.3 et § 5) |
-| `imap-draft-mcp` (module `mail-imap`, en retest) | 0.2.0 | non — installé au build (voir § 2.4 et § 5) |
-| Binaire `github-mcp-server` (module `github`) | 2.2.0 | non — téléchargé et vérifié au build (voir § 2.7) |
-| Thunderbird + extension « MCP Server » + binaire `thunderbird-mcp` | Thunderbird 140 ESR / MCP 0.1.1 | non (voir § 2.5 et § 5) |
-| Binaire `gortex` (module `gortex`) | 0.64.11 | non — installé au build (voir § 2.8) |
-| Clé MCP Penpot (module `penpot`) | — | non (voir § 2.9 et § 5) |
+| Thunderbird + extension « MCP Server » + binaire `thunderbird-mcp` | Thunderbird 140 ESR / MCP 0.1.1 | non — seul module posé sur l'hôte (voir § 2.5 et § 5) |
 | Jeton d'accès GitLab (PAT, scope `api`) | — | non (voir § 5) |
 | Jeton d'accès GitHub (PAT) | — | non (MCP GitHub, voir § 2.7) |
 | Clés API des fournisseurs de modèles (MiMo, OVHcloud) | — | oui (modèles IA) |
+
+> **Modules** — les MCP et binaires (`imap-mini-mcp`, `imap-draft-mcp`,
+> `github-mcp-server`, `gortex`…) s'installent **automatiquement dans
+> l'image Docker au build**, quand le module est actif : aucune action,
+> aucun prérequis sur l'hôte. Seuls les **identifiants** (jetons, clés,
+> comptes IMAP) vivent sur l'hôte, dans `~/.config/opencode/` (§ 1.4).
+
+> **Développement de l'outil** (Python, venvs, ancien mode `host`) :
+> voir [INSTALL-dev.md](INSTALL-dev.md) — hors parcours d'installation.
 
 Étapes :
 
@@ -66,23 +69,15 @@ avec X11 conviennent, à adapter aux paquets.
 | Git | projets, worktrees | `sudo apt install git` | `git --version` |
 | curl | sondage du serveur OpenCode | `sudo apt install curl` | `curl --version` |
 | iproute2 (`ss`) | allocation des ports | `sudo apt install iproute2` | `ss -ltn` |
-| Python 3.13+ et `venv` | runners MCP de l'ancien mode `host` (développement de l'outil) | `sudo add-apt-repository ppa:deadsnakes/ppa && sudo apt install python3.13 python3.13-venv` | `python3.13 --version` |
-| `jsonschema` (Python) | validation du contexte projet (`validate-context`) — ancien mode `host` uniquement | `python3 -m pip install --user 'jsonschema[format]'` | `python3 -c "import jsonschema"` |
 | bash, coreutils, gawk | commande `boilersuit` | installés par défaut | — |
 
 Points à ne pas oublier :
 
 * l'utilisateur doit pouvoir lancer `docker` (groupe `docker` ou équivalent) ;
 * Docker doit être démarré ;
-* **Aucun cas d'installation nominale ne justifie Python sur l'hôte** :
-  le mode nominal (**container**, § 2.2) exécute la CLI et les runners
-  dans l'image d'outillage (Python 3.13, `jsonschema` compris) ;
-* les prérequis Python ci-dessus ne concernent que l'**ancien mode
-  `host`** (historique, § 2.2) : Python **3.13 minimum** pour les venvs
-  (`project-runner/pyproject.toml`, `host-runner/pyproject.toml`),
-  `jsonschema` pour `validate-context` sur le `python3` système ;
-* seul résidu en mode nominal : la commande `runtime` s'exécute sur
-  l'hôte avec un `python3` minimal (§ 2.2).
+* **Aucun Python sur l'hôte** : la CLI `boilersuit` et les runners MCP
+  s'exécutent dans l'image d'outillage (§ 2.2) — seul le développement de
+  l'outil utilise Python (voir [INSTALL-dev.md](INSTALL-dev.md)).
 
 Node.js n'est **pas** nécessaire sur l'hôte : il est installé dans l'image
 Docker.
@@ -178,7 +173,7 @@ Le répertoire `skills/` du dépôt est le **catalogue des skills** (versionné,
 rien à créer) : les skills actifs de chaque projet y sont copiés dans le
 `HOME` de l'instance par `sync` et `asset enable|disable`.
 
-### 2.2 Mode d'exécution : container (nominal) ou host (historique)
+### 2.2 Mode nominal : l'image d'outillage (container)
 
 Le mode **nominal** est le mode **full container** : conteneur
 applicatif (OpenCode) **et** conteneur d'outillage — la CLI
@@ -187,8 +182,6 @@ applicatif (OpenCode) **et** conteneur d'outillage — la CLI
 aucun venv sur l'hôte**. Le code reste monté depuis le checkout, aux
 mêmes chemins absolus : les deux modes exécutent strictement le même
 code. Détail des montages : README, « Image d'outillage ».
-
-#### Mode nominal : container
 
 Une fois **par checkout** :
 
@@ -210,16 +203,10 @@ image absente) ; elle ne peut donc pas dépendre de l'image.
 
 #### Ancien mode `host` (historique, à éviter)
 
-L'ancien mode `host` exécute la CLI et les runners MCP en Python sur
-l'hôte. Il ne dispense de rien : le conteneur applicatif reste requis,
-donc Docker aussi — ce n'est **pas** un repli « sans Docker ». Aucun cas
-d'installation nominale ne justifie Python sur l'hôte : ce mode ne
-subsiste que pour le développement de l'outil lui-même (environnements
-sans Docker, ex. sandbox d'agent). La création des venvs nécessaires est
-décrite dans le README, section « Image d'outillage ».
-
-Bascule : `./boilersuit runtime host` ; ce mode demande en plus
-`jsonschema` sur le `python3` système pour `validate-context` (§ 1.1).
+L'ancien mode `host` (CLI et runners en Python sur l'hôte) ne concerne
+que le **développement de l'outil** : il ne dispense pas de Docker et
+aucun cas d'installation nominale ne le justifie. Venvs, `jsonschema` et
+environnements sans Docker : [INSTALL-dev.md](INSTALL-dev.md).
 
 ### 2.3 MCP mailimap (par défaut)
 
@@ -240,17 +227,11 @@ Prérequis :
   d'application**, de préférence) ;
 * Node.js — déjà présent dans l'image.
 
-#### Binaire (installé au build)
+#### Binaire
 
-Aucune installation manuelle : `modules/mail-mini/image/install.sh`
-clone le dépôt amont au **commit épinglé** (le SHA sert d'empreinte
-d'intégrité, vérifiée par git), l'installe (`npm ci`) et le compile
-(`npm run build`) dans `/opt/mailmini` — uniquement si le module est
-actif au build.
-
-Pour une mise à jour : changer `COMMIT` dans
-`modules/mail-mini/image/install.sh`, puis rebâtir l'image (`build`) — le
-changement reste tracé dans Git.
+Installé **automatiquement** dans l'image au build (script
+`modules/mail-mini/image/install.sh`, commit épinglé) — aucune action
+requise. Mise à jour de la version épinglée : [INSTALL-dev.md](INSTALL-dev.md).
 
 #### Identifiants IMAP
 
@@ -300,18 +281,12 @@ Prérequis :
 * une boîte mail IMAP avec mot de passe (ou **mot de passe
   d'application**, de préférence).
 
-#### Binaire (installé au build)
+#### Binaire
 
-Aucune installation manuelle : `modules/mail-imap/image/install.sh`
-télécharge la [release v0.2.0](https://github.com/zedong-peng/imap-draft-mcp/releases/tag/v0.2.0)
-pendant le build de l'image et vérifie son empreinte SHA256 (épinglée
-dans le script) avant de l'installer dans `/usr/local/bin/imap-draft-mcp`.
-Le script n'est exécuté que si le module est actif (build arg `MODULES`
-du Dockerfile).
-
-Pour une mise à jour : changer `VERSION` et `SHA256` dans
-`modules/mail-imap/image/install.sh`, puis rebâtir l'image (`build`) — le
-changement reste tracé dans Git.
+Installé **automatiquement** dans l'image au build (script
+`modules/mail-imap/image/install.sh`, release + SHA256 épinglés) —
+aucune action requise. Mise à jour de la version épinglée :
+[INSTALL-dev.md](INSTALL-dev.md).
 
 #### Identifiants IMAP
 
@@ -471,20 +446,11 @@ Puis construire et redémarrer l'instance (voir « Binaire » ci-dessous) :
 ./boilersuit build <projet> && ./boilersuit restart <projet>
 ```
 
-#### Binaire (installé au build)
+#### Binaire
 
-Aucune installation manuelle : `modules/github/image/install.sh`
-télécharge la [release
-v2.2.0](https://github.com/github/github-mcp-server/releases/tag/v2.2.0)
-pendant le build de l'image et vérifie son empreinte SHA256 (épinglée
-dans le script) avant de l'installer dans `/usr/local/bin/github-mcp-server`.
-Le script n'est exécuté que si le module est actif (build arg `MODULES`
-du Dockerfile).
-
-Pour une mise à jour : changer `VERSION` et `SHA256` dans
-`modules/github/image/install.sh` (l'empreinte est celle du fichier de
-checksums publié avec la release), puis rebâtir l'image (`build`) — le
-changement reste tracé dans Git.
+Installé **automatiquement** dans l'image au build (script
+`modules/github/image/install.sh`, release + SHA256 épinglés) — aucune
+action requise. Mise à jour de la version épinglée : [INSTALL-dev.md](INSTALL-dev.md).
 
 #### Jeton GitHub
 
@@ -529,15 +495,12 @@ fichiers. Méthode d'usage : `modules/gortex/rules/usage.md`.
 OpenCode ──stdio──▶ gortex (MCP) ──▶ graphe indexé du dépôt
 ```
 
-#### Binaire (installé au build)
+#### Binaire
 
-Aucune installation manuelle : `modules/gortex/image/install.sh`
-télécharge l'archive de la release **épinglée** (`GORTEX_VERSION`,
-actuellement `0.64.11`), vérifie son empreinte SHA256 (checksums de la
-release) et installe `/usr/local/bin/gortex` — uniquement si le module
-est actif au build. Pour une mise à jour : changer `GORTEX_VERSION`
-dans le script, puis rebâtir l'image (`build`) — le changement reste
-tracé dans Git.
+Installé **automatiquement** dans l'image au build (script
+`modules/gortex/image/install.sh`, `GORTEX_VERSION` épinglée + SHA256
+vérifiée) — aucune action requise. Mise à jour de la version épinglée :
+[INSTALL-dev.md](INSTALL-dev.md).
 
 #### Activation et vérification
 
@@ -753,9 +716,9 @@ git pull
 ./boilersuit restart /chemin/absolu/du/projet
 ```
 
-La version d'OpenCode Server est fixée par `OPENCODE_VERSION` dans le
-`Dockerfile` (actuellement `2.3.2`) : l'incrémenter puis `build` + `restart`
-pour changer de version.
+La version d'OpenCode Server et les mises à jour des dépendances
+épinglées des modules relèvent du développement de l'outil :
+[INSTALL-dev.md](INSTALL-dev.md).
 
 ## 7. Désinstallation
 
@@ -788,7 +751,7 @@ l'instance sont perdues.
 | `env file … mimo-token-plan.env not found` | fichier de jeton absent | § 1.4 |
 | erreur de montage `:/tmp/.Xauthority` | `XAUTHORITY` non défini | § 1.2 |
 | `permission denied` sur le socket Docker | utilisateur hors du groupe `docker` | ajouter au groupe, re-login |
-| `Démarrage du runner MCP…` (ou `du runner hôtes (host-runner)…`) puis échec | ancien mode `host` : venv absent ou Python < 3.13 (venvs : README, « Image d'outillage ») ; mode container : image d'outillage absente | § 2.2 |
+| `Démarrage du runner MCP…` (ou `du runner hôtes (host-runner)…`) puis échec | ancien mode `host` : venv absent ou Python < 3.13 (venvs : [INSTALL-dev.md](INSTALL-dev.md)) ; mode container : image d'outillage absente | § 2.2 |
 | `MCP GitLab n'est pas connecté` | jeton absent/expiré ou image non reconstruite | `./boilersuit diagnose <projet>` ; puis `build` + `restart` |
 | Thunderbird MCP `disconnected` | extension inactive ou binaire/fichier d'authentification absents | § 2.5, puis `restart` |
 | mailmini `disconnected` | `IMAP_HOST`/`IMAP_USER`/`IMAP_PASS` absents ou binaire absent de l'image | § 2.3 ; `build` puis `restart` |

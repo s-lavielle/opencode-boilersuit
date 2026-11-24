@@ -27,5 +27,6 @@ Deux modules autonomes — ni forge (voir `modules-forge.md`), ni mail
 
 Activation : `boilersuit asset enable <projet> <module> --type module`,
 puis `build` + `restart` pour gortex (binaire dans l'image), `restart`
-seul pour penpot. Procédures détaillées : `INSTALL.md` § 2.8 et § 2.9 —
+seul pour penpot. Procédures détaillées : `INSTALL.md`, sections
+« MCP Gortex » et « MCP Penpot » —
 ne pas dupliquer ici.

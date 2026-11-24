@@ -82,5 +82,6 @@ le chemin du serveur MCP est un argument), `tools/project_context/yaml.py`
   module), pas les mappings en ligne `{...}`.
 - **`project-runner.webtest` est conservé** pour compatibilité ; les
   skills existants ne sont pas migrés.
-- **Installation** : venv propre par runner (INSTALL § 2.2) —
+- **Installation** : venv propre par runner (`INSTALL-dev.md`, ancien
+  mode `host`) —
   `host-runner/.venv` n'est nécessaire que si le module est actif.

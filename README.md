@@ -1311,8 +1311,8 @@ dans `project_context`.
   cas de mélange, `start` avertit que le conteneur en marche ne correspond
   pas à l'instance courante.
 * L'ancien mode `host` exige l'environnement Python propre de son
-  runner MCP à chaque checkout (voir « Image d'outillage » plus bas) ;
-  le mode nominal (container) s'en passe.
+  runner MCP à chaque checkout ([INSTALL-dev.md](INSTALL-dev.md)) ; le
+  mode nominal (container) s'en passe.
 
 **Transition terminée.** L'ancien script bash `./opencode-project` a été
 supprimé ; `./boilersuit` est le lanceur de l'implémentation Python
@@ -2236,36 +2236,10 @@ lanceur reste sur `host` tant qu'aucune préférence n'est enregistrée :
 `./boilersuit runtime container` fait partie de l'installation
 ([INSTALL.md](INSTALL.md) § 2.2).
 
-#### Ancien mode `host` : venvs (développement de l'outil)
+#### Ancien mode `host` : Python sur l'hôte (développement)
 
-Dans l'ancien mode `host` (Python sur l'hôte, à éviter), les runners MCP
-s'exécutent via leur venv propre : `project-runner/.venv/bin/python`
-(commandes dans le conteneur applicatif) et
-`host-runner/.venv/bin/python` (alias de commandes hôtes pré-déclarées,
-module `host-runner`). Ces chemins sont préférés par la commande
-`boilersuit` et par `socket_server.py`, avec repli sur le `python3`
-courant si le venv est absent. Les créer une fois **par checkout** (y
-compris les worktrees de test) :
-
-```bash
-python3.13 -m venv project-runner/.venv
-project-runner/.venv/bin/pip install -e ./project-runner
-
-# module host-runner activé seulement :
-python3.13 -m venv host-runner/.venv
-host-runner/.venv/bin/pip install -e ./host-runner
-```
-
-Vérification :
-
-```bash
-project-runner/.venv/bin/python -c 'import mcp; print("runner OK")'
-host-runner/.venv/bin/python -c 'import mcp; print("host-runner OK")'
-```
-
-Sans son venv, la commande `start` échoue au démarrage du runner
-concerné ; `validate-context` exige en plus `jsonschema` sur le
-`python3` système.
+Venvs des runners, `jsonschema`, environnements sans Docker et mise à
+jour des dépendances épinglées : [INSTALL-dev.md](INSTALL-dev.md).
 
 ---
 
