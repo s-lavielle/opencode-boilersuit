@@ -46,6 +46,30 @@ existent » (contrôle mécanique des références `config/`, `compose.yaml`,
 commandes `boilersuit`) — proposition, à ratifier avant d'en faire un
 principe.
 
+## Prérequis listant des composants qui ne demandent rien (doc-gap)
+
+**Constaté** : 2026-11-24 (relecture utilisateur de la documentation
+d'installation).
+
+Le tableau « Prérequis sur l'hôte » listait `imap-mini-mcp` et autres
+binaires de modules — installés **automatiquement dans l'image au
+build**, sans aucune action de l'utilisateur : « je ne comprends pas
+pourquoi on a des références à imap-mini-mcp, ce n'est pas censé
+s'installer automatiquement dans un container docker ? ». La lecture en
+était que l'utilisateur devait les installer lui-même. Corrigé par le
+commit `395df6b` (tableau limité aux prérequis hôtes, note « installés
+au build, aucune action », détail de pinning renvoyé dans
+`INSTALL-dev.md`).
+
+**Pour la suite** : une liste de prérequis n'exige **que ce qui exige
+un geste sur l'hôte** ; les composants auto-installés sont décrits à
+part. **Troisième** écart de doc du jour, même thème que les deux
+entrées ci-dessus : les promotions candidates « composant = localisation
+» et « prérequis = action » peuvent se consolider en une règle
+`style-doc` unique (« toute liste de composants dit où il vit et ce qui
+exige une action ») — proposition, à ratifier avant d'en faire un
+principe.
+
 ## Marqueurs de région dupliqués : « marqueurs introuvables » trompeur
 
 **Constaté** : 2026-11-21 (session saisie du contexte à l'activation,

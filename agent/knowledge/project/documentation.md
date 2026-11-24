@@ -1,8 +1,11 @@
 # Documentation du projet
 
 > Première rédaction : 2026-11-24 (initiation de la documentation
-> utilisateur). Concerne `docs/`, `README.md`, `INSTALL.md`.
+> utilisateur). Concerne `docs/`, `README.md`, `INSTALL.md`,
+> `INSTALL-dev.md`.
 > Mise à jour : 2026-11-24 — ajout du guide `developpeur/skill-repositories.md`.
+> Mise à jour : 2026-11-24 — deux INSTALL distinctes (nominal /
+> développement, décision utilisateur).
 
 ## En bref
 
@@ -52,6 +55,18 @@ l'entrée de l'autre public quand le lecteur pourrait en avoir besoin.
 
 ### Conventions
 
+- **Deux INSTALL distinctes** (décision, 2026-11-24) : `INSTALL.md` ne
+  contient que le parcours nominal — ce qui exige un geste sur l'hôte ;
+  le volet développement (Python, venvs, dépendances épinglées) vit dans
+  `INSTALL-dev.md`. Corollaire : **une liste de prérequis n'exige que des
+  actions** — les composants installés automatiquement (binaires de
+  modules dans l'image) sont décrits à part, jamais dans les prérequis
+  (voir `errata.md`).
+- **Dérogation « En bref » / « En détail » sur les INSTALL** (décision,
+  2026-11-24) : la règle `style-doc` « En bref avant En détail » ne
+  s'applique pas aux documents d'installation — un parcours pas à pas
+  n'a pas de synthèse à part. Ne pas la réintroduire dans `INSTALL.md`
+  ni `INSTALL-dev.md`.
 - **Liens inter-docs systématiques** dans les deux sens (README →
   `docs/`, `docs/` → README/INSTALL/knowledge). Ne jamais dupliquer un
   contenu d'un document à l'autre : le renvoyer.
