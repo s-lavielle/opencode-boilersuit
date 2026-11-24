@@ -7,7 +7,9 @@ implicite), puis les fragments Compose des modules actifs.
 
 from __future__ import annotations
 
+import codecs
 import subprocess
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -120,6 +122,36 @@ class Compose:
     def exec_opencode(self, *args: str, tty: bool = False, **kwargs) -> subprocess.CompletedProcess:
         """`compose exec [-T] <service> opencode ...` (la CLI OpenCode dans le conteneur)."""
         return self.exec_service("opencode", *args, tty=tty, **kwargs)
+
+    def exec_opencode_stream(self, *args: str, tty: bool = False) -> tuple[int, str]:
+        """`compose exec [-T] <service> opencode ...` en streamant la sortie.
+
+        La sortie est affichée au fil de l'eau tout en étant capturée, pour
+        pouvoir la relire ensuite (ex. extraction du lien de `opencode pair`).
+        stdin reste hérité : les prompts interactifs restent utilisables.
+        Retourne (code de retour, sortie complète).
+        """
+        prefix = ["exec"] if tty else ["exec", "-T"]
+        command = self.cmd(*prefix, SERVICE, "opencode", *args)
+        try:
+            proc = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        except OSError as exc:
+            # Docker absent/erreur de lancement : équivalent de run() (code 127).
+            return 127, str(exc)
+        # Décodage incrémental : un chunk peut couper un caractère UTF-8.
+        decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
+        captured: list[str] = []
+        assert proc.stdout is not None
+        while True:
+            chunk = proc.stdout.read1(65536)
+            if not chunk:
+                break
+            text = decoder.decode(chunk)
+            captured.append(text)
+            sys.stdout.write(text)
+            sys.stdout.flush()
+        captured.append(decoder.decode(b"", True))
+        return proc.wait(), "".join(captured)
 
 
 def compose_for(instance: Instance) -> Compose:

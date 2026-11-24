@@ -555,9 +555,21 @@ Avec le conteneur démarré :
 ./boilersuit pair /chemin/absolu/du/projet
 ```
 
-Un lien d'appairage à usage unique est affiché : le copier dans OpenCode
-Desktop (ou un autre client OpenCode v2) pour connecter le client à
-l'instance. Répéter l'opération pour chaque projet.
+Un lien d'appairage à usage unique est affiché : `boilersuit` propose de
+l'ouvrir directement dans le navigateur par défaut (`y` pour accepter).
+L'ouverture passe par `xdg-open` dans l'environnement de la commande
+(mode host), puis en repli par le **host-runner** : l'alias `ouvrir-url`
+du catalogue `host-commands.yaml` du projet (exemple :
+`config/host-commands.example.yaml`) fait ouvrir le lien par l'hôte —
+seul capable de lancer un navigateur en mode container. Le même alias est
+disponible aux sessions (outil MCP `host_run`) pour ouvrir une page au
+besoin.
+
+Si l'ouverture échoue (session SSH, pas de navigateur, alias non déclaré,
+host-runner inactif), les causes sont affichées et le lien reste
+disponible : le copier dans OpenCode Desktop (ou un autre client OpenCode
+v2) pour connecter le client à l'instance. Répéter l'opération pour chaque
+projet.
 
 ## 4. Vérifications
 

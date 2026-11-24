@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -19,6 +21,7 @@ from instance.envfile import write_env
 from instance.home import init_project_home
 from instance.ports import forget_project
 from runner.health import check_modules, wait_for_server
+from runner.hostcall import HostCallError, call_host_run
 from runner.lifecycle import start_host_runner, start_runner, stop_host_runner, stop_runner
 
 from cli.commands.sync import sync_common_config
@@ -237,6 +240,103 @@ def cmd_forget(project_dir: Path) -> int:
     return 0
 
 
+# Le lien de connexion est reconnaissable à son chemin : la sortie de
+# `opencode pair` contient aussi d'autres URLs (aide tunnel SSH, service).
+_PAIR_LINK_RE = re.compile(r"https?://[^\s\x1b<>\"']+")
+
+
+def _pair_link(output: str) -> str | None:
+    """Lien d'appairage (`/auth/connect/`) présent dans la sortie, s'il y en a."""
+    for match in _PAIR_LINK_RE.finditer(output):
+        url = match.group(0).rstrip(".,;:)]}'\"")
+        if "/auth/connect/" in url:
+            return url
+    return None
+
+
+def _open_in_browser(url: str) -> tuple[bool, str]:
+    """Tente d'ouvrir l'URL dans le navigateur par défaut (`xdg-open`).
+
+    Retourne (ok, cause) : cause vide si ok, sinon ce qui a échoué — le
+    navigateur ne s'ouvre pas depuis n'importe quel environnement (runtime
+    container sans `xdg-open`, session SSH sans affichage…). Un
+    `xdg-open` toujours vivant après le délai est supposé avoir lancé le
+    navigateur (certains restent bloqués dessus).
+    """
+    try:
+        result = subprocess.run(
+            ["xdg-open", url],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=5,
+        )
+    except subprocess.TimeoutExpired:
+        return True, ""
+    except FileNotFoundError:
+        return False, "xdg-open absent de cet environnement"
+    except OSError as exc:
+        return False, f"xdg-open inexploitable : {exc}"
+    if result.returncode == 0:
+        return True, ""
+    return False, f"xdg-open en échec (code {result.returncode})"
+
+
+# Alias du catalogue projet (host-commands.yaml) qui ouvre une URL sur
+# l'hôte — même voie que les sessions (MCP host_run). Voir
+# config/host-commands.example.yaml.
+OPEN_URL_ALIAS = "ouvrir-url"
+
+
+def _open_via_host_runner(link: str, inst, project_dir: Path) -> tuple[bool, str]:
+    """Fait ouvrir l'URL par l'hôte via le host-runner (alias `ouvrir-url`).
+
+    En mode container, la CLI n'a pas de navigateur sous la main et l'hôte
+    n'est joignable que par ce relais d'alias pré-déclarés. Retourne
+    (ok, détail) ; détail décrit l'échec quand ok est faux.
+    """
+    try:
+        ok, text = call_host_run(
+            inst.host_runner_socket, OPEN_URL_ALIAS, str(project_dir), {"url": link}
+        )
+    except HostCallError as exc:
+        return False, str(exc)
+    return ok, text
+
+
+def _propose_open(link: str, inst, project_dir: Path) -> None:
+    """Propose d'ouvrir le lien d'appairage dans le navigateur par défaut.
+
+    Chaîne de repli : `xdg-open` de l'environnement courant (mode host),
+    puis le relais host-runner (mode container : seul l'hôte peut lancer le
+    navigateur), sinon message avec les causes et le lien à ouvrir
+    manuellement.
+    """
+    # Sans terminal interactif, ne jamais bloquer sur une question.
+    if not sys.stdin.isatty():
+        return
+    try:
+        answer = input("Ouvrir le lien dans le navigateur ? [y/N] ")
+    except EOFError:
+        return
+    if answer.strip() not in ("y", "Y"):
+        return
+
+    ok, cause = _open_in_browser(link)
+    if ok:
+        success("Lien ouvert dans le navigateur.")
+        return
+
+    ok, detail = _open_via_host_runner(link, inst, project_dir)
+    if ok:
+        success("Lien ouvert dans le navigateur (relais host-runner).")
+        return
+
+    warn("Impossible d'ouvrir le lien automatiquement.")
+    info(f"  cause locale : {cause}")
+    info(f"  relais host-runner : {detail}")
+    info(f"Ouvrez-le manuellement : {link}")
+
+
 def cmd_pair(project_dir: Path, extra_args: list[str]) -> int:
     inst = write_env(project_dir)
     compose = compose_for(inst)
@@ -247,6 +347,13 @@ def cmd_pair(project_dir: Path, extra_args: list[str]) -> int:
 
     info("Génération du lien d'appairage...")
     print()
-    result = compose.exec_opencode("pair", *extra_args, tty=True)
+    code, output = compose.exec_opencode_stream("pair", *extra_args, tty=True)
     print()
-    return result.returncode
+    if code != 0:
+        return code
+
+    link = _pair_link(output)
+    if link:
+        print()
+        _propose_open(link, inst, project_dir)
+    return 0
