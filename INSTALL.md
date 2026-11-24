@@ -34,7 +34,8 @@ Prérequis sur l'hôte :
 
 ```text
 1. Cloner le dépôt
-2. Passer le checkout en mode nominal (container) : image d'outillage
+2. Construire l'image d'outillage et activer le mode container
+   (./boilersuit outillage build puis ./boilersuit runtime container)
 3. Créer les fichiers de jetons des fournisseurs dans ~/.config/opencode/
 4. Démarrer un premier projet : ./boilersuit start <projet>
 5. Connecter OpenCode Desktop : ./boilersuit pair <projet>
@@ -42,10 +43,10 @@ Prérequis sur l'hôte :
 7. (Au besoin) Activer les éléments optionnels : modules/<nom>/README.md
 ```
 
-> Mode nominal = **full container** (§ 2.2) : conteneur applicatif +
-> conteneur d'outillage, **zéro Python sur l'hôte** — aucun cas
-> d'installation ne justifie Python sur l'hôte. L'ancien mode `host`
-> (Python sur l'hôte) est historique et à éviter.
+> L'**image d'outillage** est un conteneur qui exécute les scripts de
+> l'outil (la commande `boilersuit` et les runners) à la place de
+> l'hôte : c'est le mode d'exécution **nominal**, et il ne demande
+> **rien à installer sur l'hôte** (ni Python, ni venv). Détail : § 2.2.
 
 ## 1. Prérequis obligatoires
 
@@ -133,15 +134,17 @@ Le répertoire `skills/` du dépôt est le **catalogue des skills** (versionné,
 rien à créer) : les skills actifs de chaque projet y sont copiés dans le
 `HOME` de l'instance par `sync` et `asset enable|disable`.
 
-### 2.2 Mode nominal : l'image d'outillage (container)
+### 2.2 Mode nominal : les scripts tournent dans un conteneur
 
-Le mode **nominal** est le mode **full container** : conteneur
-applicatif (OpenCode) **et** conteneur d'outillage — la CLI
-`boilersuit` et les runners MCP s'exécutent dans l'image d'outillage
-(Python 3.13, `jsonschema`, docker-cli + Compose, git) : **aucun Python,
-aucun venv sur l'hôte**. Le code reste monté depuis le checkout, aux
-mêmes chemins absolus : les deux modes exécutent strictement le même
-code. Détail des montages : README, « Image d'outillage ».
+L'outil s'exécute via deux conteneurs : le **conteneur applicatif**
+(OpenCode, créé par `boilersuit start`) et le **conteneur d'outillage**,
+qui exécute les scripts de gestion — la commande `boilersuit` et les
+runners MCP. C'est le mode d'exécution **nominal** : ces scripts
+tournent dans l'image d'outillage (qui contient déjà Python 3.13,
+`jsonschema`, docker-cli + Compose, git) — **rien à installer sur
+l'hôte**. Le code reste monté depuis le checkout, aux mêmes chemins
+absolus : les deux modes d'exécution exécutent strictement le même code.
+Détail des montages : README, « Image d'outillage ».
 
 Une fois **par checkout** :
 
