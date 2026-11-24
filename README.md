@@ -1310,9 +1310,9 @@ dans `project_context`.
   que le conteneur Docker est identifié par le seul chemin du projet. En
   cas de mélange, `start` avertit que le conteneur en marche ne correspond
   pas à l'instance courante.
-* Le runner MCP du mode classique exige son environnement Python propre
-  à chaque checkout (voir [INSTALL.md](INSTALL.md) § 2.2) ; le mode
-  container s'en passe (image d'outillage, voir plus bas).
+* L'ancien mode `host` exige l'environnement Python propre de son
+  runner MCP à chaque checkout (voir « Image d'outillage » plus bas) ;
+  le mode nominal (container) s'en passe.
 
 **Transition terminée.** L'ancien script bash `./opencode-project` a été
 supprimé ; `./boilersuit` est le lanceur de l'implémentation Python
@@ -2204,17 +2204,18 @@ checkout) ou variable par commande :
 ```bash
 ./boilersuit runtime container     # active durablement
 ./boilersuit runtime               # mode effectif et sa source
-./boilersuit runtime host          # revient au mode classique
+./boilersuit runtime host          # bascule dans l'ancien mode (host)
 ```
 
 ```bash
 OPENCODE_PROJECT_RUNTIME=container ./boilersuit start /chemin/du/projet
 ```
 
-`OPENCODE_PROJECT_RUNTIME` vaut `host` (défaut) ou `container` et **prime**
+`OPENCODE_PROJECT_RUNTIME` vaut `host` ou `container` et **prime**
 sur la préférence enregistrée (forçage ponctuel) ; puis la préférence du
 checkout (`runtime container|host`, fichier `opencode-home/.runtime`) ;
-puis `host`. En
+puis `host` (défaut du lanceur tant qu'aucune préférence n'est
+enregistrée). En
 mode container, le runner MCP est lui aussi lancé dans l'image (conteneur
 `opencode-runner-<instance>`). Les chemins sont montés identiques
 (checkout, `$HOME`, `/tmp`, socket Docker — ouvert avec le groupe du
@@ -2225,9 +2226,46 @@ projet situé hors de
 ces racines, ajouter ses montages avec
 `OPENCODE_TOOLS_MOUNTS="-v /chemin:/chemin"`.
 
-Le mode classique (Python installé sur l'hôte) reste le fonctionnement
-par défaut ; cette image prépare le mode container, en cours de
-stabilisation.
+Le fonctionnement **nominal** est le mode container (full container) :
+conteneur applicatif **et** conteneur d'outillage — CLI, runners et
+outillage s'exécutent dans des conteneurs, **sans Python sur l'hôte**.
+L'ancien mode classique (Python installé sur l'hôte) est **historique,
+à éviter** : il ne dispense pas de Docker (le conteneur applicatif reste
+requis) et ne subsiste que pour le développement de l'outil lui-même. Le
+lanceur reste sur `host` tant qu'aucune préférence n'est enregistrée :
+`./boilersuit runtime container` fait partie de l'installation
+([INSTALL.md](INSTALL.md) § 2.2).
+
+#### Ancien mode `host` : venvs (développement de l'outil)
+
+Dans l'ancien mode `host` (Python sur l'hôte, à éviter), les runners MCP
+s'exécutent via leur venv propre : `project-runner/.venv/bin/python`
+(commandes dans le conteneur applicatif) et
+`host-runner/.venv/bin/python` (alias de commandes hôtes pré-déclarées,
+module `host-runner`). Ces chemins sont préférés par la commande
+`boilersuit` et par `socket_server.py`, avec repli sur le `python3`
+courant si le venv est absent. Les créer une fois **par checkout** (y
+compris les worktrees de test) :
+
+```bash
+python3.13 -m venv project-runner/.venv
+project-runner/.venv/bin/pip install -e ./project-runner
+
+# module host-runner activé seulement :
+python3.13 -m venv host-runner/.venv
+host-runner/.venv/bin/pip install -e ./host-runner
+```
+
+Vérification :
+
+```bash
+project-runner/.venv/bin/python -c 'import mcp; print("runner OK")'
+host-runner/.venv/bin/python -c 'import mcp; print("host-runner OK")'
+```
+
+Sans son venv, la commande `start` échoue au démarrage du runner
+concerné ; `validate-context` exige en plus `jsonschema` sur le
+`python3` système.
 
 ---
 

@@ -18,7 +18,7 @@ Prérequis sur l'hôte :
 | Linux avec serveur graphique X11 (ou XWayland) | Ubuntu 22.04 | oui |
 | Docker Engine + plugin Compose v2 | Docker 29.7.2 / Compose 5.5.0 | oui |
 | Git, curl, bash, coreutils, iproute2 (`ss`) | — | oui |
-| Python 3.13+ (venv) | — | non — uniquement en mode dégradé `host` (voir § 2.2) |
+| Python 3.13+ (venv) | — | non — jamais en installation nominale (ancien mode `host`, § 2.2) |
 | OpenCode Desktop | — | oui (client graphique) |
 | `imap-mini-mcp` (module `mail-mini`, par défaut) | commit 950d7327 | non — installé au build (voir § 2.3 et § 5) |
 | `imap-draft-mcp` (module `mail-imap`, en retest) | 0.2.0 | non — installé au build (voir § 2.4 et § 5) |
@@ -44,9 +44,10 @@ Prérequis sur l'hôte :
 9. Vérifier : ./boilersuit diagnose <projet>
 ```
 
-> Mode nominal = **full container** (§ 2.2) : aucun Python sur l'hôte.
-> Le mode dégradé `host` (Python sur l'hôte, venvs) n'est qu'un repli,
-> à ne pas privilégier.
+> Mode nominal = **full container** (§ 2.2) : conteneur applicatif +
+> conteneur d'outillage, **zéro Python sur l'hôte** — aucun cas
+> d'installation ne justifie Python sur l'hôte. L'ancien mode `host`
+> (Python sur l'hôte) est historique et à éviter.
 
 ---
 
@@ -65,25 +66,23 @@ avec X11 conviennent, à adapter aux paquets.
 | Git | projets, worktrees | `sudo apt install git` | `git --version` |
 | curl | sondage du serveur OpenCode | `sudo apt install curl` | `curl --version` |
 | iproute2 (`ss`) | allocation des ports | `sudo apt install iproute2` | `ss -ltn` |
-| Python 3.13+ et `venv` | runners MCP du mode dégradé `host` | `sudo add-apt-repository ppa:deadsnakes/ppa && sudo apt install python3.13 python3.13-venv` | `python3.13 --version` |
-| `jsonschema` (Python) | validation du contexte projet (`validate-context`) — mode dégradé `host` | `python3 -m pip install --user 'jsonschema[format]'` | `python3 -c "import jsonschema"` |
+| Python 3.13+ et `venv` | runners MCP de l'ancien mode `host` (développement de l'outil) | `sudo add-apt-repository ppa:deadsnakes/ppa && sudo apt install python3.13 python3.13-venv` | `python3.13 --version` |
+| `jsonschema` (Python) | validation du contexte projet (`validate-context`) — ancien mode `host` uniquement | `python3 -m pip install --user 'jsonschema[format]'` | `python3 -c "import jsonschema"` |
 | bash, coreutils, gawk | commande `boilersuit` | installés par défaut | — |
 
 Points à ne pas oublier :
 
 * l'utilisateur doit pouvoir lancer `docker` (groupe `docker` ou équivalent) ;
 * Docker doit être démarré ;
-* Python **3.13 minimum** est requis par `project-runner/pyproject.toml` et
-  `host-runner/pyproject.toml` — **mode dégradé `host` uniquement** ;
-* en mode dégradé, le `python3` système exécute la commande
-  `boilersuit`, dont la validation du contexte projet requiert la
-  bibliothèque `jsonschema` (l'extra `format` active les contrôles URI
-  et email) ;
-* Ces prérequis Python ne concernent que le **mode dégradé `host`** : le
-  mode nominal (**container**, § 2.2) exécute la CLI et les runners dans
-  l'image d'outillage (jsonschema compris), sans Python sur l'hôte —
-  seule la commande `runtime` s'y exécute toujours avec un `python3`
-  minimal (§ 2.2).
+* **Aucun cas d'installation nominale ne justifie Python sur l'hôte** :
+  le mode nominal (**container**, § 2.2) exécute la CLI et les runners
+  dans l'image d'outillage (Python 3.13, `jsonschema` compris) ;
+* les prérequis Python ci-dessus ne concernent que l'**ancien mode
+  `host`** (historique, § 2.2) : Python **3.13 minimum** pour les venvs
+  (`project-runner/pyproject.toml`, `host-runner/pyproject.toml`),
+  `jsonschema` pour `validate-context` sur le `python3` système ;
+* seul résidu en mode nominal : la commande `runtime` s'exécute sur
+  l'hôte avec un `python3` minimal (§ 2.2).
 
 Node.js n'est **pas** nécessaire sur l'hôte : il est installé dans l'image
 Docker.
@@ -179,11 +178,12 @@ Le répertoire `skills/` du dépôt est le **catalogue des skills** (versionné,
 rien à créer) : les skills actifs de chaque projet y sont copiés dans le
 `HOME` de l'instance par `sync` et `asset enable|disable`.
 
-### 2.2 Mode d'exécution : container (nominal) ou host (dégradé)
+### 2.2 Mode d'exécution : container (nominal) ou host (historique)
 
-Le mode **nominal** est le mode **full container** : la CLI
+Le mode **nominal** est le mode **full container** : conteneur
+applicatif (OpenCode) **et** conteneur d'outillage — la CLI
 `boilersuit` et les runners MCP s'exécutent dans l'image d'outillage
-(Python 3.13, `jsonschema`, docker-cli + Compose, git) — **aucun Python,
+(Python 3.13, `jsonschema`, docker-cli + Compose, git) : **aucun Python,
 aucun venv sur l'hôte**. Le code reste monté depuis le checkout, aux
 mêmes chemins absolus : les deux modes exécutent strictement le même
 code. Détail des montages : README, « Image d'outillage ».
@@ -198,7 +198,7 @@ Une fois **par checkout** :
 ```
 
 `runtime container` enregistre le mode pour ce checkout (`runtime` pour
-l'état, `runtime host` pour basculer en mode dégradé) ; la variable
+l'état, `runtime host` pour basculer dans l'ancien mode) ; la variable
 `OPENCODE_PROJECT_RUNTIME=host|container` reste le forçage par commande
 et prime sur l'enregistré. Tant qu'aucune préférence n'est enregistrée,
 le lanceur reste sur `host` : ne pas oublier cette étape.
@@ -208,38 +208,18 @@ l'hôte** avec un `python3` minimal (bibliothèque standard seule) — c'est
 elle qui désactive le mode container quand il est cassé (docker absent,
 image absente) ; elle ne peut donc pas dépendre de l'image.
 
-#### Mode dégradé : host (à ne pas privilégier)
+#### Ancien mode `host` (historique, à éviter)
 
-Quand Docker n'est pas utilisable (environnement contraint), le mode
-**dégradé `host`** exécute la CLI et les runners MCP sur l'hôte, avec
-leur venv propre : `project-runner/.venv/bin/python` (commandes dans le
-conteneur applicatif) et `host-runner/.venv/bin/python` (alias de
-commandes hôtes pré-déclarées, si le module `host-runner` est activé).
-Ces chemins sont préférés par la commande `boilersuit` et par
-`socket_server.py`, avec repli sur le `python3` courant si le venv est
-absent. Les créer une fois **par checkout** (y compris les worktrees de
-test) :
+L'ancien mode `host` exécute la CLI et les runners MCP en Python sur
+l'hôte. Il ne dispense de rien : le conteneur applicatif reste requis,
+donc Docker aussi — ce n'est **pas** un repli « sans Docker ». Aucun cas
+d'installation nominale ne justifie Python sur l'hôte : ce mode ne
+subsiste que pour le développement de l'outil lui-même (environnements
+sans Docker, ex. sandbox d'agent). La création des venvs nécessaires est
+décrite dans le README, section « Image d'outillage ».
 
-```bash
-python3.13 -m venv project-runner/.venv
-project-runner/.venv/bin/pip install -e ./project-runner
-
-# module host-runner activé seulement :
-python3.13 -m venv host-runner/.venv
-host-runner/.venv/bin/pip install -e ./host-runner
-```
-
-Vérification :
-
-```bash
-project-runner/.venv/bin/python -c 'import mcp; print("runner OK")'
-host-runner/.venv/bin/python -c 'import mcp; print("host-runner OK")'
-```
-
-Sans son venv, la commande `start` échoue au démarrage du runner
-concerné. Ce mode demande en plus `jsonschema` sur le `python3` système
-(§ 1.1) ; il se désactive par `./boilersuit runtime container` dès que
-Docker redevient disponible.
+Bascule : `./boilersuit runtime host` ; ce mode demande en plus
+`jsonschema` sur le `python3` système pour `validate-context` (§ 1.1).
 
 ### 2.3 MCP mailimap (par défaut)
 
@@ -808,7 +788,7 @@ l'instance sont perdues.
 | `env file … mimo-token-plan.env not found` | fichier de jeton absent | § 1.4 |
 | erreur de montage `:/tmp/.Xauthority` | `XAUTHORITY` non défini | § 1.2 |
 | `permission denied` sur le socket Docker | utilisateur hors du groupe `docker` | ajouter au groupe, re-login |
-| `Démarrage du runner MCP…` (ou `du runner hôtes (host-runner)…`) puis échec | mode dégradé `host` : venv absent ou Python < 3.13 ; mode container : image d'outillage absente | § 2.2 |
+| `Démarrage du runner MCP…` (ou `du runner hôtes (host-runner)…`) puis échec | ancien mode `host` : venv absent ou Python < 3.13 (venvs : README, « Image d'outillage ») ; mode container : image d'outillage absente | § 2.2 |
 | `MCP GitLab n'est pas connecté` | jeton absent/expiré ou image non reconstruite | `./boilersuit diagnose <projet>` ; puis `build` + `restart` |
 | Thunderbird MCP `disconnected` | extension inactive ou binaire/fichier d'authentification absents | § 2.5, puis `restart` |
 | mailmini `disconnected` | `IMAP_HOST`/`IMAP_USER`/`IMAP_PASS` absents ou binaire absent de l'image | § 2.3 ; `build` puis `restart` |
