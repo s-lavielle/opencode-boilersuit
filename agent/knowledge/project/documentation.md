@@ -1,0 +1,75 @@
+# Documentation du projet
+
+> Première rédaction : 2026-11-24 (initiation de la documentation
+> utilisateur). Concerne `docs/`, `README.md`, `INSTALL.md`.
+
+## En bref
+
+La documentation est organisée dans `docs/` autour de **deux publics
+distincts** — utilisateurs et contributeurs — avec un **glossaire
+partagé** (`docs/concepts.md`). Le README reste la référence technique ;
+la documentation utilisateur le digère progressivement, avec des liens
+inter-docs systématiques dans les deux sens. Principe : **un contenu, un
+endroit**.
+
+## En détail
+
+### Arborescence
+
+```text
+docs/
+├── index.md            accueil : les deux entrées, le glossaire
+├── concepts.md         glossaire des notions (vocabulaire partagé)
+├── utilisateur/        guides pour utiliser l'outil
+│   └── README.md       sommaire (guides à venir : session-de-travail,
+│                       assets, depannage)
+└── developpeur/        guides pour contribuer à l'outil
+    └── README.md       sommaire (guides à venir : ajouter-un-asset,
+                        architecture)
+```
+
+### Deux publics, deux entrées (décision, 2026-11-24)
+
+- **Utilisateur** — pilote des projets et des sessions de travail, sans
+  contribuer au code de l'outil.
+- **Contributeur** — développe l'outil ou y ajoute des éléments (règles,
+  skills, modules, fragments de settings).
+
+Les deux entrées ne se mélangent pas : chaque guide porte son public,
+chaque section du glossaire l'indique, et chaque document renvoie à
+l'entrée de l'autre public quand le lecteur pourrait en avoir besoin.
+
+### Rôles des documents
+
+| Document | Rôle |
+|---|---|
+| `README.md` | Référence technique détaillée (architecture, commandes, MCP, configuration). |
+| `INSTALL.md` | Déploiement pas à pas : prérequis, installation, vérifications, dépannages. |
+| `docs/` | Documentation utilisateur et contributeur ; digère progressivement le README en renvoyant vers lui pour le détail. |
+
+### Conventions
+
+- **Liens inter-docs systématiques** dans les deux sens (README →
+  `docs/`, `docs/` → README/INSTALL/knowledge). Ne jamais dupliquer un
+  contenu d'un document à l'autre : le renvoyer.
+- **Vocabulaire « settings »** dans `docs/` : les paramètres du projet
+  s'appellent « settings » (ex-« contexte projet », renommage du
+  2026-11-23) ; le mot « contexte » ne désigne que le contexte de
+  session. Le glossaire porte une note d'ancien vocabulaire pour les
+  lecteurs de documents plus anciens.
+- **Glossaire d'abord** : `docs/concepts.md` est le socle des guides —
+  sans vocabulaire partagé, chaque guide redéfinirait les mêmes notions.
+  Les guides pratiques se construisent ensuite dans `utilisateur/` et
+  `developpeur/`.
+- Style : règle `style-doc` (concis, « En bref » avant « En détail »,
+  introduire les concepts avant le détail).
+
+### Guides à venir (état 2026-11-24)
+
+- `utilisateur/session-de-travail.md` — profil, ticket, branche de
+  travail, fenêtres, commits ;
+- `utilisateur/assets.md` — activer / désactiver règles, modules, skills ;
+- `utilisateur/depannage.md` — cas courants ;
+- `developpeur/ajouter-un-asset.md` — frontmatter, `depends`, activation ;
+- `developpeur/architecture.md` — outillage `tools/`, régions générées,
+  tests.
