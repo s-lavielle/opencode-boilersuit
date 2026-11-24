@@ -7,10 +7,6 @@ les secrets à créer, puis le détail de chaque étape.
 Pour le fonctionnement détaillé (architecture, commandes, sécurité), voir le
 [README](README.md).
 
----
-
-# En bref
-
 Prérequis sur l'hôte :
 
 | Composant | Version vérifiée | Obligatoire |
@@ -51,10 +47,6 @@ Prérequis sur l'hôte :
 > conteneur d'outillage, **zéro Python sur l'hôte** — aucun cas
 > d'installation ne justifie Python sur l'hôte. L'ancien mode `host`
 > (Python sur l'hôte) est historique et à éviter.
-
----
-
-# En détail
 
 ## 1. Prérequis obligatoires
 

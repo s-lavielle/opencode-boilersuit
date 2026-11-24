@@ -4,16 +4,12 @@
 > maintien de ses dépendances. Le déploiement nominal (utilisation) :
 > [INSTALL.md](INSTALL.md). Référence technique : [README](README.md).
 
-## En bref
-
 - Le parcours nominal ne demande **aucun Python sur l'hôte** ; les
   rares cas où il en faut sont décrits ici : environnements sans Docker
   (sandbox d'agent) et ancien mode `host` (historique).
 - Les dépendances des modules sont **épinglées** dans leurs scripts
   d'installation : les faire évoluer est une décision explicite, tracée
   dans Git.
-
-## En détail
 
 ### Environnements sans Docker (sandbox d'agent)
 
