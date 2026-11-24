@@ -1,0 +1,62 @@
+# Image Docker de l'instance : build et modules
+
+> Première rédaction : 2026-11-24. Concerne `Dockerfile`, le build arg
+> `MODULES` et les `modules/*/image/install.sh`.
+
+## En bref
+
+L'image d'une instance (`Dockerfile`, base Debian Bookworm Slim) embarque
+OpenCode Server et **les dépendances logicielles des modules actifs** :
+MCP, binaires et outils s'y installent au **build** via
+`modules/<nom>/image/install.sh`, jamais à la main sur l'hôte. Seuls des
+**prérequis environnement** restent côté hôte : jetons et fichiers
+d'identifiants, session X11, OpenCode Desktop, et Thunderbird pour le
+module optionnel (binaire monté depuis l'hôte).
+
+## En détail
+
+### Sélection des modules au build
+
+Le build arg `MODULES` du Dockerfile liste les modules dont les scripts
+`image/install.sh` sont exécutés (en root, après la couche cœur) :
+
+- `boilersuit build` ne passe que les **modules actifs** de l'instance
+  (`tools/compose/client.py`, `build --build-arg MODULES=…`) ;
+- lancé à la main (`docker compose build`), le défaut du Dockerfile est un
+  **ensemble historique** (`gitlab mail-mini mail-imap playwright
+  project-runner`) : il ne couvre pas tous les modules du catalogue
+  (`github`, `gortex` en sont absents) ;
+- un module sans `image/install.sh` est ignoré au build — `penpot` (MCP
+  distant), `thunderbird` (binaire monté depuis l'hôte), `project-runner`
+  et `host-runner` (fragments et règles seulement).
+
+Après un changement d'activation d'un module à image : `build` puis
+`restart`. La couche cœur (paquets système, OpenCode) n'est jamais
+rebâtie quand seul `MODULES` change : le cache Docker reste efficace.
+
+### Intégrité des dépendances installées
+
+Chaque `install.sh` **épingle** sa dépendance (version + SHA256, ou commit
+git) : toute mise à jour change ces valeurs et passe par un commit. Le
+pattern est détaillé dans `modules-forge.md` (binaires) et
+`modules-mail.md` (IMAP) ; le README « Modules — Image et Compose » fait
+foi.
+
+### Localisation des composants (source des confusions)
+
+Une liste de composants doit dire **où** ils vivent (vérifié 2026-11-24,
+voir `errata.md`) :
+
+- **dans l'image** : OpenCode Server (paquet npm
+  `@opencode/cli-linux-x64`), Node.js 20, les MCP des modules
+  (`imap-mini-mcp`, `imap-draft-mcp`, `github-mcp-server`, `gortex`,
+  playwright…) ;
+- **sur l'hôte** : Docker + Compose, git/curl/iproute2, session X11,
+  OpenCode Desktop, fichiers `~/.config/opencode/*.env` ; pour le seul
+  module `thunderbird`, le binaire `~/thunderbird-mcp/` et
+  `~/.thunderbird-mcp-auth` (montés en lecture seule) ;
+- **Python de l'hôte** (3.13+, venvs, `jsonschema`) : uniquement le
+  **mode classique** ; le mode container s'en passe — voir
+  `architecture-outillage.md`, « Deux modes d'exécution ».
+
+Détail des installations : `INSTALL.md`.

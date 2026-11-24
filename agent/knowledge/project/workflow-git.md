@@ -24,6 +24,13 @@ l'utilisateur avant toute création (règle `commits.md`).
   commits de merge — les contenus vivent sur les branches de feature.
 - Le travail non committé d'autrui présent dans le répertoire principal
   n'est jamais touché par un merge qui ne le concerne pas.
+- **Rien ne reste indexé sans commit** dans un checkout partagé par
+  plusieurs sessions : qui commit emporte tout l'index, y compris ce que
+  la session voisine y avait préparé (constaté le 2026-11-24 : des
+  suppressions préparées pour un revert ont été commises dans un commit
+  de documentation de l'autre session). Un travail préparé mais non
+  validé reste dans l'arbre de travail ; l'index ne sert qu'au commit
+  immédiat.
 - **Pas de remote** sur le checkout du poste de dev (constaté
   2026-11-18) : la livraison s'arrête au merge local dans `main`, aucun
   push.

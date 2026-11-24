@@ -2,7 +2,8 @@
 
 > Première rédaction : 2026-11-12. Mise à jour : 2026-11-19 — commande
 > renommée `boilersuit`, script bash supprimé. Mise à jour : 2026-11-20 —
-> tests sautés silencieusement sans `jsonschema`.
+> tests sautés silencieusement sans `jsonschema`. Mise à jour : 2026-11-24
+> — cadrage nominal/historique des modes (décision).
 
 ## En bref
 
@@ -13,9 +14,9 @@ mêmes fichiers d'état). Le code Python est découpé en paquets par
 domaine ; les familles
 d'assets (règles, skills, modules, fragments) partagent un moteur
 commun (`assets/`) et s'empilent dans un sens unique d'import, les
-imports croisés vers le haut étant **différés** pour éviter les cycles. Le code s'exécute sur l'hôte (mode
-classique, défaut) ou dans l'image d'outillage (mode container, en
-stabilisation) — voir « Deux modes d'exécution » plus bas.
+imports croisés vers le haut étant **différés** pour éviter les cycles. Le code s'exécute dans l'image d'outillage
+(mode **nominal**, `container`, full container) ou, en mode historique à
+éviter, sur l'hôte (`host`) — voir « Deux modes d'exécution » plus bas.
 
 ## En détail
 
@@ -86,23 +87,35 @@ reste hors de ce modèle : il s'adresse à `common`, `deps` et
 on ajoute du code : ou bien suivre le sens de la pile, ou bien importer
 en différé.
 
-### Deux modes d'exécution (transition)
+### Deux modes d'exécution (nominal et historique)
 
 `OPENCODE_PROJECT_RUNTIME` choisit où s'exécute le code (sélecteur dans
 `common/runtime.py`, lu par le lanceur bash et par `runner/lifecycle.py`) :
 
-- `host` (défaut, **mode classique**) : `python3` de l'hôte, venv du
-  runner pour le runner MCP ;
-- `container` (**mode container**) : image `Dockerfile.outillage`
-  (Python 3.13, `mcp[cli]`, `jsonschema[format]`, docker-cli + plugin
-  compose, git), le code restant monté depuis le checkout **aux mêmes
-  chemins absolus** — les deux modes exécutent donc strictement le même
-  code, et les fichiers d'état sont interchangeables.
+- `container` (**mode nominal**, full container) : image
+  `Dockerfile.outillage` (Python 3.13, `mcp[cli]`, `jsonschema[format]`,
+  docker-cli + plugin compose, git), le code restant monté depuis le
+  checkout **aux mêmes chemins absolus** — les deux modes exécutent donc
+  strictement le même code, et les fichiers d'état sont interchangeables ;
+- `host` (**historique, à éviter**) : `python3` de l'hôte, venv du
+  runner pour le runner MCP. Il ne dispense pas de Docker (le conteneur
+  applicatif reste requis) et aucun cas d'installation nominale ne
+  justifie Python sur l'hôte : il ne subsiste que pour le développement
+  de l'outil lui-même (environnements sans Docker).
 
 La commande `runtime host|container|status` enregistre la préférence du
 checkout (fichier `opencode-home/.runtime`, comme `.ports`) ;
 `OPENCODE_PROJECT_RUNTIME` reste le forçage par commande et prime sur
 le fichier.
+
+**Sans Docker** (environnement sans docker, ex. sandbox d'agent) : dès
+que la préférence du checkout est `container`, le lanceur bloque toute
+commande (« docker est introuvable », code 127) — seule `runtime`
+s'exécute toujours sur l'hôte, pour désactiver le mode précisément quand
+il est cassé. Contournement vérifié le 2026-11-24 : invoquer la CLI
+directement, `python3 tools/cli/__main__.py <commande>`, qui s'exécute
+sur l'hôte sans ré-exécution docker (les dépendances du mode classique
+sont alors requises, ex. `jsonschema` pour `validate-context`).
 
 `outillage build` construit l'image ; le lanceur ré-exécute la CLI dans
 un conteneur `docker run --rm` (montages : checkout, `$HOME`, `/tmp`,
@@ -133,10 +146,15 @@ vers le serveur MCP) ; chaque essai de connexion comme test de vivacité
 en crée donc un, qui meurt à la déconnexion. La sonde juste est
 `runner_running()`.
 
-Le mode classique reste la référence tant que le mode container n'est
-pas stabilisé ; la vague de suppression du mode classique viendra
-ensuite, une fois les critères de stabilisation atteints (smoke
-start/status/diagnose, MCP runner, verrou webtest).
+Le mode **nominal** est le mode container (décision du 2026-11-24 : le
+full container est le fonctionnement nominal — conteneur applicatif et
+conteneur d'outillage ; le mode `host` est historique, à éviter : aucun
+cas d'installation nominale ne justifie Python sur l'hôte). Le défaut du
+lanceur reste `host` tant
+qu'aucune préférence n'est enregistrée ; la bascule de ce défaut et la
+vague de suppression du mode classique viendront une fois les critères
+de stabilisation atteints (smoke start/status/diagnose, MCP runner,
+verrou webtest).
 
 ### Diagnostics MCP (`check_modules`)
 

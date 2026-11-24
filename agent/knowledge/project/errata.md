@@ -4,6 +4,48 @@
 > revient devient une proposition de règle, de test ou de check — un
 > principe général n'est écrit qu'après ratification.
 
+## Documentation : composants listés sans leur localisation (doc-gap)
+
+**Constaté** : 2026-11-24 (vérification du README à la demande
+utilisateur).
+
+Les listes de composants du README (« Environnement utilisé », « État
+actuel », listes MCP) donnaient les dépendances à plat, sans dire où
+elles vivent : l'impression en a été que le README était **obsolète**
+(« des dépendances qui ont depuis été intégrées à une image Docker »),
+alors que le fond était exact — les binaires des modules s'installent
+bien dans l'image au build. La confusion venait de la présentation, pas
+du contenu.
+
+**Pour la suite** : toute liste de composants indiquer sa localisation
+(hôte / image / monté) — voir `image-docker.md`. **Correctif possible**
+si le cas revient : règle `style-doc` « tout composant listé indique où
+il vit » — proposition, à ratifier avant d'en faire un principe.
+
+## INSTALL.md décrivant l'organisation d'avant les modules (doc-gap)
+
+**Constaté** : 2026-11-24 (audit d'INSTALL.md à la demande utilisateur).
+
+La doc d'installation décrivait des mécanismes **remplacés** sans que le
+fond des procédures change : env files et montages localisés dans
+`compose.yaml` (désormais fragments `modules/<nom>/compose.yaml`), blocs
+MCP édités à la main dans `config/opencode.jsonc` (région générée `//
+BEGIN modules`, pilotée par `boilersuit asset enable|disable`), ancien
+script bash mentionné (supprimé), ouverture de lien par un alias
+`host-commands` (remplacée par le démon `urlrelay`, voir
+`ouverture-url.md`), `GITLAB_API_URL` au mauvais endroit, modules
+`gortex` et `penpot` absents. Corrigé par le commit `b241fc4`
+(`INSTALL.md`).
+
+**Pour la suite** : toute évolution de mécanisme (fragment Compose,
+région générée, commande CLI, script d'installation) met à jour
+`INSTALL.md` dans le même changement. **Second** écart de doc du jour
+(voir l'entrée ci-dessus) — promotion candidate : check ou règle « la
+doc d'installation ne référence que des fichiers et commandes qui
+existent » (contrôle mécanique des références `config/`, `compose.yaml`,
+commandes `boilersuit`) — proposition, à ratifier avant d'en faire un
+principe.
+
 ## Marqueurs de région dupliqués : « marqueurs introuvables » trompeur
 
 **Constaté** : 2026-11-21 (session saisie du contexte à l'activation,

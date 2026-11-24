@@ -48,12 +48,13 @@ le chemin du serveur MCP est un argument), `tools/project_context/yaml.py`
   jamais. Chaque paramètre déclare `enum` ou `pattern` (regexp ancrée) ;
   un catalogue invalide est **refusé en bloc** (jamais d'exécution
   partielle).
-- **Trois tiers pour `boilersuit.*`** : lecture toujours autorisée
+- **Quatre tiers pour `boilersuit.*`** : lecture toujours autorisée
   (`list`, `validate-context`, `asset list|info`, `worktree list|status`),
   mutations bornées sur les worktrees (`add|remove|close|prune` + actions
-  à jeton) ; **jamais** la vie de l'instance (`start`, `restart`, `sync`,
-  `asset enable|disable`…) ni l'auto-modification de sa configuration —
-  réservées à l'humain.
+  à jeton), effet visible borné (`web.open` : ouverture d'une URL http(s)
+  dans le navigateur de l'hôte, voir `ouverture-url.md`) ; **jamais** la
+  vie de l'instance (`start`, `restart`, `sync`, `asset enable|disable`…)
+  ni l'auto-modification de sa configuration — réservées à l'humain.
 - **Jetons** : les actions à jeton `boilersuit.worktree.*` délèguent la
   validation au `webtest.py` de la CLI (référence unique) ; les alias
   projet `requires_lock` exigent le jeton passé à `host_run`, comme
@@ -73,7 +74,9 @@ le chemin du serveur MCP est un argument), `tools/project_context/yaml.py`
   du catalogue doivent y exister — le contrôle de chargement (et
   `hostcheck`) vérifie dans l'environnement d'exécution **réel**, donc
   le même catalogue peut être valide en mode classique et rejeté en mode
-  container.
+  container. Conséquence : un alias ne peut pas y ouvrir le navigateur
+  de l'utilisateur — c'est le démon d'ouverture qui s'en charge
+  (voir `ouverture-url.md`).
 - **Parseur YAML** : le sous-ensemble de `tools/project_context/yaml.py`
   supporte les **séquences en ligne** `[a, "b"]` (ajoutées pour ce
   module), pas les mappings en ligne `{...}`.
