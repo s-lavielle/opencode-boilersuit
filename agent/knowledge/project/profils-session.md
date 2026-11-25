@@ -26,8 +26,10 @@ des outils MCP des modules absents.
 - `profiles.yaml` par source (racine du dépôt, `entreprise/`), un nom
   unique entre les sources. Clés d'un profil : `description`, `default`
   (socle : toujours disponible), `includes` (assets du profil,
-  clés `modules` / `skills` / `rules` / `contexts`, listes en forme
-  bloc).
+  clés `modules` / `skills` / `rules` / `contexts` et `capabilities`,
+  listes en forme bloc). Les modules se désignent par **compétence**
+  (`capabilities : [forge]`) ; un nom de module direct reste lu, mais
+  est signalé « à migrer » (voir `systeme-dependances.md`).
 - Disponibilité par projet : manifeste `<config-dir>/profiles.yaml`
   (`enabled` / `disabled`), sémantique des fragments de contexte :
   **sans manifeste, tous les profils sont disponibles** — le

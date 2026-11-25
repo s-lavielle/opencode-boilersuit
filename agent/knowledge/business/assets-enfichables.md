@@ -26,6 +26,16 @@ Un projet géré par opencode-boilersuit reçoit des fonctionnalités
 Un asset **non activé n'existe pas** pour le projet concerné : ni
 processus, ni outil, ni consigne, ni règle de validation du contexte.
 
+## Compétences : les modules par catégorie fonctionnelle
+
+Deux modules qui font la même chose (deux forges de code, deux
+logiciels de mail) n'ont aucun intérêt à coexister : ce sont des
+**alternatives**. Une **compétence** nomme la catégorie (`forge`,
+`mailer`, `browser`) : le projet en choisit un fournisseur, un profil
+demande « une forge » plutôt qu'un nom d'outil. Un module peut couvrir
+plusieurs compétences. Vocabulaire et règles techniques :
+`project/systeme-dependances.md` (« Modèle des compétences »).
+
 ## Profils de session
 
 Un profil regroupe des **ensembles nommés d'assets**, chargés **ensemble
