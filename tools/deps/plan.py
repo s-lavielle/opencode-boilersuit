@@ -14,6 +14,7 @@ installé). Un cycle est toujours en erreur, `--cascade` ou pas.
 
 from __future__ import annotations
 
+from .capabilities import COVERED_KEY, fmt_capability
 from .graph import DepError, DepGraph, Node, fmt
 
 KINDS = ("module", "skill", "rule", "context")
@@ -132,6 +133,10 @@ def resolvable(
             # Hors catalogue : satisfaite si active (skill ou module perso…).
             if target[1] not in actives.get(target[0], set()):
                 causes.append(fmt(target))
+        for cap in graph.capability_needs(node):
+            # Compétence : satisfaite si un fournisseur est actif (« OU »).
+            if cap not in actives.get(COVERED_KEY, set()):
+                causes.append(fmt_capability(cap))
         if causes:
             pending[node] = causes
         else:

@@ -42,7 +42,7 @@ class Module(Asset):
         super().__init__(root, name, source)
         self.dir = root / name
         meta = load_yaml_file(self.dir / "module.yaml") or {}
-        self.load_meta(meta, "module")
+        self.load_meta(meta, "module", self.dir / "module.yaml")
         self.rules = [str(r) for r in (meta.get("rules") or [])]
         self.image = str(meta.get("image") or "") or None
         self.compose = str(meta.get("compose") or "") or None

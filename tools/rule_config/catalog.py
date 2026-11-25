@@ -27,7 +27,7 @@ class Rule(Asset):
     def __init__(self, root: Path, name: str, source: str = ""):
         super().__init__(root, name, source)
         self.file = root / f"{name}{SUFFIX}"
-        self.load_meta(frontmatter(self.file), "règle")
+        self.load_meta(frontmatter(self.file), "règle", self.file)
 
     @property
     def location(self) -> Path:

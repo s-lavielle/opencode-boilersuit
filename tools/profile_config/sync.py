@@ -108,6 +108,8 @@ def profile_payload(profiles: dict[str, Profile], snap) -> dict:
             "default": prof.is_default,
             "available": name in available,
             "includes": prof.includes,
+            "capabilities": status.get("capabilities", {}),
+            "notes": status.get("notes", []),
             "closure": [{"kind": k, "name": n} for (k, n) in sorted(status["closure"])],
             "unknown": [fmt(n) for n in status["unknown"]],
             "pending": {fmt(n): causes for n, causes in status["pending"].items()},

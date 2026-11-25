@@ -12,6 +12,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from .capabilities import (
+    COVERED_KEY,
+    check_declared,
+    dictionary_sources,
+    load_dictionary,
+    providers_map,
+)
 from .graph import DepGraph, Node, fmt
 from .plan import KINDS, plan_disable, plan_enable
 
@@ -23,7 +30,8 @@ RESYNC_ORDER = ("module", "skill", "rule", "context")
 class Snapshot:
     """Catalogues, états et graphe des quatre familles d'assets."""
 
-    def __init__(self, config_dir, modules, skills, rules, contexts, wanted, present):
+    def __init__(self, config_dir, modules, skills, rules, contexts, wanted,
+                 present, dictionary=None):
         self.config_dir = config_dir
         self.modules = modules
         self.skills = skills
@@ -31,26 +39,38 @@ class Snapshot:
         self.contexts = contexts
         self.wanted = wanted    # type -> noms voulus (manifeste)
         self.present = present  # type -> noms actifs ou installés
+        self.dictionary = dictionary or {}  # compétences connues {nom: description}
+        self.providers = providers_map(modules)  # compétence -> fournisseurs
         devices: dict[Node, dict[str, list[str]]] = {}
+        caps: dict[Node, list[str]] = {}
         for name, mod in modules.items():
             devices[("module", name)] = mod.depends
+            caps[("module", name)] = mod.depends_capabilities
         for name, sk in skills.items():
             devices[("skill", name)] = sk.depends
+            caps[("skill", name)] = sk.depends_capabilities
         for name, rule in rules.items():
             devices[("rule", name)] = rule.depends
+            caps[("rule", name)] = rule.depends_capabilities
         for name, frag in contexts.items():
             devices[("context", name)] = frag.depends
-        self.graph = DepGraph(devices)
+            caps[("context", name)] = frag.depends_capabilities
+        self.graph = DepGraph(devices, capability_needs=caps)
 
 
 def load_snapshot(config_dir, modules_dir, skills_dir, rules_dir,
-                  contexts_dir=None) -> Snapshot:
+                  contexts_dir=None, capabilities_dir=None) -> Snapshot:
     """Charge les quatre catalogues et l'état de l'instance.
 
     skills_dir / rules_dir / contexts_dir : répertoire seul, valeurs
     « id=chemin » ou paires (id, répertoire) — catalogues multi-sources
     (common/sources). config_dir=None : catalogue seul (aucun état),
     pour les commandes sans projet (`list`, `info`).
+
+    capabilities_dir : racines du dictionnaire de compétences ; par
+    défaut, les racines de sources des modules (`<source>/
+    capabilities.yaml`). Les compétences déclarées hors dictionnaire
+    sont refusées à la lecture (faute de frappe).
     """
     from assets.kinds import KINDS as FAMILIES
 
@@ -59,16 +79,25 @@ def load_snapshot(config_dir, modules_dir, skills_dir, rules_dir,
     items = {key: fam.load(roots[key]) for key, fam in FAMILIES.items()}
     modules, skills = items["module"], items["skill"]
     rules, contexts = items["rule"], items["context"]
+    dictionary = load_dictionary(
+        capabilities_dir or dictionary_sources(modules_dir))
+    for key, catalog in items.items():
+        for name, item in catalog.items():
+            label = f"{key} {name}"
+            check_declared(dictionary, item.capabilities, label)
+            check_declared(dictionary, item.depends_capabilities, label)
     if config_dir is None:
         wanted = {kind: set() for kind in KINDS}
         return Snapshot(None, modules, skills, rules, contexts, wanted,
-                        {kind: set() for kind in KINDS})
+                        {**{kind: set() for kind in KINDS}, COVERED_KEY: set()},
+                        dictionary=dictionary)
 
     config_dir = Path(config_dir)
     wanted = {key: fam.effective_state(config_dir, items[key])
               for key, fam in FAMILIES.items()}
     present = _present(config_dir, items, wanted)
-    return Snapshot(config_dir, modules, skills, rules, contexts, wanted, present)
+    return Snapshot(config_dir, modules, skills, rules, contexts, wanted,
+                    present, dictionary=dictionary)
 
 
 def _present(config_dir, items, wanted) -> dict[str, set[str]]:
@@ -76,24 +105,48 @@ def _present(config_dir, items, wanted) -> dict[str, set[str]]:
 
     Les familles à copies (règles, skills) voient leurs copies
     installées — y compris hors catalogue (personnelles) — ; les autres
-    suivent leur état voulu.
+    suivent leur état voulu. La pseudo-famille `capabilities` porte les
+    compétences couvertes par les modules voulus (un fournisseur actif
+    suffit — voir deps/capabilities.py).
     """
     from assets.kinds import KINDS as FAMILIES
+
+    from .capabilities import COVERED_KEY, covered
 
     out: dict[str, set[str]] = {}
     for key, fam in FAMILIES.items():
         installed = fam.installed(config_dir)
         out[key] = set(installed) if installed is not None else set(wanted[key])
+    out[COVERED_KEY] = covered(items.get("module", {}), out.get("module", set()))
     return out
 
 
-def apply_enable(snap: Snapshot, requests: set[Node], cascade: bool) -> dict:
-    """Active les requêtes (et, avec `--cascade`, leurs dépendances)."""
+def apply_enable(snap: Snapshot, requests: set[Node], cascade: bool,
+                 substitutions=()) -> dict:
+    """Active les requêtes (et, avec `--cascade`, leurs dépendances).
+
+    `substitutions` : triplets (ancien, nouveau, compétences) validés
+    avec l'utilisateur — l'ancien quitte l'état voulu en même temps que
+    le nouveau y entre (exclusivité de compétence).
+    """
+    from .capabilities import check_enable
+
+    # Compétences d'abord : une activation sans fournisseur actif serait
+    # vaine (elle reste « en attente ») — le refus liste les candidats.
+    check_enable(requests, snap.graph, snap)
     new_wanted, pulled = plan_enable(
         snap.graph, snap.wanted, snap.present, requests, cascade
     )
-    return _apply(snap, new_wanted, requests, pulled=pulled,
-                  note_nodes=pulled | requests)
+    replaced = {old for old, _new, _caps in substitutions}
+    if replaced:
+        new_wanted = {
+            kind: (names - replaced if kind == "module" else names)
+            for kind, names in new_wanted.items()
+        }
+    report = _apply(snap, new_wanted, requests, pulled=pulled,
+                    note_nodes=pulled | requests)
+    report["substitutions"] = list(substitutions)
+    return report
 
 
 def apply_disable(snap: Snapshot, requests: set[Node], cascade: bool) -> dict:
@@ -164,6 +217,11 @@ def report_lines(report: dict) -> list[str]:
             "retirés en cascade : " + ", ".join(fmt(n) for n in sorted(removed))
         )
     lines += report.get("module_notes", [])
+    for old, new, caps in report.get("substitutions") or []:
+        lines.append(
+            f"substitution : module {old} → module {new} "
+            f"(compétence : {', '.join(sorted(caps))})"
+        )
     if report.get("build"):
         lines.append(
             "NOTE modules avec installation image : "

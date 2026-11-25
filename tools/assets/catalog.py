@@ -44,6 +44,9 @@ class Asset:
         self.is_default = False
         self.bundle = False
         self.depends = {key: [] for key in KEYS}
+        self.capabilities = []          # compétences fournies (capabilities)
+        self.depends_capabilities = []  # compétences demandées
+        self.meta_file: Path | None = None  # fichier de métadonnées
 
     @property
     def type(self) -> str:
@@ -54,12 +57,23 @@ class Asset:
         """Chemin du fichier ou du répertoire qui porte l'asset."""
         raise NotImplementedError
 
-    def load_meta(self, meta: dict, label: str) -> None:
-        """Peuple description/is_default/bundle/depends depuis un mapping YAML."""
+    def load_meta(self, meta: dict, label: str,
+                  meta_file: Path | None = None) -> None:
+        """Peuple description/is_default/bundle/depends depuis un mapping YAML.
+
+        `meta_file` : fichier portant ces métadonnées (édité par la
+        migration `depends.modules` -> `depends.capabilities`).
+        """
+        from deps.capabilities import parse_capabilities, parse_depends_capabilities
+
         self.description = str(meta.get("description") or "")
         self.is_default = is_true(meta.get("default"))
         self.bundle = is_true(meta.get("bundle"))
         self.depends = parse_depends(meta, self.kind, f"{label} {self.name}")
+        self.capabilities = parse_capabilities(meta, f"{label} {self.name}")
+        self.depends_capabilities = parse_depends_capabilities(
+            meta, f"{label} {self.name}")
+        self.meta_file = meta_file
 
 
 def is_true(value) -> bool:

@@ -49,12 +49,15 @@ EMPTY_INCLUDES = {"modules": [], "skills": [], "rules": [], "contexts": []}
 
 
 class Device:
-    """Asset factice : seul `.depends` (et is_default) est lu."""
+    """Asset factice : `.depends`, `.is_default` et les compétences sont lus."""
 
-    def __init__(self, name, depends=None, default=False):
+    def __init__(self, name, depends=None, default=False,
+                 capabilities=(), depends_capabilities=()):
         self.name = name
         self.depends = depends or dict(EMPTY_INCLUDES)
         self.is_default = default
+        self.capabilities = list(capabilities)
+        self.depends_capabilities = list(depends_capabilities)
 
 
 def depends(modules=(), skills=(), rules=(), contexts=()):
@@ -197,6 +200,95 @@ class ManifestTest(unittest.TestCase):
                          (["prep"], []))
         self.assertEqual(pc.split_state(self.profiles, {"prep"}),
                          (["prep"], ["dev"]))
+
+
+class CapabilitiesTest(unittest.TestCase):
+    """Compétences demandées par un profil (`includes.capabilities`)."""
+
+    PROFILES = (
+        "profiles:\n"
+        "  forge:\n"
+        "    description: Une forge.\n"
+        "    includes:\n"
+        "      capabilities:\n"
+        "        - forge\n"
+        "  mixte:\n"
+        "    description: Compétence et module nommé.\n"
+        "    includes:\n"
+        "      capabilities:\n"
+        "        - mailer\n"
+        "      modules:\n"
+        "        - gitlab\n"
+        "  revue:\n"
+        "    description: Une règle qui exige un mailer.\n"
+        "    includes:\n"
+        "      rules:\n"
+        "        - revue\n"
+    )
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        self.profiles = pc.load_profiles(
+            make_profiles_file(self.root / "profiles.yaml", self.PROFILES))
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_includes_capabilities_parse(self):
+        prof = self.profiles["forge"]
+        self.assertEqual(prof.capability_includes, ["forge"])
+        self.assertEqual(prof.nodes(), set())
+        self.assertIn("compétence forge", prof.fmt_includes())
+
+    def test_fournisseur_actif_porte_la_charge(self):
+        snap = make_snap(None, modules=[Device("gitlab", capabilities=["forge"])])
+        status = pc.profile_status(snap, self.profiles["forge"])
+        self.assertIn(("module", "gitlab"), status["closure"])
+        self.assertEqual(status["capabilities"]["forge"]["resolved"], ["gitlab"])
+        self.assertEqual(status["inactive"], [])
+
+    def test_candidat_unique_retenu_non_actif(self):
+        snap = make_snap(
+            self.root / "config",
+            modules=[Device("gitlab", capabilities=["forge"])],
+            wanted={"module": set(), "skill": set(), "rule": set(),
+                    "context": set()})
+        status = pc.profile_status(snap, self.profiles["forge"])
+        self.assertIn(("module", "gitlab"), status["closure"])
+        self.assertEqual(status["inactive"], ["gitlab"])
+
+    def test_plusieurs_candidats_jamais_devine(self):
+        snap = make_snap(
+            None,
+            modules=[Device("gitlab", capabilities=["forge"]),
+                     Device("github", capabilities=["forge"])],
+            wanted={"module": set(), "skill": set(), "rule": set(),
+                    "context": set()})
+        status = pc.profile_status(snap, self.profiles["forge"])
+        self.assertEqual(status["closure"], set())
+        self.assertTrue(any("fournisseur à choisir" in n
+                            and "github" in n and "gitlab" in n
+                            for n in status["notes"]))
+
+    def test_aucun_fournisseur(self):
+        status = pc.profile_status(make_snap(None), self.profiles["forge"])
+        self.assertTrue(any("aucun fournisseur au catalogue" in n
+                            for n in status["notes"]))
+
+    def test_module_nomme_direct_signale_a_migrer(self):
+        status = pc.profile_status(make_snap(None), self.profiles["mixte"])
+        self.assertTrue(any("à migrer" in n and "gitlab" in n
+                            for n in status["notes"]))
+
+    def test_en_attente_competence_sur_la_fermeture(self):
+        # Une règle de la closure qui exige une compétence non couverte
+        # est « en attente », comme pour une dépendance de module.
+        snap = make_snap(
+            None, rules=[Device("revue", depends_capabilities=["mailer"])])
+        status = pc.profile_status(snap, self.profiles["revue"])
+        self.assertEqual(status["pending"][("rule", "revue")],
+                         ["compétence mailer"])
 
 
 class StatusTest(unittest.TestCase):

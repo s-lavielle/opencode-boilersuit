@@ -1,6 +1,8 @@
 # Métadonnées du module — voir modules/gitlab/module.yaml pour la description.
 id: playwright
 description: Navigation web, tests d'interface et screenshots (Playwright MCP + Chromium)
+capabilities:
+  - browser
 depends:
 requires:
   binaries:

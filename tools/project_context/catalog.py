@@ -52,7 +52,7 @@ class Fragment(Asset):
         # `default` (socle) et `depends` suivent le vocabulaire commun
         # des assets (`assets.catalog`) ; un fragment ne peut dépendre
         # que de fragments (couche basse, voir deps/graph.py).
-        self.load_meta(meta, "fragment")
+        self.load_meta(meta, "fragment", meta_path)
         self.contribution = self._load_contribution()
 
     @property

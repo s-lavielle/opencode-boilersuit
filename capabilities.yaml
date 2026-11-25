@@ -1,0 +1,17 @@
+# Dictionnaire des compétences (modèle « compétences », décision
+# 2026-11-24 — voir agent/knowledge/project/systeme-dependances.md).
+#
+# Une compétence est une catégorie fonctionnelle : un module la
+# déclare (`capabilities:` dans son module.yaml), un profil ou un asset
+# la demande (`depends.capabilities`). Deux modules couvrant la même
+# compétence sont des **alternatives** : jamais activés ensemble, la
+# substitution est proposée et motivée.
+#
+# Une entrée se crée quand un fournisseur ou un consommateur en a
+# besoin. Les noms sont globaux (uniques entre sources) ; une entrée
+# ici fait foi — toute compétence déclarée hors dictionnaire est
+# refusée à la lecture du catalogue.
+capabilities:
+  forge: Forge de code — tickets, revues, actions et dépôts (un seul par projet).
+  mailer: Courrier électronique — lecture, recherche, brouillons, éventuellement envoi.
+  browser: Navigation web pilotée — tests d'interface, captures d'écran.

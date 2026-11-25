@@ -31,7 +31,9 @@ def installable(kind: str, items, state: set[str],
     rejoint l'instance dès que la dépendance est satisfaite.
     """
     devices = {(kind, name): item.depends for name, item in items.items()}
-    graph = DepGraph(devices)
+    caps = {(kind, name): item.depends_capabilities
+            for name, item in items.items()}
+    graph = DepGraph(devices, capability_needs=caps)
     ok, pending_nodes = resolvable(graph, kind, set(state), actives)
     pending = {node[1]: causes for node, causes in pending_nodes.items()}
     wanted = {name for _, name in ok} & set(items)

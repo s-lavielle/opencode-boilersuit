@@ -28,7 +28,7 @@ class Skill(Asset):
         meta_path = self.dir / SKILL_YAML
         meta = (self._load_meta_file(meta_path)) if meta_path.is_file() else {}
         self.id = str(meta.get("id") or name)
-        self.load_meta(meta, "skill")
+        self.load_meta(meta, "skill", meta_path)
         self.description = frontmatter_description(self.dir / SKILL_MD)
 
     @staticmethod

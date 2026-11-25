@@ -29,6 +29,31 @@ def _exit(code=None):
     raise SystemExit(code)
 
 
+class CapabilityCommandTest(unittest.TestCase):
+    """Surface d'arguments de `boilersuit capability` (validation avant shim)."""
+
+    def test_usage_sans_sous_commande(self):
+        from cli.commands.capability import cmd_capability
+        from common.errors import CommandError
+
+        with self.assertRaises(CommandError):
+            cmd_capability([])
+
+    def test_sous_commande_inconnue(self):
+        from cli.commands.capability import cmd_capability
+        from common.errors import CommandError
+
+        with self.assertRaises(CommandError):
+            cmd_capability(["info"])
+
+    def test_option_inconnue(self):
+        from cli.commands.capability import cmd_capability
+        from common.errors import CommandError
+
+        with self.assertRaises(CommandError):
+            cmd_capability(["list", "--force"])
+
+
 class RunShimTest(unittest.TestCase):
     def test_code_entier_rendu_tel_quel(self):
         self.assertEqual(run_shim(lambda argv: 3, []), 3)

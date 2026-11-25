@@ -13,6 +13,8 @@
 # rules     : règles d'instructions chargées avec le module.
 id: mail-imap
 description: Emails (lecture, recherche, brouillons) via imap-draft-mcp (binaire vérifié installé dans l'image) — jamais d'envoi
+capabilities:
+  - mailer
 depends:
 requires:
   env:

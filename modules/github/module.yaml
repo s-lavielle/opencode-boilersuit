@@ -13,6 +13,8 @@
 # rules     : règles d'instructions chargées avec le module.
 id: github
 description: Tickets, issues, PR, actions et dépôts GitHub (MCP officiel GitHub MCP Server)
+capabilities:
+  - forge
 depends:
   contexts:
     - github-base

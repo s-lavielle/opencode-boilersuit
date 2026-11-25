@@ -15,9 +15,11 @@ un ensemble nommé de graines.
 Clés d'un profil :
 - `description` : texte court ;
 - `default` : socle (profil toujours disponible) ;
-- `includes` : {modules: [], skills: [], rules: [], contexts: []} —
-  listes en forme bloc (le parseur YAML minimal refuse les listes
-  en ligne).
+- `includes` : {modules: [], skills: [], rules: [], contexts: [],
+  capabilities: []} — listes en forme bloc (le parseur YAML minimal
+  refuse les listes en ligne). Les modules se désignent par
+  **compétence** (`capabilities`) quand c'est possible ; un nom de
+  module direct reste lu, mais est signalé « à migrer ».
 """
 
 from __future__ import annotations
@@ -47,20 +49,42 @@ class Profile:
         # normalisé ici, `default: false` reste donc bien falsy.
         self.is_default = str(meta.get("default") or "").strip().lower() in TRUE
         self.includes = _parse_includes(meta.get("includes"), name)
+        self.capability_includes = _parse_capability_includes(
+            meta.get("includes"), name)
 
     @property
     def type(self) -> str:
         return "socle" if self.is_default else "optionnel"
 
     def nodes(self) -> set[Node]:
-        """Graines du profil : couples (type, nom) des assets listés."""
+        """Graines du profil : couples (type, nom) des assets listés.
+
+        Les compétences demandées (`includes.capabilities`) n'y figurent
+        pas : elles se résolvent en modules fournisseurs — voir
+        `profile_config.cli.resolve_capabilities`.
+        """
         return {(KEYS[key], name)
                 for key, names in self.includes.items() for name in names}
 
     def fmt_includes(self) -> list[str]:
-        """Étiquettes lisibles : « module project-runner »…"""
+        """Étiquettes lisibles : « module project-runner », « compétence forge »…"""
         return [fmt((KEYS[key], name))
-                for key, names in self.includes.items() for name in names]
+                for key, names in self.includes.items() for name in names] \
+            + [f"compétence {c}" for c in self.capability_includes]
+
+
+def _parse_capability_includes(raw, label_name: str) -> list[str]:
+    """Compétences demandées par le profil (`includes.capabilities`)."""
+    if not isinstance(raw, dict):
+        return []
+    names = raw.get("capabilities")
+    if names is None:
+        return []
+    if not isinstance(names, list):
+        raise ProfileError(
+            f"profil {label_name}: `includes.capabilities` invalide "
+            "(attendu : liste en forme bloc)")
+    return [str(n) for n in names]
 
 
 def _parse_includes(raw, label_name: str) -> dict[str, list[str]]:
@@ -72,6 +96,10 @@ def _parse_includes(raw, label_name: str) -> dict[str, list[str]]:
         raise ProfileError(
             f"profil {label_name}: `includes` invalide (attendu : mapping)")
     for key, names in raw.items():
+        if key == "capabilities":
+            # Demandes de compétences : consommées par
+            # _parse_capability_includes, pas des nœuds de graphe.
+            continue
         if key not in KEYS:
             raise ProfileError(
                 f"profil {label_name}: clé `includes.{key}` inconnue "
