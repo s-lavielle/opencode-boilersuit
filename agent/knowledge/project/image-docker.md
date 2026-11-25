@@ -34,6 +34,22 @@ Après un changement d'activation d'un module à image : `build` puis
 `restart`. La couche cœur (paquets système, OpenCode) n'est jamais
 rebâtie quand seul `MODULES` change : le cache Docker reste efficace.
 
+### Contexte de build (`.dockerignore`)
+
+Le contexte de build est la **racine du dépôt** (`compose.yaml`,
+`build.context: .` ; idem pour `build_outillage()` et
+`Dockerfile.outillage`). Le Dockerfile d'instance ne copie pourtant que
+`modules/`, et celui d'outillage ne copie rien.
+
+Le `.dockerignore` racine est donc une **liste blanche** : n'entrent dans
+le contexte que `modules/` et les `Dockerfile*`. Sans lui, chaque build
+archive `opencode-home/` (données des instances : plusieurs Go, sockets
+Unix et stores sqlite) et `tmp/` pour rien — les builds mettent des
+minutes à expédier le contexte et échouent sur les sockets
+(« archive/tar: sockets not supported ») et les sqlite en cours d'écriture
+(2026-11-25, observé au `start` d'un nouveau projet). Si un Dockerfile
+vient à copier autre chose, l'ajouter au `.dockerignore`.
+
 ### Intégrité des dépendances installées
 
 Chaque `install.sh` **épingle** sa dépendance (version + SHA256, ou commit
