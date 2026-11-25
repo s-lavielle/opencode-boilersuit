@@ -170,9 +170,9 @@ def cmd_asset(args: list[str]) -> int:
     if action == "enable":
         # L'activation peut avoir renseigné le contexte projet : régénérer
         # l'état et resynchroniser la copie lisible par l'agent.
-        from instance.settings import show_context_state, sync_agent_context
+        from instance.settings import show_settings_state, sync_agent_settings
 
         if not flags.get("json"):
-            show_context_state(inst)
-        sync_agent_context(inst)
+            show_settings_state(inst)
+        sync_agent_settings(inst)
     return 0

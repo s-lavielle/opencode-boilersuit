@@ -12,7 +12,7 @@ from common.gitinfo import template_source
 from common.paths import ENV_DIR
 from common.sources import asset_flags
 from compose.client import BASE_COMPOSE_FILE, Compose, compose_for
-from instance.settings import show_context_state, sync_agent_context
+from instance.settings import show_settings_state, sync_agent_settings
 from instance.envfile import read_env_file, write_env
 from runner.health import _http_ok, check_modules, mcp_list_output
 from runner.lifecycle import (
@@ -38,8 +38,8 @@ def cmd_status(project_dir: Path) -> int:
     print(f"Template : {template_source()}")
     print()
 
-    show_context_state(inst)
-    sync_agent_context(inst)
+    show_settings_state(inst)
+    sync_agent_settings(inst)
     print()
 
     compose = compose_for(inst)

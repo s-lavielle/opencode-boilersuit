@@ -22,7 +22,7 @@ from common.console import success
 from common.gitinfo import template_check_branch
 from common.paths import CONFIG_TEMPLATE_DIR
 from common.sources import asset_flags
-from instance.settings import init_project_settings, show_context_state, sync_agent_context
+from instance.settings import init_project_settings, show_settings_state, sync_agent_settings
 from instance.envfile import write_env
 from instance.identity import Instance
 from profile_config.cli import main as profile_main
@@ -101,6 +101,6 @@ def cmd_sync(project_dir: Path) -> int:
     inst = write_env(project_dir)
     sync_common_config(inst)
     init_project_settings(inst)
-    show_context_state(inst)
-    sync_agent_context(inst)
+    show_settings_state(inst)
+    sync_agent_settings(inst)
     return 0

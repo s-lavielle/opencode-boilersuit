@@ -1,4 +1,4 @@
-"""Validation du contexte projet (code déplacé de tools/project_settings.py).
+"""Validation du settings du projet (code déplacé de tools/project_settings.py).
 
 Deux contrôles complémentaires :
 - la présence : chemins des extensions `x-required` / `x-recommended` du

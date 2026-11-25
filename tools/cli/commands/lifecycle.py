@@ -13,8 +13,8 @@ from common.paths import PROG
 from compose.client import Compose, active_module_names, compose_for, container_identity
 from instance.settings import (
     init_project_settings,
-    show_context_state,
-    sync_agent_context,
+    show_settings_state,
+    sync_agent_settings,
 )
 from instance.envfile import write_env
 from instance.home import init_project_home
@@ -55,8 +55,8 @@ def cmd_start(project_dir: Path) -> int:
     # L'état du contexte est informatif : il n'interrompt jamais
     # le démarrage d'OpenCode.
     print()
-    show_context_state(inst)
-    sync_agent_context(inst)
+    show_settings_state(inst)
+    sync_agent_settings(inst)
     print()
 
     # Le runner n'existe que si son module est actif.
@@ -124,8 +124,8 @@ def cmd_restart(project_dir: Path) -> int:
     init_project_settings(inst)
 
     print()
-    show_context_state(inst)
-    sync_agent_context(inst)
+    show_settings_state(inst)
+    sync_agent_settings(inst)
     print()
 
     compose = compose_for(inst)

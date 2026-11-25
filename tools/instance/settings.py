@@ -1,10 +1,11 @@
-"""Contexte projet d'une instance (fichier `project-settings.yaml`).
+"""Settings du projet d'une instance (fichier `project-settings.yaml`).
 
-Quatre gestes, repris du bash :
-- `init_project_settings` : copie l'exemple si le contexte est absent ;
-- `sync_agent_context` : duplique contexte + état vers `<projet>/agent/context/`
+Gestes, repris du bash :
+- `init_project_settings` : migre les anciens noms, puis copie l'exemple
+  si le settings est absent ;
+- `sync_agent_settings` : duplique settings + état vers `<projet>/agent/settings/`
   (l'agent n'a pas accès au HOME d'instance) ;
-- `show_context_state` : affiche le résumé et régénère le fichier d'état ;
+- `show_settings_state` : affiche le résumé et régénère le fichier d'état ;
   jamais bloquant ;
 - `validate_settings_report` : rapport détaillé, propage le code du
   validateur (0 complet, 1 incomplet, 2 absent, 3 erreur).
@@ -13,6 +14,7 @@ Quatre gestes, repris du bash :
 from __future__ import annotations
 
 import shutil
+from pathlib import Path
 
 from common.console import info, warn
 from common.errors import CommandError
@@ -20,22 +22,143 @@ from common.paths import CONFIG_TEMPLATE_DIR, SETTINGS_DIR
 from instance.identity import Instance
 from project_settings.cli import main as settings_main
 
-CONTEXT_SCHEMA = CONFIG_TEMPLATE_DIR / "project-settings.schema.json"
-CONTEXT_EXAMPLE = CONFIG_TEMPLATE_DIR / "project-settings.example.yaml"
+SETTINGS_SCHEMA = CONFIG_TEMPLATE_DIR / "project-settings.schema.json"
+SETTINGS_EXAMPLE = CONFIG_TEMPLATE_DIR / "project-settings.example.yaml"
+
+# Anciens noms (vocabulaire « contexte projet », remplacé par « settings »
+# le 2026-11-25) — migration au premier start/restart/sync, sans jamais
+# toucher aux données. Non-régression : les instances déjà migrées par une
+# ancienne génération d'outillage gardent les deux générations de fichiers
+# côte à côte (état mixte, constaté sur Refonte STGS) — voir
+# `migrate_instance_settings` et tests/test_settings_migration.py.
+LEGACY_FILES = {
+    "project-context.yaml": "project-settings.yaml",
+    "project-context.status": "project-settings.status",
+    "project-context.schema.json": "project-settings.schema.json",
+    "project-context.example.yaml": "project-settings.example.yaml",
+    "project-context.schema.yaml": "project-settings.schema.yaml",
+}
+LEGACY_MANIFEST = "contexts.yaml"
+
+# Fichiers régénérés ou recopiés à chaque synchro : leur ancienne copie ne
+# porte aucune donnée, un état mixte peut la retirer sans risque.
+GENERATED = {"project-context.status", "project-context.schema.json",
+             "project-context.example.yaml", "project-context.schema.yaml"}
+
+
+def _is_skeleton(path: Path) -> bool:
+    """Vrai si le YAML ne porte que des valeurs vides (squelette recopié)."""
+    try:
+        from project_settings.yaml import load_yaml_file
+
+        data = load_yaml_file(path) or {}
+    except Exception:  # noqa: BLE001 — illisible : on ne tranche pas
+        return False
+
+    def filled(node) -> bool:
+        if isinstance(node, dict):
+            return any(filled(v) for v in node.values())
+        if isinstance(node, list):
+            return any(filled(v) for v in node)
+        return node not in (None, "")
+
+    return not filled(data)
+
+
+def _migrate_names(src_dir: Path, label: str, dst_dir: Path | None = None) -> None:
+    """Renomme les anciens fichiers d'un répertoire — état mixte géré.
+
+    `dst_dir` vaut `src_dir` sauf pour les miroirs, qui changent de
+    répertoire (`agent/context/` → `agent/settings/`).
+
+    - ancien seul : renommé vers le nouveau nom (aucune donnée perdue) ;
+    - les deux : le fichier régénéré ou le squelette recopié est retiré
+      (source de vérité : le nouveau nom) ; des données divergentes ne
+      sont **jamais** supprimées, elles sont signalées pour comparaison
+      humaine.
+    """
+    dst_dir = dst_dir or src_dir
+    for old_name, new_name in LEGACY_FILES.items():
+        old, new = src_dir / old_name, dst_dir / new_name
+        if not old.is_file():
+            continue
+        if not new.is_file():
+            dst_dir.mkdir(parents=True, exist_ok=True)
+            old.rename(new)
+            info(f"Settings : {label} migré ({old} → {new}).")
+            continue
+        if old_name in GENERATED:
+            old.unlink()
+            info(f"Settings : {label} legacy retiré ({old}, "
+                 "copie régénérée à chaque synchro).")
+        elif _is_skeleton(old):
+            old.unlink()
+            info(f"Settings : squelette legacy retiré ({old}) — "
+                 f"les données vivent dans {new}.")
+        else:
+            warn(f"Settings : état mixte — {old} et {new} portent tous deux "
+                 "des données : tous les deux conservés, comparaison humaine "
+                 f"requise (source de vérité : {new}).")
+
+
+def migrate_instance_settings(instance: Instance) -> None:
+    """Migration des anciens noms vers « settings » — idempotent.
+
+    Fait suite au renommage de vocabulaire (2026-11-25) : chaque instance
+    portant les anciens noms est migrée au premier start/restart/sync, sans
+    jamais toucher aux données. Les miroirs `agent/context/project-*` du
+    projet suivent ; `agent/context/` reste dédié aux contextes de session
+    (skill sauve-context).
+    """
+    if instance.config_dir.is_dir():
+        _migrate_names(instance.config_dir, "fichier de config")
+        manifest = instance.config_dir / LEGACY_MANIFEST
+        target = instance.config_dir / "settings.yaml"
+        if manifest.is_file():
+            if not target.is_file():
+                manifest.rename(target)
+                info(f"Settings : manifeste migré ({LEGACY_MANIFEST} → "
+                     "settings.yaml), contenu conservé.")
+            else:
+                warn(f"Settings : état mixte — {manifest} et {target} "
+                     "coexistent : tous les deux conservés, comparaison "
+                     "humaine requise.")
+
+    # Miroirs du côté projet (agent/) : les contextes de session
+    # (agent/context/*.md) sont intacts, seuls les settings bougent.
+    agent_dir = instance.project_dir / "agent"
+    old_agent = agent_dir / "context"
+    new_agent = agent_dir / "settings"
+    if old_agent.is_dir() and any(
+            (old_agent / name).is_file() for name in LEGACY_FILES):
+        _migrate_names(old_agent, "miroir agent/", new_agent)
+
+
+def _settings_file(instance: Instance):
+    """Fichier settings de l'instance, avec repli sur l'ancien nom.
+
+    `validate-settings` (ou un démarrage antérieur à la migration) ne doit
+    pas dire « absent » alors que l'instance porte encore l'ancien nom.
+    """
+    if instance.settings_file.is_file():
+        return instance.settings_file
+    legacy = instance.config_dir / "project-context.yaml"
+    return legacy if legacy.is_file() else instance.settings_file
 
 
 def init_project_settings(instance: Instance) -> bool:
-    """Crée le squelette du contexte s'il n'existe pas encore."""
-    if instance.settings_file.is_file() or not CONTEXT_EXAMPLE.is_file():
+    """Migre les anciens noms, puis crée le squelette s'il est absent."""
+    migrate_instance_settings(instance)
+    if instance.settings_file.is_file() or not SETTINGS_EXAMPLE.is_file():
         return False
     instance.settings_file.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(CONTEXT_EXAMPLE, instance.settings_file)
-    info(f"Contexte projet initialisé : {instance.settings_file}")
+    shutil.copyfile(SETTINGS_EXAMPLE, instance.settings_file)
+    info(f"Settings du projet initialisé : {instance.settings_file}")
     return True
 
 
-def sync_agent_context(instance: Instance) -> None:
-    """Copie contexte + état vers `<projet>/agent/context/` (duplication assumée)."""
+def sync_agent_settings(instance: Instance) -> None:
+    """Copie settings + état vers `<projet>/agent/settings/` (duplication assumée)."""
     agent_dir = instance.project_dir / "agent" / "settings"
     agent_dir.mkdir(parents=True, exist_ok=True)
     if instance.settings_status_file.is_file():
@@ -44,11 +167,11 @@ def sync_agent_context(instance: Instance) -> None:
         shutil.copyfile(instance.settings_file, agent_dir / "project-settings.yaml")
 
 
-def show_context_state(instance: Instance) -> None:
-    """Résumé + fichier d'état. Jamais bloquant : un contexte absent n'arrête rien."""
+def show_settings_state(instance: Instance) -> None:
+    """Résumé + fichier d'état. Jamais bloquant : un settings absent n'arrête rien."""
     try:
         settings_main([
-            "--settings", str(instance.settings_file),
+            "--settings", str(_settings_file(instance)),
             "--config-dir", str(instance.config_dir),
             "--status-file", str(instance.settings_status_file),
             "--summary",
@@ -56,13 +179,13 @@ def show_context_state(instance: Instance) -> None:
     except SystemExit:  # argparse du validateur
         pass
     except Exception as exc:  # noqa: BLE001 — informatif uniquement
-        warn(f"Contexte projet : validation ignorée ({exc}).")
+        warn(f"Settings du projet : validation ignorée ({exc}).")
 
 
 def validate_settings_report(instance: Instance) -> int:
     """Rapport détaillé. Retourne 0 complet, 1 incomplet, 2 absent, 3 erreur.
 
-    Le schéma est assemblé depuis les fragments du catalogue (`contexts/`),
+    Le schéma est assemblé depuis les fragments du catalogue (`settings/`),
     selon l'état de l'instance (manifeste `settings.yaml`) — voir
     project_settings/assembly.py.
     """
@@ -71,7 +194,7 @@ def validate_settings_report(instance: Instance) -> int:
             f"Catalogue de fragments introuvable : {SETTINGS_DIR}", exit_code=3)
     try:
         return settings_main([
-            "--settings", str(instance.settings_file),
+            "--settings", str(_settings_file(instance)),
             "--config-dir", str(instance.config_dir),
             "--status-file", str(instance.settings_status_file),
         ])

@@ -14,7 +14,7 @@ STATE_INVALID = "invalid"
 
 
 def print_report(label, required, recommended, violations=None, warnings=None):
-    print("Contexte projet : %s" % label)
+    print("Settings du projet : %s" % label)
     print()
 
     for path, present in required:
@@ -39,13 +39,13 @@ def print_report(label, required, recommended, violations=None, warnings=None):
     missing_recommended = [p for p, ok in recommended if not ok]
 
     if violations:
-        print("Contexte projet invalide.")
+        print("Settings du projet invalide.")
     elif missing_required:
-        print("Contexte projet incomplet.")
+        print("Settings du projet incomplet.")
     elif missing_recommended:
-        print("Contexte projet valide avec avertissements.")
+        print("Settings du projet valide avec avertissements.")
     else:
-        print("Contexte projet complet.")
+        print("Settings du projet complet.")
 
 
 def print_summary(state, missing_required=None, violations=None, error=None,
@@ -57,7 +57,7 @@ def print_summary(state, missing_required=None, violations=None, error=None,
         STATE_INVALID: "✗ invalide",
     }
 
-    print("Contexte projet :")
+    print("Settings du projet :")
     print(markers[state])
 
     if state == STATE_INCOMPLETE:

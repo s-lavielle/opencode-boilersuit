@@ -2,7 +2,7 @@
 
 Lit un schema JSON Schema (types, formats, structure ; presence via les
 extensions `x-required` / `x-recommended`, listes de chemins) et un
-contexte projet YAML, puis determine si les settings sont complets, incomplets,
+settings du projet YAML, puis determine si les settings sont complets, incomplets,
 absent ou invalide.
 
 Le schema est fourni de deux facons :
@@ -155,7 +155,7 @@ def run(args):
             exit_code = EXIT_ERROR
 
             if not args.summary:
-                print("Contexte projet invalide.")
+                print("Settings du projet invalide.")
                 print(error_message)
             else:
                 print_summary(state, error=error_message)
@@ -215,7 +215,7 @@ def main(argv=None):
         if args.summary:
             print_summary(STATE_INVALID, error=str(exc))
         else:
-            print("Contexte projet invalide.")
+            print("Settings du projet invalide.")
             print(str(exc))
 
         if args.status_file:
