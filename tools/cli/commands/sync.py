@@ -68,7 +68,7 @@ def sync_common_config(instance: Instance) -> None:
                 "--config-dir", str(config_dir)]
 
     # Schéma de contexte : généré depuis le catalogue de fragments
-    # `contexts/` selon l'état de l'instance (manifeste settings.yaml),
+    # `settings/` selon l'état de l'instance (manifeste settings.yaml),
     # pour l'édition (IDE) et au plus près de la validation.
     _run_bested_effort(asset_main, argv("generate", "settings"))
 

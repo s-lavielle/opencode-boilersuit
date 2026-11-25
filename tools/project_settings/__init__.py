@@ -3,7 +3,7 @@
 Le code de tools/project_settings.py est découpé ici : yaml (parseur
 sous-ensemble), schema (presence x-required/x-recommended + conformite
 JSON Schema), report (sorties), cli (argparse, execution), catalog
-(catalogue de fragments de schéma contexts/) et assembly (assemblage du
+(catalogue de fragments de schéma settings/) et assembly (assemblage du
 schéma effectif depuis les fragments). La docstring historique de
 l'outil vit dans cli.py.
 """

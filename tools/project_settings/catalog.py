@@ -4,7 +4,7 @@ Un fragment est une contribution de schéma pour `project-settings.yaml` :
 de section (il introduit une section à la racine, ex. `git-base` porte
 `repository.gitlab`) ou d'extension (il enrichit la structure apportée
 par un autre fragment, ex. `people-git-user` ajoute `gitlab_username`
-sous `people`). Chaque fragment vit dans un répertoire `contexts/<nom>/` :
+sous `people`). Chaque fragment vit dans un répertoire `settings/<nom>/` :
 
 - `fragment.yaml` : description, `default` (socle), `depends.settings`
   (dépendances vers d'autres fragments) ;
@@ -13,7 +13,7 @@ sous `people`). Chaque fragment vit dans un répertoire `contexts/<nom>/` :
   présence `x-required` / `x-recommended` (chemins points relatifs à la
   racine du contexte).
 
-Chargement multi-sources (voir common/sources.py) : `contexts/` dans
+Chargement multi-sources (voir common/sources.py) : `settings/` dans
 chaque source (`generique`, `entreprise`). Un nom présent dans deux
 sources est refusé (SourceError) : l'état du catalogue doit rester
 univoque.
@@ -98,7 +98,7 @@ def load_fragments(roots=None) -> dict[str, Fragment]:
 
     `roots` : répertoire seul, valeurs « id=chemin », ou paires
     (id, répertoire) — voir common/sources.py. Sans argument, les
-    sources du dépôt (`contexts/`, `entreprise/contexts/`). Un nom
+    sources du dépôt (`settings/`, `entreprise/settings/`). Un nom
     présent dans deux sources lève SourceError.
     """
     return load_entries(roots if roots is not None else default_sources(),

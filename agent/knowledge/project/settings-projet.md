@@ -2,8 +2,9 @@
 
 > Première rédaction : 2026-11-12 (IDEA-010). Concerne
 > `tools/project_settings/` et `config/project-settings.schema.json`.
-> Mise à jour : 2026-11-17 — schéma **modulaire en fragments**
-> (`contexts/`, `tools/project_settings/{catalog,assembly,state}.py`,
+> Mise à jour : 2026-11-17 — schéma **modulaire en fragments** (ancien
+> catalogue `contexts/`, devenu `settings/` ;
+> `tools/project_settings/{catalog,assembly,state}.py`,
 > `tools/settings_config/`).
 > Mise à jour : 2026-11-20 — fragments de forge (`github-base`),
 > `git-tags` indépendant de la forge.
@@ -250,8 +251,8 @@ ticket bloqué à tort).
 - renomme les anciens fichiers (`project-context.*` →
   `project-settings.*`) dans la config d'instance **et** les miroirs
   (`agent/context/project-*` → `agent/settings/` — `agent/context/`
-  reste dédié aux contextes de session) ; le manifeste `contexts.yaml`
-  devient `settings.yaml`, **contenu conservé** ;
+  reste dédié aux contextes de session) ; l'ancien manifeste
+  `contexts.yaml` devient `settings.yaml`, **contenu conservé** ;
 - en **état mixte** (les deux générations présentes) : la copie
   régénérée (`.status`, `.example`, `.schema`) et le **squelette** sont
   retirés — squelette = valeurs vides ou identiques au gabarit

@@ -260,7 +260,7 @@ Le fichier du projet est donc une copie locale du template et n'est pas versionn
 
 Les familles d'assets sont chargées depuis plusieurs **sources** : une
 racine dont la mise en page reprend celle du dépôt (`rules/`, `skills/`,
-`modules/`, `contexts/`), et d'où chaque asset tire sa provenance —
+`modules/`, `settings/`), et d'où chaque asset tire sa provenance —
 affichée en colonne SOURCE par `asset list`.
 
 ```text
@@ -1809,7 +1809,7 @@ synchronisation.
 ## Fragments de schéma
 
 Le schéma n'est pas un fichier monolithique : il est **assemblé depuis
-des fragments** (`contexts/` à la racine du dépôt, `entreprise/contexts/`
+des fragments** (`settings/` à la racine du dépôt, `entreprise/settings/`
 en complément). Un fragment porte sa contribution de schéma, de deux
 natures :
 
@@ -1819,7 +1819,7 @@ natures :
   fragment (ex. `people-git-user` ajoute `gitlab_username` sous `people`).
 
 ```text
-contexts/
+settings/
 ├── git-base/
 │   ├── fragment.yaml   # description, default (socle), depends.settings
 │   └── schema.json     # contribution partielle + x-required / x-recommended
@@ -1907,7 +1907,7 @@ config/
 ├── project-settings.schema.json       # schéma de référence (tous fragments)
 └── project-settings.example.yaml      # squelette commenté
 
-contexts/                             # catalogue de fragments de schéma
+settings/                             # catalogue de fragments de schéma
 ├── <fragment>/fragment.yaml          # métadonnées (socle, dépendances)
 └── <fragment>/schema.json            # contribution au schéma assemblé
 

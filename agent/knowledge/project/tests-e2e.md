@@ -42,7 +42,7 @@ cible.
 ### Où sont les pièces
 
 - skill `e2e-playwright` : procédure agent + `template/` de harnais ;
-- fragment `contexts/tests-e2e/` : section `tests.e2e`, **optionnelle**
+- fragment `settings/tests-e2e/` : section `tests.e2e`, **optionnelle**
   (aucune présence exigée — le harnais applique ses défauts sans section) ;
 - règle `modules/playwright/rules/usage.md` : « vérification à rejouer »
   renvoie au harnais.

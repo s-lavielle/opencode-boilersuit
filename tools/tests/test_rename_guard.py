@@ -1,0 +1,132 @@
+"""Garde de non-régression de renommage de vocabulaire.
+
+Check **ratifié le 2026-11-25** (errata « Renommage en masse : les
+casses silencieuses ») : un renommage de vocabulaire laisse des casses
+que la suite de tests ne montre pas — catalogues qui se chargent vides,
+miroirs lus à l'ancien chemin, chemins hybrides. Cette suite protège
+les renommages passés et à venir.
+
+Deux contrôles :
+
+- `test_aucun_ancien_nom_actif` — balaye code, catalogues, gabarits et
+  docs à la recherche des jetons périmés (tableau LEGACY_TOKENS à
+  enrichir à chaque renommage), hors exclusions déclarées : fichiers
+  qui manipulent légitimement les anciens noms (migration, repli de
+  lecture), et lignes qui parlent *de* l'ancien nom (historique,
+  migration, alias déprécié) ;
+- `test_jsonschema_present_en_mode_strict` — les tests de validation
+  des settings sont **sautés** sans `jsonschema` (hors image
+  d'outillage) : un renommage ne se valide qu'avec la suite complète,
+  `STRICT_TESTS=1 python3 -m unittest discover` refuse les sauts.
+
+Troisième contrôle, procédural (pas automatisable) : rejouer un
+`sync` sur une instance réelle et lire les messages de migration —
+c'est lui qui a vu le cas sémantique (squelette et valeurs par défaut
+du gabarit) que le balayage ne peut pas voir.
+"""
+
+import os
+import re
+import sys
+import unittest
+from pathlib import Path
+
+TOOLS_DIR = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(TOOLS_DIR))
+
+# Racines balayées : code, catalogues d'assets, gabarits, docs.
+SCAN_ROOTS = ("tools", "host-runner", "plugins", "rules", "skills", "modules",
+              "settings", "config", "docs", "agent/knowledge",
+              "README.md", "INSTALL.md", "INSTALL-dev.md")
+SKIP_DIRS = ("__pycache__", ".venv", "node_modules", ".git")
+
+# Jetons de l'ancien vocabulaire (« contexte projet », remplacé par
+# « settings » le 2026-11-25). À enrichir : tout renommage ajoute ici
+# les noms qu'il abandonne.
+LEGACY_TOKENS = (
+    "project_context",
+    "context_config",
+    "project-context",
+    "contexts.yaml",
+    "depends.contexts",
+    "includes.contexts",
+    "--type context",
+    "agent/context/project-",
+    "contexts/",
+    '("context",',
+    '"context",',
+)
+
+# Fichiers qui manipulent légitimement les anciens noms : migration,
+# repli de lecture, tests de migration, errata (historique), et la
+# notice qui explique l'ancien terme à qui le rencontre.
+LEGACY_OK_FILES = (
+    "tools/instance/settings.py",
+    "tools/tests/test_settings_migration.py",
+    "tools/tests/test_rename_guard.py",  # porte les jetons qu'il cherche
+    "plugins/ticket-question/index.js",
+    "agent/knowledge/project/errata.md",
+    "docs/concepts.md",
+)
+
+# Lignes qui parlent *de* l'ancien nom : historique, migration, alias
+# déprécié, mentions datées des fiches de knowledge.
+LEGACY_OK_LINE = re.compile(
+    r"devient|devenu|→|ancien|anciens|ancienne|legacy|historique|déprécié|alias"
+    r"|avant migration|renomm|migré|migrée|migration|Mise à jour"
+    r"|\.hook\(",  # hooks de session OpenCode (`hook("context")` = session)
+    re.IGNORECASE,
+)
+
+
+def _scan_files():
+    for root in SCAN_ROOTS:
+        path = TOOLS_DIR.parent / root
+        if path.is_file():
+            yield path
+        elif path.is_dir():
+            for file in sorted(path.rglob("*")):
+                if file.is_file() and not any(s in file.parts for s in SKIP_DIRS):
+                    yield file
+
+
+class VocabulaireLegacyTest(unittest.TestCase):
+    """Aucun ancien nom de vocabulaire dans le contenu actif."""
+
+    def test_aucun_ancien_nom_actif(self):
+        suspects = []
+        for file in _scan_files():
+            rel = str(file.relative_to(TOOLS_DIR.parent))
+            if rel in LEGACY_OK_FILES:
+                continue
+            try:
+                lines = file.read_text(encoding="utf-8").splitlines()
+            except (UnicodeDecodeError, OSError):
+                continue
+            for lineno, line in enumerate(lines, 1):
+                if LEGACY_OK_LINE.search(line):
+                    continue
+                for token in LEGACY_TOKENS:
+                    if token in line:
+                        suspects.append(f"{rel}:{lineno} — {token}")
+        self.assertEqual(
+            suspects, [],
+            "anciens noms de vocabulaire encore actifs (les retirer, ou "
+            "déclarer l'exclusion dans test_rename_guard.py si la mention "
+            "est légitime) :\n" + "\n".join(suspects))
+
+
+class JsonschemaStrictTest(unittest.TestCase):
+    """Rejeu complet de la suite : STRICT_TESTS=1 (image d'outillage)."""
+
+    def test_jsonschema_present_en_mode_strict(self):
+        if os.environ.get("STRICT_TESTS") != "1":
+            self.skipTest("rejeu complet : STRICT_TESTS=1 avec jsonschema installé")
+        try:
+            import jsonschema  # noqa: F401
+        except ImportError as exc:  # pragma: no cover — dépend de l'env
+            self.fail(f"STRICT_TESTS=1 mais jsonschema absent : {exc}")
+
+
+if __name__ == "__main__":
+    unittest.main()

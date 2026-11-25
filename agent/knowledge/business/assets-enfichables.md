@@ -104,7 +104,7 @@ avec, on aligne tout l'ensemble sur la demande.
 Les assets viennent de deux espaces, distingués par leur **source** :
 
 - **générique** (les catalogues `rules/`, `skills/`, `modules/`,
-  `contexts/` et `profiles.yaml` du dépôt) — ce qui sert à n'importe
+  `settings/` et `profiles.yaml` du dépôt) — ce qui sert à n'importe
   qui, quelle que soit l'entreprise ;
 - **entreprise** (`entreprise/`) — ce qui est transverse à tous les
   projets de l'entreprise mais propre à celle-ci (workflow interne,

@@ -1,5 +1,5 @@
-# Métadonnées du fragment de schéma du contexte projet.
-# Voir tools/project_context/catalog.py pour le format.
+# Métadonnées du fragment de schéma des settings du projet.
+# Voir tools/project_settings/catalog.py pour le format.
 #
 # description : rôle du fragment.
 # default     : true = socle (actif partout, sauf retrait dans le

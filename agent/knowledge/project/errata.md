@@ -37,7 +37,9 @@ actif (code, règles, docs — hors mentions historiques et alias
 dépréciés) ; (3) rejouer un `sync` sur une instance réelle et lire les
 messages de migration. **Promotion proposée : check de non-régression
 de renommage** (anciens noms actifs + suite rejouée avec `jsonschema`)
-— en attente de ratification.
+— **ratifiée le 2026-11-25** et implémentée :
+  `tools/tests/test_rename_guard.py` (balayage des anciens noms + mode
+  strict `STRICT_TESTS=1`).
 
 ## Documentation : composants listés sans leur localisation (doc-gap)
 

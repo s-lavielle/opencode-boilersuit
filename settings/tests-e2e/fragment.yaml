@@ -1,5 +1,5 @@
-# Métadonnées du fragment de schéma du contexte projet.
-# Voir contexts/project/fragment.yaml pour la description des champs.
+# Métadonnées du fragment de schéma des settings du projet.
+# Voir settings/project/fragment.yaml pour la description des champs.
 #
 # Les tests e2e se rejouent sur les environnements déclarés par le
 # fragment `environments` (urls) : dépend de ce fragment. Le ciblage et

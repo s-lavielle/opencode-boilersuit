@@ -2,7 +2,7 @@
 
 Le schéma de `project-settings.yaml` n'est pas un fichier monolithique :
 il est assemblé depuis les contributions des fragments du catalogue
-`contexts/` (voir project_settings/catalog.py). Un fragment de section
+`settings/` (voir project_settings/catalog.py). Un fragment de section
 introduit une section à la racine ; un fragment d'extension enrichit la
 structure apportée par un autre fragment (sous-arbre partiel).
 

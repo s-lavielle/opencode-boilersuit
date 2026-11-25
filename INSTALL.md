@@ -231,7 +231,7 @@ Au démarrage, l'état de `project-settings.yaml` est affiché (valide / incompl
 / absent / invalide). Un contexte incomplet n'interrompt jamais le démarrage.
 Le remplir progressivement dans
 `opencode-home/<instance>/.config/opencode/project-settings.yaml` (le schéma
-JSON voisin, **généré** depuis le catalogue de fragments `contexts/` selon
+JSON voisin, **généré** depuis le catalogue de fragments `settings/` selon
 l'état de l'instance, guide la saisie dans les IDE), puis :
 
 ```bash
