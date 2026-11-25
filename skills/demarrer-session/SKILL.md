@@ -11,7 +11,7 @@ fenêtres. Voir `modules/project-runner/rules/worktrees.md` pour le modèle.
 
 ## Déroulé
 
-1. **Lire le contexte projet** (`<projet>/agent/context/project-context.yaml`) :
+1. **Lire les settings du projet** (`<projet>/agent/settings/project-settings.yaml`) :
    `conventions.default_branch` (branche usuelle) et
    `conventions.main_branches` (branches principales, avec leur
    descriptif).
@@ -26,7 +26,7 @@ fenêtres. Voir `modules/project-runner/rules/worktrees.md` pour le modèle.
    - `abandon` des modifications.
 4. **Proposer le choix de la branche de travail** (outil `question`) :
    - la branche courante (proposée uniquement si elle est propre) ;
-   - les branches principales du dépôt — liste déclarée dans le contexte,
+   - les branches principales du dépôt — liste déclarée dans les settings,
      complétée par les branches récentes détectées — **avec leur
      descriptif** ;
    - un champ libre : repartir d'un tag ou d'un commit précis.

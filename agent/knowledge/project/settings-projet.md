@@ -1,14 +1,14 @@
 # Contexte projet — validation
 
 > Première rédaction : 2026-11-12 (IDEA-010). Concerne
-> `tools/project_context/` et `config/project-context.schema.json`.
+> `tools/project_settings/` et `config/project-settings.schema.json`.
 > Mise à jour : 2026-11-17 — schéma **modulaire en fragments**
-> (`contexts/`, `tools/project_context/{catalog,assembly,state}.py`,
-> `tools/context_config/`).
+> (`contexts/`, `tools/project_settings/{catalog,assembly,state}.py`,
+> `tools/settings_config/`).
 > Mise à jour : 2026-11-20 — fragments de forge (`github-base`),
 > `git-tags` indépendant de la forge.
 > Mise à jour : 2026-11-21 — saisie des données manquantes à
-> l'activation d'un asset (`project_context/{fill,edit}.py`,
+> l'activation d'un asset (`project_settings/{fill,edit}.py`,
 > `common/prompt.py`).
 > Mise à jour : 2026-11-22 — saisie **obligatoire** : sans interaction,
 > un requis manquant refuse l'activation ; TTY conditionnel du lanceur
@@ -22,11 +22,11 @@
 
 ## En bref
 
-Le `project-context.yaml` de chaque instance est validé par un vrai
+Le `project-settings.yaml` de chaque instance est validé par un vrai
 **JSON Schema** (Draft 2020-12), **assemblé depuis le catalogue de
 fragments `contexts/`** selon l'état d'activation de l'instance et
 contrôlé par la bibliothèque `jsonschema`. L'assemblage de tous les
-fragments reproduit `config/project-context.schema.json` (référence,
+fragments reproduit `config/project-settings.schema.json` (référence,
 test d'équivalence). Deux validations complémentaires : la **présence**
 (extensions `x-required` / `x-recommended`, listes de chemins points) et
 la **conformité** (types, formats, structure). Une valeur vide est une
@@ -63,7 +63,7 @@ l'exploitent, et rend la présence obligatoire **conditionnelle à
 l'outillage réel**.
 
 **Mécanique.** Un fragment (`contexts/<nom>/`) porte `fragment.yaml`
-(description, socle `default`, `depends.contexts`) et `schema.json`
+(description, socle `default`, `depends.settings`) et `schema.json`
 (contribution partielle + `x-required`/`x-recommended`). Deux natures :
 **de section** (introduit `repository.gitlab`, `repository.github`) et
 **d'extension**
@@ -85,13 +85,13 @@ module de forge déclare son fragment de dépôt et les deux consomment
 `git-tags` — voir `project/modules-forge.md`.
 
 **État et dépendances.** `(socle ∪ enabled) − disabled` via le manifeste
-`contexts.yaml` ; **sans manifeste, tous actifs** — la validation reste
+`settings.yaml` ; **sans manifeste, tous actifs** — la validation reste
 celle du schéma historique (migration sans surprise). Les dépendances
 suivent le moteur commun (`tools/deps/`) : **consommateur → fragment**
-(`depends.contexts` dans `module.yaml`/`skill.yaml`/frontmatter) et
+(`depends.settings` dans `module.yaml`/`skill.yaml`/frontmatter) et
 **fragment → fragment** ; `enable --cascade` les tire.
 
-**Vigilance — « exploite » vs « exige ».** `depends.contexts` active le
+**Vigilance — « exploite » vs « exige ».** `depends.settings` active le
 fragment, donc ses chemins `x-required` deviennent exigés : ne déclarer
 un tel fragment que si l'asset assume l'exigence (les modules de forge
 déclarent leur fragment de dépôt — `git-base`, `github-base` ;
@@ -112,7 +112,7 @@ au moment utile.
 
 **Mécanique.** `asset enable` lance un **assistant complet** : toutes les
 valeurs des fragments apportés et de leurs dépendances (fermeture
-`tools/deps`, `depends.contexts`) sont repassées **une par une** —
+`tools/deps`, `depends.settings`) sont repassées **une par une** —
 feuilles déclarées plus chemins `x-*` (l'exigence vient de là). Valeur
 existante (y compris désactivée) = **valeur antérieure** proposée
 (`Entrée` = garder, `m` = modifier), sinon `m` = saisir ; `v` = vide
@@ -121,9 +121,9 @@ l'activation**, interruption totale **sans rien modifier** ; un requis
 n'est jamais vidé ni sauté (gardé, saisi, ou abandon). Toute autre
 frappe rappelle les touches. Par élément de liste, un prompt par
 occurrence avec son libellé. Chaîne :
-`tools/project_context/fill.py` (assistant — `review_entries`,
+`tools/project_settings/fill.py` (assistant — `review_entries`,
 confrontation, récapitulatif), `common/prompt.py` (saisie `ask`,
-isatty), `project_context/edit.py` (écriture ciblée, valeurs
+isatty), `project_settings/edit.py` (écriture ciblée, valeurs
 désactivées). La confrontation utilise `check_paths` : « manquant » veut
 dire exactement `missing_required=` du fichier d'état. Après
 l'activation, l'état est régénéré et la copie `agent/context/`
@@ -134,7 +134,7 @@ interaction possible (script, CI, `--json`, EOF), un **requis** manquant
 fait échouer l'activation **avant toute modification d'état** — un repli
 silencieux (« liste puis on continue ») laissait activer un asset en
 contexte incomplet, exactement ce que la saisie devait empêcher.
-L'automatisation pré-remplit `project-context.yaml`. En interactif, un
+L'automatisation pré-remplit `project-settings.yaml`. En interactif, un
 requis n'est jamais sauté : gardé, saisi, ou **abandon** (interruption
 totale sans modification). Restent de simples avertissements : les
 recommandés manquants et les données non scalaires (`people`, une
@@ -143,8 +143,8 @@ pour un remplissage manuel. En mode container, le lanceur `boilersuit`
 n'alloue le TTY Docker que si l'appelant en a un : les prompts marchent
 depuis un terminal, un pipe reste non interactif.
 
-**Tests.** `tools/tests/test_project_context_edit.py` (écriture
-ciblée), `tools/tests/test_project_context_fill.py` (collecte, replis,
+**Tests.** `tools/tests/test_project_settings_edit.py` (écriture
+ciblée), `tools/tests/test_project_settings_fill.py` (collecte, replis,
 intégration `cmd_enable`).
 
 ### Valeurs désactivées (2026-11-22, vocabulaire 2026-11-23)
@@ -190,7 +190,7 @@ cas). Un bloc désactivé est rétabli **en entier** (le réveil est
 mécanique) ; la relecture, elle, reste valeur par valeur.
 
 **Tests.** `SommeilTest` (edit : aller-retour caractère près,
-marqueurs, garde-fous) et les tests de `test_project_context_fill.py`
+marqueurs, garde-fous) et les tests de `test_project_settings_fill.py`
 (assistant complet, abandon transactionnel, valeurs désactivées
 reproposées, champs de liste par élément, désactivation).
 
@@ -221,7 +221,7 @@ reproposées, champs de liste par élément, désactivation).
   imbriquées (clé obligatoire dans un élément de `people`) ; une clé
   imbriquée manquante rend le contexte `invalid`, pas `incomplete`.
 - **Schéma en `.json`, pas en YAML** : le parseur YAML minimal
-  (`project_context/yaml.py`) refuse les collections flow, formes
+  (`project_settings/yaml.py`) refuse les collections flow, formes
   naturelles en JSON Schema (`type: [string, "null"]`) ; le JSON est lu
   par la bibliothèque standard.
 - **Valeur vide = absente** (convention du squelette) : toute violation
@@ -243,9 +243,9 @@ reproposées, champs de liste par élément, désactivation).
 - **`resolve_path` descend dans les listes** (`people.0.email`) : les
   chemins d'erreur jsonschema s'y rapportent. Les chemins
   `x-required`/`x-recommended`, eux, restent limités aux mappings.
-- **`agent/context/project-context.yaml` est une copie, pas la source.**
+- **`agent/settings/project-settings.yaml` est une copie, pas la source.**
   La source de vérité vit dans le HOME d'instance
-  (`opencode-home/<instance>/.config/opencode/project-context.yaml`) ;
+  (`opencode-home/<instance>/.config/opencode/project-settings.yaml`) ;
   `sync_agent_context` la **duplique** vers `agent/context/` à chaque
   synchro (l'agent n'a pas accès au HOME d'instance). Éditer le miroir
   fonctionne… jusqu'à la prochaine synchro, qui le régénère et efface
@@ -264,6 +264,6 @@ un **fragment de schéma** dans `contexts/<nom>/` (contribution
 `schema.json`, métadonnées `fragment.yaml`, dépendances et exigences),
 sans modification de code. `context check` contrôle la cohérence ;
 `asset enable|disable` pilote son activation (manifeste
-`contexts.yaml`) ; la synchronisation régénère le schéma assemblé de
-chaque instance (l'ancien `project-context.schema.yaml` a été retiré en
+`settings.yaml`) ; la synchronisation régénère le schéma assemblé de
+chaque instance (l'ancien `project-settings.schema.yaml` a été retiré en
 2026-11, la copie du schéma remplacée par sa génération en 2026-11-17).

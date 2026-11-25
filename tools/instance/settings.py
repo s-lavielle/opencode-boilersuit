@@ -25,7 +25,7 @@ from project_settings.cli import main as settings_main
 SETTINGS_SCHEMA = CONFIG_TEMPLATE_DIR / "project-settings.schema.json"
 SETTINGS_EXAMPLE = CONFIG_TEMPLATE_DIR / "project-settings.example.yaml"
 
-# Anciens noms (vocabulaire « contexte projet », remplacé par « settings »
+# Anciens noms (vocabulaire « settings du projet », remplacé par « settings »
 # le 2026-11-25) — migration au premier start/restart/sync, sans jamais
 # toucher aux données. Non-régression : les instances déjà migrées par une
 # ancienne génération d'outillage gardent les deux générations de fichiers

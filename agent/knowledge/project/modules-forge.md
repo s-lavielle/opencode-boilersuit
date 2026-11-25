@@ -24,7 +24,7 @@ vocabulaire adapté (ticket/issue, MR/PR).
 
 ## Déroulé de session commun (`rules/session-*.md`)
 
-1. **Condition** : dépôt déclaré dans `project-context.yaml`
+1. **Condition** : dépôt déclaré dans `project-settings.yaml`
    (`repository.gitlab.url` / `repository.github.url`) **et** MCP actif.
 2. **Question d'ouverture** (une fois) : « Cette session est-elle liée à
    un ticket ? » — numéro, ou « pas de ticket ».

@@ -4,7 +4,7 @@
 - **Vérification d'interface à rejouer** → tests Playwright (répétables) ;
   exploration interactive de l'écran → MCP `playwright`. Les tests
   rejouables se construisent avec le skill `e2e-playwright` (harnais
-  `tests.e2e` du contexte projet) : ils se rejouent ensuite sans agent,
+  `tests.e2e` des settings du projet) : ils se rejouent ensuite sans agent,
   sur un poste ou en CI.
 
 ## Feedback visuel

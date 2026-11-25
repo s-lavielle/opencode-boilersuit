@@ -154,7 +154,7 @@ class FillTest(unittest.TestCase):
         # 4 saisies (people, non scalaire, est signalé) : tout est confirmé.
         self.assertEqual(len(ask.questions), 4)
         self.assertEqual(len(summary["kept"]), 4)
-        self.assertEqual(summary["lines"], ["contexte projet : valeurs "
+        self.assertEqual(summary["lines"], ["settings du projet : valeurs "
                                             "confirmées — urls.local, "
                                             "urls.staging, "
                                             "people.gitlab_username, "

@@ -19,7 +19,7 @@ chaque exécution est validée avant d'être livrée.
 
 ## Où vivent les tests
 
-Lire `tests.e2e` du contexte projet (fragment `tests-e2e`) :
+Lire `tests.e2e` des settings du projet (fragment `tests-e2e`) :
 
 - `location: separate-repo` (**défaut**) — harnais dans `tests.e2e.dir`
   (défaut `e2e/`), clonage du dépôt dédié (`tests.e2e.repository.gitlab`) ;
@@ -39,7 +39,7 @@ Sans `tests.e2e`, appliquer les défauts ci-dessus.
    ponctuelle ne devient pas un test au hasard.
 2. **Matérialiser le harnais** : copier `template/` de ce skill vers la
    destination, adapter `package.json` (nom) et surtout
-   `support/environments.json` depuis `urls` / `environments` du contexte :
+   `support/environments.json` depuis `urls` / `environments` des settings :
    `playable` = environnements jouables, `forbidden` = `urls.production`
    (garde-fou — ne jamais le retirer), `capabilities` =
    `canResetDatabase: true` pour le local seulement.

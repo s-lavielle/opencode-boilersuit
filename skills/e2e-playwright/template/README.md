@@ -45,7 +45,7 @@ volontairement bloquant : un test e2e crée et supprime des données.
 ### Les environnements (`support/environments.json`)
 
 - `playable` : environnements ouverts aux tests ;
-- `targets` : URL de chacun (à remplir depuis le contexte projet) ;
+- `targets` : URL de chacun (à remplir depuis les settings du projet) ;
 - `forbidden` : URLs interdites — au minimum la production ;
 - `capabilities` : `canResetDatabase`, vrai pour le local seulement.
   Sur les environnements partagés, les tests créent leurs propres

@@ -1,10 +1,10 @@
 # Système de dépendances (`tools/deps/`)
 
 > Première rédaction : 2026-11-12. Concerne les assets enfichables
-> (modules, skills, règles, fragments de contexte) — voir le modèle
+> (modules, skills, règles, fragments de settings) — voir le modèle
 > conceptuel dans `business/assets-enfichables.md`.
 > Mise à jour : 2026-11-17 — type « context » (fragments de schéma du
-> contexte projet), vocabulaire « asset ». Mise à jour : 2026-11-19 —
+> settings du projet), vocabulaire « asset ». Mise à jour : 2026-11-19 —
 > conception « dépendances par capacité » (non implémentée).
 > Mise à jour : 2026-11-20 — diagnostic des « en attente » et pré-check
 > de démarrage. Mise à jour : 2026-11-21 — prompt interactif partagé
@@ -79,10 +79,10 @@ skills et règles qui en dépendent.
 ### États
 
 - **voulu** (manifeste `modules.yaml` / `skills.yaml` / `rules.yaml` /
-  `contexts.yaml`) ;
+  `settings.yaml`) ;
 - **actif / installé** — pour les skills et règles, le fichier présent
   dans l'instance fait foi, **y compris hors catalogue** (assets
-  personnels) : « installé = actif » ; pour les fragments de contexte,
+  personnels) : « installé = actif » ; pour les fragments de settings,
   pas de copie installée : actif = voulu ;
 - **« en attente »** : voulu mais dépendance non satisfaite → pas
   installé, signalé, installé automatiquement une fois satisfait
@@ -106,14 +106,14 @@ fonctionnement de boilersuit) ne se désactive pas normalement :
 sauf `--force` explicite (garde-fous `_guard_socle_modules`,
 `tools/assets/cli.py`) — la trace va dans `disabled`, stable. Les
 autres familles se désactivent normalement, socle compris.
-Spécificité des **fragments de contexte** : sans manifeste, **tous sont
+Spécificité des **fragments de settings** : sans manifeste, **tous sont
 actifs** (équivalent du schéma monolithique historique — voir
-`contexte-projet.md`) et non inférés depuis des fichiers installés.
+`settings-projet.md`) et non inférés depuis des fichiers installés.
 
 ### Contraintes techniques à connaître
 
 - **Listes YAML toujours en forme bloc.** Le parseur YAML minimal
-  (`project_context/yaml.py`) refuse les listes en ligne : `modules: []`
+  (`project_settings/yaml.py`) refuse les listes en ligne : `modules: []`
   lève `YamlError`. Écrire `modules:` (vide) ou `modules:\n  - x`.
 - **Marqueurs de régions stables.** Les chaînes `// BEGIN rules …`,
   `// BEGIN module-rules …`, `// BEGIN modules …` et
@@ -162,7 +162,7 @@ l'instance réelle de refonte-stgs (2026-11-11).
   `build` volontairement exclu du périmètre. Le prompt interactif est
   désormais partagé dans `common/prompt.py` (2026-11-21, créé pour la
   saisie du contexte à l'activation d'un asset — voir
-  `contexte-projet.md`) : le `_ask` de `precheck.py` y migrera à
+  `settings-projet.md`) : le `_ask` de `precheck.py` y migrera à
   l'atterrissage de la branche, pour un seul patron de saisie.
 
 ## Modèle des compétences (conçu le 2026-11-24, implémenté le 2026-11-25)

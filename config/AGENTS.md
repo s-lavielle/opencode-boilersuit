@@ -4,8 +4,8 @@ Ce fichier est le noyau d'instructions commun à toutes les instances.
 Les règles thématiques sont découpées, un thème par fichier, dans le
 catalogue `rules/` à la racine du dépôt, **activables par projet** :
 
-- `rules/repertoire-agent.md` — répertoire `agent/` du projet (contexte, knowledge)
-- `rules/contexte-projet.md` — contexte projet (`project-context.yaml`)
+- `rules/repertoire-agent.md` — répertoire `agent/` du projet (settings, contextes de session, knowledge)
+- `rules/settings-projet.md` — settings du projet (`project-settings.yaml`)
 - `rules/choix-outils.md` — choix de l'outil / MCP (noyau)
 - `rules/outils-inhabituels.md` — documentation des outils inhabituels (fiches d'usage)
 - `rules/entretien-guides.md` — entretien des guides (mise à jour, élagage)
@@ -48,7 +48,7 @@ contexte d'une session qui choisit « pas de profil ».
 ## Activation par instance
 
 Une seule commande gère les quatre familles d'assets — règles, skills,
-modules, fragments de contexte : `boilersuit asset <action>
+modules, fragments de settings : `boilersuit asset <action>
 [--type <famille>]` (famille `all` par défaut).
 
 Le noyau de règles s'active par projet : `boilersuit asset
@@ -68,15 +68,15 @@ Les **skills** suivent le même principe : le catalogue vit dans `skills/`
 copiés dans l'instance. Seuls les skills installés sont disponibles dans
 la session.
 
-Le **contexte projet** est modulaire lui aussi : son schéma de validation
+Le **settings du projet** est modulaire lui aussi : son schéma de validation
 est assemblé depuis des fragments (`contexts/`, commandes
-`boilersuit asset enable|disable`, manifeste `contexts.yaml`).
+`boilersuit asset enable|disable`, manifeste `settings.yaml`).
 Les assets déclarent les fragments qu'ils exploitent
-(`depends.contexts`) ; une section remplie d'un fragment inactif est
-tolérée dans `project-context.yaml` mais non validée, signalée dans
-`project-context.status`.
+(`depends.settings`) ; une section remplie d'un fragment inactif est
+tolérée dans `project-settings.yaml` mais non validée, signalée dans
+`project-settings.status`.
 
 `boilersuit start|restart|sync` resynchronise `AGENTS.md` et les
 règles actives depuis les catalogues, mais ne touche jamais au
 `opencode.jsonc` local de l'instance (hors régions générées) ni à
-`project-context.yaml`.
+`project-settings.yaml`.

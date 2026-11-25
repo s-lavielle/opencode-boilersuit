@@ -8,7 +8,7 @@ commune (`assets.state`).
 Sans manifeste, **tous les fragments sont actifs** : la validation
 reste strictement celle du schéma monolithique historique (migration).
 L'état ne devient sélectif qu'à partir du premier
-`asset enable|disable --type context` (manifeste écrit) ou de la
+`asset enable|disable --type settings` (manifeste écrit) ou de la
 première dépendance tirée.
 """
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tests de l'édition ciblée de project-settings.yaml (project_settings/edit).
 
-Pourquoi ces tests : le contexte projet est un document **rédigé** —
+Pourquoi ces tests : les settings du projet est un document **rédigé** —
 commentaires, exemples, valeurs déjà renseignées — que l'on complète
 sans jamais le réécrire. Ils protègent la préservation du texte hors de
 la valeur remplacée (le moindre re-dump casserait la doc inline du

@@ -24,7 +24,7 @@ ENABLE_CMD = {
     "module": "asset enable --type module",
     "skill": "asset enable --type skill",
     "rule": "asset enable --type rule",
-    "settings": "asset enable --type context",
+    "settings": "asset enable --type settings",
 }
 
 

@@ -1,4 +1,4 @@
-"""Assemblage du schéma de validation du contexte projet.
+"""Assemblage du schéma de validation des settings du projet.
 
 Le schéma de `project-settings.yaml` n'est pas un fichier monolithique :
 il est assemblé depuis les contributions des fragments du catalogue
@@ -35,19 +35,19 @@ MERGE_LISTS = ("required",)
 # Enveloppe du document schéma assemblé (racine de project-settings.yaml).
 ROOT = {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "title": "Contexte projet OpenCode",    "description": (
-        "Schéma de référence du contexte projet (project-settings.yaml de "
+    "title": "Settings du projet OpenCode",    "description": (
+        "Schéma de référence des settings du projet (project-settings.yaml de "
         "chaque instance OpenCode). Il décrit la structure, les types et les "
         "formats attendus. La présence est portée par les extensions x-required "
         "(obligatoire) et x-recommended (recommandé), listes de chemins points "
         "contrôlées par boilersuit : une valeur vide (null, chaîne vide, "
         "collection vide) est considérée comme absente. Une violation de schéma "
-        "rend le contexte invalide (code de sortie 3) ; un chemin x-required "
+        "rend les settings invalides (code de sortie 3) ; un chemin x-required "
         "absent le rend incomplet (code 1) ; un chemin x-recommended absent est "
         "un simple avertissement (code 0). L'ajout d'une catégorie (services, "
         "documentation, domains, technical, ...) ne demande aucune modification "
-        "de code : déclarer son fragment de schéma dans le catalogue contexts/. "
-        "Ne jamais placer de secret, token ou mot de passe dans le contexte "
+        "de code : déclarer son fragment de schéma dans le catalogue settings/. "
+        "Ne jamais placer de secret, token ou mot de passe dans les settings du "
         "projet."
     ),
     "type": "object",

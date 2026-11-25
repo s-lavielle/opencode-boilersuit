@@ -22,7 +22,7 @@ profiles:
         - sauve-context
         - maj-knowledge
       rules:
-        - contexte-projet
+        - settings-projet
         - repertoire-agent
         - outils-inhabituels
         - choix-outils

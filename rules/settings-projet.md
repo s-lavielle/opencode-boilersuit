@@ -1,30 +1,30 @@
 ---
-description: "Contexte projet (project-context.yaml)"
+description: "Settings du projet (project-settings.yaml)"
 default: true
 bundle: true
 ---
 
-# Contexte projet
+# Settings du projet
 
-Au début de chaque nouvelle session, vérifier l'état du contexte projet,
+Au début de chaque nouvelle session, vérifier l'état des settings du projet,
 en tout début de session (avant toute autre question d'ouverture).
 
 ## Où se trouvent les informations
 
-Les fichiers de contexte sont dupliqués dans le répertoire du projet,
+Les settings sont dupliqués dans le répertoire du projet,
 à l'emplacement que tu peux lire :
 
 - Faits structurés (URLs, dépôt GitLab, intervenants, conventions) :
-  `<projet>/agent/context/project-context.yaml`
+  `<projet>/agent/settings/project-settings.yaml`
 - État validé (généré par `boilersuit`) :
-  `<projet>/agent/context/project-context.status`
+  `<projet>/agent/settings/project-settings.status`
 
 `<projet>` est la racine du projet courant (OPENCODE_PROJECT).
 
 Le fichier d'état contient notamment :
 
-- `state=complete` — contexte complet
-- `state=incomplete` — contexte incomplet
+- `state=complete` — settings complets
+- `state=incomplete` — settings incomplets
 - `state=absent` — fichier manquant
 - `state=invalid` — YAML illisible ou violation de schéma (type, format,
   propriété inconnue, structure)
@@ -40,21 +40,21 @@ Le fichier d'état contient notamment :
 La validation ne porte que sur les **fragments de schéma actifs**
 (découpage modulaire du schéma, voir README « Fragments de schéma ») :
 une section remplie alors que son fragment est inactif est tolérée dans
-`project-context.yaml`, **non validée**, et listée dans `warnings=`. Les
+`project-settings.yaml`, **non validée**, et listée dans `warnings=`. Les
 données restent lisibles : tu peux les citer, en signalant qu'elles ne
 sont pas validées.
 
-## Utilisation du contexte
+## Utilisation des settings
 
 Au début de la session, tu lis les deux fichiers du projet indiqués ci-dessus.
 Tu mémorises ensuite leur contenu.
 
 **Quand l'utilisateur te demande une information du projet** (URL de staging,
 dépôt GitLab, intervenant, convention, etc.), tu réponds directement avec la
-valeur du contexte, telle qu'elle figure dans `project-context.yaml` : le but
+valeur des settings, telle qu'elle figure dans `project-settings.yaml` : le but
 est qu'il obtienne l'information sans ouvrir un fichier.
 
-Si l'information demandée est absente ou vide dans le contexte, tu le signales
+Si l'information demandée est absente ou vide dans les settings, tu le signales
 explicitement et ne l'inventes jamais.
 
 ## Message à afficher — une seule fois par session
@@ -62,9 +62,9 @@ explicitement et ne l'inventes jamais.
 Lire le fichier d'état. Si `state=complete` :
 
 ```
-✓ Contexte projet chargé.
+✓ Settings du projet chargés.
 Projet : <project>
-Contexte complet.
+Settings complets.
 ```
 
 (s'il existe `missing_recommended` non vide, ajouter :
@@ -78,7 +78,7 @@ Contexte complet.
 Si `state=incomplete` :
 
 ```
-⚠️ Le contexte du projet est incomplet.
+⚠️ Les settings du projet sont incomplets.
 
 Informations obligatoires manquantes :
 - <chemin 1>
@@ -93,21 +93,21 @@ Je peux néanmoins continuer la session.
 Si `state=absent` ou fichier d'état absent :
 
 ```
-⚠️ Contexte projet indisponible.
-Le fichier project-context.yaml n'est pas configuré.
+⚠️ Settings du projet indisponibles.
+Le fichier project-settings.yaml n'est pas configuré.
 
 Je peux néanmoins continuer la session.
 ```
 
 Si `state=invalid` : signaler les erreurs listées dans le fichier d'état
 (`errors=`), puis continuer. Le détail complet est donné par
-`./boilersuit validate-context <projet>`.
+`./boilersuit validate-settings <projet>`.
 
 ## Règles
 
 - Ne jamais évaluer toi-même la complétude du YAML : utilise uniquement `state=`.
-- Ne jamais inventer une information absente du contexte : dire qu'elle manque.
-- Ne jamais bloquer la session : un contexte absent ou incomplet n'empêche rien.
+- Ne jamais inventer une information absente des settings : dire qu'elle manque.
+- Ne jamais bloquer la session : des settings absents ou incomplets n'empêchent rien.
 - Afficher ce message UNE SEULE fois par session, en tête de session.
-- Les informations du contexte sont des faits : ne pas les déformer ni les extrapoler.
-- Ne jamais écrire de secret ou de token dans `project-context.yaml`.
+- Les informations des settings sont des faits : ne pas les déformer ni les extrapoler.
+- Ne jamais écrire de secret ou de token dans `project-settings.yaml`.

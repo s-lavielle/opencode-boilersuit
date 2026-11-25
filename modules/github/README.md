@@ -14,11 +14,11 @@ gists, discussions…
 ./boilersuit build <projet> && ./boilersuit restart <projet>
 ```
 
-`--cascade` active aussi les fragments de contexte `github-base`
+`--cascade` active aussi les fragments de settings `github-base`
 (`repository.github`) et `git-tags` (`tickets.labels`). Déclarer ensuite
-le dépôt dans le contexte projet — **la source de vérité** est
-`opencode-home/<instance>/.config/opencode/project-context.yaml` ; sa
-copie `agent/context/project-context.yaml` est régénérée à chaque
+le dépôt dans les settings du projet — **la source de vérité** est
+`opencode-home/<instance>/.config/opencode/project-settings.yaml` ; sa
+copie `agent/settings/project-settings.yaml` est régénérée à chaque
 synchro et ne doit jamais être éditée :
 
 ```yaml

@@ -168,7 +168,7 @@ def cmd_asset(args: list[str]) -> int:
     elif action == "refresh-rules":
         success("Règles des modules resynchronisées.")
     if action == "enable":
-        # L'activation peut avoir renseigné le contexte projet : régénérer
+        # L'activation peut avoir renseigné les settings du projet : régénérer
         # l'état et resynchroniser la copie lisible par l'agent.
         from instance.settings import show_settings_state, sync_agent_settings
 

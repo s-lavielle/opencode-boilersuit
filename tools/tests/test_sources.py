@@ -170,7 +170,7 @@ class MultiSourceTest(unittest.TestCase):
 class AssetFlagsTest(unittest.TestCase):
     """`asset_flags()` : chaque flag de famille pointe son vrai sous-répertoire.
 
-    Non-régression du renommage « contexte projet » → « settings »
+    Non-régression du renommage « settings du projet » → « settings »
     (2026-11-25) : `--settings-dir` avait d'abord gardé l'ancien
     sous-répertoire `contexts`, et le catalogue settings se chargeait
     **vide** dans les commandes projet (`asset`, `sync`, `inspect`) — les

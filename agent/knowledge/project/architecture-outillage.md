@@ -31,10 +31,10 @@ imports croisés vers le haut étant **différés** pour éviter les cycles. Le 
 | `worktrees/` | worktrees, lots de travail et verrou d'essai (voir `knowledge/project/worktrees.md`) |
 | `deps/` | système de dépendances (graph, plan, apply) |
 | `assets/` | moteur commun des assets : catalogue multi-sources, manifestes, synchro, commande unique `asset` |
-| `rule_config/`, `skill_config/`, `context_config/` | adaptateurs des familles règle, skill, fragment (spécificités de copie et de génération) |
+| `rule_config/`, `skill_config/`, `settings_config/` | adaptateurs des familles règle, skill, fragment (spécificités de copie et de génération) |
 | `module_config/` | adaptateur du module + mécanique du opencode.jsonc (`jsonc`, `regions`, `agents_md`) |
 | `plugin_config/` | plugins cœur (`plugins/` du dépôt) : installation sur toute instance, entrées du tableau `plugins` (région écrite par `module_config`) |
-| `project_context/` | contexte projet : catalogue de fragments, validation JSON Schema, parseur YAML minimal (séquences en ligne supportées) |
+| `project_settings/` | settings du projet : catalogue de fragments, validation JSON Schema, parseur YAML minimal (séquences en ligne supportées) |
 | `profile_config/` | profils de session (catalogue `profiles.yaml`, manifeste, commande `profile`) — ensembles d'assets, hors du modèle d'assets (voir `knowledge/project/profils-session.md`) |
 | `cli/` | commandes Python (`boilersuit`) |
 
@@ -42,7 +42,7 @@ L'ancien script bash déprécié appelle le shim `tools/asset_config.py`
 (moteur `assets/`) ; `tools/profile_config.py` est le shim équivalent
 des profils, non encore appelé par le bash. Les tests vivent dans
 `tools/tests/` (`python3 -m unittest discover -s tools -p 'test_*.py'`),
-sans dépendance externe hormis `jsonschema` (validation du contexte projet).
+sans dépendance externe hormis `jsonschema` (validation des settings du projet).
 **Sans `jsonschema` sur l'hôte, les tests `RealSchemaTest` sont sautés
 silencieusement** — la suite passe au vert sans les avoir exécutés :
 vérifier le décompte des sautés, ou rejouer la suite dans l'image
@@ -65,9 +65,9 @@ common, deps.graph
       ↓
 assets (catalog, state, sync)              ← ne connaît aucune famille
       ↓                      ↓
-project_context        module_config (jsonc, regions, agents_md)
+project_settings        module_config (jsonc, regions, agents_md)
       ↓                      ↓
-context_config      rule_config, skill_config
+settings_config      rule_config, skill_config
       ↓______________________↓
         assets.kinds (registre des familles)
                   ↓
@@ -81,9 +81,9 @@ le noyau ; `assets.kinds` les regroupe ; `deps.apply`, au sommet,
 orchestre les familles mais les importe **en différé** (à l'intérieur
 des fonctions) — un import de module créerait un cycle. De même,
 `assets/catalog.py` et `assets/state.py` n'importent le parseur YAML de
-`project_context` qu'à l'appel. `profile_config/` (profils de session)
+`project_settings` qu'à l'appel. `profile_config/` (profils de session)
 reste hors de ce modèle : il s'adresse à `common`, `deps` et
-`project_context`, jamais au moteur d'assets. Règle à respecter quand
+`project_settings`, jamais au moteur d'assets. Règle à respecter quand
 on ajoute du code : ou bien suivre le sens de la pile, ou bien importer
 en différé.
 
@@ -206,11 +206,11 @@ OpenCode rechargera `instructions`.
 ### Conventions de tests
 
 - unittest, sans dépendance externe hormis `jsonschema` (tests de validation
-  du contexte projet, ignorés si la bibliothèque est absente) ; fixtures
+  des settings du projet, ignorés si la bibliothèque est absente) ; fixtures
   en `tempfile` ;
 - un fichier de test par famille (`test_rule_config.py`,
   `test_skill_config.py`, `test_module_config.py`,
-  `test_context_config.py`, …) et pour les commandes
+  `test_settings_config.py`, …) et pour les commandes
   (`test_cli_commands.py`) ;
 - les tests de commandes construisent un `Snapshot` explicite
   (`deps.apply.Snapshot`) quand ils veulent maîtriser les états, ou

@@ -87,7 +87,7 @@ def _field_node(contribution: dict, path: str):
 
 
 def _fragments(snap, nodes):
-    """(nom, contribution) des fragments de contexte apportés, triés."""
+    """(nom, contribution) des fragments de settings apportés, triés."""
     return [(name, snap.settings[name].contribution)
             for kind, name in sorted(snap.graph.closure_down(set(nodes)))
             if kind == "settings" and name in snap.settings]
@@ -170,12 +170,12 @@ def review_entries(snap, nodes) -> list[tuple[Entry, bool]]:
 def _read_context(settings_file: Path):
     """(texte, données, note) — note non nulle si absent ou illisible."""
     if not settings_file.is_file():
-        return None, None, f"contexte projet absent ({settings_file})"
+        return None, None, f"settings du projet absent ({settings_file})"
     try:
         return (settings_file.read_text(encoding="utf-8"),
                 load_yaml_file(settings_file), None)
     except (OSError, YamlError) as exc:
-        return None, None, f"contexte projet illisible ({exc})"
+        return None, None, f"settings du projet illisible ({exc})"
 
 
 def pending_settings(snap, nodes) -> dict:
@@ -448,16 +448,16 @@ def _summary_lines(summary: dict, entries) -> list[str]:
     """Récapitulatif : confirmées / renseignées / laissées / manuelles."""
     required_paths = {entry.path for entry, req in entries if req}
     lines = []
-    _append(lines, "contexte projet : valeurs confirmées — ", summary["kept"])
-    _append(lines, "contexte projet : renseigné — ", summary["filled"])
-    _append(lines, "contexte projet : laissé vide — ", summary["skipped"])
-    _append(lines, "AVERTISSEMENT contexte projet : valeurs requises non "
+    _append(lines, "settings du projet : valeurs confirmées — ", summary["kept"])
+    _append(lines, "settings du projet : renseigné — ", summary["filled"])
+    _append(lines, "settings du projet : laissé vide — ", summary["skipped"])
+    _append(lines, "AVERTISSEMENT settings du projet : valeurs requises non "
                    "renseignées (à compléter dans project-settings.yaml) — ",
             [p for p in summary["missing"] if p in required_paths])
-    _append(lines, "contexte projet : valeurs recommandées non renseignées "
+    _append(lines, "settings du projet : valeurs recommandées non renseignées "
                    "(à compléter dans project-settings.yaml) — ",
             [p for p in summary["missing"] if p not in required_paths])
-    _append(lines, "contexte projet : à renseigner manuellement (liste, objet, "
+    _append(lines, "settings du projet : à renseigner manuellement (liste, objet, "
                    "clé absente, aucun élément) — ", summary["manual"])
     return lines
 
@@ -543,7 +543,7 @@ def retire_orphans(snap, report, interactive: bool = True) -> list[str]:
                      f"contexte ({listing}) ?\n  (conservées en commentaire, "
                      "reproposées à la réactivation) [o/N] : ")
     if answer is None or answer.strip().lower() not in ("o", "oui"):
-        return [f"contexte projet : valeurs désactivées laissées en place — "
+        return [f"settings du projet : valeurs désactivées laissées en place — "
                 f"{listing}"]
 
     date = datetime.date.today().isoformat()
@@ -554,5 +554,5 @@ def retire_orphans(snap, report, interactive: bool = True) -> list[str]:
             retired.append(path)
     if retired:
         settings_file.write_text(text, encoding="utf-8")
-    return [f"contexte projet : valeurs désactivées retirées — "
+    return [f"settings du projet : valeurs désactivées retirées — "
             f"{', '.join(retired)}"]

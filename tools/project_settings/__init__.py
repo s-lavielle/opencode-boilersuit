@@ -1,4 +1,4 @@
-"""Validation déterministe du contexte projet OpenCode (paquet).
+"""Validation déterministe des settings du projet OpenCode (paquet).
 
 Le code de tools/project_settings.py est découpé ici : yaml (parseur
 sous-ensemble), schema (presence x-required/x-recommended + conformite

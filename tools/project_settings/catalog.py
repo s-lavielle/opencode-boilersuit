@@ -1,4 +1,4 @@
-"""Catalogue des fragments de schéma du contexte projet.
+"""Catalogue des fragments de schéma des settings du projet.
 
 Un fragment est une contribution de schéma pour `project-settings.yaml` :
 de section (il introduit une section à la racine, ex. `git-base` porte
