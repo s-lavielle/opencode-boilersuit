@@ -10,7 +10,8 @@
 > de démarrage. Mise à jour : 2026-11-21 — prompt interactif partagé
 > (`common/prompt.py`), migration du pré-check prévue. Mise à jour :
 > 2026-11-24 — la conception « dépendances par capacité » est remplacée
-> par le modèle « compétences » (non implémenté).
+> par le modèle « compétences ». Mise à jour : 2026-11-25 — modèle
+> « compétences » implémenté.
 
 ## En bref
 
@@ -18,21 +19,27 @@ Un seul moteur de dépendances sert aux quatre catalogues. Vocabulaire
 unifié `depends` (modules, skills, rules, contexts), couches
 `contexte <- module <- skill <- règle`, sémantique `--cascade`
 symétrique pour `enable`/`disable`, états voulu/actif/installé, file
-d'attente « en attente » réévaluée à chaque synchro.
+d'attente « en attente » réévaluée à chaque synchro. Les **compétences**
+(`capabilities` / `depends.capabilities`) ajoutent la sélection par
+catégorie fonctionnelle : voir « Modèle des compétences ».
 
 ## En détail
 
 ### Vocabulaire des métadonnées
 
 ```yaml
-depends:          # dépendances entre assets
-  modules:        #   (forme bloc OBLIGATOIRE, voir « Contraintes »)
+capabilities:    # compétences fournies par un module (une ou plusieurs)
+  - forge        #   — dictionnaire `capabilities.yaml`, un par source
+depends:         # dépendances entre assets
+  modules:       #   (forme bloc OBLIGATOIRE, voir « Contraintes »)
     - gitlab
-  skills:         #   vide plutôt que []
-  contexts:       # fragments de schéma exploités (tous types)
+  skills:        #   vide plutôt que []
+  capabilities:  # compétences demandées (un fournisseur actif suffit)
+    - mailer
+  contexts:      # fragments de schéma exploités (tous types)
     - git-base
-requires:         # prérequis environnement (modules) : env,
-  env:            #   host_files, binaries — jamais des dépendances
+requires:        # prérequis environnement (modules) : env,
+  env:           #   host_files, binaries — jamais des dépendances
     - MCP_GITLAB_TOKEN
 ```
 
@@ -158,13 +165,12 @@ l'instance réelle de refonte-stgs (2026-11-11).
   `contexte-projet.md`) : le `_ask` de `precheck.py` y migrera à
   l'atterrissage de la branche, pour un seul patron de saisie.
 
-## Évolution conçue : compétences (2026-11-24, non implémentée)
+## Modèle des compétences (conçu le 2026-11-24, implémenté le 2026-11-25)
 
 > Conception validée le 2026-11-24, **en remplacement** de l'ancienne
 > « dépendances par capacité » (2026-11-19) : grammaire à trois segments,
 > contrats et raffinement ont été écartés le 2026-11-24 — beaucoup pour
-> le besoin réel. Non implémentée : aucun code ne la couvre encore.
-> Documentée pour être retrouvée à l'implémentation.
+> le besoin réel. Implémentée le 2026-11-25.
 
 ### Pourquoi
 
@@ -231,3 +237,39 @@ Non cassante : `depends.modules` reste lu tant que des manifestes en
 portent ; les modules déclarent leurs compétences progressivement ; les
 profils migrent de la désignation par module vers la désignation par
 compétence à mesure.
+
+### Mise en œuvre (2026-11-25)
+
+- **Code** : `tools/deps/capabilities.py` (dictionnaire, déclarations,
+  fournisseurs, exclusivité, migration), branché sur `tools/deps/`
+  (`depends.capabilities` hors arêtes de graphe ; `resolvable` : une
+  compétence non couverte met l'asset « en attente » ; gate d'activation
+  qui refuse une activation vaine), `tools/assets/` (CLI, `asset info`)
+  et `tools/profile_config/` (`includes.capabilities`).
+- **Dictionnaire** : `capabilities.yaml` à la racine des sources (comme
+  `profiles.yaml`). Entrées créées : `forge`, `mailer`, `browser` —
+  `gortex` et `penpot` restent à nommer (l'entrée naît quand un
+  fournisseur ou un consommateur en a besoin).
+- **Déclarations actuelles** : `forge` — gitlab, github ; `mailer` —
+  mail-imap, mail-mini, thunderbird ; `browser` — playwright. Les
+  modules de socle (project-runner, host-runner) n'en portent pas : ce
+  sont des infrastructures, pas des catégories fonctionnelles.
+- **Commandes** : `boilersuit capability list [<projet>]` (dictionnaire,
+  fournisseurs, fournisseur actif) ; `asset enable <projet> <compétence>`
+  se résout en son module (auto si candidat unique, question sinon) ;
+  `asset info` montre « fournit » et « nécessite compétence ».
+- **Substitution** : prompt `[r]emplacer/[a]nnuler/[d]étails` avec
+  l'impact dit (compétences laissées sans fournisseur) ; la migration
+  des consommateurs `depends.modules` est proposée et son édition est
+  re-parsée avant écriture ; hors TTY, refus motivé (jamais de
+  remplacement silencieux) ; un module de socle n'est jamais substituable
+  (voie suggérée : `asset disable --force` explicite).
+- **Profils** : `includes.capabilities` — le fournisseur actif porte la
+  charge du profil ; sinon le candidat unique est retenu (affiché « non
+  actif ») ; plusieurs candidats sans actif ne sont jamais devinés (le
+  choix se fait par `asset enable`). Un module nommé directement dans
+  `includes` reste lu, signalé « à migrer ».
+- **Tests** : `tools/tests/test_capabilities.py` (dictionnaire,
+  satisfaction), `test_capabilities_cli.py` (résolution, conflits,
+  substitution, migration, en attente), `test_profile_config.py`
+  (profils par compétence).
