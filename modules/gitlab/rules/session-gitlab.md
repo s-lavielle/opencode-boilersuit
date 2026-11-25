@@ -10,7 +10,7 @@
 
 Ne s'applique que si les deux conditions sont réunies :
 
-1. le contexte projet (`project-context.yaml`) référence un dépôt GitLab
+1. les settings du projet (`project-settings.yaml`) référence un dépôt GitLab
    (`repository.gitlab.url` renseigné) ;
 2. le MCP `gitlab` est disponible dans la session.
 
@@ -56,8 +56,8 @@ en cours — sauf si elle contient déjà un numéro de ticket ou la mention
 ## Suivi de l'avancement (tags du board)
 
 Le board suit l'avancement des tickets par ses tags (les labels GitLab).
-Ce suivi n'a lieu que si le contexte projet déclare le vocabulaire :
-`tickets.labels` dans `project-context.yaml` (tags ordonnés, avec leur
+Ce suivi n'a lieu que si les settings du projet déclare le vocabulaire :
+`tickets.labels` dans `project-settings.yaml` (tags ordonnés, avec leur
 sens). **Absent : ignorer totalement ce suivi** — ne rien proposer, ne
 rien inventer.
 

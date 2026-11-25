@@ -11,10 +11,10 @@ from common.console import error, info, success, warn
 from common.gitinfo import template_check_branch
 from common.paths import PROG
 from compose.client import Compose, active_module_names, compose_for, container_identity
-from instance.context import (
-    init_project_context,
-    show_context_state,
-    sync_agent_context,
+from instance.settings import (
+    init_project_settings,
+    show_settings_state,
+    sync_agent_settings,
 )
 from instance.envfile import write_env
 from instance.home import init_project_home
@@ -50,13 +50,13 @@ def cmd_start(project_dir: Path) -> int:
 
     inst = write_env(project_dir)
     sync_common_config(inst)
-    init_project_context(inst)
+    init_project_settings(inst)
 
     # L'état du contexte est informatif : il n'interrompt jamais
     # le démarrage d'OpenCode.
     print()
-    show_context_state(inst)
-    sync_agent_context(inst)
+    show_settings_state(inst)
+    sync_agent_settings(inst)
     print()
 
     # Le runner n'existe que si son module est actif.
@@ -121,11 +121,11 @@ def cmd_stop(project_dir: Path) -> int:
 def cmd_restart(project_dir: Path) -> int:
     inst = write_env(project_dir)
     sync_common_config(inst)
-    init_project_context(inst)
+    init_project_settings(inst)
 
     print()
-    show_context_state(inst)
-    sync_agent_context(inst)
+    show_settings_state(inst)
+    sync_agent_settings(inst)
     print()
 
     compose = compose_for(inst)

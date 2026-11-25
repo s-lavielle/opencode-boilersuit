@@ -1,5 +1,5 @@
 ---
-description: "Répertoire agent/ du projet (contexte, knowledge)"
+description: "Répertoire agent/ du projet (settings, contextes de session, knowledge)"
 default: true
 ---
 
@@ -12,8 +12,8 @@ les agents au cours des sessions.
 Sous-répertoires :
 
 - `agent/context/` : dédié à la sauvegarde de contexte (voir le skill
-  `sauve-context`). Contient notamment `project-context.yaml`,
-  `project-context.status` et les contextes de tickets `<issue-iid>.md`.
+  `sauve-context`). Contient notamment `project-settings.yaml`,
+  `project-settings.status` et les contextes de tickets `<issue-iid>.md`.
 - `agent/knowledge/business/` : documentation maintenue par l'agent relative
   aux notions métiers du projet. Destinée à être lue par le client, les
   développeurs du projet et les agents de développement. Elle doit permettre

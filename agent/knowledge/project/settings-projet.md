@@ -1,0 +1,269 @@
+# Contexte projet — validation
+
+> Première rédaction : 2026-11-12 (IDEA-010). Concerne
+> `tools/project_settings/` et `config/project-settings.schema.json`.
+> Mise à jour : 2026-11-17 — schéma **modulaire en fragments**
+> (`contexts/`, `tools/project_settings/{catalog,assembly,state}.py`,
+> `tools/settings_config/`).
+> Mise à jour : 2026-11-20 — fragments de forge (`github-base`),
+> `git-tags` indépendant de la forge.
+> Mise à jour : 2026-11-21 — saisie des données manquantes à
+> l'activation d'un asset (`project_settings/{fill,edit}.py`,
+> `common/prompt.py`).
+> Mise à jour : 2026-11-22 — saisie **obligatoire** : sans interaction,
+> un requis manquant refuse l'activation ; TTY conditionnel du lanceur
+> container. Mise en sommeil des valeurs des fragments désactivés
+> (commentaire en place avec marqueur daté, re-proposition à la
+> réactivation).
+> Mise à jour : 2026-11-23 — **assistant complet** : toutes les valeurs
+> repassées une par une (existante = défaut), `a` = abandonner (aucune
+> modification), requis = rempli ou abandon. Vocabulaire « valeur
+> désactivée ».
+
+## En bref
+
+Le `project-settings.yaml` de chaque instance est validé par un vrai
+**JSON Schema** (Draft 2020-12), **assemblé depuis le catalogue de
+fragments `contexts/`** selon l'état d'activation de l'instance et
+contrôlé par la bibliothèque `jsonschema`. L'assemblage de tous les
+fragments reproduit `config/project-settings.schema.json` (référence,
+test d'équivalence). Deux validations complémentaires : la **présence**
+(extensions `x-required` / `x-recommended`, listes de chemins points) et
+la **conformité** (types, formats, structure). Une valeur vide est une
+valeur absente : elle relève de la présence, jamais de la typisation.
+La bibliothèque est portée par l'hôte (`pip install --user
+'jsonschema[format]'`, mode classique) ou par l'image d'outillage (mode
+container) — voir `architecture-outillage.md`.
+
+## En détail
+
+### Répartition des contrôles
+
+| Contrôle | Source | Absence / violation → |
+|---|---|---|
+| présence obligatoire | `x-required` (chemins points) | `incomplete`, code 1 |
+| présence recommandée | `x-recommended` | avertissement, code 0 |
+| types, formats, structure | JSON Schema (`jsonschema`) | `invalid`, code 3 |
+| YAML ou schéma illisible | parseur / chargement | `invalid`, code 3 |
+
+Les violations de schéma dominent : un contexte à la fois incomplet et
+en violation sort `invalid` (3). Le fichier d'état garde les deux
+listes (`missing_*`) et y ajoute les violations (`errors=`), les
+sections tolérées non validées (`warnings=`) et les fragments actifs
+(`fragments=`).
+
+### Fragments de schéma (2026-11-17)
+
+**Pourquoi.** Le schéma monolithique liait tout le monde à tout :
+`repository.gitlab.url` était exigé même sans outillage GitLab, et une
+section lue par un asset précis (`tickets.labels` par la règle du
+module gitlab) vivait dans le même bloc que l'identité du projet. Le
+découpage en fragments relie chaque bout de contexte aux assets qui
+l'exploitent, et rend la présence obligatoire **conditionnelle à
+l'outillage réel**.
+
+**Mécanique.** Un fragment (`contexts/<nom>/`) porte `fragment.yaml`
+(description, socle `default`, `depends.settings`) et `schema.json`
+(contribution partielle + `x-required`/`x-recommended`). Deux natures :
+**de section** (introduit `repository.gitlab`, `repository.github`) et
+**d'extension**
+(enrichit la structure d'un autre fragment — `people-git-user` ajoute
+`gitlab_username` sous `people`, avec dépendances `people` **et**
+`git-base`). L'assemblage est une union récursive (contraintes
+identiques ou erreur de catalogue, `required` unifié) ; le schéma
+d'instance (IDE) est généré à la synchro.
+
+**Forges multiples (2026-11-20).** `git-base` (GitLab) et `github-base`
+(GitHub) sont des fragments de section **symétriques**
+(`repository.gitlab` / `repository.github`) : un projet déclare la
+forge qui l'héberge, jamais les deux pour de vrai. `git-tags`
+(vocabulaire `tickets.labels`) est **indépendant de la forge** — les
+labels du board ont le même rôle chez les deux — et ne dépend plus de
+`git-base` (dépendance retirée le 2026-11-20 : elle imposait un dépôt
+GitLab à un projet GitHub qui voulait suivre ses tickets). Chaque
+module de forge déclare son fragment de dépôt et les deux consomment
+`git-tags` — voir `project/modules-forge.md`.
+
+**État et dépendances.** `(socle ∪ enabled) − disabled` via le manifeste
+`settings.yaml` ; **sans manifeste, tous actifs** — la validation reste
+celle du schéma historique (migration sans surprise). Les dépendances
+suivent le moteur commun (`tools/deps/`) : **consommateur → fragment**
+(`depends.settings` dans `module.yaml`/`skill.yaml`/frontmatter) et
+**fragment → fragment** ; `enable --cascade` les tire.
+
+**Vigilance — « exploite » vs « exige ».** `depends.settings` active le
+fragment, donc ses chemins `x-required` deviennent exigés : ne déclarer
+un tel fragment que si l'asset assume l'exigence (les modules de forge
+déclarent leur fragment de dépôt — `git-base`, `github-base` ;
+`perimetre-projet`, lecteur souple « si renseigné »,
+ne déclare rien). Les fragments sans `x-required` sont sans risque.
+
+**Tolérance.** Une section remplie alors que son fragment est inactif
+est acceptée mais **non validée** (squelette de noms sans contrainte),
+signalée dans `warnings=` par le chemin le plus externe détenu seul par
+le fragment (les nœuds partagés — `conventions` — ne sont pas sondés).
+
+### Saisie des données à l'activation (2026-11-21)
+
+**Pourquoi.** Les chemins `x-required` manquants n'étaient signalés
+qu'après coup (`validate-context`, fichier d'état) : on activait un
+asset dont les données de contexte manquaient sans que rien ne le dise
+au moment utile.
+
+**Mécanique.** `asset enable` lance un **assistant complet** : toutes les
+valeurs des fragments apportés et de leurs dépendances (fermeture
+`tools/deps`, `depends.settings`) sont repassées **une par une** —
+feuilles déclarées plus chemins `x-*` (l'exigence vient de là). Valeur
+existante (y compris désactivée) = **valeur antérieure** proposée
+(`Entrée` = garder, `m` = modifier), sinon `m` = saisir ; `v` = vide
+(non requis, efface une éventuelle ancienne valeur) ; `a` = **abandonner
+l'activation**, interruption totale **sans rien modifier** ; un requis
+n'est jamais vidé ni sauté (gardé, saisi, ou abandon). Toute autre
+frappe rappelle les touches. Par élément de liste, un prompt par
+occurrence avec son libellé. Chaîne :
+`tools/project_settings/fill.py` (assistant — `review_entries`,
+confrontation, récapitulatif), `common/prompt.py` (saisie `ask`,
+isatty), `project_settings/edit.py` (écriture ciblée, valeurs
+désactivées). La confrontation utilise `check_paths` : « manquant » veut
+dire exactement `missing_required=` du fichier d'état. Après
+l'activation, l'état est régénéré et la copie `agent/context/`
+resynchronisée par la couche CLI.
+
+**Replis — saisie obligatoire (2026-11-22, 2026-11-23).** Sans
+interaction possible (script, CI, `--json`, EOF), un **requis** manquant
+fait échouer l'activation **avant toute modification d'état** — un repli
+silencieux (« liste puis on continue ») laissait activer un asset en
+contexte incomplet, exactement ce que la saisie devait empêcher.
+L'automatisation pré-remplit `project-settings.yaml`. En interactif, un
+requis n'est jamais sauté : gardé, saisi, ou **abandon** (interruption
+totale sans modification). Restent de simples avertissements : les
+recommandés manquants et les données non scalaires (`people`, une
+liste) ou sans clé correspondante — jamais saisies au prompt, signalées
+pour un remplissage manuel. En mode container, le lanceur `boilersuit`
+n'alloue le TTY Docker que si l'appelant en a un : les prompts marchent
+depuis un terminal, un pipe reste non interactif.
+
+**Tests.** `tools/tests/test_project_settings_edit.py` (écriture
+ciblée), `tools/tests/test_project_settings_fill.py` (collecte, replis,
+intégration `cmd_enable`).
+
+### Valeurs désactivées (2026-11-22, vocabulaire 2026-11-23)
+
+**Pourquoi.** Un fragment désactivé laissait ses valeurs dans le
+contexte : tolérées par la validation, mais sans statut — et perdues si
+on les supprimait. Le besoin : les **retirer sans les détruire**, et
+les **reproposer à la réactivation**.
+
+**Mécanique.** `asset disable` propose (confirmation `[o/N]`, jamais
+silencieux ; hors TTY : simple signalé) de retirer les valeurs
+orphelines — chemins les plus externes remplis, détenus **seul** par un
+fragment désactivé (un chemin encore porté par un fragment actif ne
+bouge pas). La valeur est commentée en place :
+
+    # [désactivée 2026-11-23 repository.gitlab.url]   url: "https://…"
+
+Le marqueur garde date **et chemin** ; la ligne d'origine est capturée
+verbatim (indentation comprise), la réversibilité est au caractère près
+(« retiré » est la forme historique du 2026-11-22, toujours lue). À la
+réactivation, la valeur désactivée redevient simplement **la valeur par
+défaut de l'assistant** (voir ci-dessus) — aucun traitement particulier,
+le réveil des unités est mécanique et le texte n'est pas écrit en cas
+d'abandon. Granularité y compris les champs dispersés des listes
+(`people.*.gitlab_username`, un prompt par intervenant avec son libellé).
+
+**Choix de conception (pourquoi le commentaire, et pas…).**
+- **Préfixe `_` sur la clé** : le schéma est strict
+  (`additionalProperties: false`) — `_url` deviendrait une propriété
+  inconnue (`invalid`) ; et une liste ne se préfixe pas proprement.
+- **Réserve latérale** (fichier à part) : la valeur sort de sa place
+  structurelle — pour un champ de liste il faudrait la réassocier par
+  index ou par identité (fragile). Le commentaire en place n'a aucune
+  coordonnée à mémoriser.
+- **Supprimer** : la perte de données de contexte est une douleur déjà
+  connue (valeurs effacées par une resync) — jamais.
+
+**Garde-fous (piège structurel).** Jamais commenter une ligne isolée
+**dans** un bloc désactivé ni **une ligne d'item de liste** (`- name: …`
+est l'item lui-même : le commenter ferait disparaître l'item et
+casserait la liste — `edit.retire` refuse, le bloc parent couvre ce
+cas). Un bloc désactivé est rétabli **en entier** (le réveil est
+mécanique) ; la relecture, elle, reste valeur par valeur.
+
+**Tests.** `SommeilTest` (edit : aller-retour caractère près,
+marqueurs, garde-fous) et les tests de `test_project_settings_fill.py`
+(assistant complet, abandon transactionnel, valeurs désactivées
+reproposées, champs de liste par élément, désactivation).
+
+### Choix de conception (pourquoi)
+
+- **JSON Schema plutôt qu'une liste de chemins** : types, formats
+  (uri, email), structure des sous-éléments (`people`,
+  `conventions.main_branches`, `tickets.labels`), propriétés inconnues
+  refusées
+  (`additionalProperties: false`, strictesse validée — elle attrape les
+  fautes de frappe) — plus l'aide à la saisie dans les IDE
+  (`yaml-language-server`).
+- **`urls` ouvert aux noms d'environnements libres** : un projet peut
+  avoir un environnement hors triptyque local/staging/production (ex.
+  `pre-production`) et doit pouvoir donner son URL ; `environments`
+  accepte déjà les noms libres. Les clés de `urls` sont donc validées
+  par un motif (minuscules, chiffres, tirets) et non par une liste
+  fermée ; les trois clés canoniques restent exigées en présence
+  (`x-required`). Le motif les exclut explicitement (lookahead) : elles
+  sont décrites dans `properties` (aide à la saisie des IDE) et, le
+  motif les couvrant aussi sinon, une valeur fautive produirait deux
+  violations identiques pour un même chemin.
+- **Extensions `x-required` / `x-recommended`** : JSON Schema ne connaît
+  que `required` (clés directes d'un objet), alors que la sémantique
+  historique obligatoire/recommandée s'exprime en chemins points
+  (`repository.gitlab.url`) et alimente le fichier d'état lu par les
+  agents. `required` standard est donc réservé aux structures
+  imbriquées (clé obligatoire dans un élément de `people`) ; une clé
+  imbriquée manquante rend le contexte `invalid`, pas `incomplete`.
+- **Schéma en `.json`, pas en YAML** : le parseur YAML minimal
+  (`project_settings/yaml.py`) refuse les collections flow, formes
+  naturelles en JSON Schema (`type: [string, "null"]`) ; le JSON est lu
+  par la bibliothèque standard.
+- **Valeur vide = absente** (convention du squelette) : toute violation
+  portant sur une valeur absente (null, chaîne vide, collection vide)
+  est ignorée par la conformité. `""` sur un champ `format: uri` ne
+  produit donc pas d'erreur de format, seulement un chemin obligatoire
+  manquant — le squelette neuf reste `incomplete`, jamais `invalid`.
+
+### Pièges à connaître
+
+- **`format: uri` silencieux sans l'extra `format`.** La bibliothèque
+  `jsonschema` seule ne vérifie pas uri : le `FormatChecker` a besoin de
+  l'extra `[format]` (`pip install 'jsonschema[format]'`, voir
+  INSTALL.md). Sans lui, la validation URI laisse passer n'importe quoi
+  **sans signaler quoi que ce soit** (constaté sur jsonschema 4.26).
+  Le format `email` est vérifié nativement. Le test
+  `test_format_violation_is_invalid` échoue si l'extra est absent : il
+  tient lieu de check.
+- **`resolve_path` descend dans les listes** (`people.0.email`) : les
+  chemins d'erreur jsonschema s'y rapportent. Les chemins
+  `x-required`/`x-recommended`, eux, restent limités aux mappings.
+- **`agent/settings/project-settings.yaml` est une copie, pas la source.**
+  La source de vérité vit dans le HOME d'instance
+  (`opencode-home/<instance>/.config/opencode/project-settings.yaml`) ;
+  `sync_agent_context` la **duplique** vers `agent/context/` à chaque
+  synchro (l'agent n'a pas accès au HOME d'instance). Éditer le miroir
+  fonctionne… jusqu'à la prochaine synchro, qui le régénère et efface
+  la modification (constaté le 2026-11-20 : une déclaration
+  `repository.github` posée dans le miroir a disparu au `restart`
+  suivant). Voir INSTALL.md § 3.2 pour l'emplacement à éditer.
+- **Import tardif de `jsonschema`** : l'import est local à
+  `check_schema`, pour que le parseur YAML et les contrôles de présence
+  restent sans dépendance. Bibliothèque absente → `YamlError` explicite
+  (code 3) portant la commande d'installation.
+
+### Faire évoluer le contexte
+
+Ajouter une catégorie (services, documentation, domains, …) = déclarer
+un **fragment de schéma** dans `contexts/<nom>/` (contribution
+`schema.json`, métadonnées `fragment.yaml`, dépendances et exigences),
+sans modification de code. `context check` contrôle la cohérence ;
+`asset enable|disable` pilote son activation (manifeste
+`settings.yaml`) ; la synchronisation régénère le schéma assemblé de
+chaque instance (l'ancien `project-settings.schema.yaml` a été retiré en
+2026-11, la copie du schéma remplacée par sa génération en 2026-11-17).

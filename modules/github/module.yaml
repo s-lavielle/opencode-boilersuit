@@ -16,7 +16,7 @@ description: Tickets, issues, PR, actions et dépôts GitHub (MCP officiel GitHu
 capabilities:
   - forge
 depends:
-  contexts:
+  settings:
     - github-base
     - git-tags
 requires:

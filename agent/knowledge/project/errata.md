@@ -157,7 +157,7 @@ proposition de check ou de garde-fou.
 `_generate_rules` / `sync_skills`).
 
 Les générateurs de règles et de skills passaient aux actives un
-ensemble **partiel** (sans les fragments de contexte) : une règle ou un
+ensemble **partiel** (sans les fragments de settings) : une règle ou un
 skill dont la dépendance était un fragment actif (ex.
 `rules/fichiers-echange.md` → `exchange-dir`) était classée « en
 attente » et **jamais installée sur une instance neuve**, alors que

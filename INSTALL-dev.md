@@ -41,7 +41,7 @@ Prérequis Python :
 | Outil | Rôle | Installation (Ubuntu) | Vérification |
 |---|---|---|---|
 | Python 3.13+ et `venv` | runners MCP | `sudo add-apt-repository ppa:deadsnakes/ppa && sudo apt install python3.13 python3.13-venv` | `python3.13 --version` |
-| `jsonschema` (Python) | validation du contexte projet (`validate-context`) | `python3 -m pip install --user 'jsonschema[format]'` | `python3 -c "import jsonschema"` |
+| `jsonschema` (Python) | validation des settings du projet (`validate-context`) | `python3 -m pip install --user 'jsonschema[format]'` | `python3 -c "import jsonschema"` |
 
 Venvs, une fois **par checkout** (y compris les worktrees de test) :
 

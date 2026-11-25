@@ -1,7 +1,7 @@
 """Gestion des profils de session (catalogue `profiles.yaml`).
 
 Un profil (profiles.yaml du dépôt) regroupe des assets (modules,
-skills, règles, fragments de contexte) chargés ensemble quand il est
+skills, règles, fragments de settings) chargés ensemble quand il est
 choisi en début de session. Ce tool maintient, pour une instance donnée :
 
 - le manifeste de disponibilité : <config-dir>/profiles.yaml ;
@@ -11,7 +11,7 @@ choisi en début de session. Ce tool maintient, pour une instance donnée :
 - socle : profils marqués `default: true` (profiles.yaml du dépôt) ;
 - enabled / disabled : choix explicites du manifeste ;
 - **sans manifeste, tous les profils sont disponibles** (comme les
-  fragments de contexte) : le projet ne change pas de comportement
+  fragments de settings) : le projet ne change pas de comportement
   avant le premier `profile enable|disable`.
 
 Un profil n'est pas un nœud du graphe de dépendances : c'est un

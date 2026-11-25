@@ -19,7 +19,7 @@ RUNNER_SRC_DIR = REPO_ROOT / "project-runner" / "src"
 
 # Sources uniques partagées avec project-runner et tools/ :
 # résolution de projet (projects.py), verrou de test (webtest.py),
-# parseur YAML (project_context.yaml).
+# parseur YAML (project_settings.yaml).
 for _path in (str(RUNNER_SRC_DIR), str(TOOLS_DIR)):
     if _path not in sys.path:
         sys.path.insert(0, _path)

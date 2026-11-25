@@ -1,7 +1,7 @@
 // Question d'ouverture « ticket » — plugin OpenCode v2.
 //
 // Plugin CŒUR (plugins/ du dépôt) : installé sur toute instance, il ne se
-// réveille que si le contexte projet déclare une forge (repository.gitlab /
+// réveille que si les settings du projet déclare une forge (repository.gitlab /
 // repository.github) et que son MCP est actif. Il complète les règles
 // modules/gitlab/rules/session-gitlab.md et
 // modules/github/rules/session-github.md (chargées via AGENTS.md) par un
@@ -14,7 +14,7 @@
 // - si la demande contient un numéro de ticket : aucun rappel, la session est
 //   renommée « #<numéro> — <titre du ticket> » (API de la forge) ;
 // - si le ticket ne ressortit pas du projet de la session (absence de dépôt
-//   dans le contexte projet, ou ticket introuvable dans ce dépôt) :
+//   dans les settings du projet, ou ticket introuvable dans ce dépôt) :
 //   pas de renommage et rappel « périmètre » injecté
 //   (règle config/rules/perimetre-projet.md) ;
 // - si la demande contient « pas de ticket » : rien n'est injecté ;
@@ -25,8 +25,8 @@
 //
 // MULTI-FOURNISSEUR : le plugin est un consommateur « lire le ticket de la
 // session », pas un client de forge. Chaque fournisseur (GitLab, GitHub)
-// apporte son adaptateur (contexte, API, jeton, libellés) ; la sélection est
-// déterministe (gitlab puis github) et suit le contexte projet. Le modèle de
+// apporte son adaptateur (settings, API, jeton, libellés) ; la sélection est
+// déterministe (gitlab puis github) et suit les settings du projet. Le modèle de
 // compétences (knowledge/project/systeme-dependances.md) le décrit déjà
 // comme un consommateur de la compétence `forge` : aucun couplage à un nom
 // de module.
@@ -54,11 +54,11 @@ function log(...args) {
   } catch {}
 }
 
-// Condition 1 : le contexte projet référence un dépôt de forge.
-// Le contexte vit à la racine projet (`agent/context/` n'est pas tracké :
+// Condition 1 : les settings du projet référencent un dépôt de forge.
+// Le miroir vit dans `agent/settings/` (pas tracké partout :
 // absent des worktrees) — on cherche donc depuis plusieurs racines
 // candidates, puis en remontant depuis la location courante.
-function findProjectContext(location) {
+function findProjectSettings(location) {
   const candidates = []
   if (process.env.OPENCODE_PROJECT) candidates.push(process.env.OPENCODE_PROJECT)
   const proj = (location && location.project) || {}
@@ -73,10 +73,15 @@ function findProjectContext(location) {
     dir = parent
   }
   for (const c of candidates) {
-    try {
-      const p = c + "/agent/context/project-context.yaml"
-      return { path: p, text: readFileSync(p, "utf8") }
-    } catch {}
+    for (const p of [
+      c + "/agent/settings/project-settings.yaml",
+      // Repli de lecture (une version) : avant migration, l'ancien nom.
+      c + "/agent/context/project-context.yaml",
+    ]) {
+      try {
+        return { path: p, text: readFileSync(p, "utf8") }
+      } catch {}
+    }
   }
   return null
 }
@@ -128,7 +133,7 @@ function fieldOf(sec, name) {
 // ---------------------------------------------------------- fournisseurs
 //
 // Chaque adaptateur décrit sa forge : libellés, MCP, jeton(s), dérivation de
-// la cible API depuis le contexte projet, et appel du ticket. Rien d'autre
+// la cible API depuis les settings du projet, et appel du ticket. Rien d'autre
 // du plugin ne connaît une forge.
 
 const PROVIDERS = {
@@ -216,18 +221,18 @@ const ORDER = ["gitlab", "github"]
 // Le suivi n'a lieu que si `repository.<forge>.url` est renseigné (même
 // sémantique que la « Condition » des règles session-*.md).
 function providerContext(location, key) {
-  const found = findProjectContext(location)
+  const found = findProjectSettings(location)
   if (!found) return null
   return fieldOf(repositorySubsection(found.text, key), "url") !== ""
 }
 
 function targetOf(location, key) {
-  const found = findProjectContext(location)
+  const found = findProjectSettings(location)
   if (!found) return null
   return PROVIDERS[key].target(repositorySubsection(found.text, key))
 }
 
-// Fournisseurs déclarés dans le contexte projet (url renseignée).
+// Fournisseurs déclarés dans les settings du projet (url renseignée).
 function declaredProviders(location) {
   return ORDER.filter((k) => providerContext(location, k) === true)
 }
@@ -300,7 +305,7 @@ export default {
     const deliverScopeWarning = async (sessionID, iid, status, ref) => {
       const note = status === "no-repo"
         ? "⚠️ Périmètre — aucun dépôt de forge (GitLab / GitHub) n’est " +
-          "déclaré dans le contexte projet de cette session : le ticket " +
+          "déclaré dans les settings du projet de cette session : le ticket " +
           iid + " n’y a pas sa place. Ne traite pas ce sujet ici ; " +
           "signale-le à l’utilisateur (règle « Périmètre de session »)."
         : "⚠️ Périmètre — le ticket " + iid + " n’existe pas dans le projet de " +
@@ -368,7 +373,7 @@ export default {
             if (check.status === "no-repo") {
               return {
                 content:
-                  "Aucun dépôt de forge n’est déclaré dans le contexte projet : " +
+                  "Aucun dépôt de forge n’est déclaré dans les settings du projet : " +
                   "le ticket " + iid + " ne peut pas être traité dans cette " +
                   "session. Rappel « périmètre » injecté — signale-le à " +
                   "l’utilisateur (règle « Périmètre de session »).",

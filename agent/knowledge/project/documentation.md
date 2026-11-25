@@ -77,7 +77,7 @@ l'entrée de l'autre public quand le lecteur pourrait en avoir besoin.
   `docs/`, `docs/` → README/INSTALL/knowledge). Ne jamais dupliquer un
   contenu d'un document à l'autre : le renvoyer.
 - **Vocabulaire « settings »** dans `docs/` : les paramètres du projet
-  s'appellent « settings » (ex-« contexte projet », renommage du
+  s'appellent « settings » (ex-« settings du projet », renommage du
   2026-11-23) ; le mot « contexte » ne désigne que le contexte de
   session. Le glossaire porte une note d'ancien vocabulaire pour les
   lecteurs de documents plus anciens.

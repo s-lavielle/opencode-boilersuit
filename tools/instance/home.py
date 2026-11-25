@@ -28,7 +28,7 @@ def init_project_home(instance: Instance) -> bool:
     Idempotent : le témoin est la présence de `opencode.jsonc` dans la
     copie locale. Renvoie True si l'initialisation a eu lieu.
 
-    Attention : `opencode.jsonc` et `project-context.yaml` locaux ne sont
+    Attention : `opencode.jsonc` et `project-settings.yaml` locaux ne sont
     JAMAIS écrasés ensuite (la synchro ne les touche pas).
     """
     config_dir = instance.config_dir

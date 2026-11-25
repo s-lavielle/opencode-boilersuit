@@ -2,14 +2,14 @@
 
 Usage (moteur — la couche `cli/commands/assets.py` traduit <projet>) :
   asset_config.py <action> --modules-dir M [--rules-dir R]...
-      [--skills-dir S]... [--contexts-dir C]... [--config-dir C]
-      [--type rule|skill|module|context|all] [--cascade] [--json] [noms...]
+      [--skills-dir S]... [--settings-dir C]... [--config-dir C]
+      [--type rule|skill|module|settings|all] [--cascade] [--json] [noms...]
 
 Actions :
   list           état des assets (tableau, une colonne TYPE)
   info <nom>     détail d'un asset (résolution de nom si --type all)
   enable <nom>…  active (--cascade : + dépendances) et demande les
-                 données project-context manquantes des fragments
+                 données project-settings manquantes des fragments
                  apportés (x-required / x-recommended) ; sans interaction,
                  un requis manquant refuse l'activation avant tout
                  changement d'état
@@ -432,12 +432,12 @@ def _toggle(args, snap, enable: bool) -> dict:
     substitutions: list = []
     if enable and snap.config_dir is not None:
         # Validation AVANT toute modification : dépendances, puis données
-        # project-context — la saisie est obligatoire (fill.py) ; hors
+        # project-settings — la saisie est obligatoire (fill.py) ; hors
         # interaction, un requis manquant refuse l'activation ; l'assistant
         # s'interrompt sur abandon, sans rien modifier.
         from common.prompt import interactive as stdin_interactive
         from deps.plan import plan_enable
-        from project_context.fill import fill_for_enable, pending_context
+        from project_settings.fill import fill_for_enable, pending_settings
 
         try:
             plan_enable(snap.graph, snap.wanted, snap.present, nodes,
@@ -448,12 +448,12 @@ def _toggle(args, snap, enable: bool) -> dict:
         except DepError as exc:
             raise SystemExit(str(exc))
         can_ask = not args.json and stdin_interactive()
-        pending = pending_context(snap, nodes)
+        pending = pending_settings(snap, nodes)
         if pending["required"] and not can_ask:
             raise SystemExit(
-                "données project-context requises manquantes : "
+                "données project-settings requises manquantes : "
                 + ", ".join(pending["required"])
-                + " — les renseigner dans project-context.yaml avant "
+                + " — les renseigner dans project-settings.yaml avant "
                   "l'activation, ou lancer dans un terminal interactif")
         fill = fill_for_enable(snap, nodes, interactive=can_ask)
         if fill["aborted"]:
@@ -479,7 +479,7 @@ def _toggle(args, snap, enable: bool) -> dict:
         # Valeurs des fragments désactivés : remise en sommeil **proposée**
         # (jamais silencieuse), commentaires en place avec marqueur daté.
         from common.prompt import interactive as stdin_interactive
-        from project_context.fill import retire_orphans
+        from project_settings.fill import retire_orphans
 
         lines += retire_orphans(snap, report,
                                 interactive=not args.json and stdin_interactive())
@@ -487,7 +487,7 @@ def _toggle(args, snap, enable: bool) -> dict:
     lines += sub_lines
     actives = {k.key: sorted(n for n in report["new_wanted"][k.key]
                              if n in k.items(snap)) for k in kinds}
-    return {"lines": lines, "active": actives, "context_fill": fill}
+    return {"lines": lines, "active": actives, "settings_fill": fill}
 
 
 # ------------------------------------------------------------- generate
@@ -593,7 +593,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("action", choices=sorted(COMMANDS))
     ap.add_argument("--type", dest="type",
-                    choices=["rule", "skill", "module", "context", "all"],
+                    choices=["rule", "skill", "module", "settings", "all"],
                     default="all", help="famille d'assets (défaut : all)")
     ap.add_argument("--modules-dir", required=True, action="append",
                     help="catalogue des modules, « id=chemin » (répétable)")
@@ -603,7 +603,7 @@ def main(argv=None) -> int:
     ap.add_argument("--skills-dir", action="append",
                     help="catalogues des skills, « id=chemin » (répétable ; "
                          "défaut : voisins de --modules-dir)")
-    ap.add_argument("--contexts-dir", action="append",
+    ap.add_argument("--settings-dir", action="append",
                     help="catalogues des fragments, « id=chemin » (répétable ; "
                          "défaut : voisins de --modules-dir)")
     ap.add_argument("--config-dir")
@@ -628,14 +628,14 @@ def main(argv=None) -> int:
                          else sibling_sources(modules_sources, "rules"))
         skills_sources = (parse_sources(args.skills_dir) if args.skills_dir
                           else sibling_sources(modules_sources, "skills"))
-        contexts_sources = (parse_sources(args.contexts_dir) if args.contexts_dir
-                            else sibling_sources(modules_sources, "contexts"))
+        settings_sources = (parse_sources(args.settings_dir) if args.settings_dir
+                            else sibling_sources(modules_sources, "settings"))
         snap = load_snapshot(
             args.config_dir,
             modules_sources,
             skills_sources,
             rules_sources,
-            contexts_sources,
+            settings_sources,
         )
     except SourceError as exc:
         raise SystemExit(str(exc))

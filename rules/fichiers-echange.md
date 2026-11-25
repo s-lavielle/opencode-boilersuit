@@ -2,7 +2,7 @@
 description: "Fichiers d'échange et de travail (répertoire tmp/)"
 default: true
 depends:
-  contexts:
+  settings:
     - exchange-dir
 ---
 
@@ -17,7 +17,7 @@ pas leur place dans les répertoires de code, ni dans un autre projet.
 
 Les déposer dans le **répertoire d'échange** du projet : `tmp/` à la racine
 du projet par défaut. Le chemin peut être précisé dans les paramètres du
-projet (`project-context.yaml`, champ `conventions.exchange_dir`).
+projet (`project-settings.yaml`, champ `conventions.exchange_dir`).
 
 Ce répertoire est **exclu du versionné** : vérifier qu'il figure dans le
 `.gitignore` du projet, et l'y ajouter sinon (en respectant la règle des

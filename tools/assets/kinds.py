@@ -1,29 +1,29 @@
 """Registre des familles d'assets.
 
-Quatre familles — module, skill, rule, context — implémentent le
+Quatre familles — module, skill, rule, settings — implémentent le
 protocole `assets.kind.Kind`. L'ordre suit les couches de dépendances
 (de la plus basse à la plus haute) :
 
-    contexte <- module <- skill <- règle
+    settings <- module <- skill <- règle
 """
 
 from __future__ import annotations
 
 from .kind import Ambiguous, Kind, Unknown, resolve_name
 
-from context_config import KIND as CONTEXT
+from settings_config import KIND as CONTEXT
 from module_config import KIND as MODULE
 from rule_config import KIND as RULE
 from skill_config import KIND as SKILL
 
 # Ordre des couches (aligné sur deps.plan.KINDS).
-ORDER = ("module", "skill", "rule", "context")
+ORDER = ("module", "skill", "rule", "settings")
 
 KINDS: dict[str, Kind] = {
     "module": MODULE,
     "skill": SKILL,
     "rule": RULE,
-    "context": CONTEXT,
+    "settings": CONTEXT,
 }
 
 ALL = "all"

@@ -4,5 +4,5 @@ default: true
 depends:
   modules:
     - project-runner
-  contexts:
+  settings:
     - git-branches

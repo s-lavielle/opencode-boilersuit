@@ -81,10 +81,10 @@ def is_true(value) -> bool:
 
 
 def _parse_yaml(text: str) -> dict:
-    # Import différé : project_context/__init__ charge son catalogue,
+    # Import différé : project_settings/__init__ charge son catalogue,
     # qui hérite d'Asset — un import au module créerait un cycle dès
     # qu'un import démarre par assets.catalog.
-    from project_context.yaml import YamlError, parse_yaml
+    from project_settings.yaml import YamlError, parse_yaml
 
     try:
         return parse_yaml(text) or {}

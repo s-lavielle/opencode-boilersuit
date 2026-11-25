@@ -21,14 +21,14 @@ from __future__ import annotations
 
 # Clé du vocabulaire `depends` -> type de asset cible.
 KEYS = {"modules": "module", "skills": "skill", "rules": "rule",
-        "contexts": "context"}
+        "settings": "settings"}
 
 # Couches : un asset ne dépend que de sa couche ou des couches en dessous.
 ALLOWED = {
-    "module": {"modules", "contexts"},
-    "skill": {"modules", "skills", "contexts"},
-    "rule": {"modules", "skills", "rules", "contexts"},
-    "context": {"contexts"},
+    "module": {"modules", "settings"},
+    "skill": {"modules", "skills", "settings"},
+    "rule": {"modules", "skills", "rules", "settings"},
+    "settings": {"settings"},
 }
 
 # (type, nom)
@@ -36,7 +36,7 @@ Node = tuple[str, str]
 
 # Étiquettes d'affichage des types de assets.
 KIND_LABEL = {"module": "module", "skill": "skill", "rule": "règle",
-              "context": "fragment"}
+              "settings": "fragment"}
 
 
 class DepError(Exception):

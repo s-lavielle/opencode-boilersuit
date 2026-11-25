@@ -301,7 +301,7 @@ projet**, comme les skills :
 ```text
 rules/
 ├── repertoire-agent.md   répertoire agent/ du projet
-├── contexte-projet.md    contexte projet (project-context.yaml)
+├── settings-projet.md    settings du projet (project-settings.yaml)
 ├── choix-outils.md       choix de l'outil (noyau)
 ├── outils-inhabituels.md documentation des outils inhabituels (fiches)
 ├── entretien-guides.md   entretien des guides (mise à jour, élagage)
@@ -320,7 +320,7 @@ retiré à la copie) :
 
 ```yaml
 ---
-description: Contexte projet (project-context.yaml)
+description: Contexte projet (project-settings.yaml)
 default: true            # socle (installée d'office) ou optionnelle
 depends:                 # vocabulaire unifié (voir « Dépendances »)
   modules:
@@ -370,7 +370,7 @@ Les règles sont chargées en complément du noyau par le champ
 {
   "instructions": [
     // BEGIN rules — généré par `boilersuit asset` (ne pas éditer)
-    "~/.config/opencode/rules/contexte-projet.md",
+    "~/.config/opencode/rules/settings-projet.md",
     // END rules
     // BEGIN module-rules — généré par `boilersuit asset` (ne pas éditer)
     "~/.config/opencode/rules/session-gitlab.md",
@@ -391,7 +391,7 @@ Les règles sont chargées en complément du noyau par le champ
 - `boilersuit start|restart|sync` resynchronise `AGENTS.md` et les
   règles actives depuis les catalogues, mais ne touche jamais au
   `opencode.jsonc` local de l'instance (hors régions générées) ni à
-  `project-context.yaml`.
+  `project-settings.yaml`.
 - OpenCode recharge automatiquement un fichier d'instructions modifié :
   un changement de synchro s'applique aux sessions en cours sans
   redémarrage.
@@ -678,7 +678,7 @@ nécessaire — ce ne sont que des fichiers :
 
 ---
 
-# Dépendances (modules, skills, règles, fragments de contexte)
+# Dépendances (modules, skills, règles, fragments de settings)
 
 Les assets enfichables partagent un **vocabulaire et une
 sémantique uniques** (`tools/deps/`). Les dépendances se déclarent avec
@@ -714,18 +714,18 @@ désormais uniquement les **prérequis environnement** (`env`,
 `host_files`, `binaries`) des modules.
 
 **Dépendance consommateur → fragment** : un module, un skill ou une
-règle qui exploite une section du contexte projet déclare le fragment
-de schéma qui la porte (`depends.contexts`) ; l'activer tire le fragment
+règle qui exploite une section des settings du projet déclare le fragment
+de schéma qui la porte (`depends.settings`) ; l'activer tire le fragment
 (et ses propres dépendances de fragments). Deux précautions :
 
-- `depends.contexts` signifie « j'exploite cette section **et j'accepte
+- `depends.settings` signifie « j'exploite cette section **et j'accepte
   ce qu'elle exige** » : ne déclarer un fragment portant des chemins
   `x-required` (ex. `git-base` avec `repository.gitlab.url`) que si le
   asset assume cette exigence. Un lecteur souple (« si renseigné »)
   ne déclare rien — il lira la donnée si un autre consommateur ou
   l'utilisateur a activé le fragment ;
 - un fragment désactivé ne casse rien : sa section reste tolérée dans
-  `project-context.yaml`, **non validée**, signalée par un avertissement
+  `project-settings.yaml`, **non validée**, signalée par un avertissement
   (voir « Contexte projet »).
 
 Sémantique de `enable` / `disable`, identique pour toutes les familles :
@@ -781,7 +781,7 @@ profiles:
 ## Disponibilité par projet
 
 Sans manifeste, **tous les profils sont disponibles** (comme les
-fragments de contexte). Le premier `profile enable|disable` écrit le
+fragments de settings). Le premier `profile enable|disable` écrit le
 manifeste `<config-dir>/profiles.yaml` (état `(socle ∪ enabled) −
 disabled`).
 
@@ -849,7 +849,7 @@ pas rattachés à un module — ils restent visibles.
 
 > **Bundle et profils.** Le bundle `AGENTS.md` (contournement #51341)
 > ne porte plus que les règles marquées `bundle: true` (ouverture :
-> `profils-session`, `contexte-projet`) et plus aucune règle de module :
+> `profils-session`, `settings-projet`) et plus aucune règle de module :
 > tout le reste arrive par les entrées du profil. Une règle qui n'est
 > ni `bundle: true` ni portée par un profil n'est chargée nulle part —
 > `profile generate` le signale. Choisir « pas de profil » laisse la
@@ -1297,8 +1297,8 @@ découpé en domaines : `common` (noyau partagé), `instance` (identité,
 (runner MCP et diagnostics), `worktrees`, `deps` (système de
 dépendances entre assets), `cli` (commandes). Le moteur commun est
 `assets/` ; les familles gardent leurs adaptateurs (`rule_config`,
-`skill_config`, `module_config`, `context_config`), le validateur reste
-dans `project_context`.
+`skill_config`, `module_config`, `settings_config`), le validateur reste
+dans `project_settings`.
 
 **Tests.** `python3 -m unittest discover -s tools -p 'test_*.py'`
 (bibliothèque standard, aucun outillage supplémentaire).
@@ -1651,7 +1651,7 @@ garde-fous.
 
 La branche de travail ne se devine pas : elle se déclare.
 
-- **Déclaration** — `project-context.yaml` porte la branche de travail
+- **Déclaration** — `project-settings.yaml` porte la branche de travail
   usuelle (`conventions.default_branch`) et les branches principales avec
   leur contexte d'utilisation (`conventions.main_branches` : un nom et un
   descriptif par branche).
@@ -1772,8 +1772,8 @@ suivant démarre dans un nouveau worktree.
 
 # Contexte projet
 
-Chaque instance OpenCode peut disposer d'un contexte projet structuré
-(`project-context.yaml`) décrivant les informations importantes du projet :
+Chaque instance OpenCode peut disposer d'un settings du projet structuré
+(`project-settings.yaml`) décrivant les informations importantes du projet :
 
 - nom et description ;
 - URLs des environnements ;
@@ -1821,7 +1821,7 @@ natures :
 ```text
 contexts/
 ├── git-base/
-│   ├── fragment.yaml   # description, default (socle), depends.contexts
+│   ├── fragment.yaml   # description, default (socle), depends.settings
 │   └── schema.json     # contribution partielle + x-required / x-recommended
 └── people-git-user/
     ├── fragment.yaml   # depends: contexts: [people, git-base]
@@ -1833,22 +1833,22 @@ L'assemblage fusionne les contributions par union récursive (`properties`,
 une erreur de catalogue, détectée par `context check` — qui signale
 aussi les dépendances inconnues ou cycliques, les extensions orphelines
 et les chemins `x-*` fantômes. L'assemblage de tous les fragments
-reproduit le schéma de référence `config/project-context.schema.json`.
+reproduit le schéma de référence `config/project-settings.schema.json`.
 
 L'état des fragments suit le modèle des skills et des règles :
-**(socle ∪ enabled) − disabled**, manifeste `contexts.yaml` dans la
+**(socle ∪ enabled) − disabled**, manifeste `settings.yaml` dans la
 config de l'instance. **Sans manifeste, tous les fragments sont actifs** :
 la validation est alors strictement celle du schéma historique. Les
 dépendances vont **consommateur → fragment** (un asset déclare les
-fragments qu'il exploite, `depends.contexts`) et **fragment → fragment**
+fragments qu'il exploite, `depends.settings`) et **fragment → fragment**
 (ex. `git-tags` dépend de `git-base`) ; `enable --cascade` les tire.
 
 Une section remplie alors que son fragment est inactif est **tolérée,
 non validée** : signalée par un avertissement, jamais rejetée.
 
 ```bash
-./boilersuit asset list [<projet>] --type context   # état des fragments
-./boilersuit asset info git-base --type context     # détail, consommateurs
+./boilersuit asset list [<projet>] --type settings   # état des fragments
+./boilersuit asset info git-base --type settings     # détail, consommateurs
 ./boilersuit asset enable <projet> git-tags
 ./boilersuit asset disable <projet> git-base --cascade
 ./boilersuit asset check                            # cohérence du catalogue
@@ -1857,9 +1857,9 @@ non validée** : signalée par un avertissement, jamais rejetée.
 
 ## Saisie des données à l'activation
 
-`boilersuit asset enable` complète le contexte projet par un **assistant
+`boilersuit asset enable` complète les settings du projet par un **assistant
 complet** : toutes les valeurs des fragments apportés par l'asset et ses
-dépendances (`depends.contexts`) sont repassées **une par une** :
+dépendances (`depends.settings`) sont repassées **une par une** :
 
 - une valeur qui existe déjà est **proposée comme valeur antérieure**
   : `Entrée` = garder, `m` = modifier ; sinon, `m` = saisir ;
@@ -1874,13 +1874,13 @@ dépendances (`depends.contexts`) sont repassées **une par une** :
   se saisit pas au prompt : signalée pour un remplissage manuel.
 
 Les valeurs sont écrites en place (commentaires et forme du fichier
-préservés) ; l'état (`project-context.status`) est régénéré et la copie
+préservés) ; l'état (`project-settings.status`) est régénéré et la copie
 `agent/context/` resynchronisée en fin d'activation.
 
 Hors interaction (script, CI, `--json`), pas d'assistant : une donnée
 **requise** manquante fait échouer la commande **avant toute
 modification d'état** — l'automatisation pré-remplit
-`project-context.yaml`. Les recommandées manquantes sont signalées.
+`project-settings.yaml`. Les recommandées manquantes sont signalées.
 
 ### Valeurs désactivées
 
@@ -1904,8 +1904,8 @@ redevient simplement la valeur proposée par défaut de l'assistant.
 
 ```text
 config/
-├── project-context.schema.json       # schéma de référence (tous fragments)
-└── project-context.example.yaml      # squelette commenté
+├── project-settings.schema.json       # schéma de référence (tous fragments)
+└── project-settings.example.yaml      # squelette commenté
 
 contexts/                             # catalogue de fragments de schéma
 ├── <fragment>/fragment.yaml          # métadonnées (socle, dépendances)
@@ -1915,11 +1915,11 @@ opencode-home/
 └── <instance>/
     └── .config/
         └── opencode/
-            ├── project-context.yaml        # contexte propre au projet
-            ├── project-context.schema.json  # schéma assemblé (généré, IDE)
-            ├── project-context.example.yaml # squelette de référence
-            ├── contexts.yaml                # manifeste d'état des fragments
-            └── project-context.status       # état validé (généré)
+            ├── project-settings.yaml        # contexte propre au projet
+            ├── project-settings.schema.json  # schéma assemblé (généré, IDE)
+            ├── project-settings.example.yaml # squelette de référence
+            ├── settings.yaml                # manifeste d'état des fragments
+            └── project-settings.status       # état validé (généré)
 ```
 
 ## Initialisation
@@ -1944,7 +1944,7 @@ Codes de sortie :
 - `3` — contexte invalide (YAML illisible, violation de schéma : type,
   format, propriété inconnue, structure).
 
-Le fichier `project-context.status` est régénéré à chaque `start`, `restart`,
+Le fichier `project-settings.status` est régénéré à chaque `start`, `restart`,
 `sync` et `validate-context` : l'état (`state=`), les chemins manquants
 (`missing_required=`, `missing_recommended=`), les violations (`errors=`),
 les sections tolérées non validées (`warnings=`) et les fragments actifs
@@ -1968,8 +1968,8 @@ Un contexte absent ou incomplet n'interrompt jamais le démarrage.
 
 ## Agent OpenCode
 
-L'agent lit l'état validé (`project-context.status`) et le contexte structuré
-(`project-context.yaml`) au début de chaque session.
+L'agent lit l'état validé (`project-settings.status`) et le contexte structuré
+(`project-settings.yaml`) au début de chaque session.
 
 Il ne juge jamais lui-même la complétude du fichier : il se fie à l'état
 généré par `boilersuit`.
@@ -2189,7 +2189,7 @@ vides).
 
 L'image d'outillage (`Dockerfile.outillage`) porte l'environnement
 d'exécution Python du mode container : Python 3.13, les dépendances des
-composants (runner MCP : `mcp[cli]` ; contexte projet : `jsonschema`) et
+composants (runner MCP : `mcp[cli]` ; settings du projet : `jsonschema`) et
 les outils système (docker-cli, git…). Le code de `tools/`
 et `project-runner/` n'y est pas copié : il est monté depuis le checkout,
 aux mêmes chemins que sur l'hôte.

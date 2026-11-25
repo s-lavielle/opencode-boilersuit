@@ -12,7 +12,7 @@
 // - module   -> `data/modules/<nom>/*.md` ;
 // - skill    -> `data/skills/<nom>/SKILL.md` (contenu complet, la
 //               session ne dépend d'aucune copie d'instance) ;
-// - fragment -> rien à charger (validation du contexte projet).
+// - fragment -> rien à charger (validation des settings du projet).
 // La charge `data/` est écrite par `profile generate` : le contenu
 // voyage avec le profil, indépendamment de l'état d'activation (le
 // veto `disabled` est appliqué à la génération).

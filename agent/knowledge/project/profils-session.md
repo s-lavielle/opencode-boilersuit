@@ -31,7 +31,7 @@ des outils MCP des modules absents.
   (`capabilities : [forge]`) ; un nom de module direct reste lu, mais
   est signalé « à migrer » (voir `systeme-dependances.md`).
 - Disponibilité par projet : manifeste `<config-dir>/profiles.yaml`
-  (`enabled` / `disabled`), sémantique des fragments de contexte :
+  (`enabled` / `disabled`), sémantique des fragments de settings :
   **sans manifeste, tous les profils sont disponibles** — le
   comportement des projets existants ne change pas avant le premier
   `profile enable|disable`. État `(socle ∪ enabled) − disabled`.
@@ -91,7 +91,7 @@ config ne les efface plus.
   - règles, règles de modules et skills : leur **texte complet**, lu
     dans la charge du plugin (`data/rules/`, `data/modules/`,
     `data/skills/` — frontmatter des règles retiré à la génération) ;
-  - fragments de contexte : rien à charger.
+  - fragments de settings : rien à charger.
 - Le profil actif est porté par l'entrée `profil-actif` et le stockage
   plugin par session (un rechargement de plugin conserve l'état).
 - Changement de profil : les entrées du profil précédent sont retirées ;
@@ -152,7 +152,7 @@ que sur une demande explicite de changement de profil.
 **La session ne porte que le contexte du profil choisi.** Le bundle
 `AGENTS.md` (contournement #51341) n'assemble plus que les règles
 marquées `bundle: true` dans leur frontmatter — le socle d'ouverture,
-`profils-session` et `contexte-projet` — et plus aucune règle de
+`profils-session` et `settings-projet` — et plus aucune règle de
 module. Tout le reste (règles de travail, règles de modules, skills
 complets) est **embarqué dans la charge du plugin** (`data/`) et livré
 par les entrées du profil. Une session « pas de profil » ne voit donc

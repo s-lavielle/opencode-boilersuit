@@ -97,7 +97,7 @@ Garde-fous :
 
 La branche de travail ne se devine pas : elle se déclare.
 
-- **Déclaration** — `project-context.yaml` porte la branche de travail
+- **Déclaration** — `project-settings.yaml` porte la branche de travail
   usuelle (`conventions.default_branch`) et les branches principales avec
   leur contexte d'utilisation (`conventions.main_branches` : un nom et un
   descriptif par branche).
@@ -109,7 +109,7 @@ La branche de travail ne se devine pas : elle se déclare.
      abandon des modifications) ;
   3. proposer le choix de la branche de travail :
      - la branche courante (proposée uniquement si elle est propre) ;
-     - les branches principales du dépôt (liste déclarée dans le contexte,
+     - les branches principales du dépôt (liste déclarée dans les settings,
        complétée par les branches récentes détectées), avec leur
        descriptif ;
      - un champ libre pour repartir d'un tag ou d'un commit précis.

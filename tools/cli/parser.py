@@ -15,14 +15,15 @@ import sys
 from pathlib import Path
 from typing import NoReturn
 
-from common.console import error
+from common.console import error, warn
 from common.errors import CommandError, SilentExit
 from common.paths import PROG, RUNNER_SRC_DIR
 
 KNOWN_COMMANDS = {
     "start", "stop", "restart", "status", "diagnose", "sync", "forget",
-    "list", "validate-context", "hostcheck", "worktree", "pair", "build",
-    "asset", "profile", "capability", "outillage", "runtime", "open-url",
+    "list", "validate-settings", "validate-context", "hostcheck", "worktree",
+    "pair", "build", "asset", "profile", "capability", "outillage", "runtime",
+    "open-url",
 }
 
 # Ces commandes gèrent elles-mêmes leurs arguments (pas de <projet> obligatoire).
@@ -30,7 +31,7 @@ SELF_ARGV_COMMANDS = {"list", "worktree", "asset", "profile", "capability",
                       "outillage", "runtime", "open-url"}
 
 # Familles d'assets : anciennes commandes, remplacées par `asset`.
-OLD_ASSET_COMMANDS = {"rule", "skill", "module", "context"}
+OLD_ASSET_COMMANDS = {"rule", "skill", "module", "settings"}
 
 
 def usage() -> NoReturn:
@@ -50,13 +51,15 @@ Commandes:
   open-url          Ouvre une URL dans le navigateur par défaut (relais hôte
                     si la commande tourne dans un conteneur)
   sync              Synchronise la configuration commune et les assets actifs
-  validate-context  Valide le contexte projet (code de retour non nul si incomplet)
+  validate-settings Valide les settings du projet (code de retour non nul si
+                    incomplet) — `validate-context` reste accepté une version
+                    (alias déprécié)
   hostcheck         Valide le catalogue host-commands.yaml du projet (alias
                     de commandes hôtes pré-déclarées, module host-runner)
 
-Assets (règles, skills, modules, fragments de contexte) :
+Assets (règles, skills, modules, fragments de settings) :
   asset list [<projet>] [--type T]       État des assets (famille T : rule,
-                                         skill, module, context, all)
+                                         skill, module, settings, all)
   asset info <nom> [--type T]            Détail d'un asset
   asset enable <projet> <nom>...         Active (--cascade : + dépendances)
   asset disable <projet> <nom>...        Désactive (--cascade : + dépendants)
@@ -114,7 +117,7 @@ Worktrees (essais verrouillés, stack Docker du projet jamais modifiée):
 
 Exemple:
   {PROG} start /home/slavielle/workspace/refonte-stgs
-  {PROG} validate-context /home/slavielle/workspace/selectour
+  {PROG} validate-settings /home/slavielle/workspace/selectour
   {PROG} worktree add /home/slavielle/workspace/refonte-stgs v2/1234-fix-login
 """)
     sys.exit(1)
@@ -215,7 +218,10 @@ def main(argv: list[str] | None = None) -> int:
             from cli.commands.sync import cmd_sync
 
             return cmd_sync(project_dir)
-        if command == "validate-context":
+        if command in ("validate-settings", "validate-context"):
+            if command == "validate-context":
+                warn("`validate-context` est déprécié : "
+                     "utiliser `validate-settings` (même comportement).")
             from cli.commands.validate import cmd_validate
 
             return cmd_validate(project_dir)

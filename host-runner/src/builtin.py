@@ -2,7 +2,7 @@
 
 Famille de confiance de la CLI `boilersuit`, en quatre tiers :
 
-- lecture (toujours autorisée) : `list`, `validate-context`,
+- lecture (toujours autorisée) : `list`, `validate-settings`,
   `asset list|info`, `worktree list|status` ;
 - mutation bornée (worktrees) : `worktree add|remove|close|prune` et les
   actions à jeton `reserve|activate|restore|release|force` — pour ces
@@ -38,7 +38,7 @@ OWNER_PATTERN = r"^[A-Za-z0-9._@-]{1,64}$"             # label de session
 TOKEN_PATTERN = r"^[0-9a-f]{32}$"                      # jeton webtest
 ASSET_PATTERN = r"^[a-z0-9][a-z0-9._-]*$"              # nom d'asset
 
-ASSET_TYPES = ("rule", "skill", "module", "context", "all")
+ASSET_TYPES = ("rule", "skill", "module", "settings", "all")
 
 _PROJECT = {"project": {"description": "Racine enregistrée du projet (fournie par le serveur).", "required": True, "pattern": r"^/.*"}}
 
@@ -55,9 +55,16 @@ BUILTIN_SPECS: dict[str, dict] = {
         "Liste les projets gérés et leur statut.",
         [LAUNCHER, "list"],
     ),
+    "boilersuit.validate-settings": _spec(
+        "Valide les settings du projet (codes de sortie non nuls si incomplet).",
+        [LAUNCHER, "validate-settings", "{project}"],
+        dict(_PROJECT),
+    ),
+    # Alias déprécié de `boilersuit.validate-settings` (ancien nom de
+    # commande, conservé une version pour les catalogues existants).
     "boilersuit.validate-context": _spec(
-        "Valide le contexte projet (codes de sortie non nuls si incomplet).",
-        [LAUNCHER, "validate-context", "{project}"],
+        "Déprécié : alias de boilersuit.validate-settings.",
+        [LAUNCHER, "validate-settings", "{project}"],
         dict(_PROJECT),
     ),
     "boilersuit.asset.list": _spec(

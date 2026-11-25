@@ -19,19 +19,19 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from assets import cli as asset_cli  # noqa: E402
 from assets.kinds import ORDER, select  # noqa: E402
 from deps.apply import load_snapshot  # noqa: E402
-from tests.test_context_config import make_context_fragment  # noqa: E402
+from tests.test_settings_config import make_context_fragment  # noqa: E402
 from tests.test_rule_config import make_rule  # noqa: E402
 
 
 def make_skill(root: Path, name: str, description="Skill de test",
-               default=True, modules=(), contexts=()):
+               default=True, modules=(), settings=()):
     dep = ""
-    if modules or contexts:
+    if modules or settings:
         dep = "depends:\n"
         if modules:
             dep += "  modules:\n" + "".join(f"    - {m}\n" for m in modules)
-        if contexts:
-            dep += "  contexts:\n" + "".join(f"    - {c}\n" for c in contexts)
+        if settings:
+            dep += "  settings:\n" + "".join(f"    - {c}\n" for c in settings)
     d = root / name
     d.mkdir(parents=True)
     (d / "SKILL.md").write_text(
@@ -44,11 +44,11 @@ def make_skill(root: Path, name: str, description="Skill de test",
 
 
 def make_module(root: Path, name: str, description="Module de test",
-                default=False, contexts=(), capabilities=()):
+                default=False, settings=(), capabilities=()):
     dep = ""
     caps = ""
-    if contexts:
-        dep = "depends:\n  contexts:\n" + "".join(f"    - {c}\n" for c in contexts)
+    if settings:
+        dep = "depends:\n  settings:\n" + "".join(f"    - {c}\n" for c in settings)
     if capabilities:
         caps = "capabilities:\n" + "".join(f"  - {c}\n" for c in capabilities)
     d = root / name
@@ -71,10 +71,10 @@ class TypeSelectionTest(unittest.TestCase):
 
     def test_famille_unique(self):
         self.assertEqual([k.key for k in select("rule")], ["rule"])
-        self.assertEqual([k.key for k in select("context")], ["context"])
+        self.assertEqual([k.key for k in select("settings")], ["settings"])
 
     def test_ordre_des_couches(self):
-        self.assertEqual(ORDER, ("module", "skill", "rule", "context"))
+        self.assertEqual(ORDER, ("module", "skill", "rule", "settings"))
 
 
 class ResolutionTest(unittest.TestCase):
@@ -86,13 +86,13 @@ class ResolutionTest(unittest.TestCase):
         (root / "modules").mkdir()
         (root / "rules").mkdir()
         (root / "skills").mkdir()
-        (root / "contexts").mkdir()
+        (root / "settings").mkdir()
         self.config_dir = root / "config"
         self.config_dir.mkdir()
         make_rule(root / "rules", "commits", default=True)
         make_skill(root / "skills", "commits", default=False)
         make_skill(root / "skills", "relecture", default=False)
-        make_context_fragment(root / "contexts", "base",
+        make_context_fragment(root / "settings", "base",
                               {"properties": {"base": {}}}, default=False)
         self.root = root
 
@@ -102,7 +102,7 @@ class ResolutionTest(unittest.TestCase):
     def snap(self):
         return load_snapshot(
             str(self.config_dir), self.root / "modules", self.root / "skills",
-            self.root / "rules", self.root / "contexts")
+            self.root / "rules", self.root / "settings")
 
     def args(self, *names, type="all", cascade=False):
         return argparse.Namespace(config_dir=str(self.config_dir), json=False,
@@ -134,7 +134,7 @@ class ResolutionTest(unittest.TestCase):
         self.assertIn("Skills actifs : relecture", "\n".join(payload["lines"]))
         self.assertIn("Fragments actifs : base", "\n".join(payload["lines"]))
         self.assertEqual(payload["active"]["skill"], ["relecture"])
-        self.assertEqual(payload["active"]["context"], ["base"])
+        self.assertEqual(payload["active"]["settings"], ["base"])
 
 
 class SocleModuleDisableTest(unittest.TestCase):
@@ -148,16 +148,16 @@ class SocleModuleDisableTest(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         root = Path(self._tmp.name)
-        for family in ("modules", "rules", "skills", "contexts"):
+        for family in ("modules", "rules", "skills", "settings"):
             (root / family).mkdir()
         self.config_dir = root / "config"
         self.config_dir.mkdir()
         make_module(root / "modules", "socle-runner", default=True)
         make_module(root / "modules", "optionnel", default=False)
-        make_context_fragment(root / "contexts", "base",
+        make_context_fragment(root / "settings", "base",
                               {"properties": {"base": {}}}, default=False)
         make_module(root / "modules", "socle-dep", default=True,
-                    contexts=("base",))
+                    settings=("base",))
         self.root = root
 
     def tearDown(self):
@@ -166,7 +166,7 @@ class SocleModuleDisableTest(unittest.TestCase):
     def snap(self):
         return load_snapshot(str(self.config_dir), self.root / "modules",
                              self.root / "skills", self.root / "rules",
-                             self.root / "contexts")
+                             self.root / "settings")
 
     def args(self, *names, type="all", cascade=False, force=False):
         return argparse.Namespace(
@@ -194,15 +194,15 @@ class SocleModuleDisableTest(unittest.TestCase):
         asset_cli.cmd_enable(self.args("socle-dep", "base"), self.snap())
         with self.assertRaises(SystemExit) as ctx:
             asset_cli.cmd_disable(
-                self.args("base", type="context", cascade=True), self.snap())
+                self.args("base", type="settings", cascade=True), self.snap())
         self.assertIn("socle", str(ctx.exception))
 
     def test_cascade_ricochet_force(self):
         asset_cli.cmd_enable(self.args("socle-dep", "base"), self.snap())
         payload = asset_cli.cmd_disable(
-            self.args("base", type="context", cascade=True, force=True),
+            self.args("base", type="settings", cascade=True, force=True),
             self.snap())
-        self.assertNotIn("base", payload["active"]["context"])
+        self.assertNotIn("base", payload["active"]["settings"])
 
 
 class NoProjectTest(unittest.TestCase):
@@ -213,7 +213,7 @@ class NoProjectTest(unittest.TestCase):
         os.environ["NO_COLOR"] = "1"
         self._tmp = tempfile.TemporaryDirectory()
         root = Path(self._tmp.name)
-        for family in ("modules", "rules", "skills", "contexts"):
+        for family in ("modules", "rules", "skills", "settings"):
             (root / family).mkdir()
         make_rule(root / "rules", "commits", default=True)
         self.root = root
@@ -227,7 +227,7 @@ class NoProjectTest(unittest.TestCase):
 
     def snap(self):
         return load_snapshot(None, self.root / "modules", self.root / "skills",
-                             self.root / "rules", self.root / "contexts")
+                             self.root / "rules", self.root / "settings")
 
     def test_list_sans_projet(self):
         payload = asset_cli.cmd_list(
@@ -252,18 +252,18 @@ class RegressionTest(unittest.TestCase):
     def test_dependance_fragment_active_installe_la_regle(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            for family in ("modules", "skills", "rules", "contexts"):
+            for family in ("modules", "skills", "rules", "settings"):
                 (root / family).mkdir()
             config = root / "config"
             config.mkdir()
-            make_context_fragment(root / "contexts", "base",
+            make_context_fragment(root / "settings", "base",
                                   {"properties": {"base": {}}}, default=False)
             # Socle : la règle est voulue d'office, comme
             # rules/fichiers-echange.md dans le catalogue réel.
             make_rule(root / "rules", "fichette", default=True,
-                      contexts=("base",))
+                      settings=("base",))
             snap = load_snapshot(str(config), root / "modules", root / "skills",
-                                 root / "rules", root / "contexts")
+                                 root / "rules", root / "settings")
             # Sans manifeste, tous les fragments sont actifs : la règle
             # s'installe, elle ne reste pas « en attente ».
             payload = asset_cli.cmd_generate(

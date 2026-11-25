@@ -2,7 +2,7 @@
 
 Le manifeste `profiles.yaml` de la config d'instance décide quels
 profils sont proposés aux sessions du projet, avec la même sémantique
-que les fragments de contexte : **sans manifeste, tous les profils sont
+que les fragments de settings : **sans manifeste, tous les profils sont
 disponibles** — le projet existant ne change pas de comportement avant
 le premier `profile enable|disable`. État `(socle ∪ enabled) − disabled` :
 un profil `default: true` (socle) l'est toujours, une désactivation
@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from project_context import load_yaml_file  # noqa: E402
+from project_settings import load_yaml_file  # noqa: E402
 
 from .catalog import Profile, socle_names
 

@@ -18,7 +18,7 @@ Un projet géré par opencode-boilersuit reçoit des fonctionnalités
 - **Règles** — consignes permanentes de travail : validation des
   commits, pilotage de session, style documentaire, périmètre…
 - **Fragments de contexte** — les bouts du schéma de validation du
-  contexte projet (`project-context.yaml`) : chaque fragment décrit une
+  settings du projet (`project-settings.yaml`) : chaque fragment décrit une
   partie du contexte (le dépôt GitLab, les tags du board, les branches de
   travail…) et n'est validé que s'il est activé. Un outillage qui
   exploite une section du contexte déclare le fragment qui la porte.
@@ -48,7 +48,7 @@ nommé de graines. Voir `project/profils-session.md`.
 
 Chaque projet n'active que les assets dont il a besoin, par la commande
 unique `boilersuit asset enable|disable <projet>` (famille avec
-`--type rule|skill|module|context`, toutes par défaut). Par famille, un
+`--type rule|skill|module|settings`, toutes par défaut). Par famille, un
 asset est :
 
 - **socle** — installé d'office sur tout projet ;
@@ -61,7 +61,7 @@ explicite (`--force`).
 Une désactivation explicite est stable : l'asset ne revient pas
 aux synchronisations suivantes. Les éléments présents dans le projet
 mais inconnus des catalogues (skills ou règles personnels) ne sont
-jamais modifiés. Spécificité des fragments de contexte : sans choix
+jamais modifiés. Spécificité des fragments de settings : sans choix
 enregistré, **tous sont actifs** — le contexte existant reste validé
 comme avant leur introduction.
 

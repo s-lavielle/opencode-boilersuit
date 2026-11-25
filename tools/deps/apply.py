@@ -24,7 +24,7 @@ from .plan import KINDS, plan_disable, plan_enable
 
 # Ordre de resynchronisation : les familles basses d'abord, la règle en
 # dernier pour que son AGENTS.md assemble une config déjà complète.
-RESYNC_ORDER = ("module", "skill", "rule", "context")
+RESYNC_ORDER = ("module", "skill", "rule", "settings")
 
 
 class Snapshot:
@@ -36,7 +36,7 @@ class Snapshot:
         self.modules = modules
         self.skills = skills
         self.rules = rules
-        self.contexts = contexts
+        self.settings = contexts
         self.wanted = wanted    # type -> noms voulus (manifeste)
         self.present = present  # type -> noms actifs ou installés
         self.dictionary = dictionary or {}  # compétences connues {nom: description}
@@ -53,16 +53,16 @@ class Snapshot:
             devices[("rule", name)] = rule.depends
             caps[("rule", name)] = rule.depends_capabilities
         for name, frag in contexts.items():
-            devices[("context", name)] = frag.depends
-            caps[("context", name)] = frag.depends_capabilities
+            devices[("settings", name)] = frag.depends
+            caps[("settings", name)] = frag.depends_capabilities
         self.graph = DepGraph(devices, capability_needs=caps)
 
 
 def load_snapshot(config_dir, modules_dir, skills_dir, rules_dir,
-                  contexts_dir=None, capabilities_dir=None) -> Snapshot:
+                  settings_dir=None, capabilities_dir=None) -> Snapshot:
     """Charge les quatre catalogues et l'état de l'instance.
 
-    skills_dir / rules_dir / contexts_dir : répertoire seul, valeurs
+    skills_dir / rules_dir / settings_dir : répertoire seul, valeurs
     « id=chemin » ou paires (id, répertoire) — catalogues multi-sources
     (common/sources). config_dir=None : catalogue seul (aucun état),
     pour les commandes sans projet (`list`, `info`).
@@ -75,10 +75,10 @@ def load_snapshot(config_dir, modules_dir, skills_dir, rules_dir,
     from assets.kinds import KINDS as FAMILIES
 
     roots = {"module": modules_dir, "skill": skills_dir,
-             "rule": rules_dir, "context": contexts_dir}
+             "rule": rules_dir, "settings": settings_dir}
     items = {key: fam.load(roots[key]) for key, fam in FAMILIES.items()}
     modules, skills = items["module"], items["skill"]
-    rules, contexts = items["rule"], items["context"]
+    rules, contexts = items["rule"], items["settings"]
     dictionary = load_dictionary(
         capabilities_dir or dictionary_sources(modules_dir))
     for key, catalog in items.items():

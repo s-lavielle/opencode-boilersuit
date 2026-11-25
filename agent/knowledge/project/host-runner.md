@@ -31,7 +31,7 @@ IDEA-014 et IDEA-015 du backlog.
 Sources uniques partagées (zéro duplication) : `project-runner/src/projects.py`
 (résolution de la racine enregistrée), `project-runner/src/webtest.py`
 (verrou de test), `project-runner/src/socket_server.py` (relais socket,
-le chemin du serveur MCP est un argument), `tools/project_context/yaml.py`
+le chemin du serveur MCP est un argument), `tools/project_settings/yaml.py`
 (parseur YAML sous-ensemble).
 
 ### Pourquoi ces choix (validés le 2026-11-23)
@@ -77,7 +77,7 @@ le chemin du serveur MCP est un argument), `tools/project_context/yaml.py`
   container. Conséquence : un alias ne peut pas y ouvrir le navigateur
   de l'utilisateur — c'est le démon d'ouverture qui s'en charge
   (voir `ouverture-url.md`).
-- **Parseur YAML** : le sous-ensemble de `tools/project_context/yaml.py`
+- **Parseur YAML** : le sous-ensemble de `tools/project_settings/yaml.py`
   supporte les **séquences en ligne** `[a, "b"]` (ajoutées pour ce
   module), pas les mappings en ligne `{...}`.
 - **`project-runner.webtest` est conservé** pour compatibilité ; les

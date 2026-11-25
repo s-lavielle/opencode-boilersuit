@@ -8,7 +8,7 @@ squelette d'installation (`sync`), le rendu des tableaux (`render`) et
 la commande unique `asset` (`cli`).
 
 Les familles gardent leurs spécificités dans leurs paquets
-(`rule_config`, `skill_config`, `module_config`, `project_context`) :
+(`rule_config`, `skill_config`, `module_config`, `project_settings`) :
 classe d'asset, stratégie de copie, artefacts de génération.
 """
 

@@ -192,7 +192,7 @@ Chaque module porte **sa propre documentation** :
 sa désactivation. Les MCP et binaires des modules s'installent
 automatiquement dans l'image au build quand ils sont actifs.
 
-Les règles, skills et fragments de contexte suivent le même principe
+Les règles, skills et fragments de settings suivent le même principe
 (`boilersuit asset enable|disable`, familles `rule`, `skill`,
 `context`) : voir le README, section « Assets ».
 
@@ -225,12 +225,12 @@ Le serveur est accessible localement. Les routes `/api/*` exigent le Basic
 auth `opencode:<mot-de-passe>` ; le mot de passe est celui de
 `.env.d/<instance>.env` (`OPENCODE_PASSWORD`), généré automatiquement.
 
-### 3.2 État du contexte projet
+### 3.2 État des settings du projet
 
-Au démarrage, l'état de `project-context.yaml` est affiché (valide / incomplet
+Au démarrage, l'état de `project-settings.yaml` est affiché (valide / incomplet
 / absent / invalide). Un contexte incomplet n'interrompt jamais le démarrage.
 Le remplir progressivement dans
-`opencode-home/<instance>/.config/opencode/project-context.yaml` (le schéma
+`opencode-home/<instance>/.config/opencode/project-settings.yaml` (le schéma
 JSON voisin, **généré** depuis le catalogue de fragments `contexts/` selon
 l'état de l'instance, guide la saisie dans les IDE), puis :
 
@@ -304,8 +304,8 @@ cd ~/opencode-boilersuit
 git pull
 
 # Reconfigurer une instance existante (AGENTS.md, rules/, skills actifs,
-# schéma de contexte assemblé — jamais opencode.jsonc, project-context.yaml
-# ni contexts.yaml)
+# schéma de contexte assemblé — jamais opencode.jsonc, project-settings.yaml
+# ni settings.yaml)
 ./boilersuit sync /chemin/absolu/du/projet
 
 # Après modification du Dockerfile ou mise à jour d'OpenCode

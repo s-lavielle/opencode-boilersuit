@@ -3,7 +3,7 @@ id: project-runner
 description: Commandes dans le conteneur applicatif du projet (runner exécuté sur l'hôte, relayé par socket)
 default: true
 depends:
-  contexts:
+  settings:
     - git-branches
 requires:
   binaries:

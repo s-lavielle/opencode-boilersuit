@@ -6,14 +6,14 @@ default: true
 # Périmètre de session : un projet, un sujet
 
 Une session travaille sur UN projet : celui de son répertoire de travail
-(`OPENCODE_PROJECT`, avec son `agent/context/project-context.yaml`). Un
+(`OPENCODE_PROJECT`, avec son `agent/settings/project-settings.yaml`). Un
 sujet qui concerne un autre projet ne se traite pas dans cette session.
 
 ## Vérifier avant d'agir
 
 - **Ticket GitLab** : le projet de l'issue (namespace ou chemin) doit être
   celui déclaré dans `repository.gitlab.url` / `repository.gitlab.project_id`
-  du contexte projet.
+  des settings du projet.
 - **Code ou documentation** : le dépôt concerné doit être le checkout de la
   session.
 

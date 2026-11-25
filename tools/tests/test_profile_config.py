@@ -45,7 +45,7 @@ profiles:
         - commits
 """
 
-EMPTY_INCLUDES = {"modules": [], "skills": [], "rules": [], "contexts": []}
+EMPTY_INCLUDES = {"modules": [], "skills": [], "rules": [], "settings": []}
 
 
 class Device:
@@ -60,9 +60,9 @@ class Device:
         self.depends_capabilities = list(depends_capabilities)
 
 
-def depends(modules=(), skills=(), rules=(), contexts=()):
+def depends(modules=(), skills=(), rules=(), settings=()):
     return {"modules": list(modules), "skills": list(skills),
-            "rules": list(rules), "contexts": list(contexts)}
+            "rules": list(rules), "settings": list(settings)}
 
 
 def make_profiles_file(path: Path, text: str = PROFILES_YAML) -> Path:
@@ -71,7 +71,7 @@ def make_profiles_file(path: Path, text: str = PROFILES_YAML) -> Path:
     return path
 
 
-def make_snap(config_dir, modules=(), skills=(), rules=(), contexts=(),
+def make_snap(config_dir, modules=(), skills=(), rules=(), settings=(),
               wanted=None, present=None):
     """Snapshot explicite pour les tests (états fournis ou calculés)."""
     mods = {m.name if isinstance(m, Device) else m: (m if isinstance(m, Device) else Device(m))
@@ -81,9 +81,9 @@ def make_snap(config_dir, modules=(), skills=(), rules=(), contexts=(),
     rls = {r.name if isinstance(r, Device) else r: (r if isinstance(r, Device) else Device(r))
            for r in rules}
     ctxs = {c.name if isinstance(c, Device) else c: (c if isinstance(c, Device) else Device(c))
-            for c in contexts}
+            for c in settings}
     wanted = wanted or {"module": set(mods), "skill": set(sks),
-                        "rule": set(rls), "context": set(ctxs)}
+                        "rule": set(rls), "settings": set(ctxs)}
     present = present or dict(wanted)
     return Snapshot(config_dir, mods, sks, rls, ctxs, wanted, present)
 
@@ -122,7 +122,7 @@ class CatalogueTest(unittest.TestCase):
         profiles = pc.load_profiles(self.file)
         self.assertEqual(profiles["prep"].includes,
                          {"modules": [], "skills": ["demarrer"],
-                          "rules": ["contexte"], "contexts": []})
+                          "rules": ["contexte"], "settings": []})
         self.assertEqual(profiles["dev"].includes["modules"], ["runner"])
 
     def test_nodes(self):
@@ -253,7 +253,7 @@ class CapabilitiesTest(unittest.TestCase):
             self.root / "config",
             modules=[Device("gitlab", capabilities=["forge"])],
             wanted={"module": set(), "skill": set(), "rule": set(),
-                    "context": set()})
+                    "settings": set()})
         status = pc.profile_status(snap, self.profiles["forge"])
         self.assertIn(("module", "gitlab"), status["closure"])
         self.assertEqual(status["inactive"], ["gitlab"])
@@ -264,7 +264,7 @@ class CapabilitiesTest(unittest.TestCase):
             modules=[Device("gitlab", capabilities=["forge"]),
                      Device("github", capabilities=["forge"])],
             wanted={"module": set(), "skill": set(), "rule": set(),
-                    "context": set()})
+                    "settings": set()})
         status = pc.profile_status(snap, self.profiles["forge"])
         self.assertEqual(status["closure"], set())
         self.assertTrue(any("fournisseur à choisir" in n
@@ -348,7 +348,7 @@ class StatusTest(unittest.TestCase):
             skills=[Device("demarrer", depends(modules=["fantome"]))],
             modules=[Device("runner")],
             present={"module": {"runner", "fantome"}, "skill": set(),
-                     "rule": set(), "context": set()},
+                     "rule": set(), "settings": set()},
         )
         status = pc.profile_status(snap, self.profiles["prep"])
         self.assertEqual(status["pending"], {})
@@ -360,7 +360,7 @@ class StatusTest(unittest.TestCase):
             skills=[Device("demarrer")],
             rules=[Device("contexte", depends(modules=["runner"]))],
             present={"module": set(), "skill": {"demarrer"},
-                     "rule": {"contexte"}, "context": set()},
+                     "rule": {"contexte"}, "settings": set()},
         )
         status = pc.profile_status(snap, self.profiles["prep"])
         self.assertEqual(status["inactive"], ["runner"])
@@ -517,7 +517,7 @@ class PayloadTest(unittest.TestCase):
             "---\ndescription: d\n---\n# outil\n", encoding="utf-8")
         # Veto : `veto` est exclu de l'état -> pas livré.
         wanted = {"module": set(), "skill": {"outil"},
-                  "rule": {"commits"}, "context": set()}
+                  "rule": {"commits"}, "settings": set()}
         self.snap = Snapshot(self.config_dir, {},
                              load_skills(skills_dir), load_rules(rules_dir),
                              {}, wanted, dict(wanted))

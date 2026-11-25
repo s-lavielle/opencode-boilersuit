@@ -10,7 +10,7 @@ Les tests e2e d'un projet géré vivent dans un **harnais
 `@playwright/test` autonome** — souvent un dépôt de tests séparé du
 dépôt principal — que l'agent **construit** depuis le navigateur MCP et
 qui se **rejoue** sans agent : poste local ou CI, même commande
-(`E2E_ENV=<env> npx playwright test`). Le contexte projet dit où il vit
+(`E2E_ENV=<env> npx playwright test`). Le settings du projet dit où il vit
 et sur quels environnements il tourne (`tests.e2e`, fragment
 `tests-e2e`) ; la production est un garde-fou bloquant, jamais une
 cible.

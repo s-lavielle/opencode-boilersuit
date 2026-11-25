@@ -19,7 +19,7 @@ from assets.catalog import socle_names
 from assets.state import read_manifest as read_split_manifest, split_state
 from assets.state import write_manifest as write_split_manifest
 import plugin_config
-from project_context import load_yaml_file
+from project_settings import load_yaml_file
 
 from .agents_md import write_agents_rules
 from .jsonc import jsonc_to_json, load_jsonc
