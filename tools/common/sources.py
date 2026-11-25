@@ -123,4 +123,4 @@ def asset_flags() -> list[str]:
     return [*source_flags("--modules-dir", "modules"),
             *source_flags("--rules-dir", "rules"),
             *source_flags("--skills-dir", "skills"),
-            *source_flags("--contexts-dir", "contexts")]
+            *source_flags("--settings-dir", "settings")]

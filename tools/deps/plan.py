@@ -17,14 +17,14 @@ from __future__ import annotations
 from .capabilities import COVERED_KEY, fmt_capability
 from .graph import DepError, DepGraph, Node, fmt
 
-KINDS = ("module", "skill", "rule", "context")
+KINDS = ("module", "skill", "rule", "settings")
 
 # Commandes d'activation citées dans les messages d'erreur.
 ENABLE_CMD = {
     "module": "asset enable --type module",
     "skill": "asset enable --type skill",
     "rule": "asset enable --type rule",
-    "context": "asset enable --type context",
+    "settings": "asset enable --type context",
 }
 
 

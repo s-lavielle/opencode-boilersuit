@@ -53,7 +53,7 @@ class BaseTest(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         root = Path(self._tmp.name)
-        for fam in ("modules", "skills", "rules", "contexts"):
+        for fam in ("modules", "skills", "rules", "settings"):
             (root / fam).mkdir()
         write_caps(root, {"mailer": "Mail.", "agenda": "Agendas.",
                           "radar": "Radars."})
@@ -71,7 +71,7 @@ class BaseTest(unittest.TestCase):
     def snap(self):
         return load_snapshot(str(self.config_dir), self.root / "modules",
                              self.root / "skills", self.root / "rules",
-                             self.root / "contexts")
+                             self.root / "settings")
 
     def args(self, *names, type="all", cascade=False):
         return argparse.Namespace(config_dir=str(self.config_dir), json=False,

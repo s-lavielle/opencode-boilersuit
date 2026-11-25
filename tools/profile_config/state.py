@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from project_context import load_yaml_file  # noqa: E402
+from project_settings import load_yaml_file  # noqa: E402
 
 from .catalog import Profile, socle_names
 

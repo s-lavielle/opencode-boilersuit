@@ -1,0 +1,13 @@
+# Métadonnées du fragment de schéma du contexte projet.
+# Voir contexts/project/fragment.yaml pour la description des champs.
+#
+# Les tests e2e se rejouent sur les environnements déclarés par le
+# fragment `environments` (urls) : dépend de ce fragment. Le ciblage et
+# le garde-fou production sont portés par le harnais du skill
+# `e2e-playwright`, pas par le contexte.
+id: tests-e2e
+description: Tests e2e Playwright reproductibles (tests.e2e)
+default: false
+depends:
+  settings:
+    - environments

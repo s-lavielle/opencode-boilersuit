@@ -33,7 +33,7 @@ class Skill(Asset):
 
     @staticmethod
     def _load_meta_file(path: Path) -> dict:
-        from project_context.yaml import load_yaml_file
+        from project_settings.yaml import load_yaml_file
 
         return load_yaml_file(path) or {}
 

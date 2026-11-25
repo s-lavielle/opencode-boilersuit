@@ -22,10 +22,10 @@ from .catalog import socle_names
 
 
 def _load_yaml_file(path: Path):
-    # Import différé : project_context/__init__ charge son catalogue,
+    # Import différé : project_settings/__init__ charge son catalogue,
     # qui s'appuie sur assets.catalog — l'import au module lèverait un
     # cycle dès qu'un import démarre par assets.state.
-    from project_context.yaml import load_yaml_file
+    from project_settings.yaml import load_yaml_file
 
     return load_yaml_file(path)
 

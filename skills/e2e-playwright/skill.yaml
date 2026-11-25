@@ -4,6 +4,6 @@ default: false
 depends:
   modules:
     - playwright
-  contexts:
+  settings:
     - tests-e2e
     - environments

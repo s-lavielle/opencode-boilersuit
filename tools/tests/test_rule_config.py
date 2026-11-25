@@ -49,9 +49,9 @@ OPENCODE_JSONC = """\
 
 def make_rule(root: Path, name: str, description="Règle de test",
               default=True, bundle=False, modules=(), skills=(), rules=(),
-              contexts=()):
+              settings=()):
     dep = ""
-    if modules or skills or rules or contexts:
+    if modules or skills or rules or settings:
         dep = "depends:\n"
         if modules:
             dep += "  modules:\n" + "".join(f"    - {m}\n" for m in modules)
@@ -59,8 +59,8 @@ def make_rule(root: Path, name: str, description="Règle de test",
             dep += "  skills:\n" + "".join(f"    - {s}\n" for s in skills)
         if rules:
             dep += "  rules:\n" + "".join(f"    - {r}\n" for r in rules)
-        if contexts:
-            dep += "  contexts:\n" + "".join(f"    - {c}\n" for c in contexts)
+        if settings:
+            dep += "  settings:\n" + "".join(f"    - {c}\n" for c in settings)
     text = RULE_MD.format(name=name, default="true" if default else "false",
                           bundle="true" if bundle else "false",
                           depends=dep).replace("description: Règle de test",
@@ -71,9 +71,9 @@ def make_rule(root: Path, name: str, description="Règle de test",
 
 def make_snap(config_dir, rules, wanted=(), present=(), skills=(), modules=()):
     wanted_all = {"module": set(modules), "skill": set(skills),
-                  "rule": set(wanted), "context": set()}
+                  "rule": set(wanted), "settings": set()}
     present_all = {"module": set(modules), "skill": set(skills),
-                   "rule": set(present), "context": set()}
+                   "rule": set(present), "settings": set()}
     return Snapshot(config_dir, {}, {}, rules, {}, wanted_all, present_all)
 
 

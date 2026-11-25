@@ -11,10 +11,10 @@ Sous-commandes :
   asset servers [<projet>]
   asset refresh-rules <projet>
 
-`enable` demande en plus les données project-context manquantes des
+`enable` demande en plus les données project-settings manquantes des
 fragments apportés par l'asset (saisie interactive obligatoire ; sans
 TTY, un requis manquant refuse l'activation avant tout changement d'état
-— l'automatisation pré-remplit project-context.yaml).
+— l'automatisation pré-remplit project-settings.yaml).
 
 --type : rule | skill | module | context | all (défaut : all).
 """
@@ -32,7 +32,7 @@ from instance.envfile import write_env
 
 from . import run_shim
 
-TYPE_VALUES = ("rule", "skill", "module", "context", "all")
+TYPE_VALUES = ("rule", "skill", "module", "settings", "all")
 
 NEEDS_PROJECT = {
     "enable", "disable", "generate", "refresh-rules",
@@ -170,7 +170,7 @@ def cmd_asset(args: list[str]) -> int:
     if action == "enable":
         # L'activation peut avoir renseigné le contexte projet : régénérer
         # l'état et resynchroniser la copie lisible par l'agent.
-        from instance.context import show_context_state, sync_agent_context
+        from instance.settings import show_context_state, sync_agent_context
 
         if not flags.get("json"):
             show_context_state(inst)

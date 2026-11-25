@@ -24,6 +24,7 @@ import skill_config as sc  # noqa: E402
 from common.sources import (  # noqa: E402
     SourceError,
     as_sources,
+    asset_flags,
     parse_sources,
     sibling_sources,
     source_flags,
@@ -164,6 +165,36 @@ class MultiSourceTest(unittest.TestCase):
              "NOTES", "DESCRIPTION"])
         self.assertEqual({r["name"]: r["source"] for r in payload["rows"]},
                          {"commits": "generique", "gitlab-interne": "entreprise"})
+
+
+class AssetFlagsTest(unittest.TestCase):
+    """`asset_flags()` : chaque flag de famille pointe son vrai sous-répertoire.
+
+    Non-régression du renommage « contexte projet » → « settings »
+    (2026-11-25) : `--settings-dir` avait d'abord gardé l'ancien
+    sous-répertoire `contexts`, et le catalogue settings se chargeait
+    **vide** dans les commandes projet (`asset`, `sync`, `inspect`) — les
+    tests unitaires ne le voyaient pas, eux qui passent leurs répertoires
+    en direct.
+    """
+
+    ATTENDUS = {"--modules-dir": "modules", "--rules-dir": "rules",
+                "--skills-dir": "skills", "--settings-dir": "settings"}
+
+    def test_flag_et_sous_repertoire_alignes(self):
+        it = iter(asset_flags())
+        for flag, value in zip(it, it):
+            _sid, path = value.split("=", 1)
+            self.assertEqual(Path(path).name, self.ATTENDUS[flag],
+                             f"{flag} pointe {path}")
+
+    def test_catalogue_generique_en_place(self):
+        from common.paths import SOURCES
+
+        root = dict(SOURCES)["generique"]
+        for sub in self.ATTENDUS.values():
+            self.assertTrue((root / sub).is_dir(),
+                            f"{sub}/ absent de la source générique")
 
 
 if __name__ == "__main__":

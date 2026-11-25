@@ -56,7 +56,7 @@ def load_dictionary(roots=None) -> dict[str, str]:
     fusionné si la description est identique, refusé sinon : les noms de
     compétence sont globaux (décision 2026-11-24).
     """
-    from project_context import load_yaml_file
+    from project_settings import load_yaml_file
 
     out: dict[str, str] = {}
     for _sid, root in as_sources(roots):
@@ -239,7 +239,7 @@ def consumers_of(snap, module_name: str) -> list:
     """
     out = []
     for attr, key in (("modules", "module"), ("skills", "skill"),
-                      ("rules", "rule"), ("contexts", "context")):
+                      ("rules", "rule"), ("settings", "settings")):
         for name, item in getattr(snap, attr).items():
             if (name in snap.wanted.get(key, set())
                     and module_name in (item.depends.get("modules") or [])):
@@ -349,7 +349,7 @@ def migrate_depends(asset, module_name: str, caps) -> None:
     pas comme attendu, rien n'est écrit — jamais de fichier laissé à
     moitié migré.
     """
-    from project_context.yaml import parse_yaml
+    from project_settings.yaml import parse_yaml
 
     path = asset.meta_file
     if path is None or not path.is_file():

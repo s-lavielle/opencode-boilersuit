@@ -15,7 +15,7 @@ un ensemble nommé de graines.
 Clés d'un profil :
 - `description` : texte court ;
 - `default` : socle (profil toujours disponible) ;
-- `includes` : {modules: [], skills: [], rules: [], contexts: [],
+- `includes` : {modules: [], skills: [], rules: [], settings: [],
   capabilities: []} — listes en forme bloc (le parseur YAML minimal
   refuse les listes en ligne). Les modules se désignent par
   **compétence** (`capabilities`) quand c'est possible ; un nom de
@@ -28,7 +28,7 @@ from pathlib import Path
 
 from common.sources import SourceError, as_sources
 from deps.graph import KEYS, Node, fmt
-from project_context import load_yaml_file
+from project_settings import load_yaml_file
 
 # Nom du fichier catalogue, par source (racine du dépôt, entreprise/).
 FILENAME = "profiles.yaml"

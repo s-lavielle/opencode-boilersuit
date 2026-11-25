@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import instance.context as context_mod  # noqa: E402
+import instance.settings as settings_mod  # noqa: E402
 import instance.identity as identity  # noqa: E402
 import instance.ports as ports_mod  # noqa: E402
 
@@ -87,7 +87,7 @@ class EnvFileTest(unittest.TestCase):
 
 
 class ValidateContextReportTest(unittest.TestCase):
-    """validate_context_report : le code du validateur est rendu tel quel.
+    """validate_settings_report : le code du validateur est rendu tel quel.
 
     Non-régression : un `SystemExit(message)` plantait l'appelant dans
     `int(exc.code)` — même défaut que l'adaptateur des commandes
@@ -97,14 +97,14 @@ class ValidateContextReportTest(unittest.TestCase):
 
     def setUp(self):
         self.instance = identity.make_instance(Path("/home/alice/projet"), port=4096)
-        self.addCleanup(setattr, context_mod, "context_main", context_mod.context_main)
+        self.addCleanup(setattr, settings_mod, "settings_main", settings_mod.settings_main)
 
     def report(self, code):
         def fake_main(argv):
             raise SystemExit(code)
 
-        context_mod.context_main = fake_main
-        return context_mod.validate_context_report(self.instance)
+        settings_mod.settings_main = fake_main
+        return settings_mod.validate_settings_report(self.instance)
 
     def test_code_entier_rendu_tel_quel(self):
         self.assertEqual(self.report(0), 0)

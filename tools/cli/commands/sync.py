@@ -6,8 +6,8 @@
   generate` par famille, `asset refresh-rules` pour les modules).
 
 Jamais touché : `opencode.jsonc` local (hors régions générées),
-`project-context.yaml`, `modules.yaml`, `skills.yaml`, `rules.yaml`,
-`contexts.yaml`, `service.json`.
+`project-settings.yaml`, `modules.yaml`, `skills.yaml`, `rules.yaml`,
+`settings.yaml`, `service.json`.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from common.console import success
 from common.gitinfo import template_check_branch
 from common.paths import CONFIG_TEMPLATE_DIR
 from common.sources import asset_flags
-from instance.context import init_project_context, show_context_state, sync_agent_context
+from instance.settings import init_project_settings, show_context_state, sync_agent_context
 from instance.envfile import write_env
 from instance.identity import Instance
 from profile_config.cli import main as profile_main
@@ -56,21 +56,21 @@ def sync_common_config(instance: Instance) -> None:
 
     shutil.copyfile(CONFIG_TEMPLATE_DIR / "AGENTS.md", config_dir / "AGENTS.md")
     shutil.copyfile(
-        CONFIG_TEMPLATE_DIR / "project-context.example.yaml",
-        config_dir / "project-context.example.yaml",
+        CONFIG_TEMPLATE_DIR / "project-settings.example.yaml",
+        config_dir / "project-settings.example.yaml",
     )
     # Le schéma YAML (listes de chemins) a été remplacé par le JSON
     # Schema : retirer l'ancienne copie des instances existantes.
-    (config_dir / "project-context.schema.yaml").unlink(missing_ok=True)
+    (config_dir / "project-settings.schema.yaml").unlink(missing_ok=True)
 
     def argv(action: str, family: str) -> list[str]:
         return [action, "--type", family, *asset_flags(),
                 "--config-dir", str(config_dir)]
 
     # Schéma de contexte : généré depuis le catalogue de fragments
-    # `contexts/` selon l'état de l'instance (manifeste contexts.yaml),
+    # `contexts/` selon l'état de l'instance (manifeste settings.yaml),
     # pour l'édition (IDE) et au plus près de la validation.
-    _run_bested_effort(asset_main, argv("generate", "context"))
+    _run_bested_effort(asset_main, argv("generate", "settings"))
 
     # Skills : seuls les skills actifs de l'instance sont copiés depuis le
     # catalogue `skills/` du dépôt. L'état est piloté par le manifeste
@@ -100,7 +100,7 @@ def sync_common_config(instance: Instance) -> None:
 def cmd_sync(project_dir: Path) -> int:
     inst = write_env(project_dir)
     sync_common_config(inst)
-    init_project_context(inst)
+    init_project_settings(inst)
     show_context_state(inst)
     sync_agent_context(inst)
     return 0

@@ -2,7 +2,7 @@
 description: "Fichiers d'échange et de travail (répertoire tmp/)"
 default: true
 depends:
-  contexts:
+  settings:
     - exchange-dir
 ---
 

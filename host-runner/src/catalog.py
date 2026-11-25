@@ -23,7 +23,7 @@ d'exécution partielle) :
 
 Les paramètres marqués `internal` (builtin.py : `{project}`) sont remplis
 par le serveur depuis la racine enregistrée du projet — jamais par l'agent.
-Le parseur YAML est celui de `tools/project_context/yaml.py` (sous-ensemble,
+Le parseur YAML est celui de `tools/project_settings/yaml.py` (sous-ensemble,
 source unique) : les placeholders doivent être entre guillemets.
 """
 
@@ -40,7 +40,7 @@ TOOLS_DIR = REPO_ROOT / "tools"
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
-from project_context.yaml import YamlError, parse_yaml  # noqa: E402
+from project_settings.yaml import YamlError, parse_yaml  # noqa: E402
 
 CATALOG_FILENAME = "host-commands.yaml"
 

@@ -12,7 +12,7 @@ from common.gitinfo import template_source
 from common.paths import ENV_DIR
 from common.sources import asset_flags
 from compose.client import BASE_COMPOSE_FILE, Compose, compose_for
-from instance.context import show_context_state, sync_agent_context
+from instance.settings import show_context_state, sync_agent_context
 from instance.envfile import read_env_file, write_env
 from runner.health import _http_ok, check_modules, mcp_list_output
 from runner.lifecycle import (

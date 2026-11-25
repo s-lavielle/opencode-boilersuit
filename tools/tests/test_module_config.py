@@ -133,7 +133,7 @@ class CmdListTest(unittest.TestCase):
         self.config_dir = root / "config"
         self.modules_dir.mkdir()
         self.config_dir.mkdir()
-        for family in ("rules", "skills", "contexts"):
+        for family in ("rules", "skills", "settings"):
             (root / family).mkdir()
 
         alpha = self.modules_dir / "alpha"
@@ -165,7 +165,7 @@ class CmdListTest(unittest.TestCase):
         return load_snapshot(
             self.list_args(with_config).config_dir,
             self.modules_dir,
-            self.root / "skills", self.root / "rules", self.root / "contexts")
+            self.root / "skills", self.root / "rules", self.root / "settings")
 
     def test_tableau_avec_projet(self):
         mc.write_manifest(self.config_dir, mc.load_modules(self.modules_dir), {"alpha"})
@@ -206,14 +206,14 @@ class CmdListTest(unittest.TestCase):
                          {"name": "alpha", "kind": "module", "source": "generique",
                           "state": "actif", "nature": "optionnel",
                           "depends": {"modules": [], "skills": [], "rules": [],
-                                      "contexts": []},
+                                      "settings": []},
                           "notes": "rebuild image, restart, prérequis",
                           "description": "Module alpha de test"})
         self.assertEqual(payload["rows"][1],
                          {"name": "beta", "kind": "module", "source": "generique",
                           "state": "inactif", "nature": "optionnel",
                           "depends": {"modules": [], "skills": [], "rules": [],
-                                      "contexts": []},
+                                      "settings": []},
                           "notes": "—",
                           "description": "Module beta de test"})
 
@@ -223,7 +223,7 @@ class CmdListTest(unittest.TestCase):
         payload = asset_cli.cmd_list(
             self.list_args(),
             load_snapshot(str(self.config_dir), vide, self.root / "skills",
-                          self.root / "rules", self.root / "contexts"))
+                          self.root / "rules", self.root / "settings"))
         self.assertEqual(payload["lines"][0], "(aucun asset)")
         self.assertEqual(payload["rows"], [])
 

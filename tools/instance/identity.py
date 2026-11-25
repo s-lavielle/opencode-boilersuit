@@ -73,12 +73,12 @@ class Instance:
         return self.port + SERVICE_PORT_OFFSET
 
     @property
-    def context_file(self) -> Path:
-        return self.config_dir / "project-context.yaml"
+    def settings_file(self) -> Path:
+        return self.config_dir / "project-settings.yaml"
 
     @property
-    def context_status_file(self) -> Path:
-        return self.config_dir / "project-context.status"
+    def settings_status_file(self) -> Path:
+        return self.config_dir / "project-settings.status"
 
 
 def make_instance(project_dir: Path, port: int, password: str = "") -> Instance:

@@ -74,7 +74,7 @@ function findProjectContext(location) {
   }
   for (const c of candidates) {
     try {
-      const p = c + "/agent/context/project-context.yaml"
+      const p = c + "/agent/context/project-settings.yaml"
       return { path: p, text: readFileSync(p, "utf8") }
     } catch {}
   }
