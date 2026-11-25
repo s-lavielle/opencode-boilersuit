@@ -133,6 +133,17 @@ def migrate_instance_settings(instance: Instance) -> None:
             (old_agent / name).is_file() for name in LEGACY_FILES):
         _migrate_names(old_agent, "miroir agent/", new_agent)
 
+    # Copie de règle périmée : `rules/contexte-projet.md` est la copie
+    # installée de l'ancienne règle renommée `settings-projet` — la
+    # génération installe les actives mais ne purge pas les copies
+    # (traitées comme potentiellement personnelles).
+    rules_dir = instance.config_dir / "rules"
+    legacy_rule = rules_dir / "contexte-projet.md"
+    if legacy_rule.is_file() and (rules_dir / "settings-projet.md").is_file():
+        legacy_rule.unlink()
+        info("Settings : copie de règle legacy retirée "
+             "(rules/contexte-projet.md → rules/settings-projet.md).")
+
 
 def _settings_file(instance: Instance):
     """Fichier settings de l'instance, avec repli sur l'ancien nom.

@@ -1,11 +1,11 @@
-# yaml-language-server: $schema=project-settings.schema.json
+# yaml-language-server: $schema=project-context.schema.json
 #
 # Contexte projet — squelette.
 #
-# Ce modèle est copié vers project-settings.yaml UNIQUEMENT si ce dernier
+# Ce modèle est copié vers project-context.yaml UNIQUEMENT si ce dernier
 # n'existe pas encore. Il n'est jamais écrasé par une synchronisation.
 #
-# Le schéma JSON (project-settings.schema.json, copié à côté par la
+# Le schéma JSON (project-context.schema.json, copié à côté par la
 # synchronisation) donne autocomplétion et validation à la saisie dans les
 # IDE qui comprennent yaml-language-server (extension YAML de VS Code).
 #

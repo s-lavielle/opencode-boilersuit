@@ -69,7 +69,7 @@ copiés dans l'instance. Seuls les skills installés sont disponibles dans
 la session.
 
 Le **settings du projet** est modulaire lui aussi : son schéma de validation
-est assemblé depuis des fragments (`contexts/`, commandes
+est assemblé depuis des fragments (`settings/`, commandes
 `boilersuit asset enable|disable`, manifeste `settings.yaml`).
 Les assets déclarent les fragments qu'ils exploitent
 (`depends.settings`) ; une section remplie d'un fragment inactif est
