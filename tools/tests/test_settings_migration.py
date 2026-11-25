@@ -88,6 +88,18 @@ class MigrationTest(unittest.TestCase):
             "state=complete\n")
         self.assertFalse((self.config_dir / "project-context.status").exists())
 
+    def test_squelette_avec_valeurs_par_defaut_du_gabarit(self):
+        # Non-régression : le squelette du gabarit porte `exchange_dir:
+        # "tmp"` (valeur par défaut) — pris pour des données, le fichier
+        # legacy était conservé et signalé (cas Refonte STGS).
+        (self.config_dir / "project-settings.yaml").write_text(REMPLI)
+        (self.config_dir / "project-context.yaml").write_text(
+            'project:\n  name: ""\nconventions:\n  exchange_dir: "tmp"\n')
+        self.migrate()
+        self.assertFalse((self.config_dir / "project-context.yaml").exists())
+        self.assertEqual(
+            (self.config_dir / "project-settings.yaml").read_text(), REMPLI)
+
     def test_etat_mixte_donnees_divergentes_jamais_supprimees(self):
         (self.config_dir / "project-settings.yaml").write_text(REMPLI)
         (self.config_dir / "project-context.yaml").write_text(AUTRE)

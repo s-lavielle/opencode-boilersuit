@@ -47,22 +47,30 @@ GENERATED = {"project-context.status", "project-context.schema.json",
 
 
 def _is_skeleton(path: Path) -> bool:
-    """Vrai si le YAML ne porte que des valeurs vides (squelette recopié)."""
+    """Vrai si le YAML ne porte que des valeurs vides ou par défaut.
+
+    Squelette recopié du gabarit : seules des valeurs vides ou identiques
+    à celles du gabarit (`project-settings.example.yaml`, ex.
+    `exchange_dir: "tmp"`) — jamais de données propres au projet.
+    """
     try:
         from project_settings.yaml import load_yaml_file
 
         data = load_yaml_file(path) or {}
+        template = (load_yaml_file(SETTINGS_EXAMPLE) or {}
+                    if SETTINGS_EXAMPLE.is_file() else {})
     except Exception:  # noqa: BLE001 — illisible : on ne tranche pas
         return False
 
-    def filled(node) -> bool:
+    def filled(node, ref) -> bool:
         if isinstance(node, dict):
-            return any(filled(v) for v in node.values())
+            ref = ref if isinstance(ref, dict) else {}
+            return any(filled(v, ref.get(k)) for k, v in node.items())
         if isinstance(node, list):
-            return any(filled(v) for v in node)
-        return node not in (None, "")
+            return any(filled(v, None) for v in node)
+        return node not in (None, "") and node != ref
 
-    return not filled(data)
+    return not filled(data, template)
 
 
 def _migrate_names(src_dir: Path, label: str, dst_dir: Path | None = None) -> None:
