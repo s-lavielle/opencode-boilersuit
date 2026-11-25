@@ -2,6 +2,8 @@
 
 > Première rédaction : 2026-11-24. Concerne `Dockerfile`, le build arg
 > `MODULES` et les `modules/*/image/install.sh`.
+> Mise à jour : 2026-11-25 — contexte de build (`.dockerignore`) et image
+> par instance.
 
 ## En bref
 
@@ -49,6 +51,23 @@ minutes à expédier le contexte et échouent sur les sockets
 (« archive/tar: sockets not supported ») et les sqlite en cours d'écriture
 (2026-11-25, observé au `start` d'un nouveau projet). Si un Dockerfile
 vient à copier autre chose, l'ajouter au `.dockerignore`.
+
+### Une image par instance (build implicite au `start`)
+
+Aucune clé `image:` dans `compose.yaml` : Compose nomme l'image
+`<projet-compose>-opencode`, soit `opencode-<nom>-<hash6>-opencode`
+(`tools/instance/identity.py`) — **une image par instance**. Conséquence :
+le `start` d'un **nouveau** projet déclenche toujours un build complet
+(`docker compose up -d` construit l'image absente), et `boilersuit build`
+reste nécessaire après un changement de modules actifs — deux instances
+aux jeux de modules différents ne partagent pas leur image.
+
+Le build reste rapide quand rien ne change : les couches cœur (paquets
+système, OpenCode) sont identiques d'une instance à l'autre et tombent en
+**cache Docker** ; seule la couche `MODULES` varie avec les modules actifs.
+Avant le `.dockerignore` (voir ci-dessus), ce cache n'aidait pas : le
+contexte surdimensionné était archivé à chaque build avant toute recherche
+de cache.
 
 ### Intégrité des dépendances installées
 
