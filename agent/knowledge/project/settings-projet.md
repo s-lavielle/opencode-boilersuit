@@ -1,4 +1,4 @@
-# Contexte projet — validation
+# Settings du projet — validation
 
 > Première rédaction : 2026-11-12 (IDEA-010). Concerne
 > `tools/project_settings/` et `config/project-settings.schema.json`.
@@ -19,12 +19,17 @@
 > repassées une par une (existante = défaut), `a` = abandonner (aucune
 > modification), requis = rempli ou abandon. Vocabulaire « valeur
 > désactivée ».
+> Mise à jour : 2026-11-25 — **renommage « contexte projet » →
+> « settings »** : les paramètres du projet sont les *settings* (masculin
+> invariable), le mot « contexte » reste au contexte de session (blocs
+> `<context>`, sauvegardes par ticket) ; migration automatique des
+> instances, état mixte traité (voir « Migration des instances »).
 
 ## En bref
 
 Le `project-settings.yaml` de chaque instance est validé par un vrai
 **JSON Schema** (Draft 2020-12), **assemblé depuis le catalogue de
-fragments `contexts/`** selon l'état d'activation de l'instance et
+fragments `settings/`** selon l'état d'activation de l'instance et
 contrôlé par la bibliothèque `jsonschema`. L'assemblage de tous les
 fragments reproduit `config/project-settings.schema.json` (référence,
 test d'équivalence). Deux validations complémentaires : la **présence**
@@ -46,8 +51,8 @@ container) — voir `architecture-outillage.md`.
 | types, formats, structure | JSON Schema (`jsonschema`) | `invalid`, code 3 |
 | YAML ou schéma illisible | parseur / chargement | `invalid`, code 3 |
 
-Les violations de schéma dominent : un contexte à la fois incomplet et
-en violation sort `invalid` (3). Le fichier d'état garde les deux
+Les violations de schéma dominent : des settings à la fois incomplets et
+en violation sortent `invalid` (3). Le fichier d'état garde les deux
 listes (`missing_*`) et y ajoute les violations (`errors=`), les
 sections tolérées non validées (`warnings=`) et les fragments actifs
 (`fragments=`).
@@ -62,7 +67,7 @@ découpage en fragments relie chaque bout de contexte aux assets qui
 l'exploitent, et rend la présence obligatoire **conditionnelle à
 l'outillage réel**.
 
-**Mécanique.** Un fragment (`contexts/<nom>/`) porte `fragment.yaml`
+**Mécanique.** Un fragment (`settings/<nom>/`) porte `fragment.yaml`
 (description, socle `default`, `depends.settings`) et `schema.json`
 (contribution partielle + `x-required`/`x-recommended`). Deux natures :
 **de section** (introduit `repository.gitlab`, `repository.github`) et
@@ -126,7 +131,7 @@ confrontation, récapitulatif), `common/prompt.py` (saisie `ask`,
 isatty), `project_settings/edit.py` (écriture ciblée, valeurs
 désactivées). La confrontation utilise `check_paths` : « manquant » veut
 dire exactement `missing_required=` du fichier d'état. Après
-l'activation, l'état est régénéré et la copie `agent/context/`
+l'activation, l'état est régénéré et la copie `agent/settings/`
 resynchronisée par la couche CLI.
 
 **Replis — saisie obligatoire (2026-11-22, 2026-11-23).** Sans
@@ -230,6 +235,39 @@ reproposées, champs de liste par élément, désactivation).
   produit donc pas d'erreur de format, seulement un chemin obligatoire
   manquant — le squelette neuf reste `incomplete`, jamais `invalid`.
 
+### Migration des instances (2026-11-25)
+
+**Pourquoi.** Le renommage « contexte projet » → « settings » a laissé
+des instances en **état mixte** : une génération d'outillage antérieure
+recopie l'ancien squelette à côté des nouveaux fichiers, et les
+sessions lisaient le squelette vide au lieu des settings remplis
+(constaté sur Refonte STGS : dépôt GitLab déclaré mais « non renseigné »,
+ticket bloqué à tort).
+
+**Mécanique.** Au premier `start`/`restart`/`sync`,
+`migrate_instance_settings` (`tools/instance/settings.py`) :
+
+- renomme les anciens fichiers (`project-context.*` →
+  `project-settings.*`) dans la config d'instance **et** les miroirs
+  (`agent/context/project-*` → `agent/settings/` — `agent/context/`
+  reste dédié aux contextes de session) ; le manifeste `contexts.yaml`
+  devient `settings.yaml`, **contenu conservé** ;
+- en **état mixte** (les deux générations présentes) : la copie
+  régénérée (`.status`, `.example`, `.schema`) et le **squelette** sont
+  retirés — squelette = valeurs vides ou identiques au gabarit
+  (`_is_skeleton` confronte `project-settings.example.yaml` : sans ce
+  comparatif, `exchange_dir: "tmp"` compte pour des données et le
+  nettoyage ne joue pas — cas réel de STGS) ; toute **donnée divergente
+  est conservée et signalée** (« comparaison humaine requise »), jamais
+  supprimée ;
+- retire la copie de règle périmée `rules/contexte-projet.md` quand
+  `rules/settings-projet.md` est installée (la génération ne purge pas
+  les copies de règles) ;
+- lit l'ancien nom en repli (`_settings_file`) : `validate-settings`
+  avant migration ne dit jamais « absent ».
+
+Tests : `tools/tests/test_settings_migration.py` (9 tests).
+
 ### Pièges à connaître
 
 - **`format: uri` silencieux sans l'extra `format`.** La bibliothèque
@@ -260,7 +298,7 @@ reproposées, champs de liste par élément, désactivation).
 ### Faire évoluer le contexte
 
 Ajouter une catégorie (services, documentation, domains, …) = déclarer
-un **fragment de schéma** dans `contexts/<nom>/` (contribution
+un **fragment de schéma** dans `settings/<nom>/` (contribution
 `schema.json`, métadonnées `fragment.yaml`, dépendances et exigences),
 sans modification de code. `context check` contrôle la cohérence ;
 `asset enable|disable` pilote son activation (manifeste

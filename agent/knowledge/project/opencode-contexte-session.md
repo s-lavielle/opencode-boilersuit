@@ -5,6 +5,10 @@
 > Utile à quiconque pilote le contexte d'une session par plugin ou API.
 > Les points marqués « écart doc » diffèrent de la documentation V2 en
 > ligne : à revérifier à chaque montée de version.
+>
+> Ici, « contexte » désigne le contexte de **session** : les paramètres
+> du projet sont les **settings** (ancien nom « contexte projet »,
+> abandonné le 2026-11-25 — voir `settings-projet.md`).
 
 ## En bref
 

@@ -4,6 +4,41 @@
 > revient devient une proposition de règle, de test ou de check — un
 > principe général n'est écrit qu'après ratification.
 
+## Renommage en masse : les casses silencieuses (doc-gap)
+
+**Constaté** : 2026-11-25 (renommage « contexte projet » → « settings »,
+redéveloppé après une première tentative jamais atterrie sur la ligne
+exécutée par les instances).
+
+Un renommage de vocabulaire laisse des casses que la suite de tests ne
+montre pas — quatre cas confirmés cette fois :
+
+- `asset_flags()` pointait l'ancien sous-répertoire `contexts/` : le
+  catalogue settings se chargeait **vide** dans `asset`, `sync`,
+  `inspect` — les tests unitaires, eux, passent leurs répertoires en
+  direct et ne voyaient rien (test de non-régression ajouté depuis) ;
+- le plugin `ticket-question` **lisait** le miroir projet à l'ancien
+  chemin — même mécanisme que le dysfonctionnement Refonte STGS ;
+- cinq textes pointaient un miroir hybride
+  `agent/context/project-settings.yaml` (ni l'ancien ni le nouveau
+  chemin) ;
+- le nettoyage des squelettes legacy ne jouait pas sur le cas réel :
+  la valeur par défaut du gabarit (`exchange_dir: "tmp"`) comptait pour
+  une donnée.
+
+S'y ajoutent deux cas déjà connus de la première tentative : les tests
+exigeant `jsonschema` sont **sautés** hors image d'outillage (rejouer la
+suite avec pour valider un renommage), et les appels restés sur une
+option renommée ne se voient qu'à la relecture.
+
+**Pour la suite** : avant de valider un renommage — (1) rejouer la suite
+**avec** `jsonschema` ; (2) grepper les anciens noms dans le contenu
+actif (code, règles, docs — hors mentions historiques et alias
+dépréciés) ; (3) rejouer un `sync` sur une instance réelle et lire les
+messages de migration. **Promotion proposée : check de non-régression
+de renommage** (anciens noms actifs + suite rejouée avec `jsonschema`)
+— en attente de ratification.
+
 ## Documentation : composants listés sans leur localisation (doc-gap)
 
 **Constaté** : 2026-11-24 (vérification du README à la demande

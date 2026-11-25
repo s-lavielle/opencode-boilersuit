@@ -25,7 +25,7 @@ imports croisés vers le haut étant **différés** pour éviter les cycles. Le 
 | Paquet | Rôle |
 |---|---|
 | `common/` | noyau partagé (console, chemins, sources de catalogue, git, erreurs, rendu des tableaux, choix du runtime) |
-| `instance/` | identité d'instance (hash du chemin), `.env.d/`, ports, HOME |
+| `instance/` | identité d'instance (hash du chemin), `.env.d/`, ports, HOME, migration des settings (anciens noms, état mixte) |
 | `compose/` | unique frontière Docker (stacks projet + image d'outillage) |
 | `runner/` | runners MCP — project-runner (conteneur applicatif) et host-runner (alias hôtes) : backends hôte et container, diagnostics |
 | `worktrees/` | worktrees, lots de travail et verrou d'essai (voir `knowledge/project/worktrees.md`) |
