@@ -26,10 +26,10 @@
 // MULTI-FOURNISSEUR : le plugin est un consommateur « lire le ticket de la
 // session », pas un client de forge. Chaque fournisseur (GitLab, GitHub)
 // apporte son adaptateur (contexte, API, jeton, libellés) ; la sélection est
-// déterministe (gitlab puis github) et suit le contexte projet. Le jour où
-// les dépendances par capacité existent
-// (knowledge/project/systeme-dependances.md), ce plugin est déjà un
-// consommateur `std.issue.*` : aucun couplage à un nom de module.
+// déterministe (gitlab puis github) et suit le contexte projet. Le modèle de
+// compétences (knowledge/project/systeme-dependances.md) le décrit déjà
+// comme un consommateur de la compétence `forge` : aucun couplage à un nom
+// de module.
 //
 // La question d'ouverture n'est PAS dupliquée ici : son texte unique vit
 // dans les règles session-gitlab.md / session-github.md (source de vérité).

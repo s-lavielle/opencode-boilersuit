@@ -63,35 +63,84 @@ from .state import effective_state, read_manifest, split_state, write_manifest
 # ----------------------------------------------------------------- état
 
 
+def resolve_capabilities(snap: Snapshot, profile: Profile):
+    """(graines, détail, notes) pour les compétences demandées par un profil.
+
+    Un fournisseur **actif** porte la charge du profil (ses règles
+    suivent) ; sinon le **candidat unique** est retenu — visible en
+    « non actif » ; plusieurs candidats sans actif : jamais devinés, le
+    choix se fait par `asset enable` (décision 2026-11-24).
+    """
+    from deps.capabilities import provider_choices
+
+    nodes: set[Node] = set()
+    info: dict = {}
+    notes: list[str] = []
+    for cap in profile.capability_includes:
+        choices = provider_choices(cap, snap)
+        actifs = [n for n in choices if n in snap.present.get("module", set())]
+        info[cap] = {"providers": choices, "resolved": actifs}
+        if actifs:
+            nodes |= {("module", n) for n in actifs}
+            if len(actifs) > 1:
+                notes.append(
+                    f"AVERTISSEMENT compétence {cap} : plusieurs fournisseurs "
+                    f"actifs ({', '.join(actifs)}) — alternatives, désactiver "
+                    "les superflus")
+        elif len(choices) == 1:
+            nodes.add(("module", choices[0]))
+        elif not choices:
+            notes.append(f"compétence {cap} : aucun fournisseur au catalogue")
+        else:
+            notes.append(f"compétence {cap} : fournisseur à choisir "
+                         f"({', '.join(choices)}) — `asset enable`")
+    return nodes, info, notes
+
+
 def profile_status(snap: Snapshot, profile: Profile) -> dict:
     """Ce que le profil charge : fermeture, inconnus, en attente.
 
     - `unknown` : assets listés absents des catalogues (faute de
       frappe, asset pas encore créé) ;
-    - `closure` : graines connues et dépendances transitives ;
+    - `closure` : graines connues (compétences résolues comprises) et
+      dépendances transitives ;
     - `pending` : assets de la closure dont une dépendance manque
-      (hors catalogue et non active dans le projet) ;
+      (hors catalogue et non active dans le projet), ou une compétence
+      non couverte ;
     - `inactive` : modules de la closure non actifs dans le projet —
       leurs outils restent hors de portée de la session.
     """
-    seeds = profile.nodes()
+    from deps.capabilities import covered, fmt_capability
+
+    cap_seeds, cap_info, cap_notes = resolve_capabilities(snap, profile)
+    seeds = profile.nodes() | cap_seeds
     known = seeds & set(snap.graph.devices)
     closure = snap.graph.closure_down(known)
     actives = {
         kind: {n for (k, n) in closure if k == kind} | snap.present[kind]
         for kind in KINDS
     }
+    covered_caps = covered(snap.modules, actives["module"])
     pending: dict[Node, list[str]] = {}
     for node in sorted(closure):
         causes = [fmt(dep) for dep in snap.graph.unknown(node)
                   if dep[1] not in actives.get(dep[0], set())]
+        causes += [fmt_capability(c) for c in snap.graph.capability_needs(node)
+                   if c not in covered_caps]
         if causes:
             pending[node] = causes
     inactive = sorted(
         (n for (k, n) in closure if k == "module" and n not in snap.present["module"]),
     ) if snap.config_dir else []
+    notes = list(cap_notes)
+    if profile.includes.get("modules"):
+        notes.append(
+            "à migrer : modules nommés directement ("
+            + ", ".join(profile.includes["modules"])
+            + ") — préférer includes.capabilities")
     return {"closure": closure, "unknown": sorted(seeds - known),
-            "pending": pending, "inactive": inactive}
+            "pending": pending, "inactive": inactive,
+            "capabilities": cap_info, "notes": notes}
 
 
 # ----------------------------------------------------------------- CLI
@@ -150,6 +199,17 @@ def cmd_info(args, snap: Snapshot, profiles: dict[str, Profile]) -> dict:
              f"  source : {prof.source or '—'}"]
     includes = prof.fmt_includes()
     lines.append("  charge : " + (", ".join(includes) if includes else "—"))
+    for cap, detail in status.get("capabilities", {}).items():
+        if detail["resolved"]:
+            lines.append(f"  compétence {cap} : "
+                         + ", ".join(detail["resolved"]))
+        elif len(detail["providers"]) == 1:
+            lines.append(f"  compétence {cap} : {detail['providers'][0]}"
+                         " (non actif)")
+        else:
+            lines.append(f"  compétence {cap} : "
+                         + (", ".join(detail["providers"])
+                            or "aucun fournisseur au catalogue"))
 
     extra = status["closure"] - prof.nodes()
     if extra:
@@ -166,6 +226,8 @@ def cmd_info(args, snap: Snapshot, profiles: dict[str, Profile]) -> dict:
     if status["inactive"]:
         lines.append("  NON ACTIFS dans le projet : "
                      + ", ".join(f"module {n}" for n in status["inactive"]))
+    for note in status.get("notes", []):
+        lines.append(f"  NOTE {note}")
     return {"lines": lines,
             "closure": sorted(fmt(n) for n in status["closure"]),
             "unknown": status["unknown"],

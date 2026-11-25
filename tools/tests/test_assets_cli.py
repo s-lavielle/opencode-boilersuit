@@ -44,15 +44,18 @@ def make_skill(root: Path, name: str, description="Skill de test",
 
 
 def make_module(root: Path, name: str, description="Module de test",
-                default=False, contexts=()):
+                default=False, contexts=(), capabilities=()):
     dep = ""
+    caps = ""
     if contexts:
         dep = "depends:\n  contexts:\n" + "".join(f"    - {c}\n" for c in contexts)
+    if capabilities:
+        caps = "capabilities:\n" + "".join(f"  - {c}\n" for c in capabilities)
     d = root / name
     d.mkdir(parents=True)
     (d / "module.yaml").write_text(
         f"id: {name}\ndescription: {description}\n"
-        f"default: {'true' if default else 'false'}\n{dep}",
+        f"default: {'true' if default else 'false'}\n{caps}{dep}",
         encoding="utf-8")
     (d / "mcp.jsonc").write_text(
         '{"srv": {"type": "local", "command": ["echo"]}}', encoding="utf-8")

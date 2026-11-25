@@ -13,6 +13,8 @@
 # rules     : règles d'instructions chargées avec le module.
 id: mail-mini
 description: Emails (lecture, recherche, brouillons) via imap-mini-mcp — jamais d'envoi ni de suppression
+capabilities:
+  - mailer
 depends:
 requires:
   env:

@@ -11,6 +11,10 @@ règle de modules, de skills, de règles et de fragments. Toute dépendance
 vers le haut est refusée ; les cycles ne sont possibles qu'à l'intérieur
 d'une couche (skill -> skill, règle -> règle, fragment -> fragment) et
 sont toujours en erreur.
+
+Les compétences (`depends.capabilities`) ne sont pas des arêtes du
+graphe : leur satisfaction est un « OU » (un fournisseur actif suffit),
+contre « ET » pour les dépendances — voir `deps/capabilities.py`.
 """
 
 from __future__ import annotations
@@ -74,6 +78,10 @@ def parse_depends(meta: dict, kind: str, label: str) -> dict[str, list[str]]:
     if not isinstance(raw, dict):
         raise DepError(f"{label}: `depends` invalide (attendu : mapping ou liste)")
     for key, names in raw.items():
+        if key == "capabilities":
+            # Demande de compétence : consommée par
+            # capabilities.parse_depends_capabilities, hors arêtes de graphe.
+            continue
         if key not in KEYS:
             raise DepError(
                 f"{label}: clé `depends.{key}` inconnue "
@@ -96,8 +104,11 @@ class DepGraph:
     compte toujours comme dépendance non satisfaite.
     """
 
-    def __init__(self, devices: dict[Node, dict[str, list[str]]]):
+    def __init__(self, devices: dict[Node, dict[str, list[str]]],
+                 capability_needs: dict[Node, list[str]] | None = None):
         self.devices = dict(devices)
+        self._cap_needs = {n: list(caps)
+                           for n, caps in (capability_needs or {}).items()}
         self._deps: dict[Node, set[Node]] = {}
         self._unknown: dict[Node, list[Node]] = {}
         self._dependents: dict[Node, set[Node]] = {n: set() for n in devices}
@@ -122,6 +133,14 @@ class DepGraph:
     def unknown(self, node: Node) -> list[Node]:
         """Dépendances directes absentes du catalogue."""
         return self._unknown.get(node, [])
+
+    def capability_needs(self, node: Node) -> list[str]:
+        """Compétences demandées par l'asset (`depends.capabilities`).
+
+        Satisfaction « OU » : un fournisseur actif suffit — le calcul
+        vit côté plan (`resolvable`) et CLI (`capabilities.check_enable`).
+        """
+        return self._cap_needs.get(node, [])
 
     def closure_down(self, seeds: set[Node]) -> set[Node]:
         """Fermeture descendante (dépendances transitives), graines incluses."""
@@ -208,6 +227,8 @@ def graph_with_leaves(
     """
     all_devices = dict(devices)
     for kind, names in actives.items():
+        if kind not in KEYS.values():
+            continue  # pseudo-familles (compétences couvertes) : pas des nœuds
         for name in names:
             all_devices.setdefault((kind, name), {key: [] for key in KEYS})
     return DepGraph(all_devices)

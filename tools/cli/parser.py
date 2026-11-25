@@ -22,12 +22,12 @@ from common.paths import PROG, RUNNER_SRC_DIR
 KNOWN_COMMANDS = {
     "start", "stop", "restart", "status", "diagnose", "sync", "forget",
     "list", "validate-context", "hostcheck", "worktree", "pair", "build",
-    "asset", "profile", "outillage", "runtime", "open-url",
+    "asset", "profile", "capability", "outillage", "runtime", "open-url",
 }
 
 # Ces commandes gèrent elles-mêmes leurs arguments (pas de <projet> obligatoire).
-SELF_ARGV_COMMANDS = {"list", "worktree", "asset", "profile", "outillage",
-                      "runtime", "open-url"}
+SELF_ARGV_COMMANDS = {"list", "worktree", "asset", "profile", "capability",
+                      "outillage", "runtime", "open-url"}
 
 # Familles d'assets : anciennes commandes, remplacées par `asset`.
 OLD_ASSET_COMMANDS = {"rule", "skill", "module", "context"}
@@ -71,6 +71,13 @@ Profils de session (ensembles de assets chargés selon le travail) :
   profile info <nom>                Ce que le profil charge (fermeture, en attente)
   profile enable <projet> <nom>...  Rend des profils disponibles au projet
   profile disable <projet> <nom>... Retire des profils de la question d'ouverture
+
+Compétences (catégories fonctionnelles des modules) :
+  capability list [<projet>]    Dictionnaire, modules fournisseurs et
+                                fournisseur actif. Deux modules couvrant la
+                                même compétence sont des alternatives :
+                                l'activation d'un second propose une
+                                substitution motivée
 
 Image d'outillage (mode container) :
   outillage build                   Construit l'image d'exécution du mode
@@ -224,6 +231,10 @@ def main(argv: list[str] | None = None) -> int:
             from cli.commands.profiles import cmd_profile
 
             return cmd_profile(rest)
+        if command == "capability":
+            from cli.commands.capability import cmd_capability
+
+            return cmd_capability(rest)
         if command == "outillage":
             from cli.commands.outillage import cmd_outillage
 

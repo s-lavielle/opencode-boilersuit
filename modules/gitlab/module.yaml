@@ -17,6 +17,8 @@
 # plugins   : plugins OpenCode (répertoires) chargés avec le module.
 id: gitlab
 description: Tickets, issues, MR et discussions GitLab (MCP tiers @zereight/mcp-gitlab)
+capabilities:
+  - forge
 depends:
   contexts:
     - git-base

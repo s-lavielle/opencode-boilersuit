@@ -65,9 +65,9 @@ rappel mécanique de la question d'ouverture, le renommage de session
 fichier, aucune copie entre les modules gitlab et github, aucun
 changement du modèle de modules. Les plugins sont hors du graphe de
 dépendances — ce placement ne pose rien à défaire le jour où les
-dépendances par capacité arrivent (`systeme-dependances.md`) ; le code
-est déjà un consommateur « lire le ticket de la session », réutilisable
-tel quel comme `std.issue.*`. Le coût : un plugin inactif (auto-gaté par
+compétences arrivent (`systeme-dependances.md`) ; le code est déjà un
+consommateur « lire le ticket de la session », réutilisable tel quel
+via la compétence `forge`. Le coût : un plugin inactif (auto-gaté par
 le contexte et les MCP) et l'outil `set_session_title` présents sur les
 instances sans forge.
 
