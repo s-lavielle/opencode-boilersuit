@@ -1,0 +1,72 @@
+# CHANGELOG.md — Évolutions réalisées
+
+Journal des évolutions d'opencode-boilersuit. Les idées d'évolution et les
+points restant à faire sont portés par les issues GitHub du dépôt ; ce fichier
+archive les entrées abouties — réalisées ou abandonnées — avec leur note de
+réalisation.
+
+## Utilisation
+
+- Une entrée est archivée ici quand son issue GitHub est aboutie : elle y
+  garde son identifiant `IDEA-xxx` (unique dans ce fichier, ordre d'arrivée
+  conservé).
+- Statuts : `faite` / `abandonnée`.
+- Le numéro de l'issue GitHub d'origine se note dans l'entrée (champ
+  **Ticket**), comme tout ticket qui en découle.
+
+## Gabarit
+
+```markdown
+### IDEA-0NN — Titre court
+- **Statut** : faite | abandonnée
+- **Catégorie** : ergonomie | MCP | multi-projets | docs | autre
+- **Contexte** : pourquoi cette idée, quel problème elle adresse.
+- **Piste** : comment on pourrait l'implémenter. Réalisé : …
+- **Ticket** : —
+```
+
+## Historique
+
+### IDEA-001 — Documentation utilisateur et procédure d'installation
+- **Statut** : faite
+- **Catégorie** : docs
+- **Contexte** : rendre opencode-boilersuit réutilisable par des collègues qui le souhaiteraient.
+- **Piste** : rédiger une documentation utilisateur avec une procédure d'installation pas à pas (prérequis, configuration, premier lancement). Réalisé via `INSTALL.md`.
+- **Ticket** : —
+
+### IDEA-006 — Profils d'activation groupée (meta-configuration)
+- **Statut** : faite
+- **Catégorie** : multi-projets
+- **Contexte** : modules, skills et règles s'activaient un par un (`opencode-project-py module|skill|rule enable|disable`), ce qui rendait la configuration d'un projet répétitive et incohérente d'un projet à l'autre.
+- **Piste** : regrouper ces éléments activables dans une configuration nommée (« profil »), applicable en une seule opération. Réalisé sous forme de **profils de session** : catalogue `profiles.yaml` (description, `default`, `includes` : modules, skills, rules, contexts), plugin `profiles` (`profile_list` / `profile_activate`), dépendances transitives tirées par le moteur `tools/deps/`, contrôle via `./boilersuit profile list`. Périmètre ajusté : le profil ouvre le contexte de session, sans aligner l'état projet (reste porté par `boilersuit asset enable|disable`) ; l'héritage est remplacé par le socle (`default: true`) et le tirage automatique des dépendances.
+- **Ticket** : —
+
+### IDEA-007 — Règles activables/désactivables par projet
+- **Statut** : faite
+- **Catégorie** : multi-projets
+- **Contexte** : modules et skills étaient des éléments activables/désactivables par projet, mais pas les règles : les règles du noyau étaient toujours copiées et toujours listées dans `instructions` du opencode.jsonc, seules les règles de modules l'étaient indirectement (via `module enable/disable`).
+- **Piste** : faire des règles des éléments de première classe comme les skills. Réalisé (session des 11-12 nov. 2026) : catalogue `rules/` avec frontmatter (description, `default`, `depends`), commande `opencode-project-py rule list|info|enable|disable|generate <projet>`, manifeste `rules.yaml`, région générée « rules » du champ `instructions`, migration des instances existantes. Périmètre élargi par rapport à l'idée initiale : vocabulaire de dépendances unifié `depends` (modules, skills, règles) et sémantique `--cascade` commune à `enable|disable` des trois types — voir `agent/knowledge/project/systeme-dependances.md`. Dans la même foulée, `./opencode-project-py` est devenue la commande de référence (ancien script bash `./opencode-project` déprécié). S'articule avec IDEA-006 comme prévu.
+- **Ticket** : —
+
+### IDEA-010 — Valider le contexte projet par un schéma standard (JSON Schema)
+- **Statut** : faite
+- **Catégorie** : autre
+- **Contexte** : la validation du contexte projet était custom : une liste de chemins required/recommended contrôlée par du code maison, seule la présence était vérifiée — pas de types, formats (URL, email), énumérations, ni structure des sous-éléments.
+- **Piste** : décrire le contexte projet en vrai JSON Schema, validé par une bibliothèque standard. Réalisé : schéma JSON Schema **draft 2020-12** assemblé depuis des fragments (`settings/`, manifeste `settings.yaml`, activation par `boilersuit asset`), validé par la bibliothèque `jsonschema` avec contrôle des formats (`jsonschema[format]`), sémantique required/recommended conservée via les extensions `x-required` / `x-recommended`, référence `$schema` dans `project-settings.yaml` pour yaml-language-server (autocomplétion, validation à la saisie). L'alternative CUE n'a pas été retenue. Vocabulaire devenu « settings du projet » (ex-« contexte projet »).
+- **Ticket** : —
+
+### IDEA-014 — Commandes hôtes pré-déclarées dans project-runner
+- **Statut** : faite (module `host-runner`, sous forme d'un runner dédié plutôt que d'une extension de project-runner)
+- **Catégorie** : MCP
+- **Contexte** : project-runner n'exécute des commandes que dans le conteneur `app` (`run`, relayé par le runner sur l'hôte). Certaines opérations doivent pourtant se faire sur l'hôte lui-même (outillage git des worktrees, `opencode-project`, etc.) et échappent au runner. Un accès hôte en clair serait risqué : l'agent ne doit pas pouvoir lancer n'importe quelle commande sur l'hôte, ni avec n'importe quels arguments.
+- **Piste** : ouvrir l'accès hôte uniquement via un catalogue de commandes pré-déclarées (allowlist), porté par le projet ou le module : chaque entrée nomme une commande (binaire + gabarit d'arguments) et déclare ses paramètres et options autorisés, dont les valeurs sont validées par liste littérale (énumération) ou regexp ; l'agent invoque une entrée par son nom avec des paramètres nommés — jamais une ligne de commande libre — et toute valeur non conforme est refusée avant exécution. Garde-fous : passage en argv sans interprétation shell, regexps ancrées, journalisation des exécutions ; certaines entrées pourraient exiger le verrou de test, comme `run`. Points ouverts : emplacement du catalogue (config projet, config module, ou les deux), exposition à l'agent (outil dédié `host_run(name, params)` ou extension de `run`), validation du catalogue par l'administrateur de l'instance.
+- **Réalisation** : module `host-runner` (README § « Host-runner : commandes hôtes pré-déclarées ») — outil `host_run(name, params)`, catalogue `host-commands.yaml` par projet, tier embarqué `boilersuit.*`, exécution sans shell, journalisation, `boilersuit hostcheck` pour le contrôle administrateur. Les points ouverts sont tranchés : catalogue = fichier YAML dédié par projet, outil dédié `host_run` (pas d'extension de `run`), validation par `hostcheck`.
+- **Ticket** : —
+
+### IDEA-015 — MCP d'accès à un sous-ensemble de commandes `opencode-project-py`
+- **Statut** : faite — absorbée par IDEA-014 (famille `worktree` exposée par le tier embarqué `boilersuit.*` du module `host-runner`)
+- **Catégorie** : MCP
+- **Contexte** : les sessions de projets gérés n'ont pas accès à la CLI `opencode-project-py` (le checkout opencode-boilersuit n'est pas monté dans le conteneur OpenCode) : elles gèrent les worktrees par `git` direct et le verrou par `project-runner.webtest`. Les commandes qui échappent à ces deux canaux sont donc inatteignables depuis ces sessions — c'est le cas des nouvelles commandes `worktree close` / `worktree prune` (purge des lots livrés, commit `1143f26`). Par ailleurs, le runner `project-runner` est perçu comme fait pour invoquer des commandes vers le conteneur applicatif : y accumuler l'accès aux commandes hôtes brouillerait sa responsabilité.
+- **Piste** : un MCP dédié exposant un sous-ensemble de commandes de `opencode-project-py`, en délégation à la CLI depuis l'hôte via la tuyauterie socket existante (proxy → socket → runner hôte) — la CLI reste la référence, zéro duplication de logique. Portée décidée : la famille `worktree` seule (`add`, `list`, `remove`, `close`, `prune`, `reserve`, `activate`, `restore`, `release`, `status`, `force`). Points ouverts : nom du module/MCP, outils typés vs commande unique à sous-commandes autorisées, sort de `project-runner.webtest` (compatibilité ou migration, les règles et skills suivant dans le même mouvement). À articuler avec IDEA-014 : cette idée en est un cas spécifique (catalogue de commandes hôtes pré-déclarées) — voir si les deux coexistent ou si IDEA-014 l'absorbe.
+- **Réalisation** : absorbée par IDEA-014 → module `host-runner`. La famille `worktree` y est le tier embarqué `boilersuit.worktree.*` (délégation à la CLI `boilersuit`, référence unique) ; `project-runner.webtest` est conservé pour compatibilité — les deux valident le jeton par `webtest.py`, aucune duplication de logique.
+- **Ticket** : —

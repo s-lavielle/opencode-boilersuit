@@ -13,7 +13,7 @@ paramètres, validées puis reconduites telles quelles dans une liste
 d'arguments exécutée **sans shell**. Deux sources d'alias : la famille de
 confiance `boilersuit.*` (embarquée) et le catalogue `host-commands.yaml`
 à la racine du projet, édité par l'humain. Le module absorbe les idées
-IDEA-014 et IDEA-015 du backlog.
+IDEA-014 et IDEA-015 du CHANGELOG.
 
 ## En détail
 
