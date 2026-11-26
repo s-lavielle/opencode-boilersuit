@@ -1,4 +1,4 @@
-"""Tests de tools/cli/commands/lifecycle.py — flux `pair`.
+"""Tests de tools/cli/commands/lifecycle.py — flux `pair` et démarrage.
 
 Pourquoi : `boilersuit pair` propose d'ouvrir le lien d'appairage dans le
 navigateur par défaut. Ces tests verrouillent deux points sensibles :
@@ -6,6 +6,9 @@ l'extraction du lien (la sortie de `opencode pair` contient aussi d'autres
 URLs à ne pas ouvrir) et le repli propre quand le navigateur ne peut pas
 être lancé (session SSH, runtime container sans navigateur) — le lien doit
 alors être réaffiché pour une ouverture manuelle.
+
+Le prompt « continuer quand même ? » du démarrage (conteneur applicatif
+absent) est verrouillé par AppDegradéPromptTest.
 """
 
 import io
@@ -120,6 +123,46 @@ class CmdPairTest(unittest.TestCase):
         result, propose = self._run(2, SORTIE_PAIR)
         self.assertEqual(result, 2)
         propose.assert_not_called()
+
+
+class AppDegradedPromptTest(unittest.TestCase):
+    """Prompt « continuer quand même ? » quand le conteneur `app` est absent.
+
+    Pourquoi : le conteneur applicatif est le mode nominal, mais son
+    absence ne doit JAMAIS bloquer l'usage — le poste bascule en mode
+    dégradé. Contrat verrouillé : en marche = aucune question ; réponse
+    négative = arrêt explicite à la demande de l'utilisateur ; défaut,
+    réponse vide ou hors TTY = continuation (scripts, CI, sous-agents).
+    """
+
+    def _confirm(self, state, answer):
+        with mock.patch.object(
+            lifecycle.appstate, "app_container_state", return_value=(state, "detail")
+        ):
+            with mock.patch.object(lifecycle, "ask", return_value=answer) as ask:
+                with redirect_stdout(io.StringIO()) as out:
+                    result = lifecycle._confirm_app_degraded(Path("/projet"))
+        return result, ask, out.getvalue()
+
+    def test_en_marche_ne_pose_pas_de_question(self):
+        result, ask, _ = self._confirm(lifecycle.appstate.RUNNING, None)
+        self.assertTrue(result)
+        ask.assert_not_called()
+
+    def test_absent_defaut_continue(self):
+        result, _, out = self._confirm(lifecycle.appstate.STOPPED, "")
+        self.assertTrue(result)
+        self.assertIn("ARRÊTÉ", out)
+
+    def test_reponse_negative_interrompt(self):
+        for answer in ("n", "N", "non"):
+            result, _, _ = self._confirm(lifecycle.appstate.ABSENT, answer)
+            self.assertFalse(result, f"« {answer} » aurait dû interrompre")
+
+    def test_hors_tty_ne_bloque_jamais(self):
+        """ask() vaut None sans terminal : on continue, jamais de blocage."""
+        result, _, _ = self._confirm(lifecycle.appstate.UNAVAILABLE, None)
+        self.assertTrue(result)
 
 
 if __name__ == "__main__":
