@@ -229,7 +229,7 @@ def cache_clear(repo: Path) -> str:
 
     try:
         result = subprocess.run(
-            ["docker", "compose", "ps", "-q", service],
+            ["docker", "compose", *appstate.compose_env_args(repo), "ps", "-q", service],
             cwd=repo,
             capture_output=True,
             text=True,

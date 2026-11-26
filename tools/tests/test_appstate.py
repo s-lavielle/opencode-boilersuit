@@ -212,5 +212,51 @@ class ServiceConfigurableTest(unittest.TestCase):
                 self.assertEqual(appstate.service_name(real), "skill-distiller")
 
 
+class ComposeEnvArgsTest(unittest.TestCase):
+    """La sonde Compose reçoit le `.env.d` quand la racine n'a pas de `.env`.
+
+    Pourquoi : la stack du poste (compose.yaml de l'instance OpenCode)
+    s'interpolate avec les variables de `.env.d/<id>.env`, que le lanceur
+    bash source avant d'appeler Compose. La sonde appelait Compose à nu :
+    interpolation cassée (« invalid spec: ... empty section between
+    colons ») et état DOCKER INDISPONIBLE affiché au lieu d'ABSENT —
+    friction du 2026-11-26, constatée sur opencode-boilersuit lui-même.
+    """
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.repo = Path(self._tmp.name)
+        self.addCleanup(self._tmp.cleanup)
+        (self.repo / "compose.yaml").write_text(
+            "services:\n  app:\n    image: x\n")
+        self.env_file = self.repo / "x.env"
+        self.env_file.write_text("OPENCODE_PROJECT=%s\n" % self.repo)
+
+    def _first_run_args(self):
+        with mock.patch.object(
+            appstate.projects, "find_env_file", return_value=self.env_file,
+        ):
+            with mock.patch.object(
+                appstate.subprocess, "run",
+                side_effect=[_result(out=""), _result(out="")],
+            ) as run:
+                appstate.app_container_state(self.repo)
+        return run.call_args_list[0][0][0]
+
+    def test_env_file_passe_sans_env_racine(self):
+        args = self._first_run_args()
+        self.assertEqual(
+            args,
+            ["docker", "compose", "--env-file", str(self.env_file),
+             "ps", "-q", "app"])
+
+    def test_env_racine_du_projet_fait_foi(self):
+        """Avec un `.env` à la racine, pas de --env-file : il remplacerait
+        l'interpolation autonome du projet."""
+        (self.repo / ".env").write_text("X=1\n")
+        args = self._first_run_args()
+        self.assertEqual(args, ["docker", "compose", "ps", "-q", "app"])
+
+
 if __name__ == "__main__":
     unittest.main()
