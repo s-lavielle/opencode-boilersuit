@@ -5,6 +5,8 @@
 > Mise à jour : 2026-11-18 — emplacement et déplacement du checkout.
 > Mise à jour : 2026-11-20 — commandes Compose hôte-seulement.
 > Mise à jour : 2026-11-26 — détection du conteneur applicatif, mode dégradé.
+> Mise à jour : 2026-11-26 — réintégration de `CONTEXT.md` : isolation
+> par projet, exploitation du runner, navigateur dans le conteneur.
 
 ## En bref
 
@@ -80,6 +82,25 @@ modules** :
   pré-déclarés** (jamais de ligne de commande libre sur l'hôte) — voir
   `knowledge/project/host-runner.md`.
 
+### Exploitation du runner (PID, logs, redémarrages)
+
+Chaque runner est un processus de l'hôte, lancé et arrêté par la CLI :
+
+- PID : `<home>/project-runner.pid` et `<home>/host-runner.pid` ;
+  log : `<home>/project-runner.log` ;
+- `start` : environnement → runner → socket → conteneur → attente du
+  serveur → vérification des MCP ; `stop` inverse le sens et supprime
+  PID et socket ;
+- **`restart` ne redémarre pas le runner** : le socket Unix est
+  bind-mounté dans le conteneur — recréer le processus propriétaire du
+  socket pendant que le conteneur existe risque de rompre le montage
+  (inode) ;
+- `socket_server.py` supprime le socket existant au démarrage
+  (`unlink`) : acceptable parce que le runner démarre avant le conteneur
+  et que `restart` ne le touche pas. Cas non traité — runner mort,
+  conteneur vivant, socket à recréer : amélioration connue, non
+  bloquante.
+
 ### Le conteneur `app` : mode nominal et mode dégradé
 
 Le conteneur `app` (service de la stack du projet géré) est le **mode
@@ -105,6 +126,35 @@ hostcheck) :
 - `status` et `diagnose` affichent l'état ; `diagnose` compte l'absence
   en **avertissement**, pas en problème — le mode dégradé reste sain et
   n'est jamais pénalisé.
+
+### Pourquoi une instance par projet (décision)
+
+Le système repose volontairement sur un conteneur OpenCode + un runner
+MCP + un socket Unix + un HOME + un env Compose **par projet**. Cette
+isolation est à conserver :
+
+- le tool `run` (et `host_run`) a toujours un contexte projet explicite —
+  pas de service global à qui redemander « quel projet ? » ;
+- pas de collisions entre instances : ports, sockets, bases, images ;
+- un runner global partagé ne deviendrait pertinent que si le modèle
+  actuel devenait insuffisant — ce n'est pas le cas (état 2026-11).
+
+### Navigateur dans le conteneur (module `playwright`)
+
+Chromium tourne dans le conteneur OpenCode et affiche ses fenêtres sur le
+bureau de l'hôte. Trois détails à connaître, documentés dans le module
+(`modules/playwright/`, source faisant foi) :
+
+- **`--browser=chromium`** (config MCP) : Playwright MCP cherche Chrome
+  par défaut (`/opt/google/chrome/chrome`) ; l'image embarque le
+  Chromium distribué par Playwright — le navigateur est donc forcé ;
+- **X11** : montages `${XAUTHORITY}` et `/tmp/.X11-unix`, `DISPLAY` et
+  `XAUTHORITY` requis au démarrage (fragment Compose du module ; sous
+  Wayland, XWayland fournit le socle) ;
+- **seccomp** (`seccomp-playwright.json`, profil Moby + `clone`,
+  `setns`, `unshare`) : le profil Docker par défaut bloque la création de
+  user namespaces sans `CAP_SYS_ADMIN`, alors que Chromium s'en sert pour
+  son sandbox Linux. Contrôle dans le conteneur : `unshare -Ur true`.
 
 ### Conséquences pour les agents
 

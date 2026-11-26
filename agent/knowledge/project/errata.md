@@ -268,3 +268,39 @@ mais elle est désormais bornée : défaut du chemin MCP d'OpenCode
 ≤ 2.0.29, corrigé en amont dans la montée (2.3.2) — #60102 ne rendait
 que l'erreur lisible. Si le défaut revient, l'erreur est désormais
 lisible : la capturer pour cibler le composant fautif.
+
+## MCP connecté mais tool invisible de l'agent (bug amont 1.18.18)
+
+**Constaté** : 2026-10 (infra opencode-docker ; épisode réintégré depuis
+`CONTEXT.md` le 2026-11-26).
+
+Sur OpenCode `1.18.18`, tout semblait en ordre — serveurs MCP connectés,
+`opencode mcp list` complet, `project-runner` répondant, `tools/list`
+retournant bien `run` — et pourtant l'agent ne voyait pas le tool MCP et
+ne l'utilisait pas. Le passage à `1.18.32` a suffi à résoudre le
+problème : défaut du chemin MCP d'OpenCode v1, de la même famille que
+l'incident MCP mail ci-dessus (≤ 2.0.29).
+
+**Pour la suite** : « le MCP est connecté » ne prouve pas que « l'agent
+voit le tool » — deux vérifications distinctes. Face à un tool MCP
+inexploité : (1) valider la chaîne hors agent (`tools/list`,
+`tools/call` — voir `diagnostic.md`) ; (2) demander à l'agent ce qu'il
+voit ; (3) ne suspecter le code maison qu'après ces deux constats.
+
+## Token de provider exposé dans une sortie de diagnostic
+
+**Constaté** : 2026-10 (infra opencode-docker ; épisode réintégré depuis
+`CONTEXT.md` le 2026-11-26).
+
+Un token de provider OVH AI est apparu en clair dans la sortie d'une
+commande de diagnostic (`opencode debug config`) pendant la mise au
+point. Le sujet avait été laissé de côté à la demande de l'utilisateur ;
+l'exposition reste une dette connue.
+
+**Pour la suite** : les commandes de diagnostic affichent les valeurs
+**résolues** de la configuration — une variable `{env:…}` n'y est plus
+protégée. Ne jamais recopier une telle sortie dans la documentation ou
+dans git ; retirer le prompt de l'historique du shell ; et si un
+exposition avérée survient, révoquer le token. Les tokens des providers
+vivent dans `~/.config/opencode/*.env` (hors versionné), jamais dans un
+fichier commité.

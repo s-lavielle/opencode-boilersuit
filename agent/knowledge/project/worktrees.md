@@ -3,6 +3,8 @@
 > Première rédaction : 2026-11-12. Concerne `tools/worktrees/` —
 > procédures dans `modules/project-runner/rules/worktrees.md`, liste des
 > commandes dans le README.
+> Mise à jour : 2026-11-26 — modes d'activation webtest (réintégration
+> de `CONTEXT.md`).
 
 ## En bref
 
@@ -56,3 +58,24 @@ branche de travail partagée (fenêtres de test).
   runner ne couvre que les actions de verrou. C'est aujourd'hui le seul
   canal depuis une session de projet géré — voir
   `architecture-execution.md`.
+
+### Modes d'activation webtest (`checkout` / `symlink`)
+
+`opencode-home/<id>/worktree.conf` choisit le mode de bascule
+(`mode=`), avec `entry_points=<liste>` pour les points d'entrée (défaut
+`public/`) — implémentation dans `project-runner/src/webtest.py` :
+
+- **`checkout` (défaut)** : `git checkout --detach <sha>` dans l'arbre
+  principal ; `restore` = retour à la branche/SHA d'origine. Le contenu
+  non tracké (core, vendor, settings…) **reste en place** — indispensable
+  là où le docroot est mixte (STGS : `public/` en partie hors git,
+  `index.php`/`core/` non trackés). Seul le code **committé** du worktree
+  est testé (le dirty-check refuse un arbre principal sale). Le SHA se
+  résout via `refs/heads/<branche>` du dépôt principal, pas via le
+  worktree : résilient au `gitdir` invalide.
+- **`symlink`** : le point d'entrée est renommé (`.webroot-backup/`) et
+  remplacé par un lien vers le worktree — PHP résout `__DIR__` à travers
+  le lien. Nécessite un docroot complet dans le worktree : inapplicable
+  sur docroot mixte (cas STGS), validé au bac à sable.
+- Le `cache_clear` (`drush cr`) est tenté à l'activation et à la
+  restauration, en best effort.
