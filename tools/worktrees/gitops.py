@@ -23,6 +23,7 @@ from pathlib import Path
 from common.console import error, info, success, warn
 from common.errors import CommandError, SilentExit
 from common.paths import PROG
+from instance.aliases import resolve_project
 from worktrees.naming import NAME_RE, worktree_dir_name
 from worktrees.webtest_cli import webtest, webtest_status
 
@@ -37,8 +38,9 @@ def _git(repo: Path, *args: str, check: bool = False, capture: bool = True) -> s
 
 
 def _resolve_repo(repo: str) -> Path:
-    path = Path(repo).resolve()
-    if not path.is_dir() or _git(path, "rev-parse", "--git-dir").returncode != 0:
+    # Chemin réel ou alias (`opencode-home/aliases.yaml`).
+    path = resolve_project(repo)
+    if _git(path, "rev-parse", "--git-dir").returncode != 0:
         raise CommandError(f"Ce n'est pas un dépôt git : {path}")
     return path
 
@@ -387,10 +389,15 @@ def worktree_cmd(args: list[str]) -> int:
     if action == "prune":
         return worktree_prune(rest)
     if action in WEBTEST_ACTIONS:
-        result = webtest(action, *rest)
+        # Le script webtest reçoit des chemins : résoudre <repo> (alias
+        # possible) avant délégation, pour garder une résolution unique.
+        args_out = list(rest)
+        if args_out:
+            args_out[0] = str(resolve_project(args_out[0]))
+        result = webtest(action, *args_out)
         # Balayage après libération du verrou : le lot testé peut être livré.
-        if action == "release" and result.returncode == 0 and rest:
-            repo = _resolve_repo(rest[0])
+        if action == "release" and result.returncode == 0 and args_out:
+            repo = _resolve_repo(args_out[0])
             keep: dict[str, str] = {}
             cwd_name = _cwd_worktree_name(repo)
             if cwd_name:

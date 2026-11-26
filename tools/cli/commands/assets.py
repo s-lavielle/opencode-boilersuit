@@ -28,6 +28,7 @@ from common.console import error, info, success
 from common.errors import CommandError
 from common.paths import PROG
 from common.sources import asset_flags
+from instance.aliases import resolve_project
 from instance.envfile import write_env
 
 from . import run_shim
@@ -149,9 +150,7 @@ def cmd_asset(args: list[str]) -> int:
 
     config_dir = None
     if project_arg:
-        project = Path(project_arg).resolve()
-        if not project.is_dir():
-            raise CommandError(f"Le projet n'existe pas : {project_arg}")
+        project = resolve_project(project_arg)
         inst = write_env(project)
         config_dir = str(inst.config_dir)
         if action in NEEDS_PROJECT and not (inst.config_dir / "opencode.jsonc").is_file():

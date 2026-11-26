@@ -8,6 +8,7 @@ from common.console import error, info, success
 from common.errors import CommandError
 from common.paths import MODULES_DIR, PROG
 from common.sources import source_flags
+from instance.aliases import resolve_project
 from instance.envfile import write_env
 from profile_config.cli import main as profile_main
 
@@ -38,9 +39,7 @@ def cmd_profile(args: list[str]) -> int:
     if action == "list":
         # profile list [<projet>] : sans projet, catalogue des profils.
         if rest:
-            project = Path(rest[0]).resolve()
-            if not project.is_dir():
-                raise CommandError(f"Le projet n'existe pas : {rest[0]}")
+            project = resolve_project(rest[0])
             inst = write_env(project)
             return _run([*base_flags(), "list", "--config-dir", str(inst.config_dir)])
         return _run([*base_flags(), "list"])
@@ -49,9 +48,7 @@ def cmd_profile(args: list[str]) -> int:
         if not rest:
             raise CommandError(f"Usage : {PROG} profile {action} <projet> [nom...]")
         project_arg, names = rest[0], rest[1:]
-        project = Path(project_arg).resolve()
-        if not project.is_dir():
-            raise CommandError(f"Le projet n'existe pas : {project_arg}")
+        project = resolve_project(project_arg)
 
         inst = write_env(project)
         if not (inst.config_dir / "opencode.jsonc").is_file():

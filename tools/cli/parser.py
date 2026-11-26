@@ -23,12 +23,12 @@ KNOWN_COMMANDS = {
     "start", "stop", "restart", "status", "diagnose", "sync", "forget",
     "list", "validate-settings", "validate-context", "hostcheck", "worktree",
     "pair", "build", "asset", "profile", "capability", "outillage", "runtime",
-    "open-url",
+    "open-url", "alias",
 }
 
 # Ces commandes gèrent elles-mêmes leurs arguments (pas de <projet> obligatoire).
 SELF_ARGV_COMMANDS = {"list", "worktree", "asset", "profile", "capability",
-                      "outillage", "runtime", "open-url"}
+                      "outillage", "runtime", "open-url", "alias"}
 
 # Familles d'assets : anciennes commandes, remplacées par `asset`.
 OLD_ASSET_COMMANDS = {"rule", "skill", "module", "settings"}
@@ -38,6 +38,8 @@ def usage() -> NoReturn:
     print(f"""
 Utilisation :
   {PROG} <commande> <projet>
+
+<projet> est un chemin de répertoire, ou un alias enregistré (voir `alias`).
 
 Commandes:
   start             Démarre OpenCode avec le projet
@@ -115,10 +117,19 @@ Worktrees (essais verrouillés, stack Docker du projet jamais modifiée):
   worktree force <repo> --owner <session>
                                  Reprend la main sur un verrou PÉRIMÉ uniquement
 
+Alias de projets (noms courts pour les chemins) :
+  alias list                 Liste les alias (nom → chemin)
+  alias add <nom> <chemin>   Ajoute ou remplace un alias
+  alias remove <nom>         Supprime un alias
+
 Exemple:
   {PROG} start /home/slavielle/workspace/refonte-stgs
   {PROG} validate-settings /home/slavielle/workspace/selectour
   {PROG} worktree add /home/slavielle/workspace/refonte-stgs v2/1234-fix-login
+
+  {PROG} alias add stgs /home/slavielle/workspace/selectour
+  {PROG} validate-settings stgs
+  {PROG} worktree add stgs v2/1234-fix-login
 """)
     sys.exit(1)
 
@@ -167,13 +178,17 @@ def main(argv: list[str] | None = None) -> int:
         print()
         usage()
 
-    if command not in SELF_ARGV_COMMANDS and not Path(project_arg).is_dir():
-        error(f"Le projet n'existe pas : {project_arg}")
-        return 1
-
-    project_dir = Path(project_arg).resolve() if project_arg else None
-
     try:
+        # Chemin réel ou alias (`opencode-home/aliases.yaml`) : la résolution
+        # centralisée valide le répertoire, sinon liste les alias connus.
+        # Les commandes SELF_ARGV_COMMANDS résolvent leurs propres arguments.
+        if command not in SELF_ARGV_COMMANDS:
+            from instance.aliases import resolve_project
+
+            project_dir = resolve_project(project_arg)
+        else:
+            project_dir = None
+
         if command == "start":
             from cli.commands.lifecycle import cmd_start
 
@@ -253,6 +268,10 @@ def main(argv: list[str] | None = None) -> int:
             from cli.commands.worktree import cmd_worktree
 
             return cmd_worktree(rest)
+        if command == "alias":
+            from cli.commands.alias import cmd_alias
+
+            return cmd_alias(rest)
     except CommandError as exc:
         for line in str(exc).splitlines():
             error(line)
