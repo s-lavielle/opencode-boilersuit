@@ -17,7 +17,7 @@ def run(
     requires_lock: bool = False,
     token: str = "",
 ) -> str:
-    """Exécute une commande dans le conteneur app du projet.
+    """Exécute une commande dans le conteneur applicatif du projet.
 
     project_dir accepte la racine du projet ou un sous-chemin (worktree).
     La commande est toujours exécutée depuis la racine du projet.
@@ -39,13 +39,16 @@ def run(
             "attendez ou arrêtez-vous en signalant que c'est occupé."
         )
 
-    # État du conteneur applicatif : le mode nominal est `app` en marche,
-    # mais l'absence ne bloque jamais la session — elle bascule en mode
-    # dégradé avec un message qui dit quoi faire (voir appstate).
-    state, detail = appstate.app_container_state(Path(root))
+    # État du conteneur applicatif : le mode nominal est le service `app`
+    # (ou celui des settings) en marche, mais l'absence ne bloque jamais la
+    # session — elle bascule en mode dégradé avec un message qui dit quoi
+    # faire (voir appstate).
+    repo = Path(root)
+    state, detail = appstate.app_container_state(repo)
 
     if state != appstate.RUNNING:
-        return appstate.degraded_message(state, detail)
+        return appstate.degraded_message(
+            state, detail, service=appstate.service_name(repo))
 
     container_id = detail
 
@@ -54,7 +57,7 @@ def run(
             "docker",
             "exec",
             "-u",
-            "app",
+            appstate.exec_user(repo),
             container_id,
             "sh",
             "-lc",

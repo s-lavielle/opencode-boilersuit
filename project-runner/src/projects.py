@@ -7,16 +7,61 @@ Code déplacé de `server.py` pour être partagé avec `host-runner/src/server.p
 from pathlib import Path
 
 
+def env_dir() -> Path:
+    """Répertoire des environnements d'instance (`.env.d/` du checkout)."""
+    return Path(__file__).resolve().parent.parent.parent / ".env.d"
+
+
+def read_env_file(env_file: Path) -> dict[str, str]:
+    """Analyse `CLE=valeur` ligne par ligne — le fichier n'est jamais exécuté."""
+    values: dict[str, str] = {}
+
+    for line in env_file.read_text().splitlines():
+        if "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        values[key.strip()] = value.strip()
+
+    return values
+
+
+def find_env_file(repo: Path) -> Path | None:
+    """Fichier `.env.d/<id>.env` enregistrant ce projet, si présent.
+
+    La comparaison se fait sur les chemins résolus : un `project_dir`
+    passé avec un symlink doit trouver son environnement, sinon le runner
+    retomberait silencieusement sur les défauts (service `app`).
+    """
+    target = Path(repo).resolve()
+
+    for env_file in sorted(env_dir().glob("*.env")):
+        value = read_env_file(env_file).get("OPENCODE_PROJECT")
+
+        if value and Path(value).resolve() == target:
+            return env_file
+
+    return None
+
+
+def project_env(repo: Path) -> dict[str, str]:
+    """Variables d'environnement enregistrées pour ce projet ({} si inconnu)."""
+    env_file = find_env_file(repo)
+
+    if env_file is None:
+        return {}
+
+    return read_env_file(env_file)
+
+
 def known_projects() -> set[str]:
     """Retourne les projets enregistrés par boilersuit."""
-    env_dir = Path(__file__).resolve().parent.parent.parent / ".env.d"
-
     projects = set()
 
-    for env_file in env_dir.glob("*.env"):
-        for line in env_file.read_text().splitlines():
-            if line.startswith("OPENCODE_PROJECT="):
-                projects.add(line.split("=", 1)[1].strip())
+    for env_file in env_dir().glob("*.env"):
+        value = read_env_file(env_file).get("OPENCODE_PROJECT")
+
+        if value:
+            projects.add(value)
 
     return projects
 

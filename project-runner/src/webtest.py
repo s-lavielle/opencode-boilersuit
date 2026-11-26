@@ -45,6 +45,7 @@ import time
 from pathlib import Path
 
 import appstate
+import projects
 
 STALE_AFTER = 30 * 60
 WORKTREES_DIR = ".worktrees"
@@ -83,25 +84,9 @@ def check_feature(feature: str) -> str:
     return feature
 
 
-def find_env_file(repo: Path) -> Path | None:
-    env_dir = Path(__file__).resolve().parent.parent.parent / ".env.d"
-
-    for env_file in sorted(env_dir.glob("*.env")):
-        values = {}
-        for line in env_file.read_text().splitlines():
-            if "=" in line:
-                key, _, value = line.partition("=")
-                values[key.strip()] = value.strip()
-
-        if values.get("OPENCODE_PROJECT") == str(repo):
-            return env_file
-
-    return None
-
-
 def read_conf(repo: Path) -> dict[str, str]:
     """Lit opencode-home/<id>/worktree.conf du projet, si présent."""
-    env_file = find_env_file(repo)
+    env_file = projects.find_env_file(repo)
 
     if env_file is None:
         return {}
@@ -240,9 +225,11 @@ def git(repo: Path, *args: str, check: bool = True) -> str:
 
 
 def cache_clear(repo: Path) -> str:
+    service = appstate.service_name(repo)
+
     try:
         result = subprocess.run(
-            ["docker", "compose", "ps", "-q", "app"],
+            ["docker", "compose", "ps", "-q", service],
             cwd=repo,
             capture_output=True,
             text=True,
@@ -253,14 +240,14 @@ def cache_clear(repo: Path) -> str:
         container_id = result.stdout.strip()
 
         if result.returncode != 0 or not container_id:
-            return "cache : ignoré (conteneur app indisponible)"
+            return "cache : ignoré (conteneur applicatif indisponible)"
 
         result = subprocess.run(
             [
                 "docker",
                 "exec",
                 "-u",
-                "app",
+                appstate.exec_user(repo),
                 container_id,
                 "sh",
                 "-lc",
@@ -615,7 +602,8 @@ def do_status(repo: Path, override: str = "") -> str:
     # Informationnel : l'état du conteneur applicatif ne modifie rien,
     # mais évite de le découvrir au premier `run` (mode dégradé).
     state, detail = appstate.app_container_state(repo)
-    lines.append(f"Conteneur app : {appstate.describe(state, detail)}")
+    lines.append(
+        f"Conteneur {appstate.service_name(repo)} : {appstate.describe(state, detail)}")
 
     return "\n".join(lines)
 

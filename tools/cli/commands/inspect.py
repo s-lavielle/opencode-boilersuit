@@ -105,9 +105,10 @@ def cmd_status(project_dir: Path) -> int:
 
 
 def _show_app_state(project_dir: Path) -> None:
-    """État du conteneur applicatif (app) — informationnel, jamais bloquant."""
+    """État du conteneur applicatif — informationnel, jamais bloquant."""
     state, detail = appstate.app_container_state(project_dir)
-    line = f"Conteneur applicatif (app) : {appstate.describe(state, detail)}"
+    service = appstate.service_name(project_dir)
+    line = f"Conteneur applicatif ({service}) : {appstate.describe(state, detail)}"
     if state == appstate.RUNNING:
         success(line)
     else:
@@ -302,16 +303,17 @@ def cmd_diagnose(project_dir: Path) -> int:
         problems += 1
     print()
 
-    print("=== Conteneur applicatif (app) ===")
+    service = appstate.service_name(project_dir)
+    print(f"=== Conteneur applicatif ({service}) ===")
     print()
     state, detail = appstate.app_container_state(project_dir)
     if state == appstate.RUNNING:
-        success(f"Conteneur app : {appstate.describe(state, detail)}")
+        success(f"Conteneur {service} : {appstate.describe(state, detail)}")
     else:
         # Le mode dégradé reste utilisable : avertissement, pas un
         # problème — le diagnostic ne doit jamais pénaliser ce mode.
-        warn(f"Conteneur app : {appstate.describe(state, detail)}")
-        warn("Mode dégradé : exécutions dans app indisponibles, le reste est utilisable.")
+        warn(f"Conteneur {service} : {appstate.describe(state, detail)}")
+        warn("Mode dégradé : exécutions dans le conteneur indisponibles, le reste est utilisable.")
     print()
 
     print("=== Serveur OpenCode ===")

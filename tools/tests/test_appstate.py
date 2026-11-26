@@ -126,5 +126,91 @@ class DegradedMessageTest(unittest.TestCase):
         self.assertIn("à l'utilisateur", msg)
 
 
+class ServiceConfigurableTest(unittest.TestCase):
+    """Service et utilisateur du conteneur viennent des settings.
+
+    Pourquoi : une stack qui nomme autrement son service (cas
+    skill-distiller, service `skill-distiller`) ne devrait pas avoir à
+    renommer son Compose pour être reconnue — la convention `app` est un
+    défaut, pas une contrainte (clés APP_SERVICE / APP_USER de `.env.d`,
+    alimentées par `write_env` depuis `app_container`).
+    """
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.repo = Path(self._tmp.name)
+        self.addCleanup(self._tmp.cleanup)
+
+    def _with_stack(self):
+        (self.repo / "compose.yaml").write_text(
+            "services:\n  skill-distiller:\n    image: x\n")
+
+    def test_defauts_sans_reglage(self):
+        with mock.patch.object(appstate.projects, "project_env", return_value={}):
+            self.assertEqual(appstate.service_name(self.repo), "app")
+            self.assertEqual(appstate.exec_user(self.repo), "app")
+
+    def test_reglages_depassent_la_convention(self):
+        env = {"APP_SERVICE": "skill-distiller", "APP_USER": "1000"}
+        with mock.patch.object(appstate.projects, "project_env", return_value=env):
+            self.assertEqual(appstate.service_name(self.repo), "skill-distiller")
+            self.assertEqual(appstate.exec_user(self.repo), "1000")
+
+    def test_detection_cible_le_service_configure(self):
+        self._with_stack()
+        env = {"APP_SERVICE": "skill-distiller"}
+        with mock.patch.object(appstate.projects, "project_env", return_value=env):
+            with mock.patch.object(
+                appstate.subprocess, "run", side_effect=[_result(out="abc\n")]
+            ) as run:
+                state, detail = appstate.app_container_state(self.repo)
+        self.assertEqual(state, appstate.RUNNING)
+        self.assertEqual(
+            run.call_args[0][0],
+            ["docker", "compose", "ps", "-q", "skill-distiller"])
+
+    def test_detail_nomme_le_service_configure(self):
+        self._with_stack()
+        env = {"APP_SERVICE": "skill-distiller"}
+        with mock.patch.object(appstate.projects, "project_env", return_value=env):
+            with mock.patch.object(
+                appstate.subprocess, "run",
+                side_effect=[_result(out=""), _result(out="")],
+            ):
+                state, detail = appstate.app_container_state(self.repo)
+        self.assertEqual(state, appstate.ABSENT)
+        self.assertIn("aucun service skill-distiller", detail)
+
+    def test_message_degrade_nomme_le_service(self):
+        msg = appstate.degraded_message(
+            appstate.STOPPED, "service skill-distiller arrêté",
+            service="skill-distiller")
+        self.assertIn("docker compose up -d skill-distiller", msg)
+
+    def test_env_trouve_via_chemin_resolu(self):
+        """Un project_dir passé avec un symlink trouve son environnement.
+
+        Non-régression : la comparaison de chemins à l'identique laissait
+        un chemin non résolu retomber silencieusement sur les défauts
+        (service `app`) — la détection ciblait alors le mauvais service.
+        """
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            env_dir = base / "env.d"
+            env_dir.mkdir()
+            real = base / "projet"
+            real.mkdir()
+            (env_dir / "x.env").write_text(
+                f"OPENCODE_PROJECT={real}\nAPP_SERVICE=skill-distiller\n")
+            link = base / "lien" / "projet"
+            link.parent.mkdir()
+            link.symlink_to(real)
+            with mock.patch.object(appstate.projects, "env_dir",
+                                  return_value=env_dir):
+                self.assertEqual(
+                    appstate.service_name(link), "skill-distiller")
+                self.assertEqual(appstate.service_name(real), "skill-distiller")
+
+
 if __name__ == "__main__":
     unittest.main()
