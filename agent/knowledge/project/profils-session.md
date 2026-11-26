@@ -6,7 +6,9 @@
 > conceptuel : `business/assets-enfichables.md` (section « Profils de
 > session »). Mise à jour : 2026-11-19 — contexte chargé vs skills
 > disponibles ; 2026-11-20 — reprise de session : état du profil,
-> clause anti re-demande, limites connues.
+> clause anti re-demande, limites connues. Mise à jour : 2026-11-26 —
+> charge du plugin : périmètre livré et avertissement « contenu
+> introuvable ».
 
 ## En bref
 
@@ -96,6 +98,27 @@ config ne les efface plus.
   plugin par session (un rechargement de plugin conserve l'état).
 - Changement de profil : les entrées du profil précédent sont retirées ;
   OpenCode annonce chaque suppression en frontière de step.
+
+### Charge du plugin : périmètre livré (2026-11-26)
+
+- La charge (`data/`) est **réécrite intégralement** par `boilersuit`
+  (`profile_config/sync.py`, `_write_payload`) : elle ne porte que les
+  assets **voulus par l'instance** — socle ∪ activés − désactivés
+  (« non activé n'existe pas ») — pas le catalogue entier.
+- Un asset du profil absent de la charge est signalé à l'activation par
+  **« contenu introuvable »** — formulation trompeuse : le contenu
+  existe dans le dépôt, c'est sa **livraison** qui manque. Deux causes
+  observées le 2026-11-26 (activation du profil `developpement`) :
+  - `module gitlab` : ni socle ni activé dans l'instance (manifeste
+    `modules.yaml`) → non livré ;
+  - `module project-runner` : signalé alors que sa charge contenait ses
+    fichiers — **cause non résolue**. Hypothèse non confirmée : charge
+    en cours de régénération par une session voisine (`data/` effacée
+    puis réécrite par `_write_payload`).
+- **Corollaire de diagnostic** : un avertissement « introuvable » ne dit
+  pas que le contenu manque du dépôt — vérifier l'état d'activation de
+  l'instance (`modules.yaml`, `boilersuit asset list`) et la fraîcheur de
+  la charge avant de chercher une anomalie de catalogue.
 
 ### Reprise de session (2026-11-20)
 
