@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import instance.settings as settings_mod  # noqa: E402
 import instance.identity as identity  # noqa: E402
 import instance.ports as ports_mod  # noqa: E402
+import instance.envfile as envfile_mod  # noqa: E402
 
 
 class IdentityTest(unittest.TestCase):
@@ -84,6 +85,73 @@ class EnvFileTest(unittest.TestCase):
             self.assertEqual(values["OPENCODE_PROJECT"], "/p")
             self.assertEqual(values["OPENCODE_PASSWORD"], "abc=def")
             self.assertNotIn("MALFORMED", values)
+
+
+class AppContainerEnvTest(unittest.TestCase):
+    """Propagation du conteneur applicatif vers `.env.d` (APP_SERVICE/APP_USER).
+
+    Pourquoi : les runners n'ont pas PyYAML — le réglage `app_container`
+    des settings leur est transporté par le fichier d'environnement,
+    régénéré à chaque commande CLI. Ces tests verrouillent la chaîne
+    settings → write_env → clés lues par project-runner/src/appstate.py.
+    """
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.addCleanup(setattr, identity, "HOME_BASE", identity.HOME_BASE)
+        self.addCleanup(setattr, identity, "ENV_DIR", identity.ENV_DIR)
+        self.addCleanup(setattr, envfile_mod, "ENV_DIR", envfile_mod.ENV_DIR)
+        self.addCleanup(setattr, envfile_mod, "HOME_BASE", envfile_mod.HOME_BASE)
+        self.addCleanup(setattr, ports_mod, "PORTS_FILE", ports_mod.PORTS_FILE)
+        base = Path(self.tmp.name)
+        identity.HOME_BASE = base / "homes"
+        identity.ENV_DIR = base / "env.d"
+        envfile_mod.HOME_BASE = base / "homes"
+        envfile_mod.ENV_DIR = base / "env.d"
+        ports_mod.PORTS_FILE = base / "homes" / ".ports"
+        self.project = base / "projet"
+        self.project.mkdir()
+        self.instance = identity.make_instance(self.project, port=4096)
+        self.instance.config_dir.mkdir(parents=True)
+
+    def _settings(self, text):
+        (self.instance.config_dir / "project-settings.yaml").write_text(
+            text, encoding="utf-8")
+
+    def test_reglages_lus_du_settings(self):
+        self._settings(
+            'app_container:\n  service: "skill-distiller"\n  user: "1000"\n')
+        self.assertEqual(
+            envfile_mod._app_container_settings(self.instance),
+            ("skill-distiller", "1000"))
+
+    def test_repli_sur_le_miroir_agent(self):
+        agent = self.project / "agent" / "settings"
+        agent.mkdir(parents=True)
+        (agent / "project-settings.yaml").write_text(
+            'app_container:\n  service: "web"\n', encoding="utf-8")
+        self.assertEqual(
+            envfile_mod._app_container_settings(self.instance), ("web", "app"))
+
+    def test_defauts_sans_reglage(self):
+        self._settings('project:\n  name: "x"\n')
+        self.assertEqual(
+            envfile_mod._app_container_settings(self.instance), ("app", "app"))
+
+    def test_write_env_propage_les_cles(self):
+        self._settings(
+            'app_container:\n  service: "skill-distiller"\n  user: "1000"\n')
+        inst = envfile_mod.write_env(self.project)
+        values = envfile_mod.read_env_file(inst.env_file)
+        self.assertEqual(values["APP_SERVICE"], "skill-distiller")
+        self.assertEqual(values["APP_USER"], "1000")
+
+    def test_write_env_ecrit_les_defauts(self):
+        inst = envfile_mod.write_env(self.project)
+        values = envfile_mod.read_env_file(inst.env_file)
+        self.assertEqual(values["APP_SERVICE"], "app")
+        self.assertEqual(values["APP_USER"], "app")
 
 
 class ValidateContextReportTest(unittest.TestCase):
