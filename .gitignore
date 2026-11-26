@@ -7,7 +7,7 @@ opencode-home/*
 .env.d/*.env
 
 # Contexte agent (artefacts générés)
-agent/context/project-context.status
+agent/settings/project-settings.status
 agent/context/*.md
 
 # IDE

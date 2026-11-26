@@ -37,7 +37,7 @@ sys.path.insert(0, str(TOOLS_DIR))
 # Racines balayées : code, catalogues d'assets, gabarits, docs.
 SCAN_ROOTS = ("tools", "host-runner", "plugins", "rules", "skills", "modules",
               "settings", "config", "docs", "agent/knowledge",
-              "README.md", "INSTALL.md", "INSTALL-dev.md")
+              "README.md", "INSTALL.md", "INSTALL-dev.md", ".gitignore")
 SKIP_DIRS = ("__pycache__", ".venv", "node_modules", ".git")
 
 # Jetons de l'ancien vocabulaire (« contexte projet », remplacé par
