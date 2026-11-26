@@ -179,6 +179,20 @@ def cmd_restart(project_dir: Path) -> int:
     stop_runner(inst)
     stop_host_runner(inst)
 
+    # Le service est VRAIMENT redémarré — `up` seul est idempotent (« Running
+    # 0.0s ») et ne touchait pas un conteneur déjà en marche. Or le socket du
+    # runner est monté comme FICHIER dans le conteneur : un conteneur en
+    # marche garde l'ancien inode quand le socket est recréé, et les proxies
+    # MCP perdent leur backend (« MCP server process exited with code 0 »,
+    # constaté le 2026-11-26 après recyclage des runners). Un arrêt puis un
+    # démarrage remontent les bind mounts sur les sockets neufs. Le socket
+    # doit exister avant le montage : d'où l'ordre arrêt du service →
+    # (re)démarrage des runners → up.
+    info("Redémarrage du conteneur OpenCode...")
+    result = compose.stop_service()
+    if result.returncode != 0:
+        return result.returncode
+
     # Le runner n'existe que si son module est actif (comme dans start :
     # le socket doit exister avant le montage Compose).
     if "project-runner" in active_module_names(inst):
@@ -189,10 +203,6 @@ def cmd_restart(project_dir: Path) -> int:
         if not start_host_runner(inst):
             return 1
 
-    info("Redémarrage du conteneur OpenCode...")
-
-    # Recrée le conteneur si la configuration Compose a changé
-    # (volumes, environnement, image, etc.).
     result = compose.up()
     if result.returncode != 0:
         return result.returncode

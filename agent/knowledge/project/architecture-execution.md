@@ -82,6 +82,14 @@ modules** :
   pré-déclarés** (jamais de ligne de commande libre sur l'hôte) — voir
   `knowledge/project/host-runner.md`.
 
+Le socket du runner est monté comme **fichier** dans le conteneur OpenCode
+(`modules/project-runner/compose.yaml`) : un conteneur en marche garde
+l'ancien inode quand le socket est recréé, et les proxies MCP perdent leur
+backend. `restart` doit donc recycler les runners **puis** redémarrer
+réellement le service (arrêt puis `up`, jamais `up` seul qui est
+idempotent) : chaque démarrage remonte les bind mounts sur les sockets
+neufs (constaté le 2026-11-26).
+
 ### Exploitation du runner (PID, logs, redémarrages)
 
 Chaque runner est un processus de l'hôte, lancé et arrêté par la CLI :
