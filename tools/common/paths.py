@@ -40,6 +40,9 @@ ENV_DIR = REPO_ROOT / ".env.d"
 HOME_BASE = REPO_ROOT / "opencode-home"
 PORTS_FILE = HOME_BASE / ".ports"
 
+# Alias de projets : mapping nom → chemin (registre local, hors versionné).
+ALIASES_FILE = HOME_BASE / "aliases.yaml"
+
 # Composant runner MCP (venv séparé, voir project-runner/pyproject.toml).
 RUNNER_DIR = REPO_ROOT / "project-runner"
 RUNNER_VENV_PYTHON = RUNNER_DIR / ".venv" / "bin" / "python"

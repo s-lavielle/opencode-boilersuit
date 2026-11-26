@@ -18,6 +18,7 @@ from assets.cli import main as asset_main
 from common.errors import CommandError
 from common.paths import PROG
 from common.sources import asset_flags
+from instance.aliases import resolve_project
 from instance.envfile import write_env
 
 from . import run_shim
@@ -41,9 +42,7 @@ def cmd_capability(args: list[str]) -> int:
 
     config_dir = None
     if len(pos) == 2:
-        project = Path(pos[1]).resolve()
-        if not project.is_dir():
-            raise CommandError(f"Le projet n'existe pas : {pos[1]}")
+        project = resolve_project(pos[1])
         inst = write_env(project)
         config_dir = str(inst.config_dir)
 

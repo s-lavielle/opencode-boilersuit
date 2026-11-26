@@ -1264,7 +1264,8 @@ La syntaxe générale est :
 ./boilersuit <commande> <projet>
 ```
 
-Le chemin du projet est obligatoire.
+Le projet est obligatoire : un chemin de répertoire complet, ou un
+alias enregistré (voir [« Alias de projets »](#alias-de-projets)).
 
 Commandes disponibles :
 
@@ -1276,6 +1277,44 @@ status
 diagnose
 forget
 ```
+
+---
+
+# Alias de projets
+
+Les commandes qui prennent un `<projet>` (et un `<repo>` pour les
+worktrees) acceptent un **alias** en plus d'un chemin complet : plus
+besoin de retaper `/home/…/selectour` à chaque fois.
+
+Le registre est `opencode-home/aliases.yaml` — état local du checkout,
+hors versionné, comme `.env.d/` — un simple mapping `nom: chemin` :
+
+```bash
+./boilersuit alias add stgs /home/slavielle/workspace/selectour
+./boilersuit alias list
+./boilersuit alias remove stgs
+```
+
+Puis partout où un chemin était attendu :
+
+```bash
+./boilersuit validate-settings stgs
+./boilersuit worktree add stgs v2/1234-fix-login
+```
+
+Règles de résolution (`tools/instance/aliases.py`) :
+
+* **Un vrai répertoire gagne toujours sur un alias** : un chemin existant
+  n'est jamais remplacé par une substitution surprise.
+* La cible d'un alias doit exister au moment de son ajout (`alias add`
+  refuse un chemin inexistant — une faute de frappe se verrait trop tard).
+  Si la cible disparaît ensuite, la résolution le signale.
+* Un alias inconnu ne devine pas : l'erreur liste les alias enregistrés.
+* Noms simples : lettres, chiffres, `. _ -` (pas de `/`, pas de `-`
+  initial qui ressemblerait à une option).
+
+Le registre est réécrit intégralement par `alias add` / `alias remove` :
+un commentaire ajouté à la main n'y survit pas.
 
 ---
 
