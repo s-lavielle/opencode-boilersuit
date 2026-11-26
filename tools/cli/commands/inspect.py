@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import io
 import subprocess
+import sys
 from contextlib import redirect_stdout
 from pathlib import Path
 
 from common.console import GREEN, NC, RED, YELLOW, error, info, success, warn
 from common.gitinfo import template_source
-from common.paths import ENV_DIR
+from common.paths import ENV_DIR, RUNNER_SRC_DIR
 from common.sources import asset_flags
 from compose.client import BASE_COMPOSE_FILE, Compose, compose_for
 from instance.settings import show_settings_state, sync_agent_settings
@@ -20,6 +21,13 @@ from runner.lifecycle import (
     runner_container_name,
     runner_running,
 )
+
+# État du conteneur applicatif : source unique partagée avec project-runner
+# (même patron que hostcheck pour HOST_RUNNER_SRC_DIR).
+if str(RUNNER_SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(RUNNER_SRC_DIR))
+
+import appstate  # noqa: E402
 
 
 def _banner_status() -> None:
@@ -51,6 +59,10 @@ def cmd_status(project_dir: Path) -> int:
     if result.returncode != 0:
         return result.returncode
     print()
+
+    # Le conteneur applicatif est le mode nominal, mais son absence reste
+    # utilisable (mode dégradé) : c'est informationnel, jamais bloquant.
+    _show_app_state(project_dir)
 
     if compose.service_running():
         success("Conteneur : EN MARCHE")
@@ -90,6 +102,16 @@ def cmd_status(project_dir: Path) -> int:
     output = mcp_list_output(compose)
     print(output, end="")
     return 0
+
+
+def _show_app_state(project_dir: Path) -> None:
+    """État du conteneur applicatif (app) — informationnel, jamais bloquant."""
+    state, detail = appstate.app_container_state(project_dir)
+    line = f"Conteneur applicatif (app) : {appstate.describe(state, detail)}"
+    if state == appstate.RUNNING:
+        success(line)
+    else:
+        warn(line)
 
 
 def _pad(text: str, width: int) -> str:
@@ -278,6 +300,18 @@ def cmd_diagnose(project_dir: Path) -> int:
     else:
         error("Conteneur : INEXISTANT")
         problems += 1
+    print()
+
+    print("=== Conteneur applicatif (app) ===")
+    print()
+    state, detail = appstate.app_container_state(project_dir)
+    if state == appstate.RUNNING:
+        success(f"Conteneur app : {appstate.describe(state, detail)}")
+    else:
+        # Le mode dégradé reste utilisable : avertissement, pas un
+        # problème — le diagnostic ne doit jamais pénaliser ce mode.
+        warn(f"Conteneur app : {appstate.describe(state, detail)}")
+        warn("Mode dégradé : exécutions dans app indisponibles, le reste est utilisable.")
     print()
 
     print("=== Serveur OpenCode ===")

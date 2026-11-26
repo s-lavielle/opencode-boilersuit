@@ -1382,6 +1382,13 @@ démarrage : OpenCode reste utilisable sans le MCP GitLab.
 
 Aucune authentification interactive n'est lancée automatiquement.
 
+Le conteneur applicatif (`app`) du projet est le mode nominal : s'il n'est
+pas lancé, `start` le signale et demande s'il faut continuer quand même
+(réponse par défaut : oui). Le démarrage n'est jamais bloqué — le poste
+fonctionne alors en mode dégradé (git, fichiers, verrou d'essai), sans
+exécution dans `app`. Hors terminal interactif, l'avertissement est
+affiché sans question.
+
 ---
 
 # Plusieurs projets simultanément
@@ -1478,6 +1485,7 @@ La commande redémarre le conteneur puis vérifie :
 La commande affiche :
 
 * le projet ;
+* l'état du conteneur applicatif (`app`) du projet ;
 * le conteneur ;
 * son état ;
 * l'état du serveur ;
@@ -1492,6 +1500,7 @@ Exemple :
 
 Projet : /home/slavielle/workspace/refonte-stgs
 
+[OK] Conteneur applicatif (app) : EN MARCHE (3f9a2c1b7d4e)
 [OK] Conteneur : EN MARCHE
 [OK] Serveur : ACTIF
 
@@ -1517,12 +1526,16 @@ Elle vérifie notamment :
 
 * Docker ;
 * le conteneur ;
+* le conteneur applicatif (`app`) du projet ;
 * le serveur OpenCode ;
 * le `HOME` OpenCode ;
 * la présence du fichier de jeton GitLab ;
 * l'injection du jeton dans le conteneur ;
 * la connexion MCP GitLab ;
 * la présence des identifiants IMAP et la connexion au MCP mailmini.
+
+Le conteneur applicatif arrêté est un simple avertissement (mode dégradé :
+le reste est utilisable), jamais un problème bloquant.
 
 Cette commande est recommandée en premier en cas de problème.
 

@@ -9,7 +9,8 @@ from pathlib import Path
 
 from common.console import error, info, success, warn
 from common.gitinfo import template_check_branch
-from common.paths import PROG
+from common.paths import PROG, RUNNER_SRC_DIR
+from common.prompt import ask
 from compose.client import Compose, active_module_names, compose_for, container_identity
 from instance.settings import (
     init_project_settings,
@@ -25,6 +26,13 @@ from runner.lifecycle import start_host_runner, start_runner, stop_host_runner, 
 from cli.commands.sync import sync_common_config
 
 import urlrelay
+
+# État du conteneur applicatif : source unique partagée avec project-runner
+# (même patron que hostcheck pour HOST_RUNNER_SRC_DIR).
+if str(RUNNER_SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(RUNNER_SRC_DIR))
+
+import appstate  # noqa: E402
 
 
 def _warn_if_foreign_container(compose: Compose, inst) -> None:
@@ -45,8 +53,35 @@ def _warn_if_foreign_container(compose: Compose, inst) -> None:
     info(f"  stoppez-le depuis son checkout, ou lancez {PROG} forget depuis celui-ci.")
 
 
+def _confirm_app_degraded(project_dir: Path) -> bool:
+    """Signale l'absence du conteneur applicatif et demande s'il faut continuer.
+
+    Le mode nominal attend le conteneur `app` en marche ; sans lui, le
+    poste reste utilisable en mode dégradé (git, fichiers, verrou d'essai),
+    mais les exécutions dans `app` sont indisponibles. Jamais bloquant
+    hors interaction : sans TTY, simple avertissement et continuation
+    (common.prompt.ask retourne None).
+    """
+    state, detail = appstate.app_container_state(project_dir)
+    if state == appstate.RUNNING:
+        return True
+
+    warn(f"Conteneur applicatif (app) : {appstate.describe(state, detail)}")
+    info("Le mode nominal attend le conteneur app : sans lui, les exécutions")
+    info("dans app (tests, drush, build) seront indisponibles (mode dégradé).")
+
+    answer = ask("Continuer quand même ? [O/n] ")
+    if answer is None:
+        return True
+    return answer.strip().lower() not in ("n", "non")
+
+
 def cmd_start(project_dir: Path) -> int:
     info(f"Projet : {project_dir}")
+
+    if not _confirm_app_degraded(project_dir):
+        info("Démarrage interrompu à votre demande.")
+        return 1
 
     inst = write_env(project_dir)
     sync_common_config(inst)

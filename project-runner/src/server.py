@@ -3,6 +3,7 @@ from pathlib import Path
 
 from mcp.server.fastmcp import FastMCP
 
+import appstate
 import projects as projects_lib
 import webtest as webtest_lib
 
@@ -38,27 +39,15 @@ def run(
             "attendez ou arrêtez-vous en signalant que c'est occupé."
         )
 
-    result = subprocess.run(
-        [
-            "docker",
-            "compose",
-            "ps",
-            "-q",
-            "app",
-        ],
-        cwd=root,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    # État du conteneur applicatif : le mode nominal est `app` en marche,
+    # mais l'absence ne bloque jamais la session — elle bascule en mode
+    # dégradé avec un message qui dit quoi faire (voir appstate).
+    state, detail = appstate.app_container_state(Path(root))
 
-    if result.returncode != 0:
-        return f"Erreur Compose : {result.stderr.strip()}"
+    if state != appstate.RUNNING:
+        return appstate.degraded_message(state, detail)
 
-    container_id = result.stdout.strip()
-
-    if not container_id:
-        return "Le conteneur app n'est pas démarré."
+    container_id = detail
 
     result = subprocess.run(
         [

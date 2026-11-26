@@ -44,6 +44,8 @@ import sys
 import time
 from pathlib import Path
 
+import appstate
+
 STALE_AFTER = 30 * 60
 WORKTREES_DIR = ".worktrees"
 LOCK_DIR_NAME = ".webtest.lock"
@@ -609,6 +611,12 @@ def do_status(repo: Path, override: str = "") -> str:
         lines.append(f"Sauvegarde présente : {swap}")
 
     lines.append(f"Worktrees : {worktrees_root(repo)}")
+
+    # Informationnel : l'état du conteneur applicatif ne modifie rien,
+    # mais évite de le découvrir au premier `run` (mode dégradé).
+    state, detail = appstate.app_container_state(repo)
+    lines.append(f"Conteneur app : {appstate.describe(state, detail)}")
+
     return "\n".join(lines)
 
 
