@@ -2,7 +2,8 @@
 
 > Première rédaction : 2026-11-12 (pratique observée sur l'historique du
 > dépôt et confirmée en session). Mise à jour : 2026-11-18 — pas de
-> remote sur le checkout du poste de dev.
+> remote sur le checkout du poste de dev. Mise à jour : 2026-11-26 —
+> checkout partagé : le HEAD peut bouger sous une session en travail.
 
 ## En bref
 
@@ -31,6 +32,15 @@ l'utilisateur avant toute création (règle `commits.md`).
   de documentation de l'autre session). Un travail préparé mais non
   validé reste dans l'arbre de travail ; l'index ne sert qu'au commit
   immédiat.
+- **Une session voisine peut faire bouger le HEAD sous une session en
+  travail** (constaté le 2026-11-25 : le checkout principal a changé de
+  branche et avancé pendant une session, ses lectures sont devenues
+  périmées et ses fichiers non committés ont suivi les bascules de
+  branche). Ce n'est pas un cas à gérer : c'est le signe d'un écart au
+  modèle ci-dessus. **Chaque session travaille dans son worktree** — les
+  incidents des 2026-11-24 (index) et 2026-11-25 (HEAD) viennent de
+  sessions travaillant dans le répertoire principal (précision
+  utilisateur, 2026-11-26).
 - **Pas de remote** sur le checkout du poste de dev (constaté
   2026-11-18) : la livraison s'arrête au merge local dans `main`, aucun
   push.
