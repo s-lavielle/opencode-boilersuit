@@ -121,7 +121,17 @@ def app_container_state(repo: Path) -> tuple[str, str]:
         return UNAVAILABLE, f"docker compose injoignable : {exc}"
 
     if running.returncode != 0:
-        return UNAVAILABLE, (running.stderr.strip() or "erreur Compose inconnue")
+        error = running.stderr.strip()
+
+        # Compose récent refuse d'interroger un service inconnu
+        # (« no such service ») : c'est un ABSENT, pas une indisponibilité
+        # de Docker — sinon la sonde crie DOCKER INDISPONIBLE à tort sur
+        # une stack qui tourne (constaté le 2026-11-26 sur la stack du
+        # poste d'opencode-boilersuit).
+        if "no such service" in error:
+            return ABSENT, f"aucun service {service} dans la stack"
+
+        return UNAVAILABLE, (error or "erreur Compose inconnue")
 
     container_id = running.stdout.strip()
 
