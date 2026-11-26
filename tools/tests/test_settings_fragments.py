@@ -40,6 +40,7 @@ REAL_EXAMPLE = os.path.join(
 )
 
 FRAGMENT_NAMES = [
+    "app-container",
     "environments",
     "exchange-dir",
     "git-base",
@@ -83,7 +84,10 @@ class CatalogTest(unittest.TestCase):
     def test_socle_et_dependances(self):
         fragments = catalog.load_fragments()
         socle = {n for n, f in fragments.items() if f.is_default}
-        self.assertEqual(socle, {"project", "environments", "people"})
+        # app-container est du socle : le conteneur applicatif concerne
+        # tout projet géré, sans activation par projet.
+        self.assertEqual(socle, {"project", "environments", "people",
+                                 "app-container"})
         # git-tags est un vocabulaire de board indépendant de la forge :
         # ni git-base (GitLab) ni github-base (GitHub) n'en dépendent.
         self.assertEqual(fragments["git-tags"].settings, [])
@@ -243,7 +247,7 @@ class StateTest(unittest.TestCase):
         fragments = catalog.load_fragments()
         enabled, disabled = pc.split_state(fragments, {"project", "git-base"})
         self.assertEqual(enabled, ["git-base"])
-        self.assertEqual(disabled, ["environments", "people"])
+        self.assertEqual(disabled, ["app-container", "environments", "people"])
 
 
 class ToleranceTest(unittest.TestCase):

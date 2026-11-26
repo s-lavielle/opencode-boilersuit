@@ -159,6 +159,21 @@
         }
       }
     },
+    "app_container": {
+      "type": ["object", "null"],
+      "description": "Conteneur applicatif du projet : service Compose exécuté par project-runner et utilisateur d'exécution des commandes. Par convention le service s'appelle `app` et les commandes s'exécutent avec l'utilisateur `app` ; ces valeurs sont propagées vers les runners par `.env.d/<id>.env` (APP_SERVICE, APP_USER).",
+      "additionalProperties": false,
+      "properties": {
+        "service": {
+          "type": ["string", "null"],
+          "description": "Nom du service Compose du conteneur applicatif (défaut : app)."
+        },
+        "user": {
+          "type": ["string", "null"],
+          "description": "Utilisateur d'exécution des commandes dans le conteneur, nom ou UID (défaut : app)."
+        }
+      }
+    },
     "tickets": {
       "type": ["object", "null"],
       "description": "Suivi des tickets du projet : tags du board, dans l'ordre d'avancement. Strictement optionnel : absent, l'agent ignore le suivi des tags (règle du module de tickets activé : gitlab ou github).",

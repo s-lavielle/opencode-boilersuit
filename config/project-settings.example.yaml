@@ -76,6 +76,20 @@ conventions:
   # Doit figurer dans le .gitignore du projet. Défaut : tmp
   exchange_dir: "tmp"
 
+# Conteneur applicatif du projet : service Compose exécuté par le runner
+# project-runner et utilisateur d'exécution des commandes. Par convention
+# le service s'appelle `app` et les commandes s'exécutent avec
+# l'utilisateur `app` ; à déclarer uniquement si la stack du projet nomme
+# autrement son service (ou son utilisateur). Les valeurs sont propagées
+# vers les runners par `.env.d/<id>.env` (APP_SERVICE, APP_USER). Exemple :
+#
+# app_container:
+#   service: "skill-distiller"
+#   user: "1000"
+#
+# Laisser vide pour suivre la convention (app / app).
+app_container:
+
 # Suivi des tickets : tags du board, dans l'ordre d'avancement.
 # Strictement optionnel : sans cette liste, l'agent ignore le suivi des
 # tags. Exemple :

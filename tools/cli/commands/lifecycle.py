@@ -66,9 +66,10 @@ def _confirm_app_degraded(project_dir: Path) -> bool:
     if state == appstate.RUNNING:
         return True
 
-    warn(f"Conteneur applicatif (app) : {appstate.describe(state, detail)}")
-    info("Le mode nominal attend le conteneur app : sans lui, les exécutions")
-    info("dans app (tests, drush, build) seront indisponibles (mode dégradé).")
+    service = appstate.service_name(project_dir)
+    warn(f"Conteneur applicatif ({service}) : {appstate.describe(state, detail)}")
+    info(f"Le mode nominal attend le conteneur {service} : sans lui, les exécutions")
+    info("dans le conteneur (tests, drush, build) seront indisponibles (mode dégradé).")
 
     answer = ask("Continuer quand même ? [O/n] ")
     if answer is None:
