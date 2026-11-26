@@ -4,6 +4,7 @@
 > (`compose.yaml`), le module `project-runner` et l'usage de la CLI.
 > Mise à jour : 2026-11-18 — emplacement et déplacement du checkout.
 > Mise à jour : 2026-11-20 — commandes Compose hôte-seulement.
+> Mise à jour : 2026-11-26 — détection du conteneur applicatif, mode dégradé.
 
 ## En bref
 
@@ -78,6 +79,32 @@ modules** :
 - `host-runner` : `host_run` exécute des **alias de commandes hôtes
   pré-déclarés** (jamais de ligne de commande libre sur l'hôte) — voir
   `knowledge/project/host-runner.md`.
+
+### Le conteneur `app` : mode nominal et mode dégradé
+
+Le conteneur `app` (service de la stack du projet géré) est le **mode
+nominal**. Son absence ne bloque jamais rien : le poste fonctionne alors
+en **mode dégradé** — git, fichiers et verrou d'essai restent
+utilisables, seules les exécutions dans `app` manquent.
+
+L'état est détecté par `project-runner/src/appstate.py`, source unique
+partagée par le runner (`run`, `webtest status`) et la CLI (`start`,
+`status`, `diagnose` — import via `RUNNER_SRC_DIR`, même patron que
+hostcheck) :
+
+- états normalisés : `running` (EN MARCHE, avec l'id), `stopped`
+  (ARRÊTÉ), `absent` (ABSENT : pas de stack Compose ou pas de service
+  `app`), `unavailable` (DOCKER INDISPONIBLE : docker introuvable ou
+  Compose en erreur) ;
+- `run()` renvoie un message dégradé : état, ce qui reste possible, et
+  `docker compose up -d app` à faire exécuter par **l'utilisateur** —
+  l'agent ne modifie jamais les fichiers de la stack du projet ;
+- `webtest status` affiche « Conteneur app : … » (lecture seule) ;
+- `boilersuit start` signale l'absence et demande « Continuer quand
+  même ? [O/n] » (défaut oui ; hors TTY, simple avertissement) ;
+- `status` et `diagnose` affichent l'état ; `diagnose` compte l'absence
+  en **avertissement**, pas en problème — le mode dégradé reste sain et
+  n'est jamais pénalisé.
 
 ### Conséquences pour les agents
 
