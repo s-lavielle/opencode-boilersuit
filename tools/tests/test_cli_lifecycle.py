@@ -166,21 +166,33 @@ class AppDegradedPromptTest(unittest.TestCase):
 
 
 class RestartRunnerRecycleTest(unittest.TestCase):
-    """`restart` recycle les runners MCP : arrêt puis démarrage.
+    """`restart` recycle les runners ET redémarre réellement le service.
 
-    Pourquoi : sans arrêt préalable, `start_runner` trouve les relais
-    « déjà démarrés » et conserve l'ancien processus en mémoire — après un
-    changement de code des runners, `restart` gardait donc le code périmé
-    (friction du 2026-11-26 : le runner de skill-distiller visait encore
-    le service `app` codé en dur après le merge du conteneur applicatif
-    paramétrable, deux boucles de diagnostic perdues).
+    Pourquoi (deux angles morts constatés le 2026-11-26, après le merge du
+    conteneur applicatif paramétrable) :
+    - sans arrêt préalable, `start_runner` trouvait les relais « déjà
+      démarrés » et conservait l'ancien processus — le runner de
+      skill-distiller visait encore le service `app` codé en dur ;
+    - `up` seul est idempotent sur un conteneur en marche : le socket du
+      runner, monté comme fichier, gardait l'ancien inode après recréation
+      et les proxies MCP perdaient leur backend (« process exited with
+      code 0 »). L'ordre vérifié ici : arrêt des runners, arrêt du
+      service, démarrage des runners (sockets neufs), puis up (montage).
     """
 
     def _restart(self):
         calls = []
         fake_compose = mock.Mock()
         fake_compose.service_exists.return_value = True
-        fake_compose.up.return_value = mock.Mock(returncode=0)
+
+        def record_compose(name):
+            def _call():
+                calls.append(name)
+                return mock.Mock(returncode=0)
+            return _call
+
+        fake_compose.stop_service = record_compose("stop_service")
+        fake_compose.up = record_compose("up")
 
         def record(name, result=True):
             def _call(_inst):
@@ -229,12 +241,13 @@ class RestartRunnerRecycleTest(unittest.TestCase):
                                                                 result = lifecycle.cmd_restart(Path("/projet"))
         return result, calls
 
-    def test_runners_arretes_puis_redemarres(self):
+    def test_ordre_arret_runners_service_puis_demarrage(self):
         result, calls = self._restart()
         self.assertEqual(result, 0)
         self.assertEqual(
             calls,
-            ["stop_runner", "stop_host_runner", "start_runner", "start_host_runner"])
+            ["stop_runner", "stop_host_runner", "stop_service",
+             "start_runner", "start_host_runner", "up"])
 
 
 if __name__ == "__main__":

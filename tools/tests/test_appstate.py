@@ -70,6 +70,19 @@ class AppContainerStateTest(unittest.TestCase):
         self.assertEqual(state, appstate.UNAVAILABLE)
         self.assertEqual(detail, "daemon not running")
 
+    def test_no_such_service_est_un_absent(self):
+        """Compose récent refuse les services inconnus : c'est un ABSENT.
+
+        Le mapper en UNAVAILABLE criait DOCKER INDISPONIBLE à tort sur une
+        stack qui tourne — docker fonctionne, le service n'existe juste
+        pas (constaté le 2026-11-26 sur la stack du poste
+        d'opencode-boilersuit)."""
+        self._with_stack()
+        (state, detail), _ = self._run_state(
+            _result(rc=1, err="no such service: app"))
+        self.assertEqual(state, appstate.ABSENT)
+        self.assertIn("aucun service app", detail)
+
     def test_en_marche(self):
         self._with_stack()
         (state, detail), _ = self._run_state(_result(out="abc123\n"))
