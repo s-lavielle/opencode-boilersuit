@@ -1389,6 +1389,23 @@ fonctionne alors en mode dégradé (git, fichiers, verrou d'essai), sans
 exécution dans `app`. Hors terminal interactif, l'avertissement est
 affiché sans question.
 
+Par convention, le conteneur applicatif est le **service Compose `app`** de
+la stack du projet, et les commandes s'y exécutent avec l'utilisateur
+`app`. Un projet dont la stack nomme autrement son service (ou son
+utilisateur d'exécution) le déclare dans ses settings, sans toucher à son
+Compose :
+
+```yaml
+app_container:
+  service: "skill-distiller"   # défaut : app
+  user: "1000"                 # défaut : app (nom ou UID)
+```
+
+Les valeurs sont propagées vers les runners par `.env.d/<id>.env` (clés
+`APP_SERVICE` / `APP_USER`, réécrites à chaque commande CLI) : détection
+(`docker compose ps`), exécution (`docker exec -u`), affichages `status` /
+`diagnose` et message de mode dégradé suivent alors le service déclaré.
+
 ---
 
 # Plusieurs projets simultanément
@@ -1833,6 +1850,9 @@ Chaque instance OpenCode peut disposer d'un settings du projet structuré
 - intervenants ;
 - conventions techniques (branche de travail, branches principales et leur
   contexte d'utilisation) ;
+- conteneur applicatif (`app_container` : service Compose exécuté par le
+  runner et utilisateur d'exécution, défaut `app` / `app` — à déclarer
+  seulement si la stack du projet nomme autrement son service) ;
 - suivi des tickets (tags du board, dans l'ordre d'avancement).
 
 Le suivi des tickets est **strictement optionnel** : sans la liste

@@ -101,12 +101,24 @@ Chaque runner est un processus de l'hôte, lancé et arrêté par la CLI :
   conteneur vivant, socket à recréer : amélioration connue, non
   bloquante.
 
-### Le conteneur `app` : mode nominal et mode dégradé
+### Le conteneur applicatif (`app`) : mode nominal et mode dégradé
 
 Le conteneur `app` (service de la stack du projet géré) est le **mode
 nominal**. Son absence ne bloque jamais rien : le poste fonctionne alors
 en **mode dégradé** — git, fichiers et verrou d'essai restent
 utilisables, seules les exécutions dans `app` manquent.
+
+**Service et utilisateur paramétrables** (2026-11-26) : `app` est une
+convention, pas une contrainte. Un projet dont la stack nomme autrement
+son service Compose (cas skill-distiller, service `skill-distiller`) ou
+son utilisateur d'exécution le déclare dans ses settings — fragment
+`app-container` (socle), section `app_container: {service, user}` — et
+`write_env` propage les valeurs dans `.env.d/<id>.env` (clés
+`APP_SERVICE` / `APP_USER`, défauts `app` / `app`). Le runner les lit
+via `projects.project_env` (pas de YAML côté runner) : détection
+(`appstate.service_name`), exécution (`appstate.exec_user`, `docker
+exec -u`), webtest (`cache_clear`) et affichages suivent le service
+déclaré.
 
 L'état est détecté par `project-runner/src/appstate.py`, source unique
 partagée par le runner (`run`, `webtest status`) et la CLI (`start`,
@@ -120,7 +132,7 @@ hostcheck) :
 - `run()` renvoie un message dégradé : état, ce qui reste possible, et
   `docker compose up -d app` à faire exécuter par **l'utilisateur** —
   l'agent ne modifie jamais les fichiers de la stack du projet ;
-- `webtest status` affiche « Conteneur app : … » (lecture seule) ;
+- `webtest status` affiche « Conteneur <service> : … » (lecture seule) ;
 - `boilersuit start` signale l'absence et demande « Continuer quand
   même ? [O/n] » (défaut oui ; hors TTY, simple avertissement) ;
 - `status` et `diagnose` affichent l'état ; `diagnose` compte l'absence
