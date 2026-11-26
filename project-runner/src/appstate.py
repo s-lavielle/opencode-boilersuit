@@ -64,6 +64,27 @@ def exec_user(repo: Path) -> str:
     return value or DEFAULT_USER
 
 
+def compose_env_args(repo: Path) -> list[str]:
+    """Arguments `--env-file` de Compose pour l'interpolation des variables.
+
+    Compose interpole avec le `.env` à la racine du projet ; la stack du
+    poste de travail n'en a pas — ses variables vivent dans
+    `.env.d/<id>.env`, que le lanceur bash source avant d'appeler Compose.
+    Sans ce repli, la sonde casse sur une erreur d'interpolation
+    (`invalid spec: ... empty section between colons`) et affiche
+    DOCKER INDISPONIBLE au lieu de l'état réel de la stack.
+
+    Un `.env` à la racine fait foi (interpolation autonome du projet) :
+    `--env-file` le remplacerait, on ne le passe alors pas.
+    """
+    if (repo / ".env").is_file():
+        return []
+
+    env_file = projects.find_env_file(repo)
+
+    return ["--env-file", str(env_file)] if env_file else []
+
+
 def has_compose_file(repo: Path) -> bool:
     """True si la stack Compose du projet est déclarée dans `repo`."""
     return any((repo / name).is_file() for name in COMPOSE_FILES)
@@ -87,7 +108,7 @@ def app_container_state(repo: Path) -> tuple[str, str]:
 
     try:
         running = subprocess.run(
-            ["docker", "compose", "ps", "-q", service],
+            ["docker", "compose", *compose_env_args(repo), "ps", "-q", service],
             cwd=repo,
             capture_output=True,
             text=True,
@@ -111,7 +132,7 @@ def app_container_state(repo: Path) -> tuple[str, str]:
     # « service absent » avec la liste tous états confondus.
     try:
         all_states = subprocess.run(
-            ["docker", "compose", "ps", "-a", "-q", service],
+            ["docker", "compose", *compose_env_args(repo), "ps", "-a", "-q", service],
             cwd=repo,
             capture_output=True,
             text=True,

@@ -170,6 +170,15 @@ def cmd_restart(project_dir: Path) -> int:
         info("Utilisation de start à la place...")
         return cmd_start(project_dir)
 
+    # Les runners sont recyclés : restart doit leur faire prendre le code
+    # courant du checkout. Sans arrêt préalable, start_runner les trouve
+    # « déjà démarrés » et conserve l'ancien processus en mémoire — friction
+    # du 2026-11-26 : après le merge du conteneur applicatif paramétrable,
+    # le runner de skill-distiller visait encore le service `app` codé en
+    # dur, deux boucles de diagnostic perdues. Voir test de non-régression.
+    stop_runner(inst)
+    stop_host_runner(inst)
+
     # Le runner n'existe que si son module est actif (comme dans start :
     # le socket doit exister avant le montage Compose).
     if "project-runner" in active_module_names(inst):
