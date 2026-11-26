@@ -165,5 +165,77 @@ class AppDegradedPromptTest(unittest.TestCase):
         self.assertTrue(result)
 
 
+class RestartRunnerRecycleTest(unittest.TestCase):
+    """`restart` recycle les runners MCP : arrêt puis démarrage.
+
+    Pourquoi : sans arrêt préalable, `start_runner` trouve les relais
+    « déjà démarrés » et conserve l'ancien processus en mémoire — après un
+    changement de code des runners, `restart` gardait donc le code périmé
+    (friction du 2026-11-26 : le runner de skill-distiller visait encore
+    le service `app` codé en dur après le merge du conteneur applicatif
+    paramétrable, deux boucles de diagnostic perdues).
+    """
+
+    def _restart(self):
+        calls = []
+        fake_compose = mock.Mock()
+        fake_compose.service_exists.return_value = True
+        fake_compose.up.return_value = mock.Mock(returncode=0)
+
+        def record(name, result=True):
+            def _call(_inst):
+                calls.append(name)
+                return result
+            return _call
+
+        with mock.patch.object(lifecycle, "write_env", return_value=mock.Mock()):
+            with mock.patch.object(lifecycle, "sync_common_config"):
+                with mock.patch.object(lifecycle, "init_project_settings"):
+                    with mock.patch.object(lifecycle, "show_settings_state"):
+                        with mock.patch.object(lifecycle, "sync_agent_settings"):
+                            with mock.patch.object(
+                                lifecycle, "compose_for",
+                                return_value=fake_compose,
+                            ):
+                                with mock.patch.object(
+                                    lifecycle, "active_module_names",
+                                    return_value={"project-runner", "host-runner"},
+                                ):
+                                    with mock.patch.object(
+                                        lifecycle, "stop_runner",
+                                        record("stop_runner"),
+                                    ):
+                                        with mock.patch.object(
+                                            lifecycle, "stop_host_runner",
+                                            record("stop_host_runner"),
+                                        ):
+                                            with mock.patch.object(
+                                                lifecycle, "start_runner",
+                                                record("start_runner"),
+                                            ):
+                                                with mock.patch.object(
+                                                    lifecycle, "start_host_runner",
+                                                    record("start_host_runner"),
+                                                ):
+                                                    with mock.patch.object(
+                                                        lifecycle, "wait_for_server",
+                                                        return_value=True,
+                                                    ):
+                                                        with mock.patch.object(
+                                                            lifecycle, "check_modules",
+                                                            return_value=False,
+                                                        ):
+                                                            with redirect_stdout(io.StringIO()):
+                                                                result = lifecycle.cmd_restart(Path("/projet"))
+        return result, calls
+
+    def test_runners_arretes_puis_redemarres(self):
+        result, calls = self._restart()
+        self.assertEqual(result, 0)
+        self.assertEqual(
+            calls,
+            ["stop_runner", "stop_host_runner", "start_runner", "start_host_runner"])
+
+
 if __name__ == "__main__":
     unittest.main()
