@@ -10,7 +10,7 @@
 #   description : courte, affichée dans la question d'ouverture ;
 #   default     : true = socle (profil toujours disponible) ;
 #   includes    : assets du profil, listes en forme bloc
-#                 (clés : modules, skills, rules, contexts).
+#                 (clés : modules, skills, rules, settings).
 #
 # Vérification : ./boilersuit profile list
 profiles:
@@ -74,3 +74,14 @@ profiles:
         - github
       rules:
         - perimetre-projet
+  revue:
+    description: "Revue de code : retours compacts, suggestifs et bienveillants."
+    includes:
+      modules:
+        - gitlab
+      rules:
+        - revue-code
+        - style-doc
+        - choix-outils
+      settings:
+        - git-base
