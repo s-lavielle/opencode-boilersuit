@@ -306,6 +306,7 @@ rules/
 ├── outils-inhabituels.md documentation des outils inhabituels (fiches)
 ├── entretien-guides.md   entretien des guides (mise à jour, élagage)
 ├── commits.md            validation des commits (découpage, contenu)
+├── revue-code.md         revue de code (retours compacts, suggestifs)
 ├── style-doc.md          style et lisibilité des contenus documentaires
 ├── pourquoi.md           documentation du pourquoi (commits, tests, incidents)
 ├── frictions.md          frictions de session (capture, promotion)
@@ -322,6 +323,7 @@ retiré à la copie) :
 ---
 description: Contexte projet (project-settings.yaml)
 default: true            # socle (installée d'office) ou optionnelle
+bundle: false            # true : assemblée dans le noyau AGENTS.md (toujours chargée)
 depends:                 # vocabulaire unifié (voir « Dépendances »)
   modules:
     - project-runner
@@ -777,6 +779,10 @@ profiles:
   Les dépendances transitives de ces assets sont tirées
   automatiquement ; un asset listé absent des catalogues est
   signalé « inconnu ».
+
+Le catalogue en ligne compte les profils `preparation-projet`,
+`developpement`, `accessibilite`, `gestion-projet` et `revue` ;
+`boilersuit profile list` donne, pour chacun, sa charge détaillée.
 
 ## Disponibilité par projet
 
