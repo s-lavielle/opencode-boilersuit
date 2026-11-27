@@ -11,6 +11,7 @@ import instance.settings as settings_mod  # noqa: E402
 import instance.identity as identity  # noqa: E402
 import instance.ports as ports_mod  # noqa: E402
 import instance.envfile as envfile_mod  # noqa: E402
+import common.paths as paths_mod  # noqa: E402
 
 
 class IdentityTest(unittest.TestCase):
@@ -152,6 +153,45 @@ class AppContainerEnvTest(unittest.TestCase):
         values = envfile_mod.read_env_file(inst.env_file)
         self.assertEqual(values["APP_SERVICE"], "app")
         self.assertEqual(values["APP_USER"], "app")
+
+
+class SkillDistillerPortEnvTest(unittest.TestCase):
+    """Clé de port du sidecar skill-distiller dans `.env.d` (2026-11-27).
+
+    Pourquoi : le module skill-distiller publie son sidecar MCP sur
+    127.0.0.1 ; le port doit être unique par instance (deux instances
+    avec le module actif ne doivent pas collisionner) et connu de
+    l'instance elle-même (interpolation `{env:…}` du mcp.jsonc). Le
+    fichier d'env, réécrit à chaque commande, est le seul endroit où
+    cette valeur dérivée peut vivre — une valeur ajoutée à la main y
+    serait effacée. Test de non-régression : la clé disparaissant du
+    fichier, le sidecar démarre sur un port absent de la config et le
+    MCP reste injoignable.
+    """
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.addCleanup(setattr, identity, "HOME_BASE", identity.HOME_BASE)
+        self.addCleanup(setattr, identity, "ENV_DIR", identity.ENV_DIR)
+        self.addCleanup(setattr, envfile_mod, "ENV_DIR", envfile_mod.ENV_DIR)
+        self.addCleanup(setattr, envfile_mod, "HOME_BASE", envfile_mod.HOME_BASE)
+        self.addCleanup(setattr, ports_mod, "PORTS_FILE", ports_mod.PORTS_FILE)
+        base = Path(self.tmp.name)
+        identity.HOME_BASE = base / "homes"
+        identity.ENV_DIR = base / "env.d"
+        envfile_mod.HOME_BASE = base / "homes"
+        envfile_mod.ENV_DIR = base / "env.d"
+        ports_mod.PORTS_FILE = base / "homes" / ".ports"
+        self.project = base / "projet"
+        self.project.mkdir()
+
+    def test_cle_derivee_du_port_d_instance(self):
+        inst = envfile_mod.write_env(self.project)
+        values = envfile_mod.read_env_file(inst.env_file)
+        self.assertEqual(
+            values["SKILL_DISTILLER_MCP_PORT"],
+            str(inst.port + paths_mod.SKILL_DISTILLER_PORT_OFFSET))
 
 
 class ValidateContextReportTest(unittest.TestCase):

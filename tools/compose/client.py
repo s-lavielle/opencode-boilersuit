@@ -98,10 +98,14 @@ class Compose:
     # --- cycle de vie ---
 
     def up(self) -> subprocess.CompletedProcess:
-        return self.run("up", "-d", SERVICE)
+        # Tous les services du projet (opencode + sidecars de modules) :
+        # un sidecar déclaré par un fragment doit démarrer avec l'instance.
+        return self.run("up", "-d")
 
-    def stop_service(self) -> subprocess.CompletedProcess:
-        return self.run("stop", SERVICE)
+    def stop_all(self) -> subprocess.CompletedProcess:
+        # Idem à l'arrêt : un sidecar ne doit jamais survivre au stop —
+        # il garderait son port d'instance occupé.
+        return self.run("stop")
 
     def down(self) -> subprocess.CompletedProcess:
         return self.run("down")

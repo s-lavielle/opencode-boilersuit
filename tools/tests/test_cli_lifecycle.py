@@ -191,7 +191,7 @@ class RestartRunnerRecycleTest(unittest.TestCase):
                 return mock.Mock(returncode=0)
             return _call
 
-        fake_compose.stop_service = record_compose("stop_service")
+        fake_compose.stop_all = record_compose("stop_all")
         fake_compose.up = record_compose("up")
 
         def record(name, result=True):
@@ -246,7 +246,7 @@ class RestartRunnerRecycleTest(unittest.TestCase):
         self.assertEqual(result, 0)
         self.assertEqual(
             calls,
-            ["stop_runner", "stop_host_runner", "stop_service",
+            ["stop_runner", "stop_host_runner", "stop_all",
              "start_runner", "start_host_runner", "up"])
 
 

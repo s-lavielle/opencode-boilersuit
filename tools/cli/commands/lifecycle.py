@@ -139,18 +139,20 @@ def cmd_stop(project_dir: Path) -> int:
     inst = write_env(project_dir)
     compose = compose_for(inst)
 
-    if compose.service_running():
+    running = compose.service_running()
+    if running:
         info("Arrêt du conteneur OpenCode...")
-        result = compose.stop_service()
-        if result.returncode != 0:
-            return result.returncode
-        stop_runner(inst)
-        stop_host_runner(inst)
-        success("Conteneur arrêté.")
     else:
-        stop_runner(inst)
-        stop_host_runner(inst)
         info("Le conteneur est déjà arrêté.")
+    # stop_all couvre opencode et les sidecars de modules : un sidecar ne
+    # doit jamais survivre au stop — il garderait son port d'instance.
+    result = compose.stop_all()
+    if result.returncode != 0:
+        return result.returncode
+    stop_runner(inst)
+    stop_host_runner(inst)
+    if running:
+        success("Conteneur arrêté.")
     return 0
 
 
@@ -189,7 +191,7 @@ def cmd_restart(project_dir: Path) -> int:
     # doit exister avant le montage : d'où l'ordre arrêt du service →
     # (re)démarrage des runners → up.
     info("Redémarrage du conteneur OpenCode...")
-    result = compose.stop_service()
+    result = compose.stop_all()
     if result.returncode != 0:
         return result.returncode
 
