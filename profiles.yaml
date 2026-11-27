@@ -79,8 +79,9 @@ profiles:
     includes:
       modules:
         - gitlab
-      rules:
+      skills:
         - revue-code
+      rules:
         - style-doc
         - choix-outils
       settings:

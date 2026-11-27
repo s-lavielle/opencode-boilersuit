@@ -306,7 +306,6 @@ rules/
 ├── outils-inhabituels.md documentation des outils inhabituels (fiches)
 ├── entretien-guides.md   entretien des guides (mise à jour, élagage)
 ├── commits.md            validation des commits (découpage, contenu)
-├── revue-code.md         revue de code (retours compacts, suggestifs)
 ├── style-doc.md          style et lisibilité des contenus documentaires
 ├── pourquoi.md           documentation du pourquoi (commits, tests, incidents)
 ├── frictions.md          frictions de session (capture, promotion)

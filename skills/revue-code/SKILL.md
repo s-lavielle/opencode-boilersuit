@@ -1,7 +1,6 @@
 ---
-description: "Revue de code : retours compacts, suggestifs et bienveillants — signaler une piste, pas imposer une correction."
-default: true
-bundle: false
+name: revue-code
+description: Revue de code : retours compacts, suggestifs et bienveillants — signaler une piste, pas imposer une correction. À utiliser quand tu rédiges des retours de revue (merge requests, contributions).
 ---
 
 # Revue de code
@@ -9,7 +8,7 @@ bundle: false
 Conduite de la revue de code (merge requests, contributions) : signaler,
 suggérer, laisser l'implémentation à son auteur.
 
-## Règle
+## Conduite
 
 Une remarque de revue **signale un problème et donne une piste** — elle
 n'impose pas la correction : l'implémentation appartient à la personne qui
