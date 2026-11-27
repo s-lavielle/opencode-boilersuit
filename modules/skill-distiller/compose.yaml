@@ -1,0 +1,46 @@
+# Fragment Compose du module skill-distiller — fusionné par `boilersuit`
+# (docker compose -f compose.yaml -f modules/skill-distiller/compose.yaml).
+#
+# Topologie service : la façade MCP tourne dans un sidecar qui consomme
+# l'image GHCR amont (Python et CLI embarqués là-bas) — l'image OpenCode
+# reste sans Python ni code skill-distiller. Le projet cible est monté
+# en /work, racine attendue par la CLI.
+#
+# Le sidecar publie son endpoint sur le port d'instance
+# (SKILL_DISTILLER_MCP_PORT, écrit dans .env.d/<id>.env par write_env) :
+# unique par instance, en boucle locale uniquement — deux instances avec
+# le module actif coexistent sans collision. Le conteneur OpenCode
+# étant en network_mode: host, il atteint ce port en 127.0.0.1.
+services:
+  skill-distiller-mcp:
+    image: ghcr.io/s-lavielle/skill-distiller:sha-542a35f
+    command: ["mcp", "--http", "0.0.0.0:8080"]
+    working_dir: /work
+    volumes:
+      - ${OPENCODE_PROJECT}:/work
+    ports:
+      - "127.0.0.1:${SKILL_DISTILLER_MCP_PORT}:8080"
+    # Jeton Bearer (SKILL_DISTILLER_MCP_TOKEN) : avec la variable, le
+    # service refuse toute requête /mcp sans `Authorization: Bearer
+    # <jeton>` ; sans elle, il reste ouvert (boucle locale uniquement).
+    # Fourni par le fichier hôte ~/.config/opencode/skill-distiller-mcp.env
+    # (comme gitlab-mcp.env) — jamais dans un fichier versionné. Le module
+    # le déclare en prérequis : son absence est signalée au diagnostic,
+    # pas bloquante. `required: false` laisse aussi les commandes de
+    # consultation (status, list…) fonctionner sans ce fichier.
+    env_file:
+      - path: ${HOME}/.config/opencode/skill-distiller-mcp.env
+        required: false
+    restart: unless-stopped
+
+  opencode:
+    # Le port du sidecar doit être connu de l'instance elle-même :
+    # le mcp.jsonc du module l'interpolate par {env:SKILL_DISTILLER_MCP_PORT}.
+    # Le jeton, lui, arrive par le env_file ci-dessous (environment:
+    # l'écraserait par la valeur interpolée, absente de l'environnement
+    # Compose) et sert d'en-tête Authorization côté client MCP.
+    environment:
+      SKILL_DISTILLER_MCP_PORT: "${SKILL_DISTILLER_MCP_PORT}"
+    env_file:
+      - path: ${HOME}/.config/opencode/skill-distiller-mcp.env
+        required: false

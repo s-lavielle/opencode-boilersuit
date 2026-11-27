@@ -3,25 +3,51 @@
 #
 # Contrat : exécuté dans le conteneur OpenCode par `opencode-project
 # diagnose` (sh -s, entrée standard) ; l'environnement du service est
-# disponible. Aucun secret à vérifier : le module n'en consomme pas.
+# disponible, dont SKILL_DISTILLER_MCP_PORT (port du sidecar, interpolé
+# dans mcp.jsonc) et SKILL_DISTILLER_MCP_TOKEN (jeton Bearer).
+#
+# Le sidecar est atteignable en 127.0.0.1 : le conteneur OpenCode tourne
+# en network_mode: host et le port est publié en boucle locale.
 set -u
 
-if ! command -v python3 >/dev/null 2>&1; then
-    echo "PROBLEME python3 absent du conteneur (installé par le module au build)" >&2
-    echo "Relancez un build avec le module actif : ./boilersuit build <projet>" >&2
+if [ -z "${SKILL_DISTILLER_MCP_PORT:-}" ]; then
+    echo "PROBLEME variable SKILL_DISTILLER_MCP_PORT absente du conteneur" >&2
+    echo "Le fragment compose du module n'est pas appliqué : redémarrez l'instance." >&2
     exit 1
 fi
 
-if ! skill-distiller --help >/dev/null 2>&1; then
-    echo "PROBLEME CLI skill-distiller inutilisable (/opt/skill-distiller)" >&2
-    echo "Relancez un build avec le module actif : ./boilersuit build <projet>" >&2
+BASE="http://127.0.0.1:${SKILL_DISTILLER_MCP_PORT}"
+
+# 1. Sonde de disponibilité (GET /health, volontairement hors jeton).
+code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "${BASE}/health")"
+if [ "$code" != "200" ]; then
+    echo "PROBLEME sidecar skill-distiller injoignable sur ${BASE} (HTTP ${code})" >&2
+    echo "Le service Compose skill-distiller-mcp est-il démarré ?" >&2
     exit 1
 fi
 
-if ! python3 -c "import sys; sys.path.insert(0, '/opt/skill-distiller/src'); import mcp_server" 2>/dev/null; then
-    echo "PROBLEME façade MCP skill-distiller inimportable (src/mcp_server.py)" >&2
+# 2. Le jeton doit être accepté par /mcp (initialize sans en-tête = 401
+# quand le jeton est configuré ; avec = 200).
+code_avec="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 \
+    -X POST "${BASE}/mcp" \
+    -H "Content-Type: application/json" \
+    ${SKILL_DISTILLER_MCP_TOKEN:+-H "Authorization: Bearer ${SKILL_DISTILLER_MCP_TOKEN}"} \
+    -d '{"jsonrpc":"2.0","id":1,"method":"ping"}')"
+
+if [ "$code_avec" != "200" ]; then
+    echo "PROBLEME requête /mcp refusée (HTTP ${code_avec})" >&2
+    if [ -z "${SKILL_DISTILLER_MCP_TOKEN:-}" ]; then
+        echo "Aucun jeton côté client : le service exige-t-il SKILL_DISTILLER_MCP_TOKEN ?" >&2
+    else
+        echo "Le jeton du conteneur ne correspond pas à celui du sidecar :" >&2
+        echo "  ~/.config/opencode/skill-distiller-mcp.env (SKILL_DISTILLER_MCP_TOKEN)" >&2
+    fi
     exit 1
 fi
 
-echo "skill-distiller opérationnel (CLI + façade MCP, python3 $(python3 --version 2>&1))"
+if [ -z "${SKILL_DISTILLER_MCP_TOKEN:-}" ]; then
+    echo "skill-distiller opérationnel (${BASE}) — sans jeton (service ouvert)"
+else
+    echo "skill-distiller opérationnel (${BASE}) — jeton Bearer accepté"
+fi
 exit 0

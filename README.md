@@ -433,6 +433,7 @@ modules/
 ├── mail-mini/           image : imap-mini-mcp compilé au build (jamais d'envoi)
 ├── penpot/              sans image (MCP distant officiel, clé MCP)
 ├── playwright/          image + fragment X11/seccomp
+├── skill-distiller/     sans image (sidecar image GHCR épinglée, port d'instance)
 ├── project-runner/      fragment socket + règles worktrees
 └── host-runner/         fragment socket + règles d'usage (alias hôtes)
 ```

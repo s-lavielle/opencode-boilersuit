@@ -31,8 +31,9 @@ sans autre mémoire. L'agent peut garder des copies de travail chez lui
 
 ## Repli
 
-La CLI directe reste possible depuis le conteneur applicatif
-(`skill-distiller <init|check|diff|new> <sujet>` — même sémantique) :
-elle lit et écrit les artefacts en fichiers (`threads/<sujet>/`). Le MCP
-reste la voie nominale : c'est lui qui distribue le workflow et les
-garde-fous.
+La CLI directe reste possible **dans le sidecar**
+(`docker compose exec skill-distiller-mcp skill-distiller <init|check|
+diff|new> <sujet>` — même sémantique) : elle lit et écrit les artefacts
+en fichiers (`threads/<sujet>/`), visibles dans le projet monté en
+`/work`. Le MCP reste la voie nominale : c'est lui qui distribue le
+workflow et les garde-fous.

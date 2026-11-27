@@ -2,9 +2,11 @@
 id: skill-distiller
 description: Synthèse de skills auditable par distillation de sources (CLI skill-distiller + façade MCP)
 requires:
-  binaries:
-    - python3
-image: image/install.sh
+  env:
+    - SKILL_DISTILLER_MCP_TOKEN
+  host_files:
+    - ~/.config/opencode/skill-distiller-mcp.env
+compose: compose.yaml
 mcp: mcp.jsonc
 rules:
   - rules/usage.md

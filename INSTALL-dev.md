@@ -84,6 +84,7 @@ l'image (`./boilersuit build <projet>`) et passe par un commit.
 | `github` | `VERSION` + `SHA256` | `github-mcp-server` (empreinte = fichier checksums de la release) |
 | `gortex` | `GORTEX_VERSION` (+ checksums de la release) | graphe de code du dépôt |
 | `penpot`, `thunderbird`, `project-runner`, `host-runner` | — | rien : MCP distant, binaire monté depuis l'hôte, fragments et règles |
+| `skill-distiller` | tag SHA de l'image GHCR dans `compose.yaml` | rien dans notre image : sidecar autonome (`ghcr.io/s-lavielle/skill-distiller`) |
 
 Le build arg `MODULES` du Dockerfile n'exécute les scripts que des
 modules **actifs** (`boilersuit build`) ; lancé à la main

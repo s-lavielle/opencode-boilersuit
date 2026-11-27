@@ -9,7 +9,8 @@ est tracée à une source ou à un choix explicite de l'utilisateur
 (*auditable skill synthesis*).
 
 ```text
-OpenCode ──stdio──▶ skill-distiller (MCP) ──▶ lots threads/<sujet>/
+OpenCode ──HTTP 127.0.0.1:<port>──▶ skill-distiller-mcp (sidecar)
+                                     image GHCR amont, projet en /work
 ```
 
 Sept outils : `skill_distiller_init` / `_check` / `_diff` / `_new`
@@ -19,23 +20,45 @@ résultats par étiquette). Le workflow (SKILL.md + templates/) est servi
 par le serveur lui-même au format Agent Skills
 (`skill://skill-distiller/…`) : il est versionné avec l'outil.
 
+## Topologie
+
+La façade MCP tourne dans un **sidecar Compose** qui consomme l'image
+GHCR amont (`ghcr.io/s-lavielle/skill-distiller`) : Python et la CLI
+vivent chez l'amont, l'image OpenCode reste sans Python ni code
+skill-distiller. Le projet cible est monté en `/work` (racine attendue
+par la CLI) ; le lot (`threads/<sujet>/`, jamais versionné) y vit.
+
+Le sidecar publie son endpoint sur le **port d'instance**
+(`SKILL_DISTILLER_MCP_PORT`, écrit dans `.env.d/<id>.env`) : unique par
+instance, en boucle locale uniquement — deux instances avec le module
+actif coexistent sans collision.
+
 ## Prérequis
 
-Aucun secret, aucun montage Compose : le projet cible est le workspace
-courant. `python3` est installé dans l'image par le module.
+Un fichier hôte `~/.config/opencode/skill-distiller-mcp.env` portant le
+jeton Bearer (comme `gitlab-mcp.env`) :
+
+```
+SKILL_DISTILLER_MCP_TOKEN=<jeton aléatoire>
+```
+
+Avec la variable, le service refuse toute requête `/mcp` sans
+`Authorization: Bearer <jeton>` ; sans elle, il reste ouvert (boucle
+locale uniquement). Ne jamais écrire le jeton dans un fichier versionné.
 
 ## Activation
 
 ```bash
 ./boilersuit asset enable <projet> skill-distiller --type module
-./boilersuit build <projet> && ./boilersuit restart <projet>
+./boilersuit restart <projet>
 ```
+
+Pas de build : le sidecar tire son image GHCR au premier démarrage.
 
 ## Vérification
 
-`check.sh` (diagnostic `./boilersuit diagnose <projet>`) : CLI
-opérationnelle et façade MCP importable. La liste des outils doit
-apparaître avec `./boilersuit status <projet>`.
+`check.sh` (diagnostic `./boilersuit diagnose <projet>`) : sidecar
+joignable (`GET /health`), jeton accepté par `/mcp`.
 
 ## Désactivation
 
@@ -44,12 +67,11 @@ apparaître avec `./boilersuit status <projet>`.
 ./boilersuit restart <projet>
 ```
 
-## Version épinglée
+## Image et version épinglée
 
-Installé **automatiquement** dans l'image au build
-(`image/install.sh`, `COMMIT` épinglé — le dépôt n'a pas de release, git
-vérifie l'intégrité de l'objet). Toute mise à jour change `COMMIT` et
-passe par un commit. Mise à jour de la version épinglée :
+L'image du sidecar est **épinglée par son tag SHA**
+(`sha-542a35f` dans `compose.yaml`) — la mettre à jour est une décision
+explicite, jamais `latest`. Mise à jour de la version épinglée :
 [INSTALL-dev.md](../../INSTALL-dev.md).
 
 ## Règles de session
