@@ -1,0 +1,32 @@
+{
+  // skill-distiller — synthèse de skills auditable (« auditable skill
+  // synthesis ») : création de skills par distillation de sources
+  // (skills existants, documentations, articles) — jamais de copie.
+  //
+  // La façade MCP est installée dans l'image par image/install.sh
+  // (commit épinglé, Python 3 sans dépendance) et sert :
+  // - les commandes de workflow : skill_distiller_init / _check /
+  //   _diff / _new (mêmes sémantiques que la CLI) ;
+  // - le contenu du lot : skill_distiller_state / _read / _write ;
+  // - le skill lui-même (SKILL.md + templates/) au format Agent Skills
+  //   (skill://skill-distiller/…), versionné avec l'outil.
+  //
+  // Mode nominal « pur MCP » : l'agent rend chaque résultat par
+  // skill_distiller_write avec une étiquette sémantique (fiche,
+  // synthese-brute, reconciliation, amendements, skill-final,
+  // source:<id>/…, cycle:<date>:…) — c'est skill-distiller qui range.
+  // Le lot (threads/<sujet>/, jamais versionné) est la mémoire de
+  // l'outil : une session peut disparaître, une autre reprend par
+  // skill_distiller_state.
+  //
+  // Le projet cible est le workspace courant (le projet monté dans le
+  // conteneur) : pas de montage Compose dédié, pas de secret.
+  "skill-distiller": {
+    "type": "local",
+    "command": [
+      "python3",
+      "/opt/skill-distiller/bin/skill-distiller",
+      "mcp"
+    ]
+  }
+}
