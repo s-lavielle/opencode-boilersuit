@@ -4,6 +4,19 @@
 > revient devient une proposition de règle, de test ou de check — un
 > principe général n'est écrit qu'après ratification.
 
+## Pluriel « settingss » dans `profile info` (cosmétique)
+
+**Constaté** : 2026-11-27 (session règle `revue-code`, vérifications du
+profil `revue`).
+
+La sortie « tire aussi (dépendances) » de `profile info` pluralise le
+nom de type en lui ajoutant un `s` (`tools/profile_config/cli.py`,
+`{kind}s`) : le type `settings` s'affiche « settingss ». **Sans effet
+fonctionnel** : lecture, fermeture de dépendances et synchro conformes
+(vérifiées sur le profil `revue`). **Correctif possible** : libellé par
+type (comme `fmt`) plutôt que `{kind}s` — à joindre au prochain passage
+sur `profile_config`.
+
 ## Renommage en masse : les casses silencieuses (doc-gap)
 
 **Constaté** : 2026-11-25 (renommage « contexte projet » → « settings »,
@@ -40,6 +53,17 @@ de renommage** (anciens noms actifs + suite rejouée avec `jsonschema`)
 — **ratifiée le 2026-11-25** et implémentée :
   `tools/tests/test_rename_guard.py` (balayage des anciens noms + mode
   strict `STRICT_TESTS=1`).
+
+**Second cas, 2026-11-27** (session règle `revue-code`) : deux fiches de
+knowledge parlaient encore la clé à l'ancien nom — `depends.contexts`
+(`systeme-dependances.md`) et `includes.contexts` (`profils-session.md`)
+— alors que les catalogues et le parseur utilisent `settings`. La garde
+ne les voyait pas : `LEGACY_TOKENS` vise les formes en pointé
+(`depends.contexts`, `includes.contexts`) mais pas la clé nue
+`contexts` en prose ni en exemple YAML. Fiches corrigées ;
+**promotion candidate** : enrichir `LEGACY_TOKENS` des formes nues
+(`contexts:` en exemple, `` `contexts` `` en prose) — proposition, à
+ratifier.
 
 ## Documentation : composants listés sans leur localisation (doc-gap)
 

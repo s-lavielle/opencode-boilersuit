@@ -8,7 +8,8 @@
 > disponibles ; 2026-11-20 — reprise de session : état du profil,
 > clause anti re-demande, limites connues. Mise à jour : 2026-11-26 —
 > charge du plugin : périmètre livré et avertissement « contenu
-> introuvable ».
+> introuvable ». Mise à jour : 2026-11-27 — clés `includes` (`settings`,
+> et non `contexts` — suivi du renommage).
 
 ## En bref
 
@@ -28,7 +29,7 @@ des outils MCP des modules absents.
 - `profiles.yaml` par source (racine du dépôt, `entreprise/`), un nom
   unique entre les sources. Clés d'un profil : `description`, `default`
   (socle : toujours disponible), `includes` (assets du profil,
-  clés `modules` / `skills` / `rules` / `contexts` et `capabilities`,
+  clés `modules` / `skills` / `rules` / `settings` et `capabilities`,
   listes en forme bloc). Les modules se désignent par **compétence**
   (`capabilities : [forge]`) ; un nom de module direct reste lu, mais
   est signalé « à migrer » (voir `systeme-dependances.md`).

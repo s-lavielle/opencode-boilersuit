@@ -11,12 +11,13 @@
 > (`common/prompt.py`), migration du pré-check prévue. Mise à jour :
 > 2026-11-24 — la conception « dépendances par capacité » est remplacée
 > par le modèle « compétences ». Mise à jour : 2026-11-25 — modèle
-> « compétences » implémenté.
+> « compétences » implémenté. Mise à jour : 2026-11-27 — clé
+> `depends.settings` (ex-`contexts`, suivi du renommage).
 
 ## En bref
 
 Un seul moteur de dépendances sert aux quatre catalogues. Vocabulaire
-unifié `depends` (modules, skills, rules, contexts), couches
+unifié `depends` (modules, skills, rules, settings), couches
 `contexte <- module <- skill <- règle`, sémantique `--cascade`
 symétrique pour `enable`/`disable`, états voulu/actif/installé, file
 d'attente « en attente » réévaluée à chaque synchro. Les **compétences**
@@ -36,7 +37,7 @@ depends:         # dépendances entre assets
   skills:        #   vide plutôt que []
   capabilities:  # compétences demandées (un fournisseur actif suffit)
     - mailer
-  contexts:      # fragments de schéma exploités (tous types)
+  settings:      # fragments de schéma exploités (tous types)
     - git-base
 requires:        # prérequis environnement (modules) : env,
   env:           #   host_files, binaries — jamais des dépendances
