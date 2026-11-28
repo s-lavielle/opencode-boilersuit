@@ -216,3 +216,10 @@ OpenCode rechargera `instructions`.
   (`deps.apply.Snapshot`) quand ils veulent maîtriser les états, ou
   passent par `load_snapshot` pour les tests d'intégration avec de
   vrais catalogues factices.
+- **Les plugins TypeScript (`plugins/`) ne sont pas couverts** par cette
+  suite (pas de harnais TS dans le dépôt). Valider leur logique passe
+  par un smoke test qui en extrait les fonctions pures (découpe de la
+  source, `new Function`) et les exerce avec `node`, puis par une
+  vérification en session réelle. Motif : la logique de masquage du
+  plugin `profiles` a ainsi pu être testée sans harnais (2026-11-28) —
+  un correctif non testé y serait passé inaperçu.

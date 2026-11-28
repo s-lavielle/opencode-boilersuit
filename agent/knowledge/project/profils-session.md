@@ -9,7 +9,8 @@
 > clause anti re-demande, limites connues. Mise à jour : 2026-11-26 —
 > charge du plugin : périmètre livré et avertissement « contenu
 > introuvable ». Mise à jour : 2026-11-27 — clés `includes` (`settings`,
-> et non `contexts` — suivi du renommage).
+> et non `contexts` — suivi du renommage). Mise à jour : 2026-11-28 —
+> masquage des blocs `<mcp_instructions>` (fuite observée en session).
 
 ## En bref
 
@@ -164,9 +165,20 @@ que sur une demande explicite de changement de profil.
 - Les espaces de noms MCP des modules absents du profil (table du
   `data.json`, calculée depuis les `mcp.jsonc`) sont retirés du
   catalogue Code Mode (bloc système **et** messages catalogue, voir
-  `opencode-contexte-session.md`) et de la carte d'outils de chaque
-  requête ; le hook de permissions refuse leur invocation.
-- **Limite** : le serveur reste connecté au niveau instance — le
+  `opencode-contexte-session.md`), de la carte d'outils de chaque
+  requête **et des blocs `<mcp_instructions>`** ; le hook de permissions
+  refuse leur invocation.
+- **Blocs `<mcp_instructions>`** (2026-11-28, commit cd0d3f2) : OpenCode
+  injecte pour chaque serveur connecté un bloc de présentation dans le
+  prompt système. Le masquage initial ne couvrait que les outils :
+  constaté en session réelle, les consignes de `mail-imap` restaient
+  lisibles avec le profil `developpement`. `stripServerInstructions`
+  retire les sections `<server name="…">` des espaces de noms masqués
+  (parties et messages système), puis le bloc entier quand il ne reste
+  aucun serveur. **Leçon** : le masquage doit couvrir tous les canaux
+  par lesquels un serveur entre dans la session, pas seulement le
+  catalogue d'outils.
+- **Limites** : le serveur reste connecté au niveau instance — le
   masquage est par session, ce n'est pas une déconnexion. Les outils
   apportés par les plugins (ex. `set_session_title`) ne sont pas rattachés
   à un module et restent visibles.
