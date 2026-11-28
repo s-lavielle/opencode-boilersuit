@@ -9,7 +9,12 @@ ce qui dépend des catalogues —
 - leur fermeture de dépendances (`tools/deps/`), inconnus et « en
   attente » ;
 - la table des serveurs MCP par module (espace de noms -> module),
-  base du masquage des modules absents d'un profil.
+  base du masquage des modules absents d'un profil ;
+- les règles `bundle: true`, déjà livrées par `instructions` du
+  opencode.jsonc : le plugin ne doit pas les ré-injecter en session ;
+- les guides MCP condensés (convention `guide-mcp.md` à la racine d'un
+  module) : ils remplacent le texte de présentation du serveur,
+  long et générique — le détail vit dans un skill chargé à la demande.
 
 Ordre : `plugin_config.install` (copie propre) **puis** `sync_data` —
 la copie efface le répertoire cible, y compris un `data.json` antérieur.
@@ -39,6 +44,48 @@ def servers_map(snap) -> dict[str, str]:
     for name, mod in snap.modules.items():
         for ns in getattr(mod, "servers", {}) or {}:
             out[str(ns)] = name
+    return out
+
+
+def bundle_rules(snap) -> list[str]:
+    """Règles `bundle: true` déjà livrées par `instructions` du opencode.jsonc.
+
+    Le plugin les saute à l'injection (entrées de profil) : un même
+    texte ne doit jamais entrer deux fois en contexte.
+    """
+    out: list[str] = []
+    for name, rule in snap.rules.items():
+        if not getattr(rule, "bundle", False):
+            continue
+        if snap.config_dir and name not in snap.wanted.get("rule", set()):
+            continue  # non activée dans le projet : pas livrée non plus
+        out.append(name)
+    return sorted(out)
+
+
+GUIDE_NAME = "guide-mcp.md"
+
+
+def guidance_map(snap) -> dict[str, str]:
+    """Guides MCP condensés par espace de noms (convention `guide-mcp.md`).
+
+    Un module qui porte un `guide-mcp.md` à sa racine fait remplacer le
+    texte de présentation de ses serveurs par ce condensé : le guide du
+    serveur (long, générique) ne pèse pas sur la session.
+    """
+    from rule_config.catalog import strip_frontmatter
+
+    out: dict[str, str] = {}
+    for name, mod in snap.modules.items():
+        mod_dir = getattr(mod, "dir", None)
+        path = mod_dir / GUIDE_NAME if mod_dir is not None else None
+        if path is None or not path.is_file():
+            continue
+        text = strip_frontmatter(path.read_text()).strip()
+        if not text:
+            continue
+        for ns in (getattr(mod, "servers", {}) or {}):
+            out[str(ns)] = text
     return out
 
 
@@ -100,7 +147,12 @@ def profile_payload(profiles: dict[str, Profile], snap) -> dict:
     from .cli import profile_status
 
     available = effective_state(snap.config_dir, profiles) if snap.config_dir else set(profiles)
-    out: dict = {"profiles": {}, "servers": servers_map(snap)}
+    out: dict = {
+        "profiles": {},
+        "servers": servers_map(snap),
+        "bundle": bundle_rules(snap),
+        "guidance": guidance_map(snap),
+    }
     for name, prof in profiles.items():
         status = profile_status(snap, prof)
         out["profiles"][name] = {

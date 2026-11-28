@@ -13,6 +13,8 @@
 // - skill    -> `data/skills/<nom>/SKILL.md` (contenu complet, la
 //               session ne dépend d'aucune copie d'instance) ;
 // - fragment -> rien à charger (validation des settings du projet).
+// Une règle `bundle: true` est sautée : déjà livrée par `instructions`
+// du opencode.jsonc, elle ne doit jamais entrer deux fois en contexte.
 // La charge `data/` est écrite par `profile generate` : le contenu
 // voyage avec le profil, indépendamment de l'état d'activation (le
 // veto `disabled` est appliqué à la génération).
@@ -20,11 +22,16 @@
 // Le changement de profil remplace les entrées du profil précédent ;
 // les suppressions sont annoncées par OpenCode en frontière de step.
 //
-// Rappel d'ouverture : au premier prompt, si aucun profil n'est actif,
-// un message synthétique relance la règle « Profils de session ». Une
-// règle seule a été sautée en session réelle (non-compliance du modèle)
-// ; les rappels synthétiques d'ouverture sont eux suivis (patron du
-// plugin `ticket-question`).
+// Profil par défaut : le premier profil socle (`default: true`)
+// disponible est activé silencieusement à la première demande, tant que
+// l'utilisateur n'a pas choisi — le masquage des modules s'applique
+// donc dès le premier tour (« pas de profil » garde ce profil minimal).
+//
+// Rappel d'ouverture : au premier prompt, si l'utilisateur n'a pas
+// encore choisi de profil, un message synthétique relance la règle
+// « Profils de session ». Une règle seule a été sautée en session
+// réelle (non-compliance du modèle) ; les rappels synthétiques
+// d'ouverture sont eux suivis (patron du plugin `ticket-question`).
 //
 // Masquage : les serveurs MCP des modules absents du profil sont
 // retirés du catalogue Code Mode (bloc système et messages catalogue),
@@ -33,7 +40,10 @@
 // profil ne doit pas entrer dans la session) ; leur invocation est
 // refusée par le hook de permissions. Le serveur reste connecté au
 // niveau instance — c'est un masquage par session, pas une déconnexion.
-// Limite connue : les outils apportés par les plugins de modules (ex.
+// Les serveurs dont le module porte un `guide-mcp.md` (data.guidance)
+// voient leur texte de présentation remplacé par ce condensé : le guide
+// long du serveur est générique et pèse sur chaque session. Limite
+// connue : les outils apportés par les plugins de modules (ex.
 // set_session_title) ne sont pas rattachés à leur module.
 import { Plugin } from "@opencode/plugin"
 import { execFile } from "node:child_process"
@@ -64,6 +74,13 @@ type ProfileData = {
 type DataFile = {
   profiles: Record<string, ProfileData>
   servers: Record<string, string> // espace de noms MCP -> module
+  // Règles `bundle: true`, déjà livrées par `instructions` du
+  // opencode.jsonc : jamais ré-injectées par les entrées de profil.
+  bundle?: string[]
+  // Guides MCP condensés, espace de noms -> texte (convention
+  // `guide-mcp.md` du module) : ils remplacent la présentation du
+  // serveur dans les blocs `<mcp_instructions>`.
+  guidance?: Record<string, string>
 }
 
 // Le ctx de plugin de la v2.0.29 n'expose pas session.instructions.entry :
@@ -136,6 +153,37 @@ function stripServerInstructions(text: string, namespaces: string[]): string {
   return cleaned.replace(/<mcp_instructions>\s*<\/mcp_instructions>\n?/g, "")
 }
 
+// Remplace le texte de présentation d'un serveur par son guide condensé
+// (data.guidance, convention `guide-mcp.md` du module). À appeler après
+// `stripServerInstructions` : un serveur masqué est déjà retiré. Les
+// serveurs sans guide conservent leur présentation d'origine.
+function replaceServerInstructions(
+  text: string,
+  guidance: Record<string, string>,
+): string {
+  if (!guidance || !Object.keys(guidance).length) return text
+  if (!text.includes("<server name=")) return text
+  return text.replace(
+    /[ \t]*<server name="([\w.-]+)">[\s\S]*?<\/server>\n?/g,
+    (section, ns) => {
+      const repl = guidance[ns]
+      if (repl == null) return section
+      return `<server name="${ns}">\n${repl}\n</server>\n`
+    },
+  )
+}
+
+// Profil activé à l'ouverture : le premier socle (`default: true`)
+// disponible (ordre du catalogue `profiles.yaml`). C'est le profil
+// `minimal` : gabarit de démarrage tant que l'utilisateur n'a pas
+// choisi — lui seul tranche (« pas de profil » le conserve).
+function defaultProfile(data: DataFile): string | null {
+  for (const [name, p] of Object.entries(data.profiles ?? {})) {
+    if (p.default && p.available) return name
+  }
+  return null
+}
+
 export default Plugin.define({
   id: "profiles",
   async setup(ctx) {
@@ -186,7 +234,11 @@ export default Plugin.define({
         .map(([ns]) => ns)
     }
 
-    async function activate(sessionID: string, name: string): Promise<string> {
+    async function activate(
+      sessionID: string,
+      name: string,
+      explicit = true,
+    ): Promise<string> {
       const data = await loadData()
       const profile = data.profiles[name]
       if (!profile) {
@@ -196,13 +248,23 @@ export default Plugin.define({
       if (!profile.available) {
         return `Profil ${name} non disponible pour ce projet (profile enable ${name} pour l'activer).`
       }
+      // Seul un choix explicite de l'utilisateur ferme la question
+      // d'ouverture : l'activation du profil par défaut ne la dispense
+      // pas (règle « Profils de session »).
+      if (explicit) await ctx.storage.set(chosenKey(sessionID), true)
 
       const loaded = new Set<string>()
       const loadedLabels: string[] = []
+      const bundled: string[] = []
       const skipped: string[] = []
       for (const item of profile.closure) {
-        const text = await contentFor(item.kind, item.name)
         const label = `${item.kind} ${item.name}`
+        if (item.kind === "rule" && (data.bundle ?? []).includes(item.name)) {
+          // Déjà en contexte via `instructions` : jamais deux fois.
+          bundled.push(label)
+          continue
+        }
+        const text = await contentFor(item.kind, item.name)
         if (text == null) {
           if (item.kind !== "context") skipped.push(label)
           continue
@@ -229,21 +291,25 @@ export default Plugin.define({
       // Rappel post-activation : les règles du profil sont en contexte,
       // leurs consignes d'ouverture (ex. question du ticket GitLab) se
       // posent maintenant — jamais avant le choix du profil. Générique :
-      // chaque règle porte sa propre ouverture.
-      const nudge =
-        `⚠️ Profil ${name} activé — ses règles sont maintenant en contexte. ` +
-        "Avant de poursuivre la demande, applique leurs consignes d'ouverture " +
-        "éventuelles (par exemple une question d'ouverture si une règle du " +
-        "profil l'exige) — pose-les avec l'outil `question` si disponible " +
-        "(affichage structuré), sauf si la demande en cours y répond déjà."
-      try {
-        if (typeof ctx.session.synthetic === "function") {
-          await ctx.session.synthetic({ sessionID, text: nudge })
-        } else {
-          await ctx.session.prompt({ sessionID, text: nudge, delivery: "queue" })
+      // chaque règle porte sa propre ouverture. Jamais pour l'activation
+      // silencieuse du profil par défaut : c'est le rappel d'ouverture
+      // qui porte la question du profil.
+      if (explicit) {
+        const nudge =
+          `⚠️ Profil ${name} activé — ses règles sont maintenant en contexte. ` +
+          "Avant de poursuivre la demande, applique leurs consignes d'ouverture " +
+          "éventuelles (par exemple une question d'ouverture si une règle du " +
+          "profil l'exige) — pose-les avec l'outil `question` si disponible " +
+          "(affichage structuré), sauf si la demande en cours y répond déjà."
+        try {
+          if (typeof ctx.session.synthetic === "function") {
+            await ctx.session.synthetic({ sessionID, text: nudge })
+          } else {
+            await ctx.session.prompt({ sessionID, text: nudge, delivery: "queue" })
+          }
+        } catch {
+          /* jamais bloquant */
         }
-      } catch {
-        /* jamais bloquant */
       }
 
       const warnings: string[] = [
@@ -255,15 +321,21 @@ export default Plugin.define({
       return [
         `Profil actif : ${name} — ${profile.description}`,
         `Chargé (${loadedLabels.length}) : ${loadedLabels.join(", ") || "—"}`,
+        ...(bundled.length
+          ? [`Déjà en contexte (bundle) : ${bundled.join(", ")}`]
+          : []),
         ...(warnings.length ? ["Avertissements :"] : []),
         ...warnings.map((w) => `- ${w}`),
       ].join("\n")
     }
 
     // Profil actif par session (persisté : un rechargement de plugin
-    // repart de l'état enregistré).
+    // repart de l'état enregistré). `chosen` marque un profil choisi par
+    // l'utilisateur — le profil par défaut, lui, ne ferme pas la
+    // question d'ouverture.
     const activeProfiles = new Map<string, string>()
     const activeKey = (sid: string) => `active:${sid}`
+    const chosenKey = (sid: string) => `chosen:${sid}`
     async function activeProfile(sessionID: string): Promise<string | null> {
       const cached = activeProfiles.get(sessionID)
       if (cached) return cached
@@ -275,19 +347,33 @@ export default Plugin.define({
       return null
     }
 
-    // ---- rappel d'ouverture : premier prompt, aucun profil actif.
+    // Profil par défaut : activé silencieusement à la première demande,
+    // tant que l'utilisateur n'a pas choisi. Le masquage des modules
+    // s'applique dès le premier tour ; « pas de profil » le conserve.
+    async function ensureDefault(sessionID: string): Promise<void> {
+      if (await activeProfile(sessionID)) return
+      const data = await loadData()
+      const name = defaultProfile(data)
+      if (!name) return
+      await activate(sessionID, name, false)
+    }
+
+    // ---- rappel d'ouverture : premier prompt, aucun profil choisi.
     const nudgedKey = (sid: string) => `nudged:${sid}`
     await ctx.session.hook("prompt", async (event: any) => {
       const sid = event?.sessionID
       if (!sid) return
-      if (await activeProfile(sid)) return
+      await ensureDefault(sid)
+      if (await ctx.storage.get(chosenKey(sid))) return
       if (await ctx.storage.get(nudgedKey(sid))) return
       await ctx.storage.set(nudgedKey(sid), true)
       const note =
-        "⚠️ Rappel d'ouverture — applique maintenant la règle « Profils de " +
-        "session » : avant toute chose, demande à l'utilisateur avec quel profil " +
-        "de travail il souhaite fonctionner (outil question ; profile_list donne " +
-        "la liste), puis active ce profil avec profile_activate."
+        "⚠️ Rappel d'ouverture — un profil minimal est actif par défaut " +
+        "(aucun module). Applique la règle « Profils de session » : demande " +
+        "à l'utilisateur avec quel profil de travail il souhaite fonctionner " +
+        "(outil question ; profile_list donne la liste) ; « pas de profil » " +
+        "ou « minimal » garde le profil minimal, sinon active le profil " +
+        "choisi avec profile_activate."
       try {
         if (typeof ctx.session.synthetic === "function") {
           await ctx.session.synthetic({ sessionID: sid, text: note })
@@ -300,24 +386,33 @@ export default Plugin.define({
     })
 
     // ---- masquage par requête : outils directs et catalogue Code Mode.
+    // Le remplacement des guides MCP (data.guidance) s'applique même sans
+    // profil actif : c'est un allègement, pas un périmètre.
     await ctx.session.hook("context", async (event: any) => {
-      const name = await activeProfile(event.sessionID)
-      if (!name) return
       const data = await loadData()
-      const profile = data.profiles[name]
-      if (!profile) return
-      const mask = maskFor(data, profile)
-      if (!mask.length) return
-      for (const toolName of Object.keys(event.tools ?? {})) {
-        if (mask.some((ns) => toolName === ns || toolName.startsWith(`${ns}_`))) {
-          delete event.tools[toolName]
+      const name = await activeProfile(event.sessionID)
+      const profile = name ? data.profiles[name] : undefined
+      const mask = profile ? maskFor(data, profile) : []
+      if (mask.length) {
+        for (const toolName of Object.keys(event.tools ?? {})) {
+          if (mask.some((ns) => toolName === ns || toolName.startsWith(`${ns}_`))) {
+            delete event.tools[toolName]
+          }
         }
       }
+      const guidance = data.guidance ?? {}
       const isCatalog = (t: string) => /(^|\n)- [\w.-]+ \(\d+ tools/.test(t)
+      const scrub = (text: string): string => {
+        let out = text
+        if (mask.length) {
+          if (isCatalog(out)) out = stripToolBlocks(out, mask)
+          out = stripServerInstructions(out, mask)
+        }
+        return replaceServerInstructions(out, guidance)
+      }
       for (const part of event.system ?? []) {
         if (typeof part.text !== "string") continue
-        if (isCatalog(part.text)) part.text = stripToolBlocks(part.text, mask)
-        part.text = stripServerInstructions(part.text, mask)
+        part.text = scrub(part.text)
       }
       // Les changements de catalogue arrivent aussi en messages système
       // (« supersedes the previous Code Mode tool catalog ») : masqués eux
@@ -327,8 +422,7 @@ export default Plugin.define({
         if (msg.role !== "system") continue
         for (const part of msg.content ?? []) {
           if (typeof part.text !== "string") continue
-          if (isCatalog(part.text)) part.text = stripToolBlocks(part.text, mask)
-          part.text = stripServerInstructions(part.text, mask)
+          part.text = scrub(part.text)
         }
       }
     })
@@ -358,10 +452,12 @@ export default Plugin.define({
         options: { codemode: false },
         execute: async () => {
           const data = await loadData()
+          const def = defaultProfile(data)
           const lines = Object.entries(data.profiles).map(([name, p]) => {
             const inc = p.closure.map((c) => `${c.kind} ${c.name}`)
             const state = p.available ? "" : "  [non disponible pour ce projet]"
-            return `- ${name} : ${p.description}${state}\n  charge : ${inc.join(", ") || "—"}`
+            const tag = name === def ? "  [activé par défaut]" : ""
+            return `- ${name} : ${p.description}${state}${tag}\n  charge : ${inc.join(", ") || "—"}`
           })
           return { content: lines.join("\n") || "(aucun profil : lancer `profile generate`) " }
         },
