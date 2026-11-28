@@ -1,9 +1,9 @@
 """Installation et génération des règles dans l'instance.
 
 Copie sans frontmatter dans `<config-dir>/rules/`, puis région
-`instructions` du opencode.jsonc et assemblage du AGENTS.md (voir
-`module_config.agents_md` — pourquoi). Le squelette de synchro est
-commun (`assets.sync`).
+`instructions` du opencode.jsonc ; le AGENTS.md est dépouillé de
+l'ancienne région `loaded-rules` (voir `module_config.agents_md` —
+pourquoi). Le squelette de synchro est commun (`assets.sync`).
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from assets.sync import sync_copies
-from module_config.agents_md import write_agents_rules
+from module_config.agents_md import remove_loaded_rules
 from module_config.model import CFG
 from module_config.regions import (
     BEGIN_CORE_RULES,
@@ -45,15 +45,17 @@ def sync_rules(config_dir: Path, rules: dict[str, Rule], state: set[str],
 
 def generate(config_dir: Path, rules: dict[str, Rule], state: set[str],
              actives: dict[str, set[str]]) -> dict:
-    """Synchronise les copies puis la région `instructions` et le AGENTS.md.
+    """Synchronise les copies puis la région `instructions` du opencode.jsonc.
 
     Seules les règles `bundle: true` (ouverture, conduite de session)
-    sont assemblées dans le AGENTS.md : les règles de travail sont
-    livrées par les entrées de profil (charge du plugin `profiles`,
-    voir `knowledge/project/profils-session.md`) — la session ne porte
-    que le contexte du profil choisi. Les entrées manuscrites
+    figurent dans `instructions` : les règles de travail sont livrées par
+    les entrées de profil (charge du plugin `profiles`, voir
+    `knowledge/project/profils-session.md`) — la session ne porte que le
+    contexte du profil choisi. Les entrées manuscrites
     « ~/.config/opencode/rules/<fichier> » sont retirées (hors régions)
-    pour éviter tout double chargement.
+    pour éviter tout double chargement. Le AGENTS.md est dépouillé de
+    toute région `loaded-rules` (ancien transport du même contenu,
+    double injection constatée en session).
     """
     result = sync_rules(config_dir, rules, state, actives)
     path = config_dir / CFG
@@ -67,5 +69,5 @@ def generate(config_dir: Path, rules: dict[str, Rule], state: set[str],
     text = ensure_rules_region(text, targets, BEGIN_CORE_RULES, END_CORE_RULES)
     text = strip_legacy_rule_entries(text, {f"{n}{SUFFIX}" for n in rules})
     path.write_text(text)
-    result["warnings"] = write_agents_rules(config_dir)
+    result["warnings"] = remove_loaded_rules(config_dir)
     return result

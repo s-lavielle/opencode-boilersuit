@@ -465,6 +465,28 @@ class SyncDataTest(unittest.TestCase):
         self.assertEqual(payload["servers"], {"srv": "runner"})
         self.assertTrue(payload["profiles"]["prep"]["available"])
 
+    def test_payload_bundle_et_guidance(self):
+        # Une règle `bundle: true` est déjà livrée par `instructions` :
+        # le plugin doit la connaître pour ne pas la ré-injecter. Un
+        # module portant un `guide-mcp.md` expose son condensé, qui
+        # remplace la présentation du serveur.
+        runner = self.snap.modules["runner"]
+        runner.servers = {"srv": {"type": "local", "command": ["true"]}}
+        mod_dir = self.root / "module-runner"
+        mod_dir.mkdir()
+        (mod_dir / "guide-mcp.md").write_text("# Condensé\n\nle guide court\n")
+        runner.dir = mod_dir
+        self.snap.rules["contexte"].bundle = True
+        payload = profile_sync.profile_payload(self.profiles, self.snap)
+        self.assertEqual(payload["bundle"], ["contexte"])
+        self.assertEqual(payload["guidance"], {"srv": "# Condensé\n\nle guide court"})
+
+    def test_payload_sans_guide_pas_de_guidance(self):
+        runner = self.snap.modules["runner"]
+        runner.servers = {"srv": {"type": "local", "command": ["true"]}}
+        payload = profile_sync.profile_payload(self.profiles, self.snap)
+        self.assertEqual(payload["guidance"], {})
+
     def test_sync_data_ignore_sans_plugin_installe(self):
         dest = profile_sync.sync_data(self.config_dir, self.profiles, self.snap)
         self.assertFalse(dest.exists())

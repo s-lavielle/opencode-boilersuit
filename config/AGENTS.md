@@ -32,18 +32,17 @@ transverses à l'entreprise). Un nom d'asset est unique entre les
 sources ; `asset list` indique la source de chacun.
 
 Seules les règles marquées `bundle: true` (ouverture, conduite de
-session) sont listées et assemblées dans ce fichier : c'est le seul
-contexte d'une session qui choisit « pas de profil ».
+session) sont listées dans le champ `instructions` du `opencode.jsonc` :
+c'est le seul contexte d'une session qui choisit « pas de profil ».
 
-> **Note technique.** OpenCode v2 accepte le champ `instructions` mais n'en
-> charge pas les entrées en session (issue upstream #51341). Les règles
-> listées sont donc **assemblées dans ce fichier**, en fin de document,
-> dans une région générée (`loaded-rules`) par `boilersuit sync`,
-> `asset generate` et `asset refresh-rules`. Le champ
-> `instructions` reste la liste de référence. Quand OpenCode chargera à
-> nouveau `instructions` (montée de version au-delà de la correction
-> upstream), supprimer la région générée : les règles se rechargeront via
-> `instructions`, sans double injection.
+> **Note technique.** Les règles listées dans `instructions` sont
+> chargées en session par OpenCode. Elles furent assemblées dans ce
+> fichier, en fin de document, dans une région générée (`loaded-rules`),
+> contournement de la régression upstream #51341 (champ accepté mais non
+> consommé) : OpenCode les chargeant à nouveau, cette région est
+> **retirée** par `boilersuit sync`, `asset generate` et
+> `asset refresh-rules` — la double injection en payait le prix deux
+> fois en contexte. Ne jamais la rétablir.
 
 ## Activation par instance
 

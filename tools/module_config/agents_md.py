@@ -1,26 +1,26 @@
-"""Assemblage des règles actives dans le AGENTS.md de l'instance.
+"""Retrait de la région `loaded-rules` du AGENTS.md de l'instance.
 
-Pourquoi : le champ `instructions` du opencode.jsonc est accepté par
-OpenCode v2 mais ses entrées ne sont jamais chargées en session
-(régression upstream #51341, PR corrective #51422 non livrée). Seuls les
-fichiers `AGENTS.md` sont injectés dans le contexte du modèle.
+Pourquoi (historique) : le champ `instructions` du opencode.jsonc était
+accepté par OpenCode v2 mais ses entrées n'étaient pas chargées en
+session (régression upstream #51341). Leur contenu était donc assemblé
+dans une région générée du AGENTS.md (`loaded-rules`) qui servait de
+transport ; `instructions` restait la liste de référence.
 
-Contournement : le contenu des fichiers de règles listés dans
-`instructions` est assemblé dans une région générée du AGENTS.md de
-l'instance, entre marqueurs. Le champ `instructions` reste la liste de
-référence de ce qui s'applique ; le AGENTS.md n'en est que le transport.
-
-Retour arrière : quand OpenCode chargera à nouveau `instructions`
-(montée de version au-delà de la correction upstream), supprimer la
-région générée du AGENTS.md — les règles se rechargeront via
-`instructions`, sans double injection.
+Retour arrière effectué (2026-11-28) : OpenCode v2.0.29 charge
+`instructions` — constaté en session, les deux canaux injectaient les
+mêmes textes (double injection payée deux fois). La région n'est donc
+plus assemblée : elle est **retirée** des instances existantes par
+`boilersuit sync`, `asset generate` et `asset refresh-rules`.
+`instructions` est le seul canal ; ne jamais rétablir la région.
 
 Règles :
-- la région entre marqueurs est entièrement régénérée à chaque sync /
-  asset generate / asset refresh-rules ;
-- une entrée non résolue (URL, glob, fichier absent) est signalée en
-  avertissement et ignorée : ne jamais inventer de contenu ;
-- le contenu hors région du AGENTS.md n'est jamais modifié.
+- le contenu hors région du AGENTS.md n'est jamais modifié ;
+- les marqueurs historiques (`opencode-project-py asset`,
+  `opencode-project`) sont retirés eux aussi ;
+- un marqueur de fin sans marqueur de début ne retire rien (jamais de
+  suppression à l'aveugle) ;
+- les avertissements signalent les entrées `instructions` non résolues
+  (URL, glob, fichier absent) : jamais inventer de contenu.
 """
 
 from __future__ import annotations
@@ -28,7 +28,6 @@ from __future__ import annotations
 from pathlib import Path
 
 from .jsonc import load_jsonc
-from .regions import splice
 
 CFG = "opencode.jsonc"
 AGENTS = "AGENTS.md"
@@ -62,7 +61,7 @@ def resolve_local(config_dir: Path, entry: str) -> Path | None:
 
     Seules les formes résolubles de façon déterministe sont acceptées :
     `~/...` et les chemins absolus. Les globs, URLs et chemins relatifs
-    ne sont pas assemblés (signalés par l'appelant).
+    ne sont pas résolus (signalés par l'appelant).
     """
     if entry.startswith(HOME_PREFIX):
         return config_dir / entry[len(HOME_PREFIX):]
@@ -73,43 +72,49 @@ def resolve_local(config_dir: Path, entry: str) -> Path | None:
     return None
 
 
-def render_loaded_rules(blocks: list[tuple[str, str]]) -> str:
-    """Région complète (marqueurs incluses) à insérer dans le AGENTS.md."""
-    parts: list[str] = []
-    for entry, content in blocks:
-        parts.append(f"<!-- source : {entry} -->\n\n{content.strip()}")
-    body = "\n\n---\n\n".join(parts) if parts else "(aucune règle active)"
-    return f"{BEGIN}\n\n{body}\n\n{END}"
+def strip_loaded_rules(text: str) -> str:
+    """Le texte sans la région `loaded-rules` (marqueurs compris).
 
-
-def write_agents_rules(config_dir: Path) -> list[str]:
-    """Régénère la région de règles du AGENTS.md. Retourne les avertissements.
-
-    Le contenu hors région n'est jamais touché ; la région est créée en
-    fin de fichier si les marqueurs sont absents.
+    Idempotent ; le contenu hors région n'est jamais modifié.
     """
-    agents = config_dir / AGENTS
-    blocks: list[tuple[str, str]] = []
+    for begin in (BEGIN, *LEGACY_BEGINS):
+        start = text.find(begin)
+        if start == -1:
+            continue
+        end = text.find(END, start + len(begin))
+        if end == -1:
+            continue
+        end += len(END)
+        head = text[:start].rstrip("\n")
+        tail = text[end:].lstrip("\n")
+        if not head:
+            text = tail if tail else ""
+        else:
+            text = f"{head}\n\n{tail}" if tail else f"{head}\n"
+    return text
+
+
+def remove_loaded_rules(config_dir: Path) -> list[str]:
+    """Retire la région `loaded-rules` du AGENTS.md. Retourne les avertissements.
+
+    Idempotent. Les avertissements portent sur les entrées `instructions`
+    non résolues ou absentes : leur texte est chargé par OpenCode tel
+    quel, rien n'est assemblé ni inventé.
+    """
     warnings: list[str] = []
     for entry in read_instructions(config_dir):
         path = resolve_local(config_dir, entry)
         if path is None:
             warnings.append(
-                f"entrée `instructions` non assemblée (forme non supportée) : {entry}"
+                f"entrée `instructions` non résolue (forme non supportée) : {entry}"
             )
-            continue
-        if not path.is_file():
-            warnings.append(f"règle absente, ignorée : {entry}")
-            continue
-        blocks.append((entry, path.read_text()))
+        elif not path.is_file():
+            warnings.append(f"règle `instructions` absente : {entry}")
 
-    region = render_loaded_rules(blocks)
-    base = agents.read_text() if agents.is_file() else ""
-    found = next((m for m in (BEGIN, *LEGACY_BEGINS) if m in base), None)
-    if found and END in base:
-        text = splice(base, region, found, END)
-    else:
-        sep = "" if base.endswith("\n") else "\n"
-        text = f"{base}{sep}\n{region}\n"
-    agents.write_text(text)
+    agents = config_dir / AGENTS
+    if agents.is_file():
+        text = agents.read_text()
+        stripped = strip_loaded_rules(text)
+        if stripped != text:
+            agents.write_text(stripped)
     return warnings

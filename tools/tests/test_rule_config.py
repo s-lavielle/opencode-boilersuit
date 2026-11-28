@@ -18,6 +18,7 @@ import rule_config as rc  # noqa: E402
 from assets import cli as asset_cli  # noqa: E402
 from deps.apply import Snapshot  # noqa: E402
 from module_config.agents_md import BEGIN as AGENTS_BEGIN  # noqa: E402
+from module_config.agents_md import END as AGENTS_END  # noqa: E402
 
 RULE_MD = """\
 ---
@@ -239,13 +240,14 @@ class GenerateTest(unittest.TestCase):
     def tearDown(self):
         self._tmp.cleanup()
 
-    def test_seules_les_regles_bundle_vont_au_agents_md(self):
+    def test_seules_les_regles_bundle_vont_a_instructions(self):
         """Pourquoi : le bundle ne porte que l'ouverture.
 
         Les règles de travail sont livrées par les entrées de profil
         (charge du plugin `profiles`) — la session ne porte que le
         contexte du profil choisi. Une règle active mais sans `bundle:
-        true` ne doit donc jamais être assemblée dans le AGENTS.md.
+        true` ne figure donc jamais dans `instructions`, seul canal de
+        chargement (rien n'est assemblé dans le AGENTS.md).
         """
         make_rule(self.rules_dir, "travail", default=True)  # active, sans bundle
         rules = rc.load_rules(self.rules_dir)
@@ -254,9 +256,6 @@ class GenerateTest(unittest.TestCase):
         text = (self.config_dir / "opencode.jsonc").read_text()
         self.assertIn('"~/.config/opencode/rules/socle.md"', text)
         self.assertNotIn("travail.md", text)
-        agents = (self.config_dir / "AGENTS.md").read_text()
-        self.assertIn("# socle", agents)
-        self.assertNotIn("# travail", agents)
 
     def test_region_generee_et_entrees_legacy_retirees(self):
         result = rc.generate(self.config_dir, self.rules, {"socle"},
@@ -271,12 +270,19 @@ class GenerateTest(unittest.TestCase):
         # Hors catalogue : jamais touchée.
         self.assertIn("legacy.md", text)
 
-    def test_agents_md_assemble(self):
+    def test_agents_md_ne_porte_plus_la_region(self):
+        """Retour arrière (2026-11-28) : OpenCode charge `instructions`,
+        la région `loaded-rules` est retirée du AGENTS.md — elle
+        rechargeait les mêmes textes (double injection)."""
+        (self.config_dir / "AGENTS.md").write_text(
+            f"# Noyau\n\n{AGENTS_BEGIN}\n\nCorps de la règle.\n\n{AGENTS_END}\n"
+        )
         rc.generate(self.config_dir, self.rules, {"socle"},
                     {"module": set(), "skill": set()})
         agents = (self.config_dir / "AGENTS.md").read_text()
-        self.assertIn(AGENTS_BEGIN, agents)
-        self.assertIn("Corps de la règle.", agents)
+        self.assertNotIn(AGENTS_BEGIN, agents)
+        self.assertNotIn("Corps de la règle.", agents)
+        self.assertTrue(agents.startswith("# Noyau"))
 
     def test_idempotent(self):
         rc.generate(self.config_dir, self.rules, {"socle"},

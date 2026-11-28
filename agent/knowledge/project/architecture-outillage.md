@@ -192,16 +192,20 @@ nettoyer les doublons (entrées manuscrites historiques portant un
 nom de fichier du catalogue). Le contenu hors régions n'est jamais
 touché.
 
-### `AGENTS.md` et le contournement #51341
+### `AGENTS.md` et le canal `instructions`
 
-OpenCode v2 n'injecte pas les entrées `instructions` en session
-(régression upstream #51341). Contournement : le contenu des fichiers
-listés est assemblé dans une région générée du `AGENTS.md` de
-l'instance (`<!-- BEGIN loaded-rules … -->`), par
-`boilersuit sync`, `asset generate` et `asset refresh-rules`.
-`instructions` reste la liste de référence ; le `AGENTS.md` n'en est
-que le transport. Retour arrière prévu : supprimer la région quand
-OpenCode rechargera `instructions`.
+Le canal de chargement des règles est le champ `instructions` du
+`opencode.jsonc`, entre marqueurs générés par `boilersuit sync`,
+`asset generate` et `asset refresh-rules`. Une région `loaded-rules` du
+`AGENTS.md` de l'instance assemblait jadis les mêmes textes
+(contournement de la régression upstream #51341, champ accepté mais non
+consommé) : OpenCode les chargeant à nouveau, elle est **retirée** à la
+génération — constaté en session le 2026-11-28, les deux canaux
+injectaient les mêmes règles, payées deux fois. Un marqueur résiduel est
+signalé par `diagnose` ; `remove_loaded_rules`
+(`tools/module_config/agents_md.py`) retire la région (marqueurs
+historiques compris, contenu hors région jamais touché). Ne jamais
+rétablir l'assemblage.
 
 ### Conventions de tests
 

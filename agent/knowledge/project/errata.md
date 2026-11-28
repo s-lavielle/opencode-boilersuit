@@ -4,6 +4,25 @@
 > revient devient une proposition de règle, de test ou de check — un
 > principe général n'est écrit qu'après ratification.
 
+## « `instructions` n'est pas chargé » était faux — double injection
+
+**Constaté** : 2026-11-28 (session « compte rendu du contexte de
+démarrage »), mesure à l'appui (`opencode.db`, tables
+`instruction_blob` / `session_message`).
+
+La doc (`AGENTS.md`, README, `architecture-outillage.md`) déclarait le
+champ `instructions` du `opencode.jsonc` accepté mais jamais consommé
+par OpenCode (issue upstream #51341) — d'où l'assemblage des règles
+dans la région `loaded-rules` du `AGENTS.md`. Or OpenCode v2.0.29 les
+charge bien : les fichiers de règles apparaissaient **deux fois** en
+contexte (blocs « Instructions from: » à côté du même texte assemblé),
+soit 5 670 caractères ≈ 1 620 tokens payés deux fois à chaque session.
+**Corrigé** : retrait de la région à la génération
+(`remove_loaded_rules`), mise à jour des trois documents, test de
+non-régression (`test_rule_config`), contrôle `diagnose`. **Leçon** : un
+contournement documenté doit être revérifié quand la version amont
+change — la note « retour arrière prévu » était restée lettre morte.
+
 ## `worktree close` refuse la suppression auto sur ce dépôt (doc-gap)
 
 **Constaté** : 2026-11-27 (session module skill-distiller), **deux fois**

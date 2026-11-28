@@ -397,16 +397,14 @@ Les règles sont chargées en complément du noyau par le champ
   un changement de synchro s'applique aux sessions en cours sans
   redémarrage.
 
-> **Contournement OpenCode v2 (issue upstream #51341).** Le champ
-> `instructions` est accepté mais jamais chargé en session par OpenCode
-> v2 : seuls les `AGENTS.md` atteignent le modèle. Les règles listées dans
-> `instructions` sont donc **assemblées dans une région générée du
-> `AGENTS.md` de l'instance** (`<!-- BEGIN loaded-rules … -->`), par
-> `boilersuit sync`, `asset generate` et
-> `asset refresh-rules`. Le champ `instructions` reste la liste de
-> référence ; le `AGENTS.md` n'en est que le transport. Retour arrière à
-> la montée de version corrective : supprimer la région générée, les
-> règles se rechargeront via `instructions` sans double injection.
+> **Note historique (issue upstream #51341).** Le champ `instructions`
+> fut accepté sans être chargé en session par OpenCode v2 : les règles
+> étaient alors **assemblées dans une région générée du `AGENTS.md`** de
+> l'instance (`<!-- BEGIN loaded-rules … -->`), par `boilersuit sync`,
+> `asset generate` et `asset refresh-rules`. OpenCode chargeant
+> maintenant `instructions`, cette région est **retirée** à la
+> génération : elle rechargeait les mêmes textes, payés deux fois en
+> contexte (constaté en session, nov. 2026). Ne jamais la rétablir.
 
 ---
 
@@ -822,8 +820,10 @@ installé sur toute instance, sans activation) :
    (région générée, avec les plugins de modules) ;
 2. précalcule `<config-dir>/plugins/profiles/data.json` : descriptions,
    fermetures de dépendances, assets « en attente », table des serveurs
-   MCP par module (base du masquage) et disponibilité des profils —
-   rafraîchie par `profile enable|disable`.
+   MCP par module (base du masquage), disponibilité des profils —
+   rafraîchie par `profile enable|disable` — règles `bundle` déjà
+   livrées par `instructions` et guides MCP condensés (convention
+   `guide-mcp.md`, clé `guidance`).
 
 Le plugin installé ne dépend ni du checkout opencode-boilersuit ni de la
 CLI : il lit le contenu dans les copies d'instance déjà maintenues
@@ -842,26 +842,38 @@ les suppressions sont annoncées par OpenCode.
 La question d'ouverture est doublée d'un **rappel synthétique** injecté
 au premier prompt par le plugin (patron du plugin `ticket-question`) :
 une règle seule a été sautée en session réelle, le rappel la fait
-appliquer. Une seule fois par session, et jamais si un profil est déjà
-actif.
+appliquer. Une seule fois par session, et jamais si un profil a déjà
+été **choisi par l'utilisateur**.
+
+Le premier profil socle (`default: true`) — **`minimal`**, aucun module,
+règle `perimetre-projet` — est **activé silencieusement** à l'ouverture,
+tant que l'utilisateur n'a pas choisi : le masquage des modules
+s'applique dès le premier tour, et « pas de profil » conserve ce profil
+minimal. Il ne dispense pas de la question d'ouverture.
 
 Le profil pilote aussi le **masquage** : les serveurs MCP des modules
 absents du profil sont retirés du catalogue d'outils de chaque requête
 **et des blocs `<mcp_instructions>`** (le texte de présentation d'un
 serveur hors profil ne doit pas entrer dans la session), leurs outils
 deviennent injoignables, et leur invocation est refusée par le hook de
-permissions. **Limites** : le serveur reste connecté au niveau instance
-(la portée d'une session ne va pas jusqu'à la déconnexion), et les
-outils apportés par les plugins (ex. `set_session_title`) ne sont pas
-rattachés à un module — ils restent visibles.
+permissions. Un module qui porte un **`guide-mcp.md`** à sa racine fait
+en plus **remplacer** le texte de présentation de son serveur par ce
+condensé — y compris sans profil actif — le détail partant dans un skill
+chargé à la demande (ex. `github-requetage`). **Limites** : le serveur
+reste connecté au niveau instance (la portée d'une session ne va pas
+jusqu'à la déconnexion), et les outils apportés par les plugins
+(ex. `set_session_title`) ne sont pas rattachés à un module — ils
+restent visibles.
 
-> **Bundle et profils.** Le bundle `AGENTS.md` (contournement #51341)
-> ne porte plus que les règles marquées `bundle: true` (ouverture :
-> `profils-session`, `settings-projet`) et plus aucune règle de module :
-> tout le reste arrive par les entrées du profil. Une règle qui n'est
-> ni `bundle: true` ni portée par un profil n'est chargée nulle part —
-> `profile generate` le signale. Choisir « pas de profil » laisse la
-> session sur le seul socle.
+> **Bundle et profils.** Les règles marquées `bundle: true` (ouverture :
+> `profils-session`, `settings-projet`) sont livrées par le champ
+> `instructions` du `opencode.jsonc` — seul canal de chargement (la
+> région `loaded-rules` du `AGENTS.md` est retirée à la génération,
+> double injection) — et le plugin les saute à l'injection des profils :
+> jamais deux fois le même texte. Une règle qui n'est ni `bundle: true`
+> ni portée par un profil n'est chargée nulle part — `profile generate`
+> le signale. Choisir « pas de profil » laisse la session sur le seul
+> socle.
 
 ---
 

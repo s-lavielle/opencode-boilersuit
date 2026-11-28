@@ -21,7 +21,7 @@ from assets.state import write_manifest as write_split_manifest
 import plugin_config
 from project_settings import load_yaml_file
 
-from .agents_md import write_agents_rules
+from .agents_md import remove_loaded_rules
 from .jsonc import jsonc_to_json, load_jsonc
 from .regions import ensure_mcp_region, ensure_rules_region, strip_legacy_rule_entries
 
@@ -221,9 +221,10 @@ def generate(config_dir: Path, modules: dict[str, Module], active: list[str]) ->
     path.write_text(text)
     sync_rules(config_dir, modules, active)
     plugin_config.install(config_dir)
-    # Règles assemblées dans le AGENTS.md : seul canal de chargement
-    # fiable sous OpenCode v2 (champ `instructions` non consommé).
-    write_agents_rules(config_dir)
+    # Rétroaction : retirer toute région `loaded-rules` résiduelle du
+    # AGENTS.md — le canal de chargement est `instructions` (assemblage
+    # supprimé le 2026-11-28, double injection constatée en session).
+    remove_loaded_rules(config_dir)
     return path
 
 

@@ -29,6 +29,12 @@ travail demandé :
 
 Cette question ne doit être posée qu'une seule fois par session.
 
+Un profil **`minimal`** (socle, sans module) est actif par défaut à
+l'ouverture : gabarit de démarrage, il masque les outils des modules et
+ne dispense **pas** de la question ci-dessus. « pas de profil » ou
+« minimal » conserve ce profil minimal (aucune activation) ; seul un
+profil nommé appelle `profile_activate`.
+
 Quelle que soit la formulation (« relance la session », « on
 continue », « reprends »…), une interruption suivie d'une reprise est
 une reprise de travail, pas un redémarrage : le profil déjà actif est
@@ -41,8 +47,10 @@ profil »).
 - Appeler `profile_activate` avec le profil choisi.
 - Résumer à l'utilisateur ce qui est chargé, ainsi que les avertissements
   éventuels (asset inconnu, en attente, module non actif).
-- Si un profil est déjà actif dans la session (bloc `<context
-  key="profil-actif">`) : ne pas reposer la question.
+- Si un profil **choisi par l'utilisateur** est déjà actif dans la
+  session (bloc `<context key="profil-actif">`, y compris après une
+  reprise) : ne pas reposer la question. Le profil `minimal` par défaut
+  ne compte pas comme un choix.
 
 ## Changement de profil
 
