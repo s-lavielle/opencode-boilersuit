@@ -27,8 +27,10 @@
 // plugin `ticket-question`).
 //
 // Masquage : les serveurs MCP des modules absents du profil sont
-// retirés du catalogue Code Mode (bloc système et messages catalogue)
-// et de la carte d'outils de chaque requête ; leur invocation est
+// retirés du catalogue Code Mode (bloc système et messages catalogue),
+// de la carte d'outils de chaque requête et des blocs
+// `<mcp_instructions>` (le texte de présentation d'un serveur hors
+// profil ne doit pas entrer dans la session) ; leur invocation est
 // refusée par le hook de permissions. Le serveur reste connecté au
 // niveau instance — c'est un masquage par session, pas une déconnexion.
 // Limite connue : les outils apportés par les plugins de modules (ex.
@@ -117,6 +119,21 @@ function stripToolBlocks(text: string, namespaces: string[]): string {
     out.push(line)
   }
   return out.join("\n")
+}
+
+// Retire des blocs `<mcp_instructions>` les sections `<server name="…">`
+// des espaces de noms masqués : le texte de présentation d'un serveur
+// MCP hors profil ne doit pas entrer dans la session. Un bloc regroupe
+// plusieurs serveurs : seules les sections concernées partent, puis le
+// bloc entier quand il ne reste aucun serveur. Hors bloc, une section
+// isolée est traitée de même.
+function stripServerInstructions(text: string, namespaces: string[]): string {
+  if (!text.includes("<server name=")) return text
+  const cleaned = text.replace(
+    /[ \t]*<server name="([\w.-]+)">[\s\S]*?<\/server>\n?/g,
+    (section, ns) => (namespaces.includes(ns) ? "" : section),
+  )
+  return cleaned.replace(/<mcp_instructions>\s*<\/mcp_instructions>\n?/g, "")
 }
 
 export default Plugin.define({
@@ -298,9 +315,9 @@ export default Plugin.define({
       }
       const isCatalog = (t: string) => /(^|\n)- [\w.-]+ \(\d+ tools/.test(t)
       for (const part of event.system ?? []) {
-        if (typeof part.text === "string" && isCatalog(part.text)) {
-          part.text = stripToolBlocks(part.text, mask)
-        }
+        if (typeof part.text !== "string") continue
+        if (isCatalog(part.text)) part.text = stripToolBlocks(part.text, mask)
+        part.text = stripServerInstructions(part.text, mask)
       }
       // Les changements de catalogue arrivent aussi en messages système
       // (« supersedes the previous Code Mode tool catalog ») : masqués eux
@@ -309,9 +326,9 @@ export default Plugin.define({
       for (const msg of event.messages ?? []) {
         if (msg.role !== "system") continue
         for (const part of msg.content ?? []) {
-          if (typeof part.text === "string" && isCatalog(part.text)) {
-            part.text = stripToolBlocks(part.text, mask)
-          }
+          if (typeof part.text !== "string") continue
+          if (isCatalog(part.text)) part.text = stripToolBlocks(part.text, mask)
+          part.text = stripServerInstructions(part.text, mask)
         }
       }
     })

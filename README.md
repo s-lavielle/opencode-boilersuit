@@ -846,12 +846,14 @@ appliquer. Une seule fois par session, et jamais si un profil est déjà
 actif.
 
 Le profil pilote aussi le **masquage** : les serveurs MCP des modules
-absents du profil sont retirés du catalogue d'outils de chaque requête,
-leurs outils deviennent injoignables, et leur invocation est refusée par
-le hook de permissions. **Limite** : le serveur reste connecté au niveau
-instance (la portée d'une session ne va pas jusqu'à la déconnexion), et
-les outils apportés par les plugins (ex. `set_session_title`) ne sont
-pas rattachés à un module — ils restent visibles.
+absents du profil sont retirés du catalogue d'outils de chaque requête
+**et des blocs `<mcp_instructions>`** (le texte de présentation d'un
+serveur hors profil ne doit pas entrer dans la session), leurs outils
+deviennent injoignables, et leur invocation est refusée par le hook de
+permissions. **Limites** : le serveur reste connecté au niveau instance
+(la portée d'une session ne va pas jusqu'à la déconnexion), et les
+outils apportés par les plugins (ex. `set_session_title`) ne sont pas
+rattachés à un module — ils restent visibles.
 
 > **Bundle et profils.** Le bundle `AGENTS.md` (contournement #51341)
 > ne porte plus que les règles marquées `bundle: true` (ouverture :
