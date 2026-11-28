@@ -75,7 +75,8 @@ Chaque `install.sh` **épingle** sa dépendance (version + SHA256, ou commit
 git) : toute mise à jour change ces valeurs et passe par un commit. Le
 pattern est détaillé dans `modules-forge.md` (binaires) et
 `modules-mail.md` (IMAP) ; le README « Modules — Image et Compose » fait
-foi.
+foi. Pour un sidecar, l'épinglage porte sur le **tag SHA de l'image**
+(`compose.yaml`) — même discipline, jamais `latest`.
 
 ### Localisation des composants (source des confusions)
 
@@ -86,6 +87,12 @@ voir `errata.md`) :
   `@opencode/cli-linux-x64`), Node.js 20, les MCP des modules
   (`imap-mini-mcp`, `imap-draft-mcp`, `github-mcp-server`, `gortex`,
   playwright…) ;
+- **dans un sidecar** (service Compose dédié, image épinglée
+  indépendante) : la façade MCP de `skill-distiller` — image GHCR
+  `ghcr.io/s-lavielle/skill-distiller`, tag SHA épinglé dans
+  `modules/skill-distiller/compose.yaml`, projet cible monté en `/work`,
+  endpoint en boucle locale sur le port d'instance (2026-11-27). Rien à
+  builder dans notre image pour ce module ;
 - **sur l'hôte** : Docker + Compose, git/curl/iproute2, session X11,
   OpenCode Desktop, fichiers `~/.config/opencode/*.env` ; pour le seul
   module `thunderbird`, le binaire `~/thunderbird-mcp/` et

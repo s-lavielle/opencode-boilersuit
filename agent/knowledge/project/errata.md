@@ -4,6 +4,30 @@
 > revient devient une proposition de règle, de test ou de check — un
 > principe général n'est écrit qu'après ratification.
 
+## `worktree close` refuse la suppression auto sur ce dépôt (doc-gap)
+
+**Constaté** : 2026-11-27 (session module skill-distiller), **deux fois**
+— un par lot livré (`feature/module-skill-distiller`,
+`feature/module-skill-distiller-service`).
+
+La suppression automatique d'un worktree de lot livré exige « branche
+poussée » (`boilersuit.worktree.close` : « branche sans amont (non
+poussée) »). Or ce dépôt n'a **pas de remote** (`workflow-git.md`) : la
+livraison est le merge local dans `main`, jamais un push — le critère ne
+sera donc **jamais** satisfait ici, et chaque lot livré finit en
+suppression manuelle confirmée (`worktree remove`), alors que le worktree
+est strictement propre et sa branche intégralement dans `main`. Deux
+documents se contredisent : `worktrees.md` (« le push clôt le lot ») et
+`workflow-git.md` (« aucun push »).
+
+**Pour la suite** : en attendant arbitrage, la voie manuelle est
+normale — merger dans `main`, déplacer la session hors du worktree, puis
+`worktree remove` avec confirmation. **Proposition de promotion** (pas
+encore ratifiée) : élargir le critère de `worktree close` à « branche
+intégralement contenue dans la branche de travail » (merge local) quand
+le dépôt est sans remote, ou à défaut aligner `worktrees.md` sur la
+réalité locale.
+
 ## Pluriel « settingss » dans `profile info` (cosmétique)
 
 **Constaté** : 2026-11-27 (session règle `revue-code`, vérifications du

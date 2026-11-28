@@ -47,7 +47,12 @@ Comportement d'un déplacement du checkout (constaté 2026-11-18) :
 - `write_env` réécrit `.env.d/<id>.env` (chemins absolus, dont
   `OPENCODE_HOME`) **à chaque commande CLI**, pour le projet manipulé :
   après le déplacement, les chemins se régénèrent seuls — pas de `sync`
-  particulier requis ;
+  particulier requis. Le fichier porte aussi des **clés dérivées du port
+  d'instance** : `OPENCODE_PORT` (base), `SKILL_DISTILLER_MCP_PORT`
+  (port + 20000, sidecar du module skill-distiller, 2026-11-27) — sur le
+  modèle de `service_port` (port + 10000). Une valeur ajoutée à la main
+  dans ce fichier serait effacée à la réécriture : y passer par
+  `write_env` uniquement ;
 - les identifiants d'instance (nom, hash, port, nom Compose) dérivent du
   chemin du **projet géré** : un déplacement du checkout ne les change
   pas ;
@@ -98,7 +103,9 @@ Chaque runner est un processus de l'hôte, lancé et arrêté par la CLI :
   log : `<home>/project-runner.log` ;
 - `start` : environnement → runner → socket → conteneur → attente du
   serveur → vérification des MCP ; `stop` inverse le sens et supprime
-  PID et socket ;
+  PID et socket. `up` et `stop` couvrent **tous les services Compose**
+  du projet (opencode + sidecars de modules, 2026-11-27) : un sidecar ne
+  survit jamais au stop — il garderait son port d'instance ;
 - **`restart` ne redémarre pas le runner** : le socket Unix est
   bind-mounté dans le conteneur — recréer le processus propriétaire du
   socket pendant que le conteneur existe risque de rompre le montage
