@@ -1,4 +1,4 @@
-"""Tests de module_config.agents_md (assemblage des règles dans AGENTS.md)."""
+"""Tests de module_config.agents_md (retrait de la région loaded-rules)."""
 
 import os
 import sys
@@ -12,9 +12,9 @@ from module_config.agents_md import (  # noqa: E402
     BEGIN,
     END,
     LEGACY_BEGINS,
-    render_loaded_rules,
+    remove_loaded_rules,
     resolve_local,
-    write_agents_rules,
+    strip_loaded_rules,
 )
 
 CFG = """\
@@ -38,6 +38,12 @@ def make_config_dir(root: Path) -> Path:
     return cfg
 
 
+def region(*blocks: tuple[str, str]) -> str:
+    """Une région `loaded-rules` complète, à l'ancienne."""
+    parts = [f"<!-- source : {entry} -->\n\n{content}" for entry, content in blocks]
+    return f"{BEGIN}\n\n" + "\n\n---\n\n".join(parts) + f"\n\n{END}"
+
+
 class ResolveLocalTest(unittest.TestCase):
     def test_prefixe_home(self):
         cfg = Path("/x/.config/opencode")
@@ -54,92 +60,91 @@ class ResolveLocalTest(unittest.TestCase):
             self.assertIsNone(resolve_local(Path("/x/y"), entry), entry)
 
 
-class WriteAgentsRulesTest(unittest.TestCase):
+class StripLoadedRulesTest(unittest.TestCase):
+    def test_region_et_marqueurs_retires(self):
+        text = f"# Noyau\n\n{region(('~/.x/a.md', 'règle alpha'))}\n"
+        out = strip_loaded_rules(text)
+        self.assertNotIn(BEGIN, out)
+        self.assertNotIn(END, out)
+        self.assertNotIn("règle alpha", out)
+        self.assertTrue(out.startswith("# Noyau"))
+
+    def test_hors_region_preserve(self):
+        text = f"avant\n\n{region(('~/.x/a.md', 'règle alpha'))}\n\naprès\n"
+        out = strip_loaded_rules(text)
+        self.assertIn("avant", out)
+        self.assertIn("après", out)
+
+    def test_idempotent(self):
+        text = f"# Noyau\n\n{region(('~/.x/a.md', 'règle alpha'))}\n"
+        once = strip_loaded_rules(text)
+        self.assertEqual(strip_loaded_rules(once), once)
+
+    def test_sans_region_inchange(self):
+        text = "# Noyau\n\njuste le noyau\n"
+        self.assertEqual(strip_loaded_rules(text), text)
+
+    def test_marqueurs_historiques_retires(self):
+        # Non-régression (renommages successifs de la commande) : les
+        # AGENTS.md d'instances anciennes portent les marqueurs des
+        # générations précédentes ; ils partent avec leur région.
+        for legacy in LEGACY_BEGINS:
+            with self.subTest(legacy=legacy):
+                text = f"# Noyau\n\n{legacy}\nancien contenu\n{END}\n"
+                out = strip_loaded_rules(text)
+                self.assertNotIn(legacy, out)
+                self.assertNotIn("ancien contenu", out)
+                self.assertNotIn(END, out)
+                self.assertTrue(out.startswith("# Noyau"))
+
+    def test_marqueur_fin_seul_ne_retire_rien(self):
+        text = f"# Noyau\n\nun texte\n\n{END}\n"
+        self.assertEqual(strip_loaded_rules(text), text)
+
+
+class RemoveLoadedRulesTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.cfg = make_config_dir(Path(self.tmp.name))
 
-    def test_assemble_les_regles_resolubles(self):
-        warnings = write_agents_rules(self.cfg)
+    def test_region_retiree_du_fichier(self):
+        (self.cfg / "AGENTS.md").write_text(
+            f"# Noyau\n\n{region(('~/.config/opencode/rules/alpha.md', 'règle alpha'))}\n"
+        )
+        warnings = remove_loaded_rules(self.cfg)
         text = (self.cfg / "AGENTS.md").read_text()
-        self.assertIn("règle alpha", text)
-        self.assertIn("règle gamma", text)
-        self.assertIn(BEGIN, text)
-        self.assertIn(END, text)
-        # l'URL non résoluble est signalée, jamais inventée
+        self.assertNotIn("règle alpha", text)
+        self.assertNotIn(BEGIN, text)
+        self.assertTrue(text.startswith("# Noyau"))
+        # seule l'URL non résoluble est signalée, jamais inventée
         self.assertEqual(len(warnings), 1)
         self.assertIn("https://example.org/remote.md", warnings[0])
 
-    def test_ordre_suivi_instructions(self):
-        write_agents_rules(self.cfg)
-        text = (self.cfg / "AGENTS.md").read_text()
-        self.assertLess(text.index("règle alpha"), text.index("règle gamma"))
+    def test_entrees_non_resolues_signalees(self):
+        warnings = remove_loaded_rules(self.cfg)
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("https://example.org/remote.md", warnings[0])
 
-    def test_idempotent(self):
-        write_agents_rules(self.cfg)
-        write_agents_rules(self.cfg)
-        text = (self.cfg / "AGENTS.md").read_text()
-        self.assertEqual(text.count(BEGIN), 1)
-        self.assertEqual(text.count("règle alpha"), 1)
-
-    def test_hors_region_preserve(self):
-        (self.cfg / "AGENTS.md").write_text("# Noyau\n\ntexte du noyau\n")
-        write_agents_rules(self.cfg)
-        write_agents_rules(self.cfg)  # seconde passe : région remplacée
-        text = (self.cfg / "AGENTS.md").read_text()
-        self.assertTrue(text.startswith("# Noyau\n\ntexte du noyau\n"))
-        self.assertEqual(text.count("texte du noyau"), 1)
-
-    def test_regles_maj_apres_changement(self):
-        write_agents_rules(self.cfg)
-        (self.cfg / "rules" / "alpha.md").write_text("# Alpha\n\nversion deux\n")
-        write_agents_rules(self.cfg)
-        text = (self.cfg / "AGENTS.md").read_text()
-        self.assertIn("version deux", text)
-        self.assertNotIn("règle alpha", text)
-
-    def test_fichier_absent_ignore_et_signale(self):
+    def test_entree_absente_signalee(self):
         (self.cfg / "opencode.jsonc").write_text(
             '{"instructions": ["~/.config/opencode/rules/manquante.md"]}'
         )
-        warnings = write_agents_rules(self.cfg)
+        warnings = remove_loaded_rules(self.cfg)
         self.assertEqual(len(warnings), 1)
         self.assertIn("manquante.md", warnings[0])
-        self.assertIn("aucune règle active", (self.cfg / "AGENTS.md").read_text())
 
-    def test_sans_instructions(self):
-        (self.cfg / "opencode.jsonc").write_text("{}")
-        warnings = write_agents_rules(self.cfg)
-        self.assertEqual(warnings, [])
-        self.assertIn("aucune règle active", (self.cfg / "AGENTS.md").read_text())
+    def test_agents_absent_sans_erreur(self):
+        (self.cfg / "AGENTS.md").unlink(missing_ok=True)
+        (self.cfg / "opencode.jsonc").write_text('{"instructions": []}')
+        self.assertEqual(remove_loaded_rules(self.cfg), [])
 
-    def test_marqueurs_historiques_remplaces(self):
-        # Non-régression (renommage de la commande en `boilersuit`,
-        # 2026-11-19) : les AGENTS.md d'instances existantes portent les
-        # marqueurs des générations précédentes (`opencode-project-py
-        # asset`, `opencode-project`) ; la région doit y être remplacée au
-        # marqueur présent, jamais dupliquée.
-        for legacy in LEGACY_BEGINS:
-            with self.subTest(legacy=legacy):
-                base = f"# Noyau\n\n{legacy}\nancien contenu\n{END}\n"
-                (self.cfg / "AGENTS.md").write_text(base)
-                write_agents_rules(self.cfg)
-                text = (self.cfg / "AGENTS.md").read_text()
-                self.assertIn(BEGIN, text)
-                self.assertNotIn(legacy, text)
-                self.assertNotIn("ancien contenu", text)
-                self.assertEqual(text.count(END), 1)
-                self.assertEqual(text.count("règle alpha"), 1)
-
-
-class RenderTest(unittest.TestCase):
-    def test_marqueurs_inclus(self):
-        region = render_loaded_rules([("~/.x/a.md", "contenu")])
-        self.assertTrue(region.startswith(BEGIN))
-        self.assertTrue(region.endswith(END))
-        self.assertIn("<!-- source : ~/.x/a.md -->", region)
-        self.assertIn("contenu", region)
+    def test_hors_region_jamais_touche(self):
+        (self.cfg / "AGENTS.md").write_text("# Noyau\n\ntexte du noyau\n")
+        remove_loaded_rules(self.cfg)
+        remove_loaded_rules(self.cfg)  # seconde passe : idempotent
+        text = (self.cfg / "AGENTS.md").read_text()
+        self.assertEqual(text, "# Noyau\n\ntexte du noyau\n")
 
 
 if __name__ == "__main__":

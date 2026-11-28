@@ -7,7 +7,7 @@ générées du opencode.jsonc (`regions`), assemblage du AGENTS.md
 (`agents_md`), prérequis (`requires`).
 """
 
-from .agents_md import write_agents_rules
+from .agents_md import remove_loaded_rules
 from .jsonc import (
     _mask_comments,
     _scan,
@@ -87,6 +87,6 @@ __all__ = [
     "strip_jsonc",
     "strip_legacy_rule_entries",
     "sync_rules",
-    "write_agents_rules",
+    "remove_loaded_rules",
     "write_manifest",
 ]

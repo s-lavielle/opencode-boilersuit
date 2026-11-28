@@ -231,33 +231,40 @@ def cmd_list() -> int:
 
 
 def check_agents_rules(inst) -> int:
-    """Vérifie que les règles actives sont assemblées dans le AGENTS.md.
+    """Vérifie que les règles actives sont chargées une seule fois.
 
-    Anti-régression issue upstream #51341 : OpenCode v2 n'en charge pas le
-    champ `instructions` — les règles doivent figurer dans la région
-    `loaded-rules` du AGENTS.md pour atteindre le modèle. Retourne le
-    nombre de problèmes.
+    Le canal est le champ `instructions` du opencode.jsonc, chargé par
+    OpenCode : chaque entrée locale doit résoudre vers un fichier
+    présent. L'ancienne région `loaded-rules` du AGENTS.md ne doit plus
+    subsister — elle rechargeait les mêmes textes (double injection,
+    assemblage supprimé le 2026-11-28). Retourne le nombre de problèmes.
     """
-    from module_config.agents_md import BEGIN, read_instructions, resolve_local
+    from module_config.agents_md import (
+        BEGIN,
+        END,
+        LEGACY_BEGINS,
+        read_instructions,
+        resolve_local,
+    )
 
     agents = inst.config_dir / "AGENTS.md"
     text = agents.read_text() if agents.is_file() else ""
-    if BEGIN not in text:
-        error("AGENTS.md : région `loaded-rules` absente — les règles ne "
-              "seront pas chargées (`boilersuit sync` corrige).")
-        return 1
     problems = 0
+    if any(marker in text for marker in (BEGIN, END, *LEGACY_BEGINS)):
+        error("AGENTS.md : région `loaded-rules` résiduelle — les règles "
+              "seraient chargées deux fois (`boilersuit sync` corrige).")
+        problems += 1
     for entry in read_instructions(inst.config_dir):
         path = resolve_local(inst.config_dir, entry)
-        if path is None or not path.is_file():
+        if path is None:
+            error(f"Entrée `instructions` non résolue : {entry}")
+            problems += 1
             continue
-        head = path.read_text().strip().splitlines()
-        head = next((l.strip() for l in head if l.strip()), "")
-        if head and head not in text:
-            error(f"Règle non assemblée dans AGENTS.md : {entry}")
+        if not path.is_file():
+            error(f"Règle `instructions` absente : {entry}")
             problems += 1
     if problems == 0:
-        success("Règles actives présentes dans AGENTS.md.")
+        success("Règles actives chargées via `instructions`.")
     return problems
 
 

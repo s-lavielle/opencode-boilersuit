@@ -562,14 +562,14 @@ def cmd_servers(args, snap) -> dict:
 
 
 def cmd_refresh_rules(args, snap) -> dict:
-    from module_config.agents_md import write_agents_rules
+    from module_config.agents_md import remove_loaded_rules
     from module_config.model import sync_rules
 
     kind = _module_only(args, "refresh-rules")
     items = kind.items(snap)
     active = _active_names(kind, snap)
     sync_rules(snap.config_dir, items, active)
-    warnings = write_agents_rules(snap.config_dir)
+    warnings = remove_loaded_rules(snap.config_dir)
     lines = [f"Règles resynchronisées ({', '.join(active) if active else 'aucun module'})"]
     lines += [f"AVERTISSEMENT {w}" for w in warnings]
     return {"lines": lines, "active": {kind.key: active}}
