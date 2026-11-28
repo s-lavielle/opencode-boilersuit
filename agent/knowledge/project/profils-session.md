@@ -10,7 +10,10 @@
 > charge du plugin : périmètre livré et avertissement « contenu
 > introuvable ». Mise à jour : 2026-11-27 — clés `includes` (`settings`,
 > et non `contexts` — suivi du renommage). Mise à jour : 2026-11-28 —
-> masquage des blocs `<mcp_instructions>` (fuite observée en session).
+> masquage des blocs `<mcp_instructions>` (fuite observée en session) ;
+> puis profil `minimal` par défaut activé à l'ouverture, saut des règles
+> `bundle`, guides MCP condensés (`guide-mcp.md`) et retrait de la
+> région `loaded-rules` du AGENTS.md (double injection).
 
 ## En bref
 
@@ -59,7 +62,9 @@ instance par `profile generate` (et la `sync`) — mécanique
 - **`data.json` précalculé** dans le répertoire du plugin : descriptions,
   fermetures de dépendances, inconnus / « en attente », table des
   serveurs MCP par module (base du masquage), disponibilité des profils
-  (rafraîchie par `profile enable|disable`) ;
+  (rafraîchie par `profile enable|disable`), règles `bundle` déjà
+  livrées par `instructions` (jamais ré-injectées), guides MCP
+  condensés (convention `guide-mcp.md`, clé `guidance`) ;
 - **charge `data/`** : les textes des assets de la fermeture (règles,
   règles de modules, skills), frontmatter des règles retiré.
 
@@ -76,12 +81,21 @@ config ne les efface plus.
 - Outils `profile_list` / `profile_activate` ; la règle socle
   `profils-session` (conditionnée à la présence du plugin) orchestre la
   question d'ouverture, une seule fois par session.
-- **Rappel d'ouverture** : au premier prompt, si aucun profil n'est
-  actif, le plugin injecte un message synthétique qui relance la règle
-  (patron du plugin `ticket-question`, repli `prompt` en `queue`). Pourquoi :
-  une règle d'ouverture textuelle a été **sautée en session réelle** (le
-  modèle a préféré clarifier la demande), alors que les rappels
-  synthétiques sont suivis — le rappel rend la question fiable.
+- **Profil par défaut** (2026-11-28) : le premier profil socle
+  (`default: true`) disponible — `minimal`, aucun module — est **activé
+  silencieusement** au premier prompt, tant que l'utilisateur n'a pas
+  choisi (`chosen:<sid>`) : le masquage des modules s'applique dès le
+  premier tour, et « pas de profil » conserve ce profil minimal.
+  L'activation silencieuse (`activate(…, explicit = false)`) ne marque
+  pas `chosen` et n'émet pas le rappel post-activation — la question
+  d'ouverture reste portée par la règle et le rappel d'ouverture.
+- **Rappel d'ouverture** : au premier prompt, si l'utilisateur n'a pas
+  encore choisi de profil, le plugin injecte un message synthétique qui
+  relance la règle (patron du plugin `ticket-question`, repli `prompt`
+  en `queue`). Pourquoi : une règle d'ouverture textuelle a été
+  **sautée en session réelle** (le modèle a préféré clarifier la
+  demande), alors que les rappels synthétiques sont suivis — le rappel
+  rend la question fiable.
 - **Ouverture orchestrée** (2026-11-18) : après `profile_activate`, un
   rappel synthétique générique pousse les consignes d'ouverture des
   règles du profil (« pose-les avec l'outil `question` si disponible » —
@@ -95,7 +109,10 @@ config ne les efface plus.
   - règles, règles de modules et skills : leur **texte complet**, lu
     dans la charge du plugin (`data/rules/`, `data/modules/`,
     `data/skills/` — frontmatter des règles retiré à la génération) ;
-  - fragments de settings : rien à charger.
+  - fragments de settings : rien à charger ;
+  - une règle `bundle: true` est **sautée** (clé `bundle` du
+    `data.json`) : déjà livrée par `instructions`, jamais deux fois —
+    signalée « Déjà en contexte (bundle) » dans le rapport.
 - Le profil actif est porté par l'entrée `profil-actif` et le stockage
   plugin par session (un rechargement de plugin conserve l'état).
 - Changement de profil : les entrées du profil précédent sont retirées ;
@@ -127,8 +144,9 @@ config ne les efface plus.
 **Où vit l'état du profil** — deux écritures, toutes deux indexées par
 l'identifiant de session (opencode.db) :
 
-- le stockage plugin (table `kv`) : clés `plugin:<id-hex>:active:<sid>`
-  et `nudged:<sid>` (rappel d'ouverture déjà envoyé) ;
+- le stockage plugin (table `kv`) : clés `plugin:<id-hex>:active:<sid>`,
+  `chosen:<sid>` (profil choisi par l'utilisateur) et `nudged:<sid>`
+  (rappel d'ouverture déjà envoyé) ;
 - l'entrée d'instructions `profil-actif`, avec les entrées
   `profil-<type>-<nom>` des assets chargés.
 
@@ -178,6 +196,14 @@ que sur une demande explicite de changement de profil.
   aucun serveur. **Leçon** : le masquage doit couvrir tous les canaux
   par lesquels un serveur entre dans la session, pas seulement le
   catalogue d'outils.
+- **Guides MCP condensés** (2026-11-28) : un module qui porte un
+  `guide-mcp.md` à sa racine fait **remplacer** le texte de
+  présentation de ses serveurs par ce condensé
+  (`replaceServerInstructions`, clé `guidance` du `data.json`) — y
+  compris sans profil actif : c'est un allègement, pas un périmètre.
+  Pourquoi : le guide du serveur `github` (6 730 caractères, tutoriel
+  Projects et glossaire de requêtage) pesait sur chaque session ; le
+  détail vit dans le skill `github-requetage`, chargé à la demande.
 - **Limites** : le serveur reste connecté au niveau instance — le
   masquage est par session, ce n'est pas une déconnexion. Les outils
   apportés par les plugins (ex. `set_session_title`) ne sont pas rattachés
@@ -185,14 +211,17 @@ que sur une demande explicite de changement de profil.
 
 ### Bundle et profils (contrat de contexte, 2026-11-18)
 
-**La session ne porte que le contexte du profil choisi.** Le bundle
-`AGENTS.md` (contournement #51341) n'assemble plus que les règles
+**La session ne porte que le contexte du profil choisi.** Les règles
 marquées `bundle: true` dans leur frontmatter — le socle d'ouverture,
-`profils-session` et `settings-projet` — et plus aucune règle de
-module. Tout le reste (règles de travail, règles de modules, skills
-complets) est **embarqué dans la charge du plugin** (`data/`) et livré
-par les entrées du profil. Une session « pas de profil » ne voit donc
-que le socle.
+`profils-session` et `settings-projet` — sont livrées par le champ
+`instructions` du `opencode.jsonc` (l'assemblage `loaded-rules` du
+AGENTS.md, contournement #51341, est **retiré** depuis le 2026-11-28 :
+les deux canaux injectaient les mêmes textes, payés deux fois). Le
+plugin **saute** ces règles à l'injection (clé `bundle` du `data.json`).
+Tout le reste (règles de travail, règles de modules, skills complets)
+est **embarqué dans la charge du plugin** (`data/`) et livré par les
+entrées du profil. Une session « pas de profil » ne voit donc que le
+socle.
 
 - la clé `bundle` distingue « toujours chargé » de « chargé par le
   profil » (frontmatter des règles, `assets.catalog.Asset`) ;
