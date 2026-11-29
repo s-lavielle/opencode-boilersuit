@@ -83,6 +83,16 @@ const both = replaceServerInstructions(masked, { github: "COURT" });
 assert(!both.includes("COURT"), "un serveur masqué n'est pas remplacé mais retiré");
 assert(both.includes("GUIDE MAIL"), "le reste survit au deux passes");
 
+// --- guide vide (convention guide-mcp.md frontmatter seul) : la
+// présentation du serveur est supprimée — jamais de règles dans une
+// définition.
+const dropped = replaceServerInstructions(text, { github: "" });
+assert(!dropped.includes("GUIDE GITHUB"), "guide vide = présentation supprimée");
+assert(dropped.includes("GUIDE MAIL"), "autre serveur conservé");
+const droppedAll = replaceServerInstructions(text, { github: "", "mail-imap": "" });
+assert(!droppedAll.includes("<mcp_instructions>"), "bloc entier retiré quand tout est supprimé");
+assert.strictEqual(droppedAll.trim(), "", "plus rien ne reste");
+
 // --- stripToolBlocks : blocs du catalogue Code Mode.
 const catalog = [
   "- github (91 tools, 2 shown):",

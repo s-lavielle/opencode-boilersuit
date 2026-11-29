@@ -32,3 +32,4 @@ mcp: mcp.jsonc
 rules:
   - rules/usage.md
   - rules/session-github.md
+  - rules/guide-mcp.md

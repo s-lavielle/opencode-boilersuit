@@ -67,11 +67,14 @@ GUIDE_NAME = "guide-mcp.md"
 
 
 def guidance_map(snap) -> dict[str, str]:
-    """Guides MCP condensés par espace de noms (convention `guide-mcp.md`).
+    """Définitions MCP remplacées par espace de noms (convention `guide-mcp.md`).
 
     Un module qui porte un `guide-mcp.md` à sa racine fait remplacer le
-    texte de présentation de ses serveurs par ce condensé : le guide du
-    serveur (long, générique) ne pèse pas sur la session.
+    texte de présentation de ses serveurs par le contenu de ce fichier ;
+    un fichier réduit à du frontmatter (contenu vide) **supprime** la
+    présentation. Pourquoi : une définition MCP ne doit jamais embarquer
+    de règle de session — les règles vivent dans `rules/` du module et ne
+    sont chargées qu'avec le profil.
     """
     from rule_config.catalog import strip_frontmatter
 
@@ -81,9 +84,8 @@ def guidance_map(snap) -> dict[str, str]:
         path = mod_dir / GUIDE_NAME if mod_dir is not None else None
         if path is None or not path.is_file():
             continue
+        # Vide après frontmatter = suppression voulue : l'entrée reste.
         text = strip_frontmatter(path.read_text()).strip()
-        if not text:
-            continue
         for ns in (getattr(mod, "servers", {}) or {}):
             out[str(ns)] = text
     return out
