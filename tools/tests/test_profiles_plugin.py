@@ -133,6 +133,17 @@ assert.deepStrictEqual(
   "sans profil : tout serveur de module est refusé",
 );
 
+// --- hide_tools : outils de confort masqués par le profil.
+const rulesConfort = sessionRules(
+  { servers: {} },
+  { closure: [], hide_tools: ["generate_image", "opencode_worktree_*"] },
+);
+assert.deepStrictEqual(
+  rulesConfort.map((r) => r.action + ":" + r.resource),
+  ["generate_image:*", "opencode_worktree_*:*"],
+  "hide_tools : les motifs sont refusés (donc cachés) dans la session",
+);
+
 // --- defaultProfile : premier socle disponible (ordre du catalogue).
 const data = {
   profiles: {

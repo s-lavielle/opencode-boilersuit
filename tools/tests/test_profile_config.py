@@ -118,6 +118,35 @@ class CatalogueTest(unittest.TestCase):
         self.assertTrue(profiles["dev"].is_default)  # `default: true`
         self.assertEqual(profiles["dev"].type, "socle")
 
+    def test_hide_tools(self):
+        # Outils de confort masqués par profil (permissions de session) :
+        # motifs passés tels quels, jamais des nœuds de graphe.
+        make_profiles_file(self.root / "outils.yaml", """\
+profiles:
+  avec:
+    description: "Avec masques"
+    hide_tools:
+      - generate_image
+      - opencode_worktree_*
+    includes:
+      rules:
+        - contexte
+  sans:
+    description: "Sans cle"
+""")
+        profiles = pc.load_profiles(self.root / "outils.yaml")
+        self.assertEqual(profiles["avec"].hide_tools,
+                         ["generate_image", "opencode_worktree_*"])
+        self.assertEqual(profiles["sans"].hide_tools, [])
+        self.assertEqual(profiles["avec"].nodes(), {("rule", "contexte")})
+
+    def test_hide_tools_type_invalide(self):
+        make_profiles_file(self.root / "mauvais.yaml",
+                           'profiles:\n  x:\n    description: "X"\n'
+                           "    hide_tools: generate_image\n")
+        with self.assertRaises(SourceError):
+            pc.load_profiles(self.root / "mauvais.yaml")
+
     def test_includes_normalises(self):
         profiles = pc.load_profiles(self.file)
         self.assertEqual(profiles["prep"].includes,

@@ -162,6 +162,7 @@ def profile_payload(profiles: dict[str, Profile], snap) -> dict:
             "default": prof.is_default,
             "available": name in available,
             "includes": prof.includes,
+            "hide_tools": prof.hide_tools,
             "capabilities": status.get("capabilities", {}),
             "notes": status.get("notes", []),
             "closure": [{"kind": k, "name": n} for (k, n) in sorted(status["closure"])],

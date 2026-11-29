@@ -15,6 +15,8 @@ un ensemble nommé de graines.
 Clés d'un profil :
 - `description` : texte court ;
 - `default` : socle (profil toujours disponible) ;
+- `hide_tools` : motifs d'actions d'outils masqués dans la session
+  (permissions de session — pas des nœuds de graphe) ;
 - `includes` : {modules: [], skills: [], rules: [], settings: [],
   capabilities: []} — listes en forme bloc (le parseur YAML minimal
   refuse les listes en ligne). Les modules se désignent par
@@ -48,6 +50,7 @@ class Profile:
         # Le parseur YAML minimal renvoie des chaînes : le booléen est
         # normalisé ici, `default: false` reste donc bien falsy.
         self.is_default = str(meta.get("default") or "").strip().lower() in TRUE
+        self.hide_tools = _parse_hide_tools(meta.get("hide_tools"), name)
         self.includes = _parse_includes(meta.get("includes"), name)
         self.capability_includes = _parse_capability_includes(
             meta.get("includes"), name)
@@ -71,6 +74,22 @@ class Profile:
         return [fmt((KEYS[key], name))
                 for key, names in self.includes.items() for name in names] \
             + [f"compétence {c}" for c in self.capability_includes]
+
+
+def _parse_hide_tools(raw, label_name: str) -> list[str]:
+    """Motifs d'actions d'outils masqués dans la session (`hide_tools`).
+
+    Permissions de session : ces motifs sont refusés — et donc cachés —
+    dans les sessions du profil ; les outils non listés restent
+    disponibles. Ce ne sont pas des nœuds de graphe de dépendances.
+    """
+    if raw is None:
+        return []
+    if not isinstance(raw, list):
+        raise ProfileError(
+            f"profil {label_name}: `hide_tools` invalide "
+            "(attendu : liste en forme bloc)")
+    return [str(n) for n in raw]
 
 
 def _parse_capability_includes(raw, label_name: str) -> list[str]:

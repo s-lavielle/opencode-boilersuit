@@ -238,6 +238,32 @@ serveurs restent connectés au niveau instance — seule la vue `/mcps` ou
 la lecture du `opencode.jsonc` trahit leur présence, aucun contenu de
 module n'entre dans la session ; l'outil `set_session_title` (plugin de
 module) n'est pas rattaché à un module et reste visible.
+
+### Outils de confort par profil (`hide_tools`, 2026-11-29)
+
+La clé `hide_tools` de `profiles.yaml` liste les motifs d'actions
+d'outils **masqués** dans la session du profil (mêmes permissions de
+session : refusés = invisibles, carte d'outils comme annuaire `search`).
+Valeurs tirées de l'usage observé (120 sessions) : la génération
+d'images, `opencode_models` et les resources MCP n'ont **jamais** servi ;
+`opencode_session_move` et les worktrees ne servent qu'en
+`developpement`. Décision utilisateur : `subagent`, `websearch`,
+`set_session_title` et `session_rename` restent **partout**.
+
+- **Deux nommages à couvrir** : l'action et le nom d'outil diffèrent
+  pour la génération d'images (`generate_image` /
+  `experimental_image_generate`) — les deux motifs sont déclarés ; les
+  worktrees se déclarent `opencode_worktree_*` + `worktree_*` ;
+- **Gain mesuré** : session `minimal` 10 450 → **8 895 tokens** de
+  préfixe (catalogue Code Mode 6 586 → 1 592 car.) ; depuis le début du
+  chantier : 14 800 → 8 895 (−40 %) ;
+- **Limite — `opencode.worktree_remove` échappe aux permissions**
+  (constaté 2026-11-29) : l'outil n'est **jamais évalué** par le système
+  de permissions — ni refus, ni masquage ne l'atteignent (vérifié au
+  journal du hook `evaluate`, et avec un motif générique
+  `*worktree_remove*`). Il reste listé et invocable dans toute session :
+  trou côté OpenCode, à signaler en amont. Son usage réel est nul et la
+  fermeture des worktrees passe par `boilersuit worktree` (runner hôte).
 - **Limites** : le serveur reste connecté au niveau instance — le
   masquage est par session, ce n'est pas une déconnexion. Les outils
   apportés par les plugins (ex. `set_session_title`) ne sont pas rattachés

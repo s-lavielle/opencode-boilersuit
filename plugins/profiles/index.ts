@@ -70,6 +70,9 @@ type ProfileData = {
   default: boolean
   available: boolean
   closure: ClosureItem[]
+  // Motifs d'actions d'outils masqués dans la session (permissions de
+  // session) — outils de confort qui n'y sont pas listés : disponibles.
+  hide_tools?: string[]
   unknown: string[]
   pending: Record<string, string[]>
 }
@@ -209,6 +212,12 @@ function sessionRules(data: DataFile, profile?: ProfileData): object[] {
     rules.push({ action: `${ns}_*`, resource: "*", effect: "deny" })
     rules.push({ action: "opencode_list_mcp_resources", resource: ns, effect: "deny" })
     rules.push({ action: "opencode_read_mcp_resource", resource: `${ns}:*`, effect: "deny" })
+  }
+  // Outils de confort masqués par le profil (`hide_tools` de
+  // profiles.yaml) : usage observé à l'appui, la session ne porte que
+  // les outils dont son travail a besoin.
+  for (const pat of profile?.hide_tools ?? []) {
+    rules.push({ action: pat, resource: "*", effect: "deny" })
   }
   return rules
 }
@@ -500,7 +509,8 @@ export default Plugin.define({
             const inc = p.closure.map((c) => `${c.kind} ${c.name}`)
             const state = p.available ? "" : "  [non disponible pour ce projet]"
             const tag = name === def ? "  [activé par défaut]" : ""
-            return `- ${name} : ${p.description}${state}${tag}\n  charge : ${inc.join(", ") || "—"}`
+            const masque = (p.hide_tools ?? []).join(", ") || "—"
+            return `- ${name} : ${p.description}${state}${tag}\n  charge : ${inc.join(", ") || "—"}\n  masque : ${masque}`
           })
           return { content: lines.join("\n") || "(aucun profil : lancer `profile generate`) " }
         },
