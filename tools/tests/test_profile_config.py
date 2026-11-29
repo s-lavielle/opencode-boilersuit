@@ -487,6 +487,21 @@ class SyncDataTest(unittest.TestCase):
         payload = profile_sync.profile_payload(self.profiles, self.snap)
         self.assertEqual(payload["guidance"], {})
 
+    def test_payload_guide_vide_supprime_la_presentation(self):
+        # Convention `guide-mcp.md` : un fichier réduit à du frontmatter
+        # supprime la présentation du serveur — l'entrée vide est portée
+        # par le data.json, le plugin sait quoi en faire.
+        runner = self.snap.modules["runner"]
+        runner.servers = {"srv": {"type": "local", "command": ["true"]}}
+        mod_dir = self.root / "module-runner"
+        mod_dir.mkdir()
+        (mod_dir / "guide-mcp.md").write_text(
+            '---\ndescription: "Présentation supprimée"\n---\n'
+        )
+        runner.dir = mod_dir
+        payload = profile_sync.profile_payload(self.profiles, self.snap)
+        self.assertEqual(payload["guidance"], {"srv": ""})
+
     def test_sync_data_ignore_sans_plugin_installe(self):
         dest = profile_sync.sync_data(self.config_dir, self.profiles, self.snap)
         self.assertFalse(dest.exists())

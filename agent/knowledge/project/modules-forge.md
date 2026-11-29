@@ -21,7 +21,7 @@ vocabulaire adapté (ticket/issue, MR/PR).
 | `check.sh` | diagnostic : présence du jeton, test contre l'API |
 | `rules/usage.md` | choix de l'outil (le MCP répond de la forge) |
 | `rules/session-<forge>.md` | règle d'ouverture de session (voir ci-dessous) |
-| `guide-mcp.md` | (optionnel) condensé qui **remplace** le texte de présentation du serveur MCP dans les blocs `<mcp_instructions>` — convention lue par `profile_config/sync.py` (clé `guidance` du `data.json`), appliquée par le plugin `profiles`. Le détail sort du contexte courant : skill chargé à la demande (ex. `github-requetage`) |
+| `guide-mcp.md` | (optionnel) **définition** du serveur MCP portée par le module : son contenu **remplace** le texte de présentation du serveur dans les blocs `<mcp_instructions>` ; un fichier réduit à du frontmatter (contenu vide) la **supprime**. Convention lue par `profile_config/sync.py` (clé `guidance` du `data.json`), appliquée par le plugin `profiles`. Règle d'or : une définition n'embarque **jamais** de règle de session — les règles vivent dans `rules/` (chargées avec le profil) et le détail dans un skill à la demande (ex. `github-requetage`) |
 
 ## Déroulé de session commun (`rules/session-*.md`)
 

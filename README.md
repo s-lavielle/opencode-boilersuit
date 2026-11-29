@@ -858,8 +858,12 @@ serveur hors profil ne doit pas entrer dans la session), leurs outils
 deviennent injoignables, et leur invocation est refusée par le hook de
 permissions. Un module qui porte un **`guide-mcp.md`** à sa racine fait
 en plus **remplacer** le texte de présentation de son serveur par ce
-condensé — y compris sans profil actif — le détail partant dans un skill
-chargé à la demande (ex. `github-requetage`). **Limites** : le serveur
+contenu — y compris sans profil actif — un fichier réduit à du
+frontmatter la **supprimant**. Une définition MCP ne porte **jamais** de
+règles de session : les règles vivent dans `rules/` du module (ex.
+`rules/guide-mcp.md`, `rules/session-github.md`) et ne sont chargées
+qu'avec le profil ; le détail part dans un skill chargé à la demande
+(ex. `github-requetage`). **Limites** : le serveur
 reste connecté au niveau instance (la portée d'une session ne va pas
 jusqu'à la déconnexion), et les outils apportés par les plugins
 (ex. `set_session_title`) ne sont pas rattachés à un module — ils

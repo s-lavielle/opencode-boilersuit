@@ -41,10 +41,12 @@
 // refusée par le hook de permissions. Le serveur reste connecté au
 // niveau instance — c'est un masquage par session, pas une déconnexion.
 // Les serveurs dont le module porte un `guide-mcp.md` (data.guidance)
-// voient leur texte de présentation remplacé par ce condensé : le guide
-// long du serveur est générique et pèse sur chaque session. Limite
-// connue : les outils apportés par les plugins de modules (ex.
-// set_session_title) ne sont pas rattachés à leur module.
+// voient leur texte de présentation remplacé par ce contenu, ou
+// supprimé quand il est vide : une définition MCP ne porte jamais de
+// règles de session (les règles vivent dans `rules/` du module, chargées
+// avec le profil). Limite connue : les outils apportés par les plugins
+// de modules (ex. set_session_title) ne sont pas rattachés à leur
+// module.
 import { Plugin } from "@opencode/plugin"
 import { execFile } from "node:child_process"
 import { readFile, readdir } from "node:fs/promises"
@@ -154,23 +156,26 @@ function stripServerInstructions(text: string, namespaces: string[]): string {
 }
 
 // Remplace le texte de présentation d'un serveur par son guide condensé
-// (data.guidance, convention `guide-mcp.md` du module). À appeler après
-// `stripServerInstructions` : un serveur masqué est déjà retiré. Les
-// serveurs sans guide conservent leur présentation d'origine.
+// (data.guidance, convention `guide-mcp.md` du module) ; un guide vide
+// supprime la présentation — une définition ne porte jamais de règles de
+// session. À appeler après `stripServerInstructions` : un serveur masqué
+// est déjà retiré. Les serveurs sans entrée conservent leur présentation
+// d'origine.
 function replaceServerInstructions(
   text: string,
   guidance: Record<string, string>,
 ): string {
   if (!guidance || !Object.keys(guidance).length) return text
   if (!text.includes("<server name=")) return text
-  return text.replace(
+  const cleaned = text.replace(
     /[ \t]*<server name="([\w.-]+)">[\s\S]*?<\/server>\n?/g,
     (section, ns) => {
       const repl = guidance[ns]
       if (repl == null) return section
-      return `<server name="${ns}">\n${repl}\n</server>\n`
+      return repl ? `<server name="${ns}">\n${repl}\n</server>\n` : ""
     },
   )
+  return cleaned.replace(/<mcp_instructions>\s*<\/mcp_instructions>\n?/g, "")
 }
 
 // Profil activé à l'ouverture : le premier socle (`default: true`)

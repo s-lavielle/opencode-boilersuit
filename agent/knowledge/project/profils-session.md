@@ -196,14 +196,18 @@ que sur une demande explicite de changement de profil.
   aucun serveur. **Leçon** : le masquage doit couvrir tous les canaux
   par lesquels un serveur entre dans la session, pas seulement le
   catalogue d'outils.
-- **Guides MCP condensés** (2026-11-28) : un module qui porte un
-  `guide-mcp.md` à sa racine fait **remplacer** le texte de
-  présentation de ses serveurs par ce condensé
+- **Définitions MCP sans règles** (2026-11-28, puis 2026-11-29) : un
+  module qui porte un `guide-mcp.md` à sa racine fait **remplacer** le
+  texte de présentation de ses serveurs par ce contenu
   (`replaceServerInstructions`, clé `guidance` du `data.json`) — y
-  compris sans profil actif : c'est un allègement, pas un périmètre.
-  Pourquoi : le guide du serveur `github` (6 730 caractères, tutoriel
-  Projects et glossaire de requêtage) pesait sur chaque session ; le
-  détail vit dans le skill `github-requetage`, chargé à la demande.
+  compris sans profil actif : c'est un allègement, pas un périmètre. Un
+  fichier réduit à du frontmatter **supprime** la présentation. Règle
+  d'or : une définition n'embarque jamais de règle de session — les
+  règles vivent dans `rules/` du module (ex. `rules/guide-mcp.md`,
+  `rules/session-mail.md`), chargées avec le profil. Pourquoi : les
+  présentations de `github` (6 730 caractères, tutoriel Projects) et
+  `mail-imap` (consignes de rédaction) entraient dans **toute** session ;
+  le détail vit dans le skill `github-requetage`, chargé à la demande.
 - **Limites** : le serveur reste connecté au niveau instance — le
   masquage est par session, ce n'est pas une déconnexion. Les outils
   apportés par les plugins (ex. `set_session_title`) ne sont pas rattachés
