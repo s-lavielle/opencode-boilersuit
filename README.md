@@ -851,23 +851,23 @@ tant que l'utilisateur n'a pas choisi : le masquage des modules
 s'applique dès le premier tour, et « pas de profil » conserve ce profil
 minimal. Il ne dispense pas de la question d'ouverture.
 
-Le profil pilote aussi le **masquage** : les serveurs MCP des modules
-absents du profil sont retirés du catalogue d'outils de chaque requête
-**et des blocs `<mcp_instructions>`** (le texte de présentation d'un
-serveur hors profil ne doit pas entrer dans la session), leurs outils
-deviennent injoignables, et leur invocation est refusée par le hook de
-permissions. Un module qui porte un **`guide-mcp.md`** à sa racine fait
-en plus **remplacer** le texte de présentation de son serveur par ce
-contenu — y compris sans profil actif — un fichier réduit à du
+Le profil pilote aussi le **masquage**, par deux mécanismes complémentaires :
+des **règles de permissions par session** (posées à l'activation — les
+serveurs MCP des modules absents du profil n'ont ni outils, ni
+présentation, ni resources dans la session ; leurs outils sont invisibles
+jusque dans l'annuaire `search`, et **Code Mode est conservé** pour les
+modules du profil), et un masquage par requête en garde-fou (catalogue,
+carte d'outils, hook de permissions). Un module qui porte un
+**`guide-mcp.md`** à sa racine fait en plus **remplacer** le texte de
+présentation de son serveur par ce contenu — un fichier réduit à du
 frontmatter la **supprimant**. Une définition MCP ne porte **jamais** de
 règles de session : les règles vivent dans `rules/` du module (ex.
 `rules/guide-mcp.md`, `rules/session-github.md`) et ne sont chargées
 qu'avec le profil ; le détail part dans un skill chargé à la demande
-(ex. `github-requetage`). **Limites** : le serveur
-reste connecté au niveau instance (la portée d'une session ne va pas
-jusqu'à la déconnexion), et les outils apportés par les plugins
-(ex. `set_session_title`) ne sont pas rattachés à un module — ils
-restent visibles.
+(ex. `github-requetage`). **Limites** : le serveur reste connecté au
+niveau instance (la vue `/mcps` le montre), et les outils apportés par
+les plugins (ex. `set_session_title`) ne sont pas rattachés à un
+module — ils restent visibles.
 
 > **Bundle et profils.** Les règles marquées `bundle: true` (ouverture :
 > `profils-session`, `settings-projet`) sont livrées par le champ

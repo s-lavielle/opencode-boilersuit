@@ -189,6 +189,30 @@ function defaultProfile(data: DataFile): string | null {
   return null
 }
 
+// Règles de permissions de session : hors profil, un serveur MCP n'a ni
+// outils, ni présentation, ni resources dans cette session. OpenCode
+// fait le ménage lui-même — il omet les instructions d'un serveur dont
+// tous les outils sont refusés, et le listing des resources filtre par
+// serveur (action `opencode_list_mcp_resources`, ressource = nom du
+// serveur). Zéro coût de contexte : ces règles ne vont pas dans le
+// prompt, elles gouvernent la session. Complément du masquage par
+// requête (garde-fou), jamais un remplaçant.
+function sessionRules(data: DataFile, profile?: ProfileData): object[] {
+  const mods = new Set(
+    profile
+      ? profile.closure.filter((c) => c.kind === "module").map((c) => c.name)
+      : [],
+  )
+  const rules: object[] = []
+  for (const [ns, mod] of Object.entries(data.servers ?? {})) {
+    if (mods.has(mod)) continue
+    rules.push({ action: `${ns}_*`, resource: "*", effect: "deny" })
+    rules.push({ action: "opencode_list_mcp_resources", resource: ns, effect: "deny" })
+    rules.push({ action: "opencode_read_mcp_resource", resource: `${ns}:*`, effect: "deny" })
+  }
+  return rules
+}
+
 export default Plugin.define({
   id: "profiles",
   async setup(ctx) {
@@ -293,6 +317,19 @@ export default Plugin.define({
       activeProfiles.set(sessionID, name)
       await ctx.storage.set(activeKey(sessionID), name)
 
+      // Permissions de session : hors profil, les serveurs MCP des
+      // modules n'ont ni outils, ni présentation, ni resources dans
+      // cette session (voir sessionRules). Écrit à chaque activation —
+      // `update` remplace les règles de la session.
+      try {
+        await ctx.session.update({
+          sessionID,
+          permissions: sessionRules(data, profile),
+        })
+      } catch {
+        /* jamais bloquant : le masquage par requête reste en place */
+      }
+
       // Rappel post-activation : les règles du profil sont en contexte,
       // leurs consignes d'ouverture (ex. question du ticket GitLab) se
       // posent maintenant — jamais avant le choix du profil. Générique :
@@ -355,6 +392,7 @@ export default Plugin.define({
     // Profil par défaut : activé silencieusement à la première demande,
     // tant que l'utilisateur n'a pas choisi. Le masquage des modules
     // s'applique dès le premier tour ; « pas de profil » le conserve.
+    // `activate` pose aussi les règles de permissions de la session.
     async function ensureDefault(sessionID: string): Promise<void> {
       if (await activeProfile(sessionID)) return
       const data = await loadData()

@@ -30,8 +30,10 @@ PLUGIN = Path(__file__).resolve().parents[2] / "plugins" / "profiles" / "index.t
 # Annotations de types employées par les fonctions pures du plugin —
 # retirées pour `node` (qui ne parle pas TypeScript).
 TS_ANNOTATIONS = (
+    (re.compile(r"(\w)\?:"), r"\1:"),  # paramètre optionnel TS (`x?: T`)
     (re.compile(r":\s*Record<[^>]+>"), ""),
     (re.compile(r":\s*string\s*\|\s*null"), ""),
+    (re.compile(r":\s*object(\[\])?"), ""),
     (re.compile(r":\s*string(\[\])?"), ""),
     (re.compile(r":\s*(DataFile|ProfileData|ClosureItem)\b"), ""),
 )
@@ -110,6 +112,27 @@ assert(stripped.includes("tools.mail.a"), "bloc d'outils conservé");
 assert(stripped.includes("- mail-imap (3 tools"), "en-tête conservé");
 assert(stripped.includes("suite du prompt"), "fin de prompt conservée");
 
+// --- sessionRules : permissions de session des serveurs hors profil.
+const rules = sessionRules(
+  { servers: { github: "github", "mail-imap": "mail-imap" } },
+  { closure: [{ kind: "module", name: "github" }] },
+);
+assert.deepStrictEqual(
+  rules.map((r) => r.action + ":" + r.resource).sort(),
+  [
+    "mail-imap_*:*",
+    "opencode_list_mcp_resources:mail-imap",
+    "opencode_read_mcp_resource:mail-imap:*",
+  ],
+  "hors profil : outils et resources refusés, rien pour le module du profil",
+);
+const rulesTout = sessionRules({ servers: { github: "github" } }, undefined);
+assert.deepStrictEqual(
+  rulesTout.map((r) => r.effect),
+  ["deny", "deny", "deny"],
+  "sans profil : tout serveur de module est refusé",
+);
+
 // --- defaultProfile : premier socle disponible (ordre du catalogue).
 const data = {
   profiles: {
@@ -148,6 +171,7 @@ class ProfilesPluginSmokeTest(unittest.TestCase):
                 "stripServerInstructions",
                 "replaceServerInstructions",
                 "defaultProfile",
+                "sessionRules",
                 "maskFor",
             )
         )

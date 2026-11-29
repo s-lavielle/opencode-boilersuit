@@ -208,6 +208,36 @@ que sur une demande explicite de changement de profil.
   présentations de `github` (6 730 caractères, tutoriel Projects) et
   `mail-imap` (consignes de rédaction) entraient dans **toute** session ;
   le détail vit dans le skill `github-requetage`, chargé à la demande.
+
+### Permissions de session (2026-11-29)
+
+Le plugin pose à chaque activation (`ctx.session.update`, règles de
+permissions **par session**) les refus des serveurs MCP des modules
+absents du profil : `<ns>_*` (outils), `opencode_list_mcp_resources`
+(ressource = nom du serveur) et `opencode_read_mcp_resource`
+(`<ns>:*`). OpenCode fait alors le ménage **lui-même, par session** :
+
+- les outils refusés deviennent **invisibles** — carte d'outils,
+  catalogue Code Mode **et `search`** : l'annuaire de découverte est par
+  session (constaté : `search('github')` → 0 entrée en profil `minimal`,
+  92 en profil `developpement`, sessions concurrentes indépendantes) ;
+- la présentation du serveur est **omise** par OpenCode (instructions
+  d'un serveur dont tous les outils sont refusés) ;
+- le listing des resources est **refusé** dès qu'un serveur est hors
+  profil (sémantique « tout refus = refus de l'opération » — pas de
+  filtrage fin par serveur ; la lecture `read` reste ouverte pour les
+  serveurs du profil) ;
+- **Code Mode est conservé** : les outils des modules du profil
+  s'appellent comme avant (`execute`, `search`), vérifié en session
+  (appels github fonctionnels) ;
+- coût de contexte **nul** : ces règles ne vont pas dans le prompt.
+
+Le masquage par requête (scrub des présentations, carte d'outils, hook
+de permissions) reste en place comme garde-fou. **Limites** : les
+serveurs restent connectés au niveau instance — seule la vue `/mcps` ou
+la lecture du `opencode.jsonc` trahit leur présence, aucun contenu de
+module n'entre dans la session ; l'outil `set_session_title` (plugin de
+module) n'est pas rattaché à un module et reste visible.
 - **Limites** : le serveur reste connecté au niveau instance — le
   masquage est par session, ce n'est pas une déconnexion. Les outils
   apportés par les plugins (ex. `set_session_title`) ne sont pas rattachés
