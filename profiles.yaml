@@ -21,7 +21,7 @@
 #                 MCP non plus ; les worktrees et `session_move` ne
 #                 servent qu'en `developpement` ;
 #   includes    : assets du profil, listes en forme bloc
-#                 (clés : modules, skills, rules, settings).
+#                 (clés : modules, skills, rules, settings, capabilities).
 #
 # Vérification : ./boilersuit profile list
 profiles:
@@ -96,6 +96,8 @@ profiles:
         - choix-outils
         - frictions
         - fichiers-echange
+      capabilities:
+        - mailer
   accessibilite:
     description: "Accessibilité : contenus lisibles, communication client. À compléter."
     hide_tools:
