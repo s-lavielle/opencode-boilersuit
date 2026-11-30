@@ -1,6 +1,8 @@
 # host-runner : commandes hôtes pré-déclarées
 
-> Première rédaction : 2026-11-23. Concerne `host-runner/`,
+> Première rédaction : 2026-11-23. Mise à jour : 2026-11-30 — retours
+> d'usage : rechargement du catalogue, alias de livraison git.
+> Concerne `host-runner/`,
 > `modules/host-runner/`, commande `hostcheck`. Procédures d'usage dans
 > `modules/host-runner/rules/usage.md`, format du catalogue dans le
 > README § « Host-runner : commandes hôtes pré-déclarées ».
@@ -80,6 +82,20 @@ le chemin du serveur MCP est un argument), `tools/project_settings/yaml.py`
 - **Parseur YAML** : le sous-ensemble de `tools/project_settings/yaml.py`
   supporte les **séquences en ligne** `[a, "b"]` (ajoutées pour ce
   module), pas les mappings en ligne `{...}`.
+- **Le catalogue est relu à chaque appel** : `host_list` / `host_run`
+  rechargent `host-commands.yaml` à chaque requête — déposer ou corriger
+  le fichier suffit, aucun redémarrage ni rebuild. `hostcheck` valide
+  avant, avec la même validation que le chargement (depuis l'hôte, voir
+  `architecture-execution.md`).
+- **Exécution toujours depuis la racine enregistrée du projet**, jamais
+  depuis un worktree : un alias qui vise une branche git doit la prendre
+  en **paramètre explicite**. Cas concret (2026-11-30, refonte-stgs) :
+  alias `git-push` (`argv: ["git", "push", "{remote}", "{branche}"]`,
+  `branche` obligatoire) — un `git push` nu pousserait la branche de
+  travail de la racine, jamais la branche du lot en worktree.
+- **Les alias git n'ajoutent aucun accès** : ils s'exécutent avec les
+  droits git de l'utilisateur hôte ; ce qui échoue dans un terminal
+  (credentials, clé SSH) échoue pareil via `host_run`.
 - **`project-runner.webtest` est conservé** pour compatibilité ; les
   skills existants ne sont pas migrés.
 - **Installation** : venv propre par runner (`INSTALL-dev.md`, ancien

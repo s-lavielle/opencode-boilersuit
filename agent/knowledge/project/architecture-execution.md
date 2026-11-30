@@ -7,6 +7,7 @@
 > Mise à jour : 2026-11-26 — détection du conteneur applicatif, mode dégradé.
 > Mise à jour : 2026-11-26 — réintégration de `CONTEXT.md` : isolation
 > par projet, exploitation du runner, navigateur dans le conteneur.
+> Mise à jour : 2026-11-30 — en mode container, toute la CLI exige docker.
 
 ## En bref
 
@@ -193,10 +194,18 @@ bureau de l'hôte. Trois détails à connaître, documentés dans le module
   où le checkout est monté (constaté le 2026-11-20). Les opérations
   d'infrastructure d'instance se lancent depuis l'hôte.
 
+- **En mode container, c'est toute la CLI qui exige docker** : le script
+  `boilersuit` enveloppe chaque commande dans un `docker run` (image
+  d'outillage) — un environnement sans docker refuse donc **toute**
+  commande (code 127), `hostcheck` et `validate-settings` compris, même
+  là où le checkout est monté (constaté le 2026-11-30 depuis une session
+  opencode-boilersuit). Ces contrôles se lancent depuis l'hôte.
+
 - **Worktrees depuis une session de projet géré** : par `git` direct
   (le projet est monté au même chemin, le `gitdir` reste valide) ; les
   commandes `worktree add|remove|close|prune` de la CLI sont réservées
-  aux contextes où la CLI est présente (session opencode-boilersuit, hôte).
+  aux contextes où la CLI est exécutable (hôte, ou session disposant de
+  docker et de l'image d'outillage).
 - **Jamais depuis `app`** : un `git worktree add` exécuté dans le
   conteneur applicatif écrit un `gitdir` invalide côté hôte.
 - La purge des lots livrés (voir `worktrees.md`) n'est déclenchée ni par
