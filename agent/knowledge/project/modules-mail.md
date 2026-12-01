@@ -4,6 +4,9 @@
 > retest de `mail-imap` en attente de la montée d'OpenCode).
 > Concerne `modules/mail-mini/`, `modules/mail-imap/`,
 > `modules/thunderbird/` et les fichiers d'identifiants IMAP.
+> Mise à jour : 2026-12-01 — instance `stgs` : `mail-imap` retenu,
+> `thunderbird` désactivé ; le profil `developpement` charge la
+> compétence `mailer`.
 
 ## Rôles des trois modules
 
@@ -17,6 +20,20 @@
 (`rules/session-mail.md`) prétendent chacune être la voie mail — les
 activer ensemble produit des consignes contradictoires. Le catalogue
 garde les autres disponibles pour bascule ou retest.
+
+**Instance `stgs`** (2026-12-01) : `mail-imap` est le module mail actif ;
+`thunderbird` a été désactivé — les deux étaient actifs ensemble, en
+contradiction avec la règle ci-dessus (constat fait en préparant le
+chargement du profil `developpement`).
+
+## Chargement en session (2026-12-01)
+
+Le profil `developpement` demande la compétence `mailer`
+(`includes.capabilities`, `profiles.yaml`) : en session de développement,
+le module mail **actif de l'instance** est chargé et ses outils démasqués.
+Demander une compétence plutôt qu'un nom de module laisse chaque projet
+garder son fournisseur (`mail-imap` pour `stgs`) — modèle des compétences,
+`systeme-dependances.md`.
 
 ## Règles communes (le pourquoi)
 

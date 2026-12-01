@@ -116,6 +116,11 @@ il est cassé. Contournement vérifié le 2026-11-24 : invoquer la CLI
 directement, `python3 tools/cli/__main__.py <commande>`, qui s'exécute
 sur l'hôte sans ré-exécution docker (les dépendances du mode classique
 sont alors requises, ex. `jsonschema` pour `validate-context`).
+Une commande `<projet>` exige en plus un chemin résolvable (répertoire
+existant ou alias `opencode-home/aliases.yaml`) : sans le checkout du
+projet à portée, le moteur de la famille s'invoque directement avec
+`--config-dir <instance>/.config/opencode` (`assets.cli`,
+`profile_config.cli` — constaté le 2026-12-01).
 
 `outillage build` construit l'image ; le lanceur ré-exécute la CLI dans
 un conteneur `docker run --rm` (montages : checkout, `$HOME`, `/tmp`,
