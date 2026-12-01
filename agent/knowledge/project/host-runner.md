@@ -2,6 +2,7 @@
 
 > Première rédaction : 2026-11-23. Mise à jour : 2026-11-30 — retours
 > d'usage : rechargement du catalogue, alias de livraison git.
+> Mise à jour : 2026-12-01 — relais hôte de commandes (git-push).
 > Concerne `host-runner/`,
 > `modules/host-runner/`, commande `hostcheck`. Procédures d'usage dans
 > `modules/host-runner/rules/usage.md`, format du catalogue dans le
@@ -29,6 +30,7 @@ IDEA-014 et IDEA-015 du CHANGELOG.
 | `host-runner/src/server.py` | serveur MCP `host_list` / `host_run` (FastMCP) |
 | `modules/host-runner/` | MCP, fragment Compose (socket dédié), règles d'usage de l'agent |
 | `tools/` | hooks de cycle de vie (un relais socket par instance et par runner), commande `hostcheck` |
+| `tools/hostrelay.py`, `tools/hostrelayd.sh` | relais hôte de commandes : client (mode container) et démon exécutant l'argv validé sur l'hôte — canal à jeton, réponse portant la sortie |
 
 Sources uniques partagées (zéro duplication) : `project-runner/src/projects.py`
 (résolution de la racine enregistrée), `project-runner/src/webtest.py`
@@ -57,6 +59,18 @@ le chemin du serveur MCP est un argument), `tools/project_settings/yaml.py`
   dans le navigateur de l'hôte, voir `ouverture-url.md`) ; **jamais** la
   vie de l'instance (`start`, `restart`, `sync`, `asset enable|disable`…)
   ni l'auto-modification de sa configuration — réservées à l'humain.
+- **Relais hôte pour la livraison git (2026-12-01)** : en mode container,
+  l'image d'outillage n'a pas d'identité SSH — `ssh` y refuse de démarrer
+  (aucune entrée passwd pour l'uid) — donc `git-push` (builtin
+  `git.push`) relaie son argv au démon hôte, qui l'exécute sans shell
+  avec les droits de l'utilisateur : le push est signé de son identité
+  SSH, comme depuis un terminal. Patron identique au relais
+  d'ouverture d'URL (`ouverture-url.md`), plus un **jeton de canal**
+  (fichier 0600 hors des montages des conteneurs de session) : la
+  validation reste en amont (host-runner), le jeton fait que la file
+  partagée n'est pas une porte d'exécution ouverte. Le démon reste un
+  exécuteur : jamais de commande libre, seulement l'argv qu'un alias
+  validé a produit.
 - **Jetons** : les actions à jeton `boilersuit.worktree.*` délèguent la
   validation au `webtest.py` de la CLI (référence unique) ; les alias
   projet `requires_lock` exigent le jeton passé à `host_run`, comme
@@ -95,7 +109,11 @@ le chemin du serveur MCP est un argument), `tools/project_settings/yaml.py`
   travail de la racine, jamais la branche du lot en worktree.
 - **Les alias git n'ajoutent aucun accès** : ils s'exécutent avec les
   droits git de l'utilisateur hôte ; ce qui échoue dans un terminal
-  (credentials, clé SSH) échoue pareil via `host_run`.
+  (credentials, clé SSH) échoue pareil via `host_run` — **en mode
+  classique**. En mode container (constaté le 2026-12-01), l'exécution
+  part de l'image d'outillage, où `ssh` refuse de démarrer faute
+  d'entrée passwd : seul le relais hôte (`git.push`, voir « Pourquoi ces
+  choix ») pousse avec l'identité SSH de l'utilisateur.
 - **`project-runner.webtest` est conservé** pour compatibilité ; les
   skills existants ne sont pas migrés.
 - **Installation** : venv propre par runner (`INSTALL-dev.md`, ancien

@@ -23,7 +23,7 @@ KNOWN_COMMANDS = {
     "start", "stop", "restart", "status", "diagnose", "sync", "forget",
     "list", "validate-settings", "validate-context", "hostcheck", "worktree",
     "pair", "build", "asset", "profile", "capability", "outillage", "runtime",
-    "open-url", "alias",
+    "open-url", "alias", "git-push",
 }
 
 # Ces commandes gèrent elles-mêmes leurs arguments (pas de <projet> obligatoire).
@@ -58,6 +58,10 @@ Commandes:
                     (alias déprécié)
   hostcheck         Valide le catalogue host-commands.yaml du projet (alias
                     de commandes hôtes pré-déclarées, module host-runner)
+  git-push          Publie une branche vers le dépôt distant du projet
+                    (git-push <projet> <branche> [<remote>]) — pousse sur
+                    l'hôte, avec l'identité SSH de l'utilisateur (relais
+                    hôte en mode container)
 
 Assets (règles, skills, modules, fragments de settings) :
   asset list [<projet>] [--type T]       État des assets (famille T : rule,
@@ -244,6 +248,10 @@ def main(argv: list[str] | None = None) -> int:
             from cli.commands.hostcheck import cmd_hostcheck
 
             return cmd_hostcheck(project_dir)
+        if command == "git-push":
+            from cli.commands.gitpush import cmd_gitpush
+
+            return cmd_gitpush(project_dir, rest[1:])
         if command == "asset":
             from cli.commands.assets import cmd_asset
 

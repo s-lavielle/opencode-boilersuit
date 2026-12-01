@@ -54,11 +54,48 @@ stop_urlrelay() {
   rm -f "$URLRELAY_PID"
 }
 
+# Relais de commandes hôtes (tools/hostrelay.py / tools/hostrelayd.sh) :
+# le démon tourne sur l'hôte et y exécute les argv validés par le
+# host-runner — c'est lui qui pousse (git push) avec l'identité SSH de
+# l'utilisateur quand la commande s'exécute dans un conteneur. Le jeton
+# du canal vit hors des montages des conteneurs de session (dans $HOME) :
+# la file partagée n'est pas une autorisation (voir tools/hostrelayd.sh).
+HOSTRELAY_DIR="$SCRIPT_DIR/opencode-home/host-relay"
+HOSTRELAY_PID="$HOSTRELAY_DIR/daemon.pid"
+HOSTRELAY_LOG="$HOSTRELAY_DIR/daemon.log"
+HOSTRELAY_TOKEN_FILE="$HOME/.config/opencode-boilersuit/host-relay.token"
+
+hostrelay_running() {
+  [ -f "$HOSTRELAY_PID" ] && kill -0 "$(cat "$HOSTRELAY_PID" 2>/dev/null)" 2>/dev/null
+}
+
+start_hostrelay() {
+  [ "${OPENCODE_OUTILLAGE:-}" = "1" ] && return 0
+  hostrelay_running && return 0
+  mkdir -p "$HOSTRELAY_DIR" "$(dirname "$HOSTRELAY_TOKEN_FILE")"
+  if [ ! -s "$HOSTRELAY_TOKEN_FILE" ]; then
+    (umask 077; python3 -c 'import secrets; print(secrets.token_hex(32))' > "$HOSTRELAY_TOKEN_FILE")
+  fi
+  chmod 600 "$HOSTRELAY_TOKEN_FILE"
+  nohup bash "$SCRIPT_DIR/tools/hostrelayd.sh" \
+    "$HOSTRELAY_DIR" "$HOSTRELAY_LOG" "$HOSTRELAY_TOKEN_FILE" \
+    >>"$HOSTRELAY_LOG" 2>&1 &
+  echo $! > "$HOSTRELAY_PID"
+}
+
+stop_hostrelay() {
+  [ "${OPENCODE_OUTILLAGE:-}" = "1" ] && return 0
+  if hostrelay_running; then
+    kill "$(cat "$HOSTRELAY_PID" 2>/dev/null)" 2>/dev/null || true
+  fi
+  rm -f "$HOSTRELAY_PID"
+}
+
 # Le démon accompagne la stack : démarré quand elle démarre (et pour
 # pair, qui en a besoin même sans redémarrage), arrêté quand elle s'arrête.
 case "${1:-}" in
-  start|restart|pair) start_urlrelay ;;
-  stop|forget) stop_urlrelay ;;
+  start|restart|pair) start_urlrelay; start_hostrelay ;;
+  stop|forget) stop_urlrelay; stop_hostrelay ;;
 esac
 
 # Mode d'exécution : OPENCODE_PROJECT_RUNTIME (forcage ponctuel) prime,

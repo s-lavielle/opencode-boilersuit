@@ -533,7 +533,9 @@ Deux sources d'alias :
 - la famille de confiance **`boilersuit.*`** (embarquée) : lecture
   (`list`, `validate-context`, `asset list|info`, `worktree list|status`),
   gestion des worktrees (`worktree add|remove|close|prune` + actions à
-  jeton `reserve|activate|restore|release|force`) et ouverture de page
+  jeton `reserve|activate|restore|release|force`), livraison
+  (`git.push` → `boilersuit git-push` : publication d'une branche nommée
+  vers un remote nommé) et ouverture de page
   (`web.open` → `boilersuit open-url` : URL http(s) validée, relayée vers
   le démon d'ouverture côté hôte, `tools/urlrelay.py`). Les commandes de
   vie de l'instance (`start`, `restart`, `sync`, `asset enable|disable`,
@@ -571,6 +573,19 @@ Vérification du catalogue : `./boilersuit hostcheck <projet>` (0 = valide
 ou absent, 1 = invalide). Chaque exécution est journalisée (alias,
 paramètres, code de sortie) dans `opencode-home/<instance>/host-runner.log`.
 Les règles d'usage de l'agent sont dans `modules/host-runner/rules/usage.md`.
+
+En **mode container**, les alias s'exécutent dans l'image d'outillage, où
+`ssh` refuse de démarrer (aucune entrée passwd pour l'uid) : un push git
+n'y hérite pas de l'identité SSH de l'utilisateur. `git-push` relaie donc
+son argv au **démon hôte** (`tools/hostrelayd.sh`, démarré avec la stack
+par le lanceur, même patron que le relais d'ouverture d'URL) qui
+l'exécute sans shell, sur l'hôte, avec les droits de l'utilisateur. Le
+canal (file `opencode-home/host-relay/`, protocole par fichiers
+`<id>.req` → `<id>.done` avec la sortie de la commande) est protégé par
+un **jeton** (fichier 0600 dans `~/.config/opencode-boilersuit/`, hors
+des montages des conteneurs de session) : la validation reste celle du
+host-runner en amont, le jeton fait que la file partagée n'est pas une
+porte d'exécution ouverte.
 
 ## Migrer une instance existante
 
