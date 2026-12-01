@@ -1,0 +1,14 @@
+{
+  "properties": {
+    "people": {
+      "items": {
+        "properties": {
+          "entity": {
+            "type": ["string", "null"],
+            "description": "Entité de rattachement de l'intervenant (nom d'une entrée de entities)."
+          }
+        }
+      }
+    }
+  }
+}

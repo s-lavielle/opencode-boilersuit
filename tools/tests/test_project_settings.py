@@ -161,7 +161,14 @@ people:
   - name: "Jean Dupont"
     role: "Chef de projet"
     email: "jean@example.com"
+    entity: "Selectour"
     gitlab_username: "jdupont"
+
+entities:
+  - name: "Selectour"
+    role: "Client"
+  - name: "Makina Corpus"
+    role: "Prestataire de Selectour sur la refonte du site"
 
 conventions:
   default_branch: "main"

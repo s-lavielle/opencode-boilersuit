@@ -46,16 +46,31 @@ environments:
   production:
     description: ""
 
-# Intervenants du projet. Exemple :
+# Intervenants du projet. `entity` rattache l'intervenant à une entrée
+# de entities. Exemple :
 #
 # people:
 #   - name: "Jean Dupont"
 #     role: "Chef de projet"
 #     email: "jean.dupont@example.com"
+#     entity: "ACME"
 #     gitlab_username: "jdupont"
 #
 # Laisser vide tant qu'aucun intervenant n'est connu.
 people:
+
+# Entités intervenantes du projet (organisations, équipes, services...).
+# Le champ role dit la fonction de l'entité et, en texte court, ses liens
+# avec les autres entités. Exemple :
+#
+# entities:
+#   - name: "ACME"
+#     role: "Client"
+#   - name: "Foo"
+#     role: "Prestataire de ACME sur la partie Snowflake"
+#
+# Laisser vide tant qu'aucune entité n'est connue.
+entities:
 
 conventions:
   default_branch: ""
