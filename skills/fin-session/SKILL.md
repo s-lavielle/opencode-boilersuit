@@ -1,6 +1,6 @@
 ---
 name: fin-session
-description: Clôture la demande en cours quand la session est achevée et qu'il n'y a plus rien à faire : propose d'abord les sauvegardes de session en attente (contexte, knowledge) quand les skills sont disponibles, puis confirme la fin à l'utilisateur et pose la question « autre demande », laissée ouverte comme marqueur de fin.
+description: Clôture la demande en cours quand la session est achevée et qu'il n'y a plus rien à faire : marque la fin de sujet dans le titre (checkmark), propose d'abord les sauvegardes de session en attente (contexte, knowledge) quand les skills sont disponibles, puis confirme la fin à l'utilisateur et pose la question « autre demande », laissée ouverte comme marqueur de fin.
 ---
 
 # Fin de session : sauvegardes puis question « autre demande »
@@ -19,6 +19,13 @@ Ne pas l'invoquer tant qu'un point du parcours reste en attente. Ne pas
 s'en servir pour remplacer le rapport de vérification. Les skills
 `sauve-context` / `maj-knowledge` ne s'exécutent pas d'eux-mêmes ici :
 ils sont **proposés** à l'utilisateur (étape 1), jamais supposés acquis.
+
+## Étape 0 — Checkmark du titre
+
+Dès l'entrée dans ce skill, avant l'étape 1 : poser la checkmark « ✓ » du
+titre — `opencode.session_rename` (marqueur, cas particuliers et retrait :
+règle `titre-session.md`). Quelle que soit la suite (sauvegardes, question
+« autre demande », absence de réponse), le statut de l'onglet est déjà juste.
 
 ## Étape 1 — Sauvegardes en attente
 

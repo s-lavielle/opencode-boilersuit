@@ -7,30 +7,34 @@ default: true
 
 Le titre d'onglet dit, sans ouvrir la session, s'il reste quelque chose à
 reprendre. Quand la session **n'a plus de sujet en cours**, le titre change :
-il est préfixé d'une checkmark — `✓ <titre courant>`.
+il est préfixé d'une checkmark — `✓ <intitulé en place>`.
 
 ## Poser la checkmark
 
 Quand la demande courante est **achevée ou refusée** et qu'aucun sujet n'est
-en cours — le moment du skill `fin-session` (question « autre demande ») —
-renommer la session avec le préfixe « ✓ » :
+en cours, préfixer le titre de la marque « ✓ » (outil
+`opencode.session_rename`) :
 
-- outil `opencode.session_rename` (titre libre) ;
-- le titre courant est conservé tel quel après le préfixe (ex.
-  `✓ #123 — Titre du ticket`) : la checkmark porte le statut, pas
-  l'intitulé.
+- le marqueur est un **état** posé devant l'intitulé existant, quel qu'il
+  soit, sans jamais le modifier ; session sans intitulé : en composer un
+  minimal, repris du sujet traité ;
+- l'intitulé lui-même n'est pas du ressort de cette règle : il se compose
+  là où il est pris en charge (règles de module forge, qui le tirent du
+  ticket).
 
-La composition de l'intitulé (« #numéro — titre », via `set_session_title`)
-reste portée par les règles de module forge (session-gitlab / session-github) :
-cette règle ne touche qu'au préfixe, jamais à l'intitulé.
+Le point d'exécution est le skill `fin-session` ; la clôture peut aussi se
+jouer **hors skill** — refus de le jouer, « la session est terminée »,
+« ne fait plus rien » : dès qu'une clôture est ainsi constatée, poser la
+checkmark, même sans passer par lui.
 
 ## Retirer la checkmark
 
 Dès qu'un **nouveau sujet démarre** dans la même session (nouvelle demande,
-nouveau ticket), le titre redevient celui du sujet courant, **sans préfixe** :
-`set_session_title` (ticket) ou `opencode.session_rename` (titre libre) le
-reprennent naturellement. Un préfixe qui survivrait à un nouveau sujet mentirait
-sur le statut : le retirer fait partie du renommage de reprise.
+nouveau ticket), le titre redevient celui du sujet courant, **sans préfixe** —
+et c'est une action explicite, pas un effet attendu : premier geste du
+nouveau sujet, renommer le titre sans le marqueur. Ne pas compter sur un
+renommage qui « viendra » (le renommage par ticket ne se déclenche pas hors
+ticket) : un `✓` qui survit à un nouveau sujet ment sur le statut.
 
 ## Pourquoi
 
