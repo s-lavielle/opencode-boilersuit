@@ -15,6 +15,7 @@ catalogue `rules/` à la racine du dépôt, **activables par projet** :
 - `rules/frictions.md` — frictions de session : capturer, faire remonter, distiller
 - `rules/pilotage-session.md` — pilotage de session (visibilité, validation, blocages)
 - `rules/perimetre-projet.md` — périmètre de session (un projet, un sujet)
+- `rules/titre-session.md` — titre de session : marquer la fin de sujet
 - `rules/fichiers-echange.md` — fichiers d'échange et de travail (répertoire `tmp/`)
 
 S'y ajoutent les règles des **modules activés** : chaque module

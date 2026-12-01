@@ -268,10 +268,14 @@ export default {
       }
     }
 
-    const setDesiredTitle = async (sessionID, title) => {
+    const storeDesiredTitle = async (sessionID, title) => {
       try {
         await ctx.storage.set("title:" + sessionID, title)
       } catch {}
+    }
+
+    const setDesiredTitle = async (sessionID, title) => {
+      await storeDesiredTitle(sessionID, title)
       try {
         await ctx.session.update({ sessionID, title })
         log("session renommée (" + sessionID + ") : " + title)
@@ -396,8 +400,18 @@ export default {
       log("enregistrement de l'outil impossible :", String(e))
     }
 
+    // Préfixe « fin de sujet » (règle `rules/titre-session.md`) : un
+    // renommage préfixé « ✓ » est volontaire — l'agent marque la fin de
+    // sujet — et non un auto-titre à combattre.
+    const DONE_MARK = /^\s*✓\s+/
+
     // Garde anti-écrasement : l'auto-titre d'OpenCode peut renommer la session
-    // après nous ; on ré-impose le titre souhaité une fois.
+    // après nous ; on ré-impose le titre souhaité une fois. Un renommage
+    // volontaire échappe à la garde : un titre « ✓ … » marque la fin de sujet,
+    // et un titre posé après ce marqueur ouvre un nouveau sujet — les deux
+    // sont adoptés comme titre souhaité, jamais ré-imposés. Limite : un
+    // auto-titre tardif après la fin de sujet serait donc adopté (l'auto-titre
+    // d'OpenCode ne se déclenche qu'en ouverture de session).
     const ctrl = new AbortController()
     void (async () => {
       try {
@@ -407,10 +421,16 @@ export default {
           const sid = data.sessionID || (ev.durable && ev.durable.aggregateID)
           if (!sid) continue
           const wanted = await desiredTitle(sid)
-          if (wanted && data.title !== wanted) {
-            log("auto-titre détecté (" + sid + ") : ré-imposition de « " + wanted + " »")
-            await setDesiredTitle(sid, wanted)
+          if (!wanted) continue
+          const title = String(data.title || "")
+          if (title === wanted) continue
+          if (DONE_MARK.test(title) || DONE_MARK.test(wanted)) {
+            log("renommage volontaire (" + sid + ") : « " + title + " »")
+            await storeDesiredTitle(sid, title)
+            continue
           }
+          log("auto-titre détecté (" + sid + ") : ré-imposition de « " + wanted + " »")
+          await setDesiredTitle(sid, wanted)
         }
       } catch (e) {
         log("flux d'événements interrompu :", String(e))

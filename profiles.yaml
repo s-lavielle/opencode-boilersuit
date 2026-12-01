@@ -96,6 +96,7 @@ profiles:
         - choix-outils
         - frictions
         - fichiers-echange
+        - titre-session
       capabilities:
         - mailer
   accessibilite:
