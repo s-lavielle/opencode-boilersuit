@@ -61,6 +61,8 @@ GitLab et GitHub par adaptateurs (contexte `repository.gitlab` /
 (gitlab puis github) quand les deux forges sont déclarées. Il porte le
 rappel mécanique de la question d'ouverture, le renommage de session
 (`set_session_title`, titre récupéré via l'API) et le rappel de périmètre.
+Le cycle de vie du titre (composition, garde anti-écrasement, checkmark de
+fin de sujet) vit dans `titres-session.md`.
 
 **Pourquoi un plugin cœur** (et non un plugin de module) : un seul
 fichier, aucune copie entre les modules gitlab et github, aucun
