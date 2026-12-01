@@ -109,6 +109,25 @@ est acceptée mais **non validée** (squelette de noms sans contrainte),
 signalée dans `warnings=` par le chemin le plus externe détenu seul par
 le fragment (les nœuds partagés — `conventions` — ne sont pas sondés).
 
+### Entités intervenantes (2026-12-01)
+
+**Pourquoi.** Les settings nommaient les personnes (`people`) sans dire
+à quelle entité elles appartiennent, ni décrire les organisations,
+équipes et services impliqués dans le projet.
+
+**Mécanique.** Deux fragments du socle, comme `people` : `entities`
+(section — liste plate d'entités, `name` requis + `role`) et
+`people-entity` (extension — `people[].entity`, rattachement par nom).
+Les liens entre entités se lisent dans le `role` de chaque entité, en
+texte court nommant les autres (« Prestataire de ACME sur la partie
+Snowflake »).
+
+**Arbitrage (2026-12-01).** Pas de graphe de relations dédié (pas de
+`relations: {from, to, type}`) : les listes restent plates et le `role`
+porte « qui fait quoi avec qui ». La référence `entity` vers un nom
+d'entité n'est jamais vérifiée mécaniquement — la rigueur vient de la
+saisie.
+
 ### Saisie des données à l'activation (2026-11-21)
 
 **Pourquoi.** Les chemins `x-required` manquants n'étaient signalés

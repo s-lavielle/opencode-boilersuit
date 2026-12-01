@@ -46,7 +46,13 @@ sans dépendance externe hormis `jsonschema` (validation des settings du projet)
 **Sans `jsonschema` sur l'hôte, les tests `RealSchemaTest` sont sautés
 silencieusement** — la suite passe au vert sans les avoir exécutés :
 vérifier le décompte des sautés, ou rejouer la suite dans l'image
-d'outillage (constaté 2026-11-20).
+d'outillage (constaté 2026-11-20). Rejeu possible depuis le conteneur
+OpenCode (sans pip ni `ensurepip` ; la venv `project-runner/.venv` est
+cp313, incompatible avec son python3.11) : télécharger `pip.pyz`
+(`bootstrap.pypa.io/pip/pip.pyz`), `python3 pip.pyz install --target
+/tmp/pylibs 'jsonschema[format]'`, puis `PYTHONPATH=/tmp/pylibs python3
+-m unittest discover -s tools -p 'test_*.py'` — `STRICT_TESTS=1` refuse
+les sauts restants (constaté 2026-12-01).
 
 ### Catalogues multi-sources
 

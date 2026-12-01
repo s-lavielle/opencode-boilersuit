@@ -108,6 +108,17 @@ ne les voyait pas : `LEGACY_TOKENS` vise les formes en pointé
 (`contexts:` en exemple, `` `contexts` `` en prose) — proposition, à
 ratifier.
 
+**Troisième cas, 2026-12-01** (session `settings-entites`) : les
+assertions des tests du validateur (`test_project_settings.py`)
+demandaient « Contexte projet complet/incomplet/invalide » alors que le
+CLI dit « Settings du projet … » depuis le 2026-11-25. Dérive invisible
+: les tests sont sautés sans `jsonschema`, et la garde ne balaye que les
+identifiants techniques (`project-context`, `contexts.yaml`…), jamais
+les formulations de messages. Réparé (commit `fix(tests)` du merge
+`27ae0e7`) ; **promotion candidate** : enrichir `LEGACY_TOKENS` des
+formulations de messages abandonnées (« Contexte projet ») —
+proposition, à ratifier.
+
 ## Documentation : composants listés sans leur localisation (doc-gap)
 
 **Constaté** : 2026-11-24 (vérification du README à la demande
