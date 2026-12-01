@@ -25,6 +25,11 @@ Règles :
   sujet, le corriger plutôt que d'en créer un nouveau ; garder des
   responsabilités distinctes entre guides, sans deux conseils voisins sur le
   même point.
+- **Un guide ajouté en cours de session n'agit qu'aux sessions suivantes** —
+  le texte des règles est injecté à l'activation du profil : une session déjà
+  ouverte ne reçoit pas les ajouts (seul l'index de l'`AGENTS.md` bouge).
+  Ne pas reprocher à une session en cours de ne pas appliquer une règle
+  qu'elle n'a pas reçue ; la prochaine session la charge.
 
 Ces règles valent pour deux niveaux de guides : ceux d'opencode-boilersuit
 (`skills/`, `rules/`, `modules/*/rules/`, `README.md`, `INSTALL.md`)
