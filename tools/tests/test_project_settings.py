@@ -333,7 +333,7 @@ class CliTest(unittest.TestCase):
     def test_complete_context(self):
         code, out = self.run_cli("context.yaml", COMPLETE_CONTEXT)
         self.assertEqual(code, pc.EXIT_COMPLETE)
-        self.assertIn("Contexte projet complet.", out)
+        self.assertIn("Settings du projet complet.", out)
         self.assertNotIn("✗", out)
         self.assertNotIn("⚠", out)
 
@@ -346,7 +346,7 @@ class CliTest(unittest.TestCase):
         self.assertIn("✗ repository.gitlab.url", out)
         self.assertIn("⚠ project.description", out)
         self.assertIn("⚠ people", out)
-        self.assertIn("Contexte projet incomplet.", out)
+        self.assertIn("Settings du projet incomplet.", out)
 
     def test_warnings_do_not_fail(self):
         context = COMPLETE_CONTEXT.replace(
@@ -383,12 +383,12 @@ class CliTest(unittest.TestCase):
     def test_absent_context(self):
         code, out = self.run_cli("missing.yaml", None)
         self.assertEqual(code, pc.EXIT_ABSENT)
-        self.assertIn("Contexte projet indisponible.", out)
+        self.assertIn("Settings du projet indisponible.", out)
 
     def test_invalid_yaml(self):
         code, out = self.run_cli("context.yaml", "a: 1\na: 2\n")
         self.assertEqual(code, pc.EXIT_ERROR)
-        self.assertIn("Contexte projet invalide.", out)
+        self.assertIn("Settings du projet invalide.", out)
 
     def test_unknown_property_is_invalid(self):
         code, out = self.run_cli(
@@ -396,7 +396,7 @@ class CliTest(unittest.TestCase):
             "project:\n  name: X\nurls:\n  local: http://x\nfoo: 1\n",
         )
         self.assertEqual(code, pc.EXIT_ERROR)
-        self.assertIn("Contexte projet invalide.", out)
+        self.assertIn("Settings du projet invalide.", out)
         self.assertIn("propriété inconnue : foo", out)
 
     def test_type_violation_is_invalid(self):
@@ -405,7 +405,7 @@ class CliTest(unittest.TestCase):
             "project:\n  name:\n    - a\nurls:\n  local: http://x\n",
         )
         self.assertEqual(code, pc.EXIT_ERROR)
-        self.assertIn("Contexte projet invalide.", out)
+        self.assertIn("Settings du projet invalide.", out)
 
     def test_format_violation_is_invalid(self):
         code, out = self.run_cli(
@@ -434,7 +434,7 @@ class CliTest(unittest.TestCase):
     def test_violations_dominate_incomplete(self):
         code, out = self.run_cli("context.yaml", "foo: 1\n")
         self.assertEqual(code, pc.EXIT_ERROR)
-        self.assertIn("Contexte projet invalide.", out)
+        self.assertIn("Settings du projet invalide.", out)
 
     def test_summary_output(self):
         code, out = self.run_cli(
@@ -443,7 +443,7 @@ class CliTest(unittest.TestCase):
             extra=["--summary"],
         )
         self.assertEqual(code, pc.EXIT_INCOMPLETE)
-        self.assertIn("Contexte projet :", out)
+        self.assertIn("Settings du projet :", out)
         self.assertIn("⚠ incomplet", out)
         self.assertIn("  - urls.local", out)
 
@@ -560,13 +560,13 @@ class RealSchemaTest(unittest.TestCase):
         # Le squelette : valeurs vides = absentes, aucune violation.
         code, out = self.run_real(REAL_EXAMPLE)
         self.assertEqual(code, pc.EXIT_INCOMPLETE)
-        self.assertIn("Contexte projet incomplet.", out)
-        self.assertNotIn("Contexte projet invalide.", out)
+        self.assertIn("Settings du projet incomplet.", out)
+        self.assertNotIn("Settings du projet invalide.", out)
 
     def test_real_context_is_complete(self):
         code, out = self.run_real(self.real_settings_file(REAL_CONTEXT))
         self.assertEqual(code, pc.EXIT_COMPLETE)
-        self.assertIn("Contexte projet complet.", out)
+        self.assertIn("Settings du projet complet.", out)
 
     def test_real_schema_accepts_named_env_urls(self):
         # urls accepte les noms d'environnements libres (pre-production,
@@ -578,7 +578,7 @@ class RealSchemaTest(unittest.TestCase):
         )
         code, out = self.run_real(self.real_settings_file(context))
         self.assertEqual(code, pc.EXIT_COMPLETE)
-        self.assertIn("Contexte projet complet.", out)
+        self.assertIn("Settings du projet complet.", out)
 
     def test_real_schema_rejects_bad_env_name(self):
         # Un nom d'environnement hors motif (tiret bas) reste refusé.
@@ -619,7 +619,7 @@ class RealSchemaTest(unittest.TestCase):
         )
         code, out = self.run_real(self.real_settings_file(context))
         self.assertEqual(code, pc.EXIT_COMPLETE)
-        self.assertIn("Contexte projet complet.", out)
+        self.assertIn("Settings du projet complet.", out)
 
     def test_ticket_labels_are_strictly_optional(self):
         # Contrainte non évidente : le suivi des tags du board est
