@@ -5,6 +5,8 @@
 > commandes dans le README.
 > Mise à jour : 2026-11-26 — modes d'activation webtest (réintégration
 > de `CONTEXT.md`).
+> Mise à jour : 2026-12-01 — pièges : base d'un worktree, `close` sans
+> remote.
 
 ## En bref
 
@@ -51,6 +53,17 @@ branche de travail partagée (fenêtres de test).
 
 ### Pièges à connaître
 
+- **La base d'un nouveau worktree est le HEAD de la branche de
+  travail** — pas `main`. Si la branche de travail est elle-même une
+  branche de feature (lot en cours), le nouveau worktree hérite de ses
+  commits : `--base <ref>` est alors **obligatoire** pour partir
+  d'ailleurs (constaté le 2026-12-01 : lot créé par erreur sur
+  `feature/profil-mailer`, refait avec `--base main`).
+- **`worktree close` exige une branche poussée** (avec amont) : sur un
+  dépôt **sans remote**, un lot livré par merge local dans la branche de
+  travail ne passe pas `close` (« branche sans amont ») — la voie est
+  manuelle : `worktree remove`, avec confirmation (constaté le
+  2026-12-01).
 - **`git worktree prune` n'est pas `worktree prune`** : la commande git
   nettoie les métadonnées des worktrees déjà disparus ; notre
   `worktree prune` supprime les worktrees de lots livrés.
