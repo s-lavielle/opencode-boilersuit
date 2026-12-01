@@ -2,7 +2,8 @@
 
 > Première rédaction : 2026-11-12 (« dispositifs enfichables »).
 > Mise à jour : 2026-11-17 — vocabulaire « asset », commande unique
-> `asset`, profils de session.
+> `asset`, profils de session. Mise à jour : 2026-11-27 — frontière
+> règle / skill (cas `revue-code`).
 
 Un projet géré par opencode-boilersuit reçoit des fonctionnalités
 **enfichables** : on branche ce dont il a besoin, rien de plus.
@@ -25,6 +26,21 @@ Un projet géré par opencode-boilersuit reçoit des fonctionnalités
 
 Un asset **non activé n'existe pas** pour le projet concerné : ni
 processus, ni outil, ni consigne, ni règle de validation du contexte.
+
+## Règle ou skill : la frontière
+
+Une **règle** dit *comment travailler* : une contrainte de conduite qui
+s'applique dès que le travail concerné se fait, sans geste de l'agent
+(`commits`, `style-doc`). Un **skill** dit *comment dérouler* une tâche :
+une procédure invoquée à la demande, en étapes (`demarrer-session`).
+
+Quand le contenu tient de la contrainte et non de la procédure, le
+critère décisif est l'**invocation** : voulue à la demande, depuis
+n'importe quelle session → skill ; voulue présente sans y penser dès
+qu'on fait ce travail → règle, portée par un profil. Constaté le
+2026-11-27 sur `revue-code` (conduite de la revue) : écrit d'abord en
+règle, converti en skill socle sur choix humain — la doc ne disait pas
+où s'arrêtait la procédure et où commençait la contrainte.
 
 ## Compétences : les modules par catégorie fonctionnelle
 
