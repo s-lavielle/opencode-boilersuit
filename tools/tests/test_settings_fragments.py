@@ -41,6 +41,7 @@ REAL_EXAMPLE = os.path.join(
 
 FRAGMENT_NAMES = [
     "app-container",
+    "entities",
     "environments",
     "exchange-dir",
     "git-base",
@@ -48,6 +49,7 @@ FRAGMENT_NAMES = [
     "git-tags",
     "github-base",
     "people",
+    "people-entity",
     "people-git-user",
     "project",
     "tests-e2e",
@@ -86,7 +88,11 @@ class CatalogTest(unittest.TestCase):
         socle = {n for n, f in fragments.items() if f.is_default}
         # app-container est du socle : le conteneur applicatif concerne
         # tout projet géré, sans activation par projet.
+        # entities et people-entity sont du socle : comme people,
+        # l'identification des intervenants (et de leur entité) concerne
+        # tout projet.
         self.assertEqual(socle, {"project", "environments", "people",
+                                 "entities", "people-entity",
                                  "app-container"})
         # git-tags est un vocabulaire de board indépendant de la forge :
         # ni git-base (GitLab) ni github-base (GitHub) n'en dépendent.
@@ -94,6 +100,8 @@ class CatalogTest(unittest.TestCase):
         self.assertEqual(fragments["github-base"].settings, [])
         self.assertEqual(
             fragments["people-git-user"].settings, ["people", "git-base"])
+        self.assertEqual(
+            fragments["people-entity"].settings, ["people", "entities"])
         self.assertEqual(fragments["tests-e2e"].settings, ["environments"])
         self.assertEqual(fragments["project"].settings, [])
 
@@ -158,6 +166,29 @@ class AssembleTest(unittest.TestCase):
         self.assertEqual(items["required"], ["name"])
         self.assertIn("name", items["properties"])
         self.assertIn("gitlab_username", items["properties"])
+
+    def test_entities_rattachement(self):
+        """Modèle des intervenants : deux listes plates et un lien par nom.
+
+        Ce test protège le choix de modélisation « entités intervenantes »
+        (2026-12-01) : pas de graphe de relations dédié — les liens entre
+        entités se lisent dans le champ `role` (texte court nommant les
+        autres entités), et le rattachement d'un intervenant à une entité
+        (`people[].entity`) est un simple nom, jamais vérifié
+        mécaniquement.
+        """
+        fragments = catalog.load_fragments()
+        schema = assembly.assemble({
+            "people": fragments["people"],
+            "people-entity": fragments["people-entity"],
+            "entities": fragments["entities"],
+        })
+        entity = schema["properties"]["people"]["items"][
+            "properties"]["entity"]
+        self.assertEqual(entity["type"], ["string", "null"])
+        items = schema["properties"]["entities"]["items"]
+        self.assertEqual(items["required"], ["name"])
+        self.assertEqual(set(items["properties"]), {"name", "role"})
 
     def test_arbre_partiel(self):
         """Une extension seule matérialise les nœuds intermédiaires."""
@@ -247,7 +278,9 @@ class StateTest(unittest.TestCase):
         fragments = catalog.load_fragments()
         enabled, disabled = pc.split_state(fragments, {"project", "git-base"})
         self.assertEqual(enabled, ["git-base"])
-        self.assertEqual(disabled, ["app-container", "environments", "people"])
+        self.assertEqual(disabled, ["app-container", "entities",
+                                    "environments", "people",
+                                    "people-entity"])
 
 
 class ToleranceTest(unittest.TestCase):

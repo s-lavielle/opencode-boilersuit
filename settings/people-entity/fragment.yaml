@@ -1,0 +1,12 @@
+# Métadonnées du fragment de schéma des settings du projet.
+# Voir settings/project/fragment.yaml pour la description des champs.
+#
+# Fragment d'extension : il n'introduit pas de section, il enrichit la
+# structure de `people` (voir settings/people-entity/schema.json).
+id: people-entity
+description: Rattachement des intervenants à une entité (people[].entity)
+default: true
+depends:
+  settings:
+    - people
+    - entities

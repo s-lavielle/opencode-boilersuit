@@ -119,9 +119,32 @@
             "format": "email",
             "description": "Adresse email."
           },
+          "entity": {
+            "type": ["string", "null"],
+            "description": "Entité de rattachement de l'intervenant (nom d'une entrée de entities)."
+          },
           "gitlab_username": {
             "type": ["string", "null"],
             "description": "Nom d'utilisateur GitLab."
+          }
+        }
+      }
+    },
+    "entities": {
+      "type": ["array", "null"],
+      "description": "Entités intervenantes du projet (organisations, équipes, services...). Le champ role dit la fonction de l'entité et, en texte court, ses liens avec les autres entités.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Nom de l'entité."
+          },
+          "role": {
+            "type": ["string", "null"],
+            "description": "Rôle de l'entité dans le projet, en texte court ; nomme les autres entités pour dire qui fait quoi avec qui (ex. « Prestataire de ACME sur la partie Snowflake »)."
           }
         }
       }
@@ -266,6 +289,7 @@
     "repository.gitlab.project_id",
     "repository.github.repo",
     "people",
+    "entities",
     "conventions.default_branch",
     "conventions.main_branches"
   ]
