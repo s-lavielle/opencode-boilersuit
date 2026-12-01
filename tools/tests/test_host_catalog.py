@@ -231,9 +231,26 @@ class BuiltinTest(unittest.TestCase):
             "boilersuit.worktree.add",
             "boilersuit.worktree.reserve",
             "boilersuit.worktree.force",
+            "boilersuit.git.push",
             "boilersuit.web.open",
         ):
             self.assertIn(name, builtin.BUILTIN)
+
+    def test_git_push_pousse_une_branche_nomme_vers_un_remote_nomme(self):
+        """Livraison : branche et remote validés, défaut origin — jamais d'URL."""
+        alias = builtin.BUILTIN["boilersuit.git.push"]
+        branche = alias.params["branche"]
+        remote = alias.params["remote"]
+
+        self.assertEqual(branche.validate("v1/275-fix"), "v1/275-fix")
+        self.assertEqual(remote.default, "origin")
+
+        for refused in ("", "-oProxyCommand=evil", "a b", "a;rm -rf /"):
+            with self.assertRaises(catalog.CatalogError):
+                branche.validate(refused)
+        for refused in ("", "https://x/y", "a b", "-x"):
+            with self.assertRaises(catalog.CatalogError):
+                remote.validate(refused)
 
     def test_tier_never(self):
         """Vie de l'instance et auto-modification : jamais exposées."""

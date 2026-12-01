@@ -4,10 +4,12 @@ Famille de confiance de la CLI `boilersuit`, en quatre tiers :
 
 - lecture (toujours autorisée) : `list`, `validate-settings`,
   `asset list|info`, `worktree list|status` ;
-- mutation bornée (worktrees) : `worktree add|remove|close|prune` et les
-  actions à jeton `reserve|activate|restore|release|force` — pour ces
+- mutation bornée : les worktrees (`worktree add|remove|close|prune` et
+  les actions à jeton `reserve|activate|restore|release|force` — pour ces
   dernières, c'est webtest.py (côté CLI) qui valide le jeton, source
-  unique de vérité du verrou de test ;
+  unique de vérité du verrou de test) et la livraison (`git.push` : push
+  d'une branche nommée vers un remote nommé, exécuté sur l'hôte avec
+  l'identité SSH de l'utilisateur, tools/hostrelay.py) ;
 - effet visible borné : `web.open` — ouvre une URL http(s) dans le
   navigateur par défaut de l'hôte (le lanceur relaie vers le démon
   d'ouverture, tools/urlrelay.py), journaux oblige ;
@@ -34,6 +36,9 @@ LAUNCHER = str(REPO_ROOT / "boilersuit")
 # Validateurs (regexps ancrées, appliquées en fullmatch).
 REF_PATTERN = r"^[A-Za-z0-9._][A-Za-z0-9._/-]*$"       # branche ou réf git
 NAME_PATTERN = r"^[A-Za-z0-9._-]+$"                    # nom de worktree
+# Nom de remote : pas de tiret initial — sinon git reprendrait la valeur
+# comme option (`--all`, `--receive-pack=…`) au lieu d'un nom de remote.
+REMOTE_PATTERN = r"^[A-Za-z0-9._][A-Za-z0-9._-]*$"
 OWNER_PATTERN = r"^[A-Za-z0-9._@-]{1,64}$"             # label de session
 TOKEN_PATTERN = r"^[0-9a-f]{32}$"                      # jeton webtest
 ASSET_PATTERN = r"^[a-z0-9][a-z0-9._-]*$"              # nom d'asset
@@ -168,6 +173,20 @@ BUILTIN_SPECS: dict[str, dict] = {
             **_PROJECT,
             "owner": {"description": "Label de la session détentrice.", "required": True, "pattern": OWNER_PATTERN, "flag": "--owner"},
         },
+    ),
+    # Livraison : pousse sur l'hôte, avec l'identité SSH de l'utilisateur
+    # (relais hôte en mode container, voir tools/hostrelay.py). `branche`
+    # (et non `branch`) garde la signature de l'alias git-push des
+    # catalogues projets : même appel, seul le nom d'alias change.
+    "boilersuit.git.push": _spec(
+        "Publie <branche> vers <remote> sur le dépôt distant du projet.",
+        [LAUNCHER, "git-push", "{project}", "{branche}", "{remote}"],
+        {
+            **_PROJECT,
+            "branche": {"description": "Branche à publier.", "required": True, "pattern": REF_PATTERN},
+            "remote": {"description": "Nom du remote (défaut : origin).", "required": False, "pattern": REMOTE_PATTERN, "default": "origin"},
+        },
+        timeout=300,
     ),
 
     # --- tier 3 : effet visible borné (ouverture d'une page) ---
