@@ -10,8 +10,14 @@
 // d'instructions par session (clé `profil-<type>-<nom>`) :
 // - règle    -> `data/rules/<nom>.md` (charge générée) ;
 // - module   -> `data/modules/<nom>/*.md` ;
-// - skill    -> `data/skills/<nom>/SKILL.md` (contenu complet, la
-//               session ne dépend d'aucune copie d'instance) ;
+// - skill    -> corps **seulement en repli** (skill absent de
+//               l'instance) ; installé dans `<config-dir>/skills/`, le
+//               skill est en chargement paresseux : sa description est
+//               déjà au catalogue (`available_skills`) et l'outil
+//               `skill` charge son corps à l'invocation. Pourquoi : le
+//               corps complet (~20 ko sur un profil developpement)
+//               était relu à chaque appel LLM sans servir tant que le
+//               skill n'était pas invoqué ;
 // - fragment -> rien à charger (validation des settings du projet).
 // Une règle `bundle: true` est sautée : déjà livrée par `instructions`
 // du opencode.jsonc, elle ne doit jamais entrer deux fois en contexte.
@@ -192,6 +198,24 @@ function defaultProfile(data: DataFile): string | null {
   return null
 }
 
+// Injection du corps d'un skill — chargement paresseux. Installé dans
+// l'instance (`<config-dir>/skills/<nom>/SKILL.md`), le corps n'est pas
+// injecté : la description est déjà au catalogue (`available_skills`) et
+// l'outil `skill` charge le corps à l'invocation. Sinon, repli sur
+// l'injection du corps — seul chemin pour un skill non installé.
+// Pourquoi : le corps complet des skills (~20 ko sur un profil
+// developpement, ~6 000 tokens) était relu à chaque appel LLM sans
+// servir tant que le skill n'était pas invoqué (constat de session
+// ses_dc98b3383ffeKrbM9ieSC16W18, instruction_entry).
+type SkillInject = { text: string | null; lazy: boolean }
+function skillInject(
+  instanceText: string | null,
+  dataText: string | null,
+): SkillInject {
+  if (instanceText != null) return { text: null, lazy: true }
+  return { text: dataText, lazy: false }
+}
+
 // Règles de permissions de session : hors profil, un serveur MCP n'a ni
 // outils, ni présentation, ni resources dans cette session. OpenCode
 // fait le ménage lui-même — il omet les instructions d'un serveur dont
@@ -293,6 +317,8 @@ export default Plugin.define({
 
       const loaded = new Set<string>()
       const loadedLabels: string[] = []
+      const lazyLabels: string[] = []
+      const fallbackLabels: string[] = []
       const bundled: string[] = []
       const skipped: string[] = []
       for (const item of profile.closure) {
@@ -302,7 +328,21 @@ export default Plugin.define({
           bundled.push(label)
           continue
         }
-        const text = await contentFor(item.kind, item.name)
+        let text = await contentFor(item.kind, item.name)
+        if (item.kind === "skill") {
+          // Chargement paresseux (voir skillInject) : installé dans
+          // l'instance, le corps n'est pas injecté — sinon repli.
+          const instance = await safeRead(
+            path.join(CONFIG_DIR, "skills", item.name, "SKILL.md"),
+          )
+          const inject = skillInject(instance, text)
+          text = inject.text
+          if (inject.lazy) {
+            lazyLabels.push(label)
+            continue
+          }
+          if (text != null) fallbackLabels.push(label)
+        }
         if (text == null) {
           if (item.kind !== "context") skipped.push(label)
           continue
@@ -372,6 +412,12 @@ export default Plugin.define({
       return [
         `Profil actif : ${name} — ${profile.description}`,
         `Chargé (${loadedLabels.length}) : ${loadedLabels.join(", ") || "—"}`,
+        ...(lazyLabels.length
+          ? [`Différés (skills, corps à l'invocation) : ${lazyLabels.join(", ")}`]
+          : []),
+        ...(fallbackLabels.length
+          ? [`Repli (corps injecté, skill absent de l'instance) : ${fallbackLabels.join(", ")}`]
+          : []),
         ...(bundled.length
           ? [`Déjà en contexte (bundle) : ${bundled.join(", ")}`]
           : []),

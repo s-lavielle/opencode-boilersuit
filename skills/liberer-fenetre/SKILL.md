@@ -6,7 +6,7 @@ description: Referme proprement une fenêtre de travail — remonte les changeme
 # Libération d'une fenêtre de travail
 
 La libération rend la branche de travail libre et propre pour les autres
-sessions. Voir `modules/project-runner/rules/worktrees.md` pour le modèle.
+sessions. Voir le skill `worktrees-modele` pour le modèle détaillé.
 
 ## Déroulé
 

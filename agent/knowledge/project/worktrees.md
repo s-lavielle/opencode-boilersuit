@@ -1,8 +1,9 @@
 # Worktrees : lots de travail et suppression à la livraison
 
 > Première rédaction : 2026-11-12. Concerne `tools/worktrees/` —
-> procédures dans `modules/project-runner/rules/worktrees.md`, liste des
-> commandes dans le README.
+> conduite dans `modules/project-runner/rules/worktrees.md`, référence
+> (cycle de vie, branche de travail, outillage) dans le skill
+> `worktrees-modele`, liste des commandes dans le README.
 > Mise à jour : 2026-11-26 — modes d'activation webtest (réintégration
 > de `CONTEXT.md`).
 > Mise à jour : 2026-12-01 — pièges : base d'un worktree, `close` sans

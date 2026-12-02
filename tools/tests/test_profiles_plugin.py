@@ -35,7 +35,7 @@ TS_ANNOTATIONS = (
     (re.compile(r":\s*string\s*\|\s*null"), ""),
     (re.compile(r":\s*object(\[\])?"), ""),
     (re.compile(r":\s*string(\[\])?"), ""),
-    (re.compile(r":\s*(DataFile|ProfileData|ClosureItem)\b"), ""),
+    (re.compile(r":\s*(DataFile|ProfileData|ClosureItem|SkillInject)\b"), ""),
 )
 
 
@@ -144,6 +144,20 @@ assert.deepStrictEqual(
   "hide_tools : les motifs sont refusés (donc cachés) dans la session",
 );
 
+// --- skillInject : chargement paresseux des skills. Ce test protège
+// du bloat de contexte constaté en session (ses_dc98b3383ffeKrbM9ieSC16W18) :
+// le corps des skills était injecté en entier et relu à chaque appel
+// LLM alors que l'outil `skill` le charge à l'invocation.
+const lazy = skillInject("INSTANCE", "DATA");
+assert.strictEqual(lazy.text, null, "skill installé : corps jamais injecté");
+assert.strictEqual(lazy.lazy, true, "skill installé : marqué différé");
+const repli = skillInject(null, "DATA");
+assert.strictEqual(repli.text, "DATA", "skill non installé : repli sur le corps");
+assert.strictEqual(repli.lazy, false, "repli : pas marqué différé");
+const absent = skillInject(null, null);
+assert.strictEqual(absent.text, null, "ni installé ni en charge : rien à injecter");
+assert.strictEqual(absent.lazy, false, "absent : pas différé (à signaler)");
+
 // --- defaultProfile : premier socle disponible (ordre du catalogue).
 const data = {
   profiles: {
@@ -182,6 +196,7 @@ class ProfilesPluginSmokeTest(unittest.TestCase):
                 "stripServerInstructions",
                 "replaceServerInstructions",
                 "defaultProfile",
+                "skillInject",
                 "sessionRules",
                 "maskFor",
             )

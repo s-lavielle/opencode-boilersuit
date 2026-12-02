@@ -850,10 +850,14 @@ CLI : il lit le contenu dans les copies d'instance déjà maintenues
 Avec le plugin installé, la règle `profils-session` (socle) demande le
 profil au début de la session, puis `profile_activate` le
 charge : le contenu des assets devient des **entrées d'instructions
-par session** (règles, règles de modules et skills : leur texte,
-embarqué dans la charge du plugin ; fragments : rien à charger).
-Changer de profil remplace les entrées du précédent —
-les suppressions sont annoncées par OpenCode.
+par session** (règles et règles de modules : leur texte, embarqué dans
+la charge du plugin ; skills : **chargement paresseux** — installé dans
+l'instance, le corps n'est pas injecté, sa description étant au
+catalogue `available_skills` et l'outil `skill` chargeant son corps à
+l'invocation ; seul un skill absent de l'instance voit son corps
+injecté, en repli ; fragments : rien à charger). Changer de profil
+remplace les entrées du précédent — les suppressions sont annoncées par
+OpenCode.
 
 La question d'ouverture est doublée d'un **rappel synthétique** injecté
 au premier prompt par le plugin (patron du plugin `ticket-question`) :

@@ -106,9 +106,18 @@ config ne les efface plus.
   forge. Chaque règle porte sa propre ouverture (source de vérité).
 - `profile_activate` injecte le contenu des assets en entrées
   d'instructions, clés `profil-<type>-<nom>` :
-  - règles, règles de modules et skills : leur **texte complet**, lu
-    dans la charge du plugin (`data/rules/`, `data/modules/`,
-    `data/skills/` — frontmatter des règles retiré à la génération) ;
+  - règles et règles de modules : leur **texte complet**, lu dans la
+    charge du plugin (`data/rules/`, `data/modules/` — frontmatter des
+    règles retiré à la génération) ;
+  - skills : **chargement paresseux** (2026-12-02) — installé dans
+    l'instance (`<config-dir>/skills/<nom>/SKILL.md`), le corps n'est
+    pas injecté : sa description est au catalogue `available_skills` et
+    l'outil `skill` charge le corps à l'invocation. Repli : le corps
+    reste injecté quand le skill est absent de l'instance (seul
+    chemin), signalé « Repli » dans le rapport d'activation. Pourquoi :
+    ~20,5 ko de corps de skills relus à chaque appel LLM sans servir
+    (constat de session `ses_dc98b3383ffeKrbM9ieSC16W18`,
+    `instruction_entry`) ;
   - fragments de settings : rien à charger ;
   - une règle `bundle: true` est **sautée** (clé `bundle` du
     `data.json`) : déjà livrée par `instructions`, jamais deux fois —
