@@ -21,6 +21,25 @@ Principes :
   sections : **« En bref »** d'abord (résumé très concis, en quelques
   lignes, des tenants et aboutissants), puis **« En détail »**.
 
+## Références aux tickets (GitLab / GitHub)
+
+Toute référence à un ticket est un **lien vers l'issue dans la forge
+utilisée** (GitLab ou GitHub) :
+
+    [#<numéro>|<titre>](<url de l'issue dans sa forge>)
+
+Le lien n'est jamais facultatif : pas de référence au numéro seul.
+
+- `<titre>` est le **titre exact du ticket dans la forge** : jamais
+  reformulé, jamais inventé.
+- `<url>` est celle qui donne accès à l'issue dans sa forge : elle vient
+  du ticket lu via le MCP (`web_url`), à défaut des settings du projet
+  (`repository.gitlab.url` / `repository.github.url`) — jamais inventée.
+- URL introuvable ou référence incertaine : le dire plutôt que de
+  produire une référence fausse.
+
+Exemple : [#123|Correction du formulaire de login](https://gitlab.example.org/projet/-/issues/123)
+
 Où appliquer :
 
 | Contenu | Application |
@@ -28,3 +47,4 @@ Où appliquer :
 | Contenu d'issue GitLab ou commentaire GitLab | oui |
 | Contextes enregistrés par l'agent (`agent/context/`) | non — destinés principalement aux agents |
 | Documentation structurée (ensemble de documents MD) | à évaluer — l'important est que tout reste lisible par un humain ; structurer le propos (intro, enjeux, concepts clés, puis détail) est souvent la bonne approche |
+| Réponses de l'agent et documents MD générés (rapports, synthèses) | oui — référence = `[#<numéro>\|<titre>](<url>)`, lien obligatoire |
