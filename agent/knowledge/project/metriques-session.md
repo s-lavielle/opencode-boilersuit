@@ -4,6 +4,8 @@
 > Concerne `tools/metrics/`, `tools/cli/commands/metrics.py`, et la base
 > SQLite d'OpenCode. Constats de durée de vie vérifiés sur l'instance du
 > projet à cette date.
+> Mise à jour : 2026-12-02 — anatomie du préfixe mesurée et leviers de
+> frugalité livrés (session `ses_dc98b3383ffeKrbM9ieSC16W18`).
 
 Les sessions OpenCode consomment des tokens (entrée, sortie, raisonnement,
 cache) et OpenCode **capture déjà ces métriques** dans sa base SQLite. La
@@ -53,6 +55,53 @@ consommation.
   la compaction réécrit l'historique (`session.compacted`), et une montée
   de version peut migrer le schéma. Le cycle d'amélioration s'appuie donc
   sur les **instantanés exportés**, pas sur la base elle-même.
+
+## Anatomie du préfixe et leviers de frugalité (constat 2026-12-02)
+
+Le `cache_read` cumule le préfixe relu à chaque appel LLM : **tokens
+relus ≈ taille du préfixe × nombre d'appels**. Sur la session analysée
+(Q&A + production documentaire, 3 tours, 16 appels) : 487 552 tokens
+relus pour 2 763 de sortie. La relecture n'est pas un défaut de cache
+(`cache_write = 0`, croissance régulière) — c'est l'accumulation.
+
+Composition mesurée du préfixe, message `instructions` de
+`session_message` (seq 48) et table `instruction_entry` ; ratio
+**≈ 3,2-3,4 octets/token** sur ce contenu FR + code :
+
+| Bloc | Octets | Tokens |
+|---|---:|---:|
+| Contextes de profil (20 entrées) | 53 321 | ~16 200 |
+| — dont corps des skills (7) | 20 538 | ~6 000 |
+| — dont module project-runner (`worktrees.md`) | 9 828 | ~2 900 |
+| Catalogue Code Mode (schémas différés via `search`) | 3 606 | ~1 060 |
+| Présentations MCP (guides condensés) | 1 637 | ~480 |
+
+Leviers livrés (branché sur `feature/frugalite-contexte`, 2026-12-02) :
+
+- **Skills en chargement paresseux** (plugin `profiles`) : installé dans
+  l'instance, un skill n'injecte plus son corps — description au
+  catalogue `available_skills`, corps à l'invocation (outil `skill`) ;
+  repli injecté sinon. Gain : ~6 000 tokens/appel. Voir
+  `profils-session.md`.
+- **Worktrees, conduite et référence** : `worktrees.md` ramené à ~5,2 ko
+  (la conduite), la référence (cycle de vie, branche de travail,
+  outillage) vit dans le skill `worktrees-modele`. Gain : ~1 300
+  tokens/appel. Voir `worktrees.md`.
+- **Frugalité d'exécution** (règle `choix-outils.md`) : appels d'outils
+  indépendants parallélisés, inspections agrégées, recherches web
+  ciblées — un appel évité économise une relecture complète du préfixe.
+
+Le poste « schémas d'outils MCP » est **clos par la mesure** : le
+catalogue Code Mode n'expose qu'une signature représentative par espace
+de noms (~3,6 ko pour tous les modules) — restreindre les toolsets
+n'allège presque pas le préfixe.
+
+Projection révisée sur session équivalente : C1+C2 ≈ **−18 %** de
+`cache_read` (déterministe), jusqu'à **−45…−50 %** avec la frugalité
+d'appels (probabiliste) ; le critère « −25 % » demande les deux. À
+valider sur une session réelle après `boilersuit profile generate` sur
+l'instance : comparer les compteurs `session_v2` et le poids
+`instruction_entry`.
 
 ## Perspective : collecte continue (non réalisée)
 

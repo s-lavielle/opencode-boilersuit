@@ -9,7 +9,7 @@
 > Mise à jour : 2026-12-01 — pièges : base d'un worktree, `close` sans
 > remote.
 > Mise à jour : 2026-12-02 — pièges : `restore` sans `activate`,
-> péremption du verrou en fenêtre longue.
+> péremption du verrou en fenêtre longue, livraison racée.
 
 ## En bref
 
@@ -85,6 +85,14 @@ branche de travail partagée (fenêtres de test).
   conversation fait vieillir la fenêtre : viser une fermeture rapide, ou
   `force` en fin de travail (constaté le 2026-12-02 : verrou de 97 min,
   jeton refusé).
+- **La livraison (merge dans `main`) n'est pas couverte par le verrou**
+  : deux sessions peuvent livrer en même temps, et `main` peut être sale
+  ou porter des modifs non commitées d'une autre session — un merge peut
+  alors refuser d'écraser son travail (constaté le 2026-12-02 : merge
+  bloqué sur `worktrees.md` édité par une autre session, repassé propre
+  après ses commits). Re-vérifier `git status` de la branche de travail
+  juste avant le merge ; sur refus, attendre ou signaler — jamais de
+  stash ou de commit forcé sur le travail d'un autre.
 
 ### Modes d'activation webtest (`checkout` / `symlink`)
 

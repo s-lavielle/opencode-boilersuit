@@ -382,3 +382,24 @@ dans git ; retirer le prompt de l'historique du shell ; et si un
 exposition avérée survient, révoquer le token. Les tokens des providers
 vivent dans `~/.config/opencode/*.env` (hors versionné), jamais dans un
 fichier commité.
+
+## `project-settings.status` : `state=invalid` sans erreur listée (doc-gap)
+
+Le fichier d'état peut porter `state=invalid` avec `errors=` **vide** et
+aucune autre trace : la validation a échoué pour cause d'environnement
+(ex. bibliothèque `jsonschema` absente, Docker indisponible pour le mode
+container), pas pour cause de schéma. Mécanisme lu dans
+`tools/project_settings/cli.py` et `report.py` (2026-12-02) : l'exception
+d'environnement est affichée sur stdout à la génération
+(`print_summary(error=…)`) mais `write_status_file` **n'a pas de champ
+pour elle** — le fichier d'état ne garde que les violations de schéma
+(`errors=`), d'où la ligne vide (constaté le 2026-12-02, `generated_at`
+du 2026-12-01).
+
+**Pour la suite** : `state=invalid` avec `errors=` vide = soupçonner
+l'environnement avant le schéma, et relancer la validation dans un
+environnement outillé (`./boilersuit validate-settings <projet>` avec
+`jsonschema` installé). **Proposition de promotion** (pas encore
+ratifiée) : persister la raison dans le fichier d'état (champ `error=`
+ou état dédié) pour que le lecteur distingue « schéma violé » de
+« validation non exécutable ».
