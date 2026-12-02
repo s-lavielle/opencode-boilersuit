@@ -3,7 +3,8 @@
 > Première rédaction : 2026-11-12 (« dispositifs enfichables »).
 > Mise à jour : 2026-11-17 — vocabulaire « asset », commande unique
 > `asset`, profils de session. Mise à jour : 2026-11-27 — frontière
-> règle / skill (cas `revue-code`).
+> règle / skill (cas `revue-code`). Mise à jour : 2026-12-02 — valeurs
+> propres au projet : les settings, pas les assets.
 
 Un projet géré par opencode-boilersuit reçoit des fonctionnalités
 **enfichables** : on branche ce dont il a besoin, rien de plus.
@@ -41,6 +42,21 @@ qu'on fait ce travail → règle, portée par un profil. Constaté le
 2026-11-27 sur `revue-code` (conduite de la revue) : écrit d'abord en
 règle, converti en skill socle sur choix humain — la doc ne disait pas
 où s'arrêtait la procédure et où commençait la contrainte.
+
+## Valeurs propres au projet : les settings, pas les assets
+
+Un asset ne porte **jamais une valeur propre au projet** (chemin,
+nom, adresse…) : la valeur est lue dans les settings
+(`project-settings.yaml`, un champ par réglage, porté par un fragment
+de schéma activable) et l'asset ne fait que **documenter le réglage et
+son défaut**. Tout réglage ainsi paramétrable garde une **valeur par
+défaut** quand il est absent ou vide : rien ne devient obligatoire.
+
+Constaté le 2026-12-02 sur le répertoire d'échange : sa racine est
+`conventions.exchange_dir` (défaut `tmp`), les fichiers s'y rangent
+dans un sous-répertoire daté du jour (`AAAA-MM-JJ`, nommage fixe — non
+paramétrable, c'est une convention, pas un réglage). La règle
+`fichiers-echange` ne mentionne plus `tmp/` en dur.
 
 ## Compétences : les modules par catégorie fonctionnelle
 
