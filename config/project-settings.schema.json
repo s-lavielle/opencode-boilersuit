@@ -178,7 +178,7 @@
         },
         "exchange_dir": {
           "type": ["string", "null"],
-          "description": "Répertoire des fichiers d'échange de l'agent, à la racine du projet (défaut : tmp)."
+          "description": "Répertoire des fichiers d'échange de l'agent, à la racine du projet (défaut : tmp). Les fichiers y sont rangés dans un sous-répertoire daté du jour (AAAA-MM-JJ)."
         }
       }
     },

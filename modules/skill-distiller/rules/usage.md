@@ -27,7 +27,8 @@ Rien n'est stocké côté agent : le lot (artefacts + copies figées des
 sources) vit chez skill-distiller, dans le projet cible. Une session peut
 disparaître en cours de lot : la suivante reprend par `state` puis `read`,
 sans autre mémoire. L'agent peut garder des copies de travail chez lui
-(fichiers d'échange, `tmp/`), mais rien ne doit en dépendre.
+(fichiers d'échange, répertoire daté du jour), mais rien ne doit en
+dépendre.
 
 ## Repli
 

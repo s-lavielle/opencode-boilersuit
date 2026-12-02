@@ -1,5 +1,5 @@
 ---
-description: "Fichiers d'échange et de travail (répertoire tmp/)"
+description: "Fichiers d'échange et de travail (répertoire d'échange daté)"
 default: true
 depends:
   settings:
@@ -15,9 +15,15 @@ pas leur place dans les répertoires de code, ni dans un autre projet.
 
 ## Emplacement
 
-Les déposer dans le **répertoire d'échange** du projet : `tmp/` à la racine
-du projet par défaut. Le chemin peut être précisé dans les paramètres du
-projet (`project-settings.yaml`, champ `conventions.exchange_dir`).
+Les déposer dans le **répertoire d'échange** du projet. Son chemin est lu
+dans les paramètres du projet (`project-settings.yaml`, champ
+`conventions.exchange_dir`) ; absent ou vide, il vaut `tmp` par défaut. Il
+n'est jamais écrit en dur dans les assets : toujours passer par le réglage.
+
+Dans ce répertoire, **un sous-répertoire par jour** : les fichiers déposés
+le même jour partagent `<répertoire d'échange>/<AAAA-MM-JJ>/` (date du
+jour au format ISO 8601, ex. `2026-12-02`). Ce nommage est fixe : il
+n'est pas paramétrable.
 
 Ce répertoire est **exclu du versionné** : vérifier qu'il figure dans le
 `.gitignore` du projet, et l'y ajouter sinon (en respectant la règle des
