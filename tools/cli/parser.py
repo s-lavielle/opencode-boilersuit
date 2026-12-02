@@ -23,7 +23,7 @@ KNOWN_COMMANDS = {
     "start", "stop", "restart", "status", "diagnose", "sync", "forget",
     "list", "validate-settings", "validate-context", "hostcheck", "worktree",
     "pair", "build", "asset", "profile", "capability", "outillage", "runtime",
-    "open-url", "alias", "git-push",
+    "open-url", "alias", "git-push", "metrics",
 }
 
 # Ces commandes gèrent elles-mêmes leurs arguments (pas de <projet> obligatoire).
@@ -62,6 +62,9 @@ Commandes:
                     (git-push <projet> <branche> [<remote>]) — pousse sur
                     l'hôte, avec l'identité SSH de l'utilisateur (relais
                     hôte en mode container)
+  metrics           Instantané des métriques de session (tokens, cache,
+                    tournées, durées), exporté en JSONL pour l'analyse —
+                    lecture seule, metrics <projet> [--out <répertoire>]
 
 Assets (règles, skills, modules, fragments de settings) :
   asset list [<projet>] [--type T]       État des assets (famille T : rule,
@@ -252,6 +255,10 @@ def main(argv: list[str] | None = None) -> int:
             from cli.commands.gitpush import cmd_gitpush
 
             return cmd_gitpush(project_dir, rest[1:])
+        if command == "metrics":
+            from cli.commands.metrics import cmd_metrics
+
+            return cmd_metrics(project_dir, rest[1:])
         if command == "asset":
             from cli.commands.assets import cmd_asset
 
