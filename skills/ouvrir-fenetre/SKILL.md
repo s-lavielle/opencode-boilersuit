@@ -8,7 +8,7 @@ description: Ouvre une fenêtre de travail — réserve le verrou et rapatrie le
 Pendant la fenêtre, la branche de travail **devient le lieu de travail** :
 édition, commits sur la branche de la feature, tests navigateur,
 visibilité IDE. Les autres worktrees attendent la libération. Voir
-`modules/project-runner/rules/worktrees.md` pour le modèle.
+le skill `worktrees-modele` pour le modèle détaillé.
 
 ## Déroulé
 

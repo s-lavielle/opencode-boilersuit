@@ -7,7 +7,7 @@ description: Démarre la session du bon pied — contrôle de propreté et choix
 
 La branche de travail ne se devine pas : elle se déclare et se confirme.
 Elle sera la base des worktrees et l'état restauré à la libération des
-fenêtres. Voir `modules/project-runner/rules/worktrees.md` pour le modèle.
+fenêtres. Voir le skill `worktrees-modele` pour le modèle détaillé.
 
 ## Déroulé
 
@@ -39,7 +39,7 @@ fenêtres. Voir `modules/project-runner/rules/worktrees.md` pour le modèle.
 - Un worktree = un lot de travail : la livraison (push) d'un lot le rend
   supprimable (`worktree close`, ou balayage automatique après
   `worktree add` / `worktree release`) ; le lot suivant démarre dans un
-  nouveau worktree. Voir `worktrees.md` pour les garde-fous.
+  nouveau worktree. Voir le skill `worktrees-modele` pour les garde-fous.
 - Changer de branche de travail en cours de session = fermer la fenêtre
   (si ouverte) et en rouvrir une autre : la restauration doit rester non
   ambiguë.

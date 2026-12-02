@@ -36,16 +36,16 @@ livraison est le merge local dans `main`, jamais un push — le critère ne
 sera donc **jamais** satisfait ici, et chaque lot livré finit en
 suppression manuelle confirmée (`worktree remove`), alors que le worktree
 est strictement propre et sa branche intégralement dans `main`. Deux
-documents se contredisent : `worktrees.md` (« le push clôt le lot ») et
-`workflow-git.md` (« aucun push »).
+documents se contredisent : le skill `worktrees-modele` (« le push clôt
+le lot ») et `workflow-git.md` (« aucun push »).
 
 **Pour la suite** : en attendant arbitrage, la voie manuelle est
 normale — merger dans `main`, déplacer la session hors du worktree, puis
 `worktree remove` avec confirmation. **Proposition de promotion** (pas
 encore ratifiée) : élargir le critère de `worktree close` à « branche
 intégralement contenue dans la branche de travail » (merge local) quand
-le dépôt est sans remote, ou à défaut aligner `worktrees.md` sur la
-réalité locale.
+le dépôt est sans remote, ou à défaut aligner le skill
+`worktrees-modele` sur la réalité locale.
 
 ## Pluriel « settingss » dans `profile info` (cosmétique)
 

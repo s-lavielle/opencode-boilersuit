@@ -208,5 +208,6 @@ bureau de l'hôte. Trois détails à connaître, documentés dans le module
   docker et de l'image d'outillage).
 - **Jamais depuis `app`** : un `git worktree add` exécuté dans le
   conteneur applicatif écrit un `gitdir` invalide côté hôte.
-- La purge des lots livrés (voir `worktrees.md`) n'est déclenchée ni par
-  `project-runner.webtest` ni depuis les sessions gérées.
+- La purge des lots livrés (voir le skill `worktrees-modele`) n'est
+  déclenchée ni par `project-runner.webtest` ni depuis les sessions
+  gérées.
