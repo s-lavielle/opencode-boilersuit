@@ -95,9 +95,11 @@ def _write_payload(dest_root: Path, snap) -> list[str]:
     """Copie les textes des assets dans la charge du plugin (`data/`).
 
     Le contenu voyage avec le profil : le plugin ne dépend ni des copies
-    d'instance ni de l'état d'activation pour LIRE un texte. Le veto
-    reste respecté : un asset désactivé dans le projet (`disabled`) n'est
-    pas livré (« non activé n'existe pas »).
+    d'instance ni de l'état d'activation pour LIRE un texte — seule
+    exception, le chargement paresseux des skills consulte la copie
+    d'instance (`<config-dir>/skills/`) pour décider d'injecter le corps
+    ou non. Le veto reste respecté : un asset désactivé dans le projet
+    (`disabled`) n'est pas livré (« non activé n'existe pas »).
     """
     import shutil
 
