@@ -69,10 +69,12 @@ verrou de test requis dans la branche de travail).
 Quand la demande est achevée et qu'il n'y a plus rien à faire — le
 parcours type est traité ou refusé (plan, implémentation, commit, merge)
 et le rapport de vérification est donné — invoquer le skill `fin-session` :
-il propose d'abord les sauvegardes de session en attente (`sauve-context`,
-`maj-knowledge` — skills disponibles et ni faits ni refusés, jamais
-supposés acquis), les exécute si l'utilisateur les accepte, puis confirme
-la fin et pose la question « autre demande », laissée ouverte comme
+il marque la fin de sujet dans le titre (checkmark) et pose la question
+« autre demande ». La réponse « Non » déclenche les opérations de fin de
+session : les sauvegardes en attente (`sauve-context`, `maj-knowledge` —
+skills disponibles et ni faits ni refusés, jamais supposés acquis) sont
+proposées puis exécutées si l'utilisateur les accepte, et la fin n'est
+confirmée qu'après elles. Sans réponse, la question reste ouverte comme
 marqueur de fin.
 
 ## Quand un problème survient
