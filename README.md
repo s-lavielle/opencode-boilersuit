@@ -312,7 +312,7 @@ rules/
 ├── pilotage-session.md   pilotage de session (visibilité, validation, blocages)
 ├── perimetre-projet.md   périmètre de session (un projet, un sujet)
 ├── titre-session.md      titre de session : marquer la fin de sujet
-└── fichiers-echange.md   fichiers d'échange et de travail (tmp/)
+└── fichiers-echange.md   fichiers d'échange et de travail (répertoire daté)
 ```
 
 Une règle est un fichier Markdown unique dont les métadonnées vivent dans

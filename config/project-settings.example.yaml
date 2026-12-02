@@ -88,7 +88,9 @@ conventions:
   main_branches:
   # Répertoire des fichiers d'échange et de travail de l'agent, à la
   # racine du projet (briefs inter-sessions, patches, exports...).
-  # Doit figurer dans le .gitignore du projet. Défaut : tmp
+  # Les fichiers y sont rangés dans un sous-répertoire daté du jour
+  # (AAAA-MM-JJ), nommage fixe. Doit figurer dans le .gitignore du
+  # projet. Défaut : tmp
   exchange_dir: "tmp"
 
 # Conteneur applicatif du projet : service Compose exécuté par le runner

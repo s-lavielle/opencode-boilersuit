@@ -6,6 +6,8 @@
 > projet à cette date.
 > Mise à jour : 2026-12-02 — anatomie du préfixe mesurée et leviers de
 > frugalité livrés (session `ses_dc98b3383ffeKrbM9ieSC16W18`).
+> Mise à jour : 2026-12-02 — sortie de l'export déplacée hors du
+> répertoire projet (`opencode-home/<instance>/metrics/`).
 
 Les sessions OpenCode consomment des tokens (entrée, sortie, raisonnement,
 cache) et OpenCode **capture déjà ces métriques** dans sa base SQLite. La
@@ -32,10 +34,15 @@ consommation.
 
 ## Commande `boilersuit metrics <projet> [--out <répertoire>]`
 
-- Exporte deux JSONL (une ligne = un objet) dans le répertoire d'échange
-  du projet (`conventions.exchange_dir`, défaut `tmp`) sous `metrics/` :
+- Exporte deux JSONL (une ligne = un objet) dans le HOME d'instance de
+  l'outil — `opencode-home/<instance>/metrics/` — :
   `sessions-<horodatage>.jsonl` (agrégats + indicateurs) et
-  `messages-<horodatage>.jsonl` (détail par message).
+  `messages-<horodatage>.jsonl` (détail par message). `--out <répertoire>`
+  surcharge cette destination.
+- **Pourquoi hors du projet** (2026-12-02) : ces métriques concernent
+  l'outillage boilersuit, pas le projet — elles ne logent plus dans le
+  répertoire d'échange du projet (`conventions.exchange_dir`, désormais
+  réservé aux fichiers d'échange rangés par jour, `AAAA-MM-JJ`).
 - Indicateurs dérivés : `tokens_total`, `cache_hit_ratio`
   (`cache_read / (cache_read + input)` — un ratio qui baisse signale des
   relectures de contexte évitables), `output_ratio`, `turns` (messages

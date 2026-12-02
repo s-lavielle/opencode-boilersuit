@@ -261,32 +261,23 @@ class CommandMetricsTest(unittest.TestCase):
         with self.assertRaises(CommandError):
             metrics_cmd.cmd_metrics(Path(PROJECT_DIR), ["--out"])
 
-    def test_exchange_dir_settings(self):
-        """Le répertoire d'échange vient des settings, repli tmp sinon."""
+    def test_sortie_par_defaut_hors_du_projet(self):
+        """Défaut dans le HOME d'instance, jamais dans le répertoire projet.
+
+        Les métriques concernent l'outillage boilersuit, pas le projet :
+        sans `--out`, elles écrivent dans `opencode-home/<instance>/metrics/`
+        (demande du 2026-12-02 — elles n'ont rien à faire dans le projet).
+        """
         from cli.commands import metrics as metrics_cmd
 
-        project = Path(self.tmp.name) / "projet"
-        (project / "agent" / "settings").mkdir(parents=True)
-        (project / "agent" / "settings" / "project-settings.yaml").write_text(
-            'conventions:\n  exchange_dir: "echanges"\n', encoding="utf-8")
-        self.assertEqual(metrics_cmd._exchange_dir(project), project / "echanges")
-
-    def test_exchange_dir_repli_tmp(self):
-        from cli.commands import metrics as metrics_cmd
-
-        project = Path(self.tmp.name) / "projet-vide"
-        project.mkdir()
-        self.assertEqual(metrics_cmd._exchange_dir(project), project / "tmp")
-
-    def test_exchange_dir_non_relatif_refuse(self):
-        """Un chemin absolu dans les settings ne sort jamais du projet."""
-        from cli.commands import metrics as metrics_cmd
-
-        project = Path(self.tmp.name) / "projet-echap"
-        (project / "agent" / "settings").mkdir(parents=True)
-        (project / "agent" / "settings" / "project-settings.yaml").write_text(
-            'conventions:\n  exchange_dir: "/tmp/ailleurs"\n', encoding="utf-8")
-        self.assertEqual(metrics_cmd._exchange_dir(project), project / "tmp")
+        home = Path(self.tmp.name) / "home"
+        inst = mock.Mock(home=home)
+        with mock.patch.object(metrics_cmd, "make_instance", return_value=inst):
+            code = self._run([])
+        self.assertEqual(code, 0)
+        out = home / "metrics"
+        files = sorted(p.name.split("-")[0] for p in out.glob("*.jsonl"))
+        self.assertEqual(files, ["messages", "sessions"])
 
 
 if __name__ == "__main__":

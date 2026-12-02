@@ -20,35 +20,16 @@ from metrics.collect import collect, db_path
 
 USAGE = f"Usage : {PROG} metrics <projet> [--out <répertoire>]"
 
-# Répertoire d'échange par défaut (règle fichiers-echange), surchargé par
-# `conventions.exchange_dir` des settings du projet quand il est renseigné.
-DEFAULT_EXCHANGE_DIR = "tmp"
 
+def _default_out_dir(instance) -> Path:
+    """Répertoire de sortie par défaut : le HOME d'instance de l'outil.
 
-def _exchange_dir(project_dir: Path) -> Path:
-    """Répertoire d'échange du projet, depuis ses settings (tolérant).
-
-    Settings absents, illisibles ou chemin non relatif : repli sur `tmp`,
-    jamais bloquant — l'export doit toujours aboutir."""
-    settings = Path(project_dir) / "agent" / "settings" / "project-settings.yaml"
-    name = DEFAULT_EXCHANGE_DIR
-    try:
-        from project_settings.yaml import load_yaml_file
-
-        data = load_yaml_file(settings) or {}
-        conventions = data.get("conventions")
-        if isinstance(conventions, dict):
-            value = str(conventions.get("exchange_dir") or "").strip()
-            if value:
-                name = value
-    except Exception:  # noqa: BLE001 — settings illisible : repli tmp
-        pass
-
-    candidate = Path(name)
-    if candidate.is_absolute() or ".." in candidate.parts:
-        warn(f"exchange_dir non relatif ({name}) : repli sur {DEFAULT_EXCHANGE_DIR}")
-        candidate = Path(DEFAULT_EXCHANGE_DIR)
-    return Path(project_dir) / candidate
+    Les métriques concernent l'outillage boilersuit (consommation des
+    sessions d'un projet), pas le projet lui-même : elles vivent dans
+    `opencode-home/<instance>/metrics/`, jamais dans le répertoire du
+    projet. `--out` reste prioritaire quand il est fourni.
+    """
+    return Path(instance.home) / "metrics"
 
 
 def cmd_metrics(project_dir: Path, args: list[str]) -> int:
@@ -81,7 +62,7 @@ def cmd_metrics(project_dir: Path, args: list[str]) -> int:
         for warning in metrics.warnings:
             warn(f"{metrics.session_id} : {warning}")
 
-    out = out_dir if out_dir is not None else _exchange_dir(project_dir) / "metrics"
+    out = out_dir if out_dir is not None else _default_out_dir(inst)
     sessions_path, messages_path = report.write_snapshot(out, snap)
     print()
     success("Instantané écrit :")
