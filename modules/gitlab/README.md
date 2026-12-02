@@ -38,9 +38,15 @@ module puis régénérer la configuration de l'instance
 
 ## Jeton
 
-Créer le jeton sur GitLab : avatar → Edit profile → Access tokens → Add
-new token, scope `api`, puis le stocker dans
-`~/.config/opencode/gitlab-mcp.env` :
+PAT **legacy**, scope **`api`** seul : il couvre l'API REST
+(lecture/écriture) **et** le Git-over-HTTP pull/push, que
+`bin/askpass.sh` utilise avec ce même jeton comme mot de passe git — ni
+`read_user`, ni `write_repository` ne s'ajoute. Le jeton fine-grained est
+déconseillé ici (couverture partielle de l'API, périmètre figé à la
+création) sauf si l'instance l'impose. La création pas à pas est dans le
+guide [docs/utilisateur/module-gitlab.md](../../docs/utilisateur/module-gitlab.md).
+
+Dépôt du jeton dans `~/.config/opencode/gitlab-mcp.env` :
 
 ```bash
 printf 'MCP_GITLAB_TOKEN=%s\n' 'glpat-…' > ~/.config/opencode/gitlab-mcp.env
@@ -48,6 +54,10 @@ chmod 600 ~/.config/opencode/gitlab-mcp.env
 ```
 
 ⚠️ Fichier secret : ne jamais le versionner ni en afficher le contenu.
+
+Le fichier est lu à la **création du conteneur** : après écriture ou
+renouvellement du jeton, `./boilersuit restart <projet>` (à défaut
+`stop` puis `start`).
 
 Vérifier le jeton :
 
@@ -58,7 +68,8 @@ curl -s -o /dev/null -w '%{http_code}\n' \
   -H "Authorization: Bearer $MCP_GITLAB_TOKEN"
 ```
 
-`200` : jeton accepté. `401` : jeton invalide ou expiré.
+`200` : jeton accepté. `401` : jeton invalide ou expiré — le renouveler
+(guide utilisateur).
 
 ## Vérification
 
@@ -74,6 +85,14 @@ contre l'API (`check.sh`).
 `MCP GitLab n'est pas connecté` : jeton absent ou expiré, ou image non
 reconstruite — `./boilersuit diagnose <projet>`, puis `build` +
 `restart`.
+
+Le diagnostic distingue deux cas (détails dans le
+[guide utilisateur](../../docs/utilisateur/module-gitlab.md)) :
+
+- `PROBLEME variable MCP_GITLAB_TOKEN absente du conteneur` : fichier
+  `gitlab-mcp.env` absent, ou conteneur non recréé depuis son écriture ;
+- `PROBLEME jeton GitLab refusé par l'API (HTTP 401)` : jeton expiré,
+  révoqué ou mal copié — le renouveler.
 
 ## Désactivation
 

@@ -6,7 +6,12 @@
 > vocabulaire est partagé : [../concepts.md](../concepts.md).
 > Première rédaction : 2026-11-24.
 
-Sommaire — guides à venir :
+Sommaire :
+
+- [`module-gitlab.md`](module-gitlab.md) — créer, poser et renouveler le
+  jeton d'accès GitLab du module `gitlab`.
+
+Guides à venir :
 
 - `session-de-travail.md` — profil, ticket, branche de travail, fenêtres,
   commits ;
