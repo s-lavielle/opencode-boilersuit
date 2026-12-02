@@ -36,6 +36,7 @@ imports croisés vers le haut étant **différés** pour éviter les cycles. Le 
 | `plugin_config/` | plugins cœur (`plugins/` du dépôt) : installation sur toute instance, entrées du tableau `plugins` (région écrite par `module_config`) |
 | `project_settings/` | settings du projet : catalogue de fragments, validation JSON Schema, parseur YAML minimal (séquences en ligne supportées) |
 | `profile_config/` | profils de session (catalogue `profiles.yaml`, manifeste, commande `profile`) — ensembles d'assets, hors du modèle d'assets (voir `knowledge/project/profils-session.md`) |
+| `metrics/` | métriques de session : lecture seule de la base OpenCode, instantanés JSONL et indicateurs dérivés (voir `knowledge/project/metriques-session.md`) |
 | `cli/` | commandes Python (`boilersuit`) |
 
 L'ancien script bash déprécié appelle le shim `tools/asset_config.py`
