@@ -7,6 +7,8 @@
 > de `CONTEXT.md`).
 > Mise à jour : 2026-12-01 — pièges : base d'un worktree, `close` sans
 > remote.
+> Mise à jour : 2026-12-02 — pièges : `restore` sans `activate`,
+> péremption du verrou en fenêtre longue.
 
 ## En bref
 
@@ -71,6 +73,17 @@ branche de travail partagée (fenêtres de test).
   runner ne couvre que les actions de verrou. C'est aujourd'hui le seul
   canal depuis une session de projet géré — voir
   `architecture-execution.md`.
+- **`restore` sans `activate` est un no-op** : `_restore_checkout`
+  n'écrit les champs `head`/`branch` de restauration qu'à l'activation —
+  sans bascule préalable, `restore` répond « rien à faire » et ne touche
+  ni aux commits faits en fenêtre ni aux fichiers en cours (lu dans
+  `project-runner/src/webtest.py`, 2026-12-02).
+- **Une fenêtre longue périmé son verrou** (30 min) : le jeton est
+  refusé par `restore`/`release` ; `force` — toléré sur verrou périmé
+  uniquement — reprend la main (et restaure au passage). Le temps de
+  conversation fait vieillir la fenêtre : viser une fermeture rapide, ou
+  `force` en fin de travail (constaté le 2026-12-02 : verrou de 97 min,
+  jeton refusé).
 
 ### Modes d'activation webtest (`checkout` / `symlink`)
 

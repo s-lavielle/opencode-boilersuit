@@ -6,6 +6,8 @@
 > Mise à jour : 2026-11-24 — ajout du guide `developpeur/skill-repositories.md`.
 > Mise à jour : 2026-11-24 — deux INSTALL distinctes (nominal /
 > développement, décision utilisateur).
+> Mise à jour : 2026-12-02 — formalisme des références aux tickets
+> (règle `style-doc`).
 
 ## En bref
 
@@ -87,6 +89,14 @@ l'entrée de l'autre public quand le lecteur pourrait en avoir besoin.
   `developpeur/`.
 - Style : règle `style-doc` (concis, « En bref » avant « En détail »,
   introduire les concepts avant le détail).
+- **Références aux tickets** (décision, 2026-12-02) : toute référence à
+  un ticket — réponse de l'agent ou document MD généré (rapport,
+  synthèse) — est un **lien vers l'issue dans la forge utilisée** :
+  `[#<numéro>|<titre>](<url>)`, titre exact de la forge, lien jamais
+  facultatif. Formalisme codifié dans `rules/style-doc.md` (section
+  « Références aux tickets ») ; il unifie deux usages coexistants
+  (numéro nu ou lien selon l'appréciation) constatés dans les documents
+  produits.
 
 ### Guides à venir (état 2026-11-24)
 
