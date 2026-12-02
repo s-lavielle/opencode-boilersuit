@@ -11,6 +11,9 @@ Sommaire :
 
 - [skill-repositories.md](skill-repositories.md) — le registre des
   repositories de skills connus (découverte, futur import) ;
+- [activation-assets.md](activation-assets.md) — le mécanisme de
+  filtrage et d'activation des assets (catalogues, manifestes, socle,
+  dépendances, profils, mécanismes OpenCode) ;
 - `ajouter-un-asset.md` — créer une règle, un skill ou un module
   (frontmatter, `depends`, activation) — à venir ;
 - `architecture.md` — l'outillage (`tools/`), les régions générées, les
