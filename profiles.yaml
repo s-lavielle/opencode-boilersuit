@@ -157,3 +157,21 @@ profiles:
         - choix-outils
       settings:
         - git-base
+  gestion-skills:
+    description: "Gestion des skills : création, distillation et entretien des skills boilersuit."
+    hide_tools:
+      - generate_image
+      - experimental_image_generate
+      - opencode_models
+      - opencode_list_mcp_resources
+      - opencode_read_mcp_resource
+      - opencode_session_move
+      - opencode_worktree_*
+      - worktree_*
+    includes:
+      modules:
+        - skill-distiller
+      rules:
+        - entretien-guides
+        - style-doc
+        - perimetre-projet
