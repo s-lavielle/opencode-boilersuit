@@ -8,6 +8,9 @@
 > développement, décision utilisateur).
 > Mise à jour : 2026-12-02 — formalisme des références aux tickets
 > (règle `style-doc`).
+> Mise à jour : 2026-12-02 — ajout du guide
+> `developpeur/activation-assets.md` (filtrage et activation des
+> assets).
 
 ## En bref
 
@@ -31,8 +34,10 @@ docs/
 │                       assets, depannage)
 └── developpeur/        guides pour contribuer à l'outil
     ├── README.md       sommaire
-    └── skill-repositories.md  le registre des repositories de skills
+    ├── skill-repositories.md  le registre des repositories de skills
                         connus (découverte, futur import)
+    └── activation-assets.md  le filtrage et l'activation des assets
+                        (manifestes, socle, dépendances, profils)
 ```
 
 ### Deux publics, deux entrées (décision, 2026-11-24)
@@ -98,7 +103,15 @@ l'entrée de l'autre public quand le lecteur pourrait en avoir besoin.
   (numéro nu ou lien selon l'appréciation) constatés dans les documents
   produits.
 
-### Guides à venir (état 2026-11-24)
+### Guides à venir (état 2026-12-02)
+
+Écrit depuis : `developpeur/activation-assets.md` (2026-12-02) — le
+filtrage et l'activation des assets (catalogues, manifestes, socle,
+dépendances, profils, mécanismes OpenCode). Né d'une doc-gap constatée
+en session : le mécanisme n'était documenté que dans le README et la
+knowledge, la doc développeur l'annonçant « à venir ».
+
+Reste à écrire :
 
 - `utilisateur/session-de-travail.md` — profil, ticket, branche de
   travail, fenêtres, commits ;

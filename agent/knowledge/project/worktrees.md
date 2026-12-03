@@ -9,7 +9,8 @@
 > Mise à jour : 2026-12-01 — pièges : base d'un worktree, `close` sans
 > remote.
 > Mise à jour : 2026-12-02 — pièges : `restore` sans `activate`,
-> péremption du verrou en fenêtre longue, livraison racée.
+> péremption du verrou en fenêtre longue, livraison racée, récidive
+> `close` sans remote.
 
 ## En bref
 
@@ -66,7 +67,7 @@ branche de travail partagée (fenêtres de test).
   dépôt **sans remote**, un lot livré par merge local dans la branche de
   travail ne passe pas `close` (« branche sans amont ») — la voie est
   manuelle : `worktree remove`, avec confirmation (constaté le
-  2026-12-01).
+  2026-12-01, de nouveau le 2026-12-02 ; historique dans `errata.md`).
 - **`git worktree prune` n'est pas `worktree prune`** : la commande git
   nettoie les métadonnées des worktrees déjà disparus ; notre
   `worktree prune` supprime les worktrees de lots livrés.
