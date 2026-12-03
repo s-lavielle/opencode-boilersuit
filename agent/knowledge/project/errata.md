@@ -27,7 +27,9 @@ change — la note « retour arrière prévu » était restée lettre morte.
 
 **Constaté** : 2026-11-27 (session module skill-distiller), **deux fois**
 — un par lot livré (`feature/module-skill-distiller`,
-`feature/module-skill-distiller-service`).
+`feature/module-skill-distiller-service`). Récidive à chaque lot livré
+du dépôt depuis (constaté les 2026-12-01 et 2026-12-02, toujours résolu
+par `worktree remove` confirmé).
 
 La suppression automatique d'un worktree de lot livré exige « branche
 poussée » (`boilersuit.worktree.close` : « branche sans amont (non
@@ -45,7 +47,8 @@ normale — merger dans `main`, déplacer la session hors du worktree, puis
 encore ratifiée) : élargir le critère de `worktree close` à « branche
 intégralement contenue dans la branche de travail » (merge local) quand
 le dépôt est sans remote, ou à défaut aligner le skill
-`worktrees-modele` sur la réalité locale.
+`worktrees-modele` sur la réalité locale. Suivi :
+[#17|`worktree close` refuse la suppression auto d'un lot livré sur dépôt sans remote](https://github.com/s-lavielle/opencode-boilersuit/issues/17).
 
 ## Pluriel « settingss » dans `profile info` (cosmétique)
 
