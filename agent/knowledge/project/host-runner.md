@@ -2,7 +2,8 @@
 
 > Première rédaction : 2026-11-23. Mise à jour : 2026-11-30 — retours
 > d'usage : rechargement du catalogue, alias de livraison git.
-> Mise à jour : 2026-12-01 — relais hôte de commandes (git-push).
+> Mise à jour : 2026-12-03 — fiabilisation du relais hôte (démon unique,
+> réclamation atomique, jeton hôte). 2026-12-01 — relais hôte de commandes (git-push).
 > Concerne `host-runner/`,
 > `modules/host-runner/`, commande `hostcheck`. Procédures d'usage dans
 > `modules/host-runner/rules/usage.md`, format du catalogue dans le
@@ -59,18 +60,34 @@ le chemin du serveur MCP est un argument), `tools/project_settings/yaml.py`
   dans le navigateur de l'hôte, voir `ouverture-url.md`) ; **jamais** la
   vie de l'instance (`start`, `restart`, `sync`, `asset enable|disable`…)
   ni l'auto-modification de sa configuration — réservées à l'humain.
-- **Relais hôte pour la livraison git (2026-12-01)** : en mode container,
-  l'image d'outillage n'a pas d'identité SSH — `ssh` y refuse de démarrer
-  (aucune entrée passwd pour l'uid) — donc `git-push` (builtin
-  `git.push`) relaie son argv au démon hôte, qui l'exécute sans shell
-  avec les droits de l'utilisateur : le push est signé de son identité
-  SSH, comme depuis un terminal. Patron identique au relais
+- **Relais hôte pour la livraison git** (2026-12-01, fiabilisé
+  2026-12-03) : en mode container, l'image d'outillage n'a pas d'identité
+  SSH — `ssh`
+  y refuse de démarrer (aucune entrée passwd pour l'uid) — donc `git-push`
+  (builtin `git.push`) relaie son argv au démon hôte, qui l'exécute sans
+  shell avec les droits de l'utilisateur : le push est signé de son
+  identité SSH, comme depuis un terminal. Patron identique au relais
   d'ouverture d'URL (`ouverture-url.md`), plus un **jeton de canal**
   (fichier 0600 hors des montages des conteneurs de session) : la
   validation reste en amont (host-runner), le jeton fait que la file
   partagée n'est pas une porte d'exécution ouverte. Le démon reste un
   exécuteur : jamais de commande libre, seulement l'argv qu'un alias
-  validé a produit.
+  validé a produit. Trois règles de vie, apprises de l'incident du
+  2026-12 (un démon né dans un conteneur, avec son propre jeton, avait
+  pris la file : `git.push` répondait « jeton refusé » à chaque demande
+  légitime, et deux démons exécutaient parfois le même push) :
+  - **un seul démon par file** — verrou kernel `flock` (un pid fichier ne
+    franchit ni les espaces de PID ni les montages, le verrou si) ;
+  - **réclamation atomique** d'une demande (`mv` en `.run` avant
+    traitement) : une commande s'exécute une fois, jamais deux ;
+  - **hôte seulement** : le démon démarre et crée son jeton sur l'hôte ;
+    dans un conteneur il s'arrête (identité SSH hors de portée) et le
+    lanceur le signale au lieu d'annoncer une file servie. Forçage
+    expert/tests : `HOSTRELAY_FORCE=host|container`.
+  En cas de refus « jeton de relais refusé », le client nomme la source
+  du jeton qu'il utilise : client et démon ne partagent pas le même —
+  redémarrage depuis l'hôte (`boilersuit start`), jamais un jeton à
+  fournir par l'agent.
 - **Jetons** : les actions à jeton `boilersuit.worktree.*` délèguent la
   validation au `webtest.py` de la CLI (référence unique) ; les alias
   projet `requires_lock` exigent le jeton passé à `host_run`, comme

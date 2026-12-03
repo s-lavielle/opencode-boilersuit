@@ -11,8 +11,16 @@ alors signé de son identité, comme depuis un terminal.
 Confiance : la validation est en amont, dans le serveur host-runner
 (alias et paramètres validés) et la commande CLI bornée (argv fixe, pas
 de paramètre libre). Le canal n'ajoute qu'un **jeton** — fichier 0600
-hors des montages des conteneurs de session — vérifié par le démon :
-sans lui, la file partagée serait une porte d'exécution ouverte.
+hors des montages des conteneurs de session, créé par le démon sur
+l'hôte — vérifié par le démon : sans lui, la file partagée serait une
+porte d'exécution ouverte.
+
+Le jeton se résout côté client dans l'ordre : variable d'environnement
+`HOSTRELAY_TOKEN` (recours expert et tests), puis le fichier
+`~/.config/opencode-boilersuit/host-relay.token` — celui-là même que le
+démon détient, quand client et démon partagent le même `$HOME` (c'est le
+patron du lanceur : le conteneur d'outillage reçoit `-e HOME` et le
+montage de `$HOME`).
 
 Protocole par fichiers (pas de FIFO bloquante) : demande `<id>.req`
 (« v1 », jeton, délai, puis un argument par ligne), réponse `<id>.done`
@@ -31,9 +39,9 @@ from common.paths import HOME_BASE
 
 RELAY_DIR = HOME_BASE / "host-relay"
 
-# Jeton du canal : variable d'environnement d'abord (processus du
-# host-runner en mode container), puis fichier hôte hors des montages des
-# conteneurs de session (créé par le lanceur, voir `boilersuit`).
+# Jeton du canal : variable d'environnement d'abord (recours expert et
+# tests), puis fichier hors des montages des conteneurs de session —
+# créé par le démon sur l'hôte (voir tools/hostrelayd.sh).
 TOKEN_ENV = "HOSTRELAY_TOKEN"
 TOKEN_FILE = Path.home() / ".config" / "opencode-boilersuit" / "host-relay.token"
 
@@ -55,6 +63,13 @@ def _token() -> str:
         return ""
 
 
+def _token_source() -> str:
+    """D'où vient le jeton du client — pour les messages d'échec, jamais le jeton."""
+    if os.environ.get(TOKEN_ENV, "").strip():
+        return f"variable {TOKEN_ENV}"
+    return f"fichier {TOKEN_FILE}"
+
+
 def request(argv: list[str], timeout: int = DEFAULT_TIMEOUT) -> tuple[bool, str]:
     """Demande l'exécution de `argv` au démon côté hôte. Retourne (ok, détail).
 
@@ -65,8 +80,9 @@ def request(argv: list[str], timeout: int = DEFAULT_TIMEOUT) -> tuple[bool, str]
     token = _token()
     if not token:
         return False, (
-            "jeton de relais introuvable : le démon hôte n'est pas configuré "
-            "(un démarrage de la stack le fait : boilersuit start)"
+            f"jeton de relais introuvable ({_token_source()}) : le démon hôte "
+            "n'est pas configuré — un démarrage depuis l'hôte le fait : "
+            "boilersuit start"
         )
 
     if not argv:
@@ -98,6 +114,18 @@ def request(argv: list[str], timeout: int = DEFAULT_TIMEOUT) -> tuple[bool, str]
                 output = "\n".join(lines[1:])
                 if status == "ok":
                     return True, output
+                if status == "ko jeton":
+                    # Message de dépannage : un refus « jeton » opaque avait
+                    # fait diagnostiquer un bug de déclaration de l'alias
+                    # git.push alors que le démon tournait avec un autre
+                    # jeton (incident de 2026-12). Nommer la source et la
+                    # voie de remise en service — jamais le jeton lui-même.
+                    return False, (
+                        "jeton de relais refusé : le client et le démon hôte ne "
+                        f"partagent pas le même jeton (côté client : {_token_source()}). "
+                        "Un seul démon doit servir la file : redémarrez le relais "
+                        "depuis l'hôte (boilersuit start)."
+                    )
                 return False, f"commande échouée ({status.removeprefix('ko').strip()}) :\n{output}"
             time.sleep(0.1)
         return False, (

@@ -586,7 +586,11 @@ canal (file `opencode-home/host-relay/`, protocole par fichiers
 un **jeton** (fichier 0600 dans `~/.config/opencode-boilersuit/`, hors
 des montages des conteneurs de session) : la validation reste celle du
 host-runner en amont, le jeton fait que la file partagée n'est pas une
-porte d'exécution ouverte.
+porte d'exécution ouverte. Le démon est **unique par file** (verrou
+kernel `flock`) et **réclame atomiquement** chaque demande avant de la
+traiter : une commande n'est jamais exécutée deux fois. Il ne démarre et
+ne crée son jeton que sur l'hôte — un démon né dans un conteneur
+détiendrait un jeton divergent et refuserait les demandes légitimes.
 
 ## Migrer une instance existante
 

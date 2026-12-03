@@ -31,7 +31,10 @@ validées. Toute autre tentative est refusée.
   toujours explicite — jamais de push nu, qui pousserait la branche de
   travail de la racine et non celle du lot. Le push s'exécute sur l'hôte,
   avec l'identité SSH de l'utilisateur. Un alias `git-push` maison dans
-  `host-commands.yaml` n'est plus nécessaire.
+  `host-commands.yaml` n'est plus nécessaire. Un refus « jeton de relais
+  refusé » n'appelle **aucun jeton à fournir** (pas de paramètre `token`
+  à déclarer) : c'est le relais hôte qu'il faut remettre en service —
+  redémarrage depuis l'hôte (`boilersuit start`), action humaine.
 - Un alias `requires_lock` exige le jeton du verrou de test : réservez via
   `project-runner.webtest(reserve)`, passez `token=...`, puis `restore` et
   `release` en fin de test (voir les règles worktrees de project-runner).
