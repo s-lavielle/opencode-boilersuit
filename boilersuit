@@ -60,6 +60,9 @@ stop_urlrelay() {
 # l'utilisateur quand la commande s'exécute dans un conteneur. Le jeton
 # du canal vit hors des montages des conteneurs de session (dans $HOME) :
 # la file partagée n'est pas une autorisation (voir tools/hostrelayd.sh).
+# C'est le démon qui le crée au démarrage (hôte seulement, 0600) : jamais
+# un jeton créé depuis un conteneur, qui divergerait de celui de l'hôte
+# (source de l'incident de 2026-12, refus « jeton » de git.push).
 HOSTRELAY_DIR="$SCRIPT_DIR/opencode-home/host-relay"
 HOSTRELAY_PID="$HOSTRELAY_DIR/daemon.pid"
 HOSTRELAY_LOG="$HOSTRELAY_DIR/daemon.log"
@@ -72,15 +75,19 @@ hostrelay_running() {
 start_hostrelay() {
   [ "${OPENCODE_OUTILLAGE:-}" = "1" ] && return 0
   hostrelay_running && return 0
-  mkdir -p "$HOSTRELAY_DIR" "$(dirname "$HOSTRELAY_TOKEN_FILE")"
-  if [ ! -s "$HOSTRELAY_TOKEN_FILE" ]; then
-    (umask 077; python3 -c 'import secrets; print(secrets.token_hex(32))' > "$HOSTRELAY_TOKEN_FILE")
-  fi
-  chmod 600 "$HOSTRELAY_TOKEN_FILE"
+  mkdir -p "$HOSTRELAY_DIR"
   nohup bash "$SCRIPT_DIR/tools/hostrelayd.sh" \
     "$HOSTRELAY_DIR" "$HOSTRELAY_LOG" "$HOSTRELAY_TOKEN_FILE" \
     >>"$HOSTRELAY_LOG" 2>&1 &
   echo $! > "$HOSTRELAY_PID"
+  # Le démon s'arrête de lui-même hors de l'hôte (identité SSH inutile en
+  # conteneur) ou si un autre démon tient déjà la file (verrou) : le
+  # signaler au lieu d'annoncer une file servie qui ne l'est pas.
+  sleep 0.3
+  if ! kill -0 "$(cat "$HOSTRELAY_PID" 2>/dev/null)" 2>/dev/null; then
+    rm -f "$HOSTRELAY_PID"
+    echo "Relais hôte non démarré (déjà actif, ou exécution dans un conteneur) : voir $HOSTRELAY_LOG." >&2
+  fi
 }
 
 stop_hostrelay() {
