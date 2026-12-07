@@ -1,13 +1,15 @@
 ---
 name: demarrer-session
-description: Démarre la session du bon pied — contrôle de propreté et choix de la branche de travail (branche courante, branches principales avec descriptifs, tag ou commit libre), puis confirmation. À utiliser en début de session quand du code va être modifié, ou quand l'utilisateur veut choisir ou changer de branche de travail.
+description: Démarre la session du bon pied — contrôle de propreté, choix de la branche de travail (base des worktrees), proposition du worktree du lot, puis confirmation. À utiliser en début de session quand du code va être modifié, ou quand l'utilisateur veut choisir ou changer de branche de travail.
 ---
 
 # Démarrage de session : branche de travail
 
 La branche de travail ne se devine pas : elle se déclare et se confirme.
 Elle sera la base des worktrees et l'état restauré à la libération des
-fenêtres. Voir le skill `worktrees-modele` pour le modèle détaillé.
+fenêtres — **pas le lieu de travail** : celui-ci est le worktree du lot
+par défaut, ou une exception déclarée (règle `worktrees.md`). Voir le
+skill `worktrees-modele` pour le modèle détaillé.
 
 ## Déroulé
 
@@ -24,18 +26,32 @@ fenêtres. Voir le skill `worktrees-modele` pour le modèle détaillé.
    - `stash` (mettre de côté),
    - `commit` (figer, avec validation du découpage et du contenu),
    - `abandon` des modifications.
-4. **Proposer le choix de la branche de travail** (outil `question`) :
-   - la branche courante (proposée uniquement si elle est propre) ;
+4. **Proposer le choix de la branche de travail — base des worktrees,
+   pas le lieu de travail** (outil `question`) :
+   - la branche courante (proposée uniquement si elle est propre) — le
+     travail se fera dans un worktree branché dessus ;
    - les branches principales du dépôt — liste déclarée dans les settings,
      complétée par les branches récentes détectées — **avec leur
      descriptif** ;
    - un champ libre : repartir d'un tag ou d'un commit précis.
-5. **Confirmer la retenue** : branche + SHA + propreté, en une ligne.
-   Un tag ou un commit comme base fonctionne avec `worktree add --base
-   <ref>` ; la libération y retourne en HEAD détaché.
+5. **Proposer le worktree du lot** — le lieu de travail par défaut :
+   `worktree add <projet> <branche du lot>` branché sur la branche de
+   travail déclarée (`--base <ref>` pour partir d'ailleurs) ; déplacer la
+   session dans le worktree si l'outil est disponible. Pas de
+   modification de code (recherche, revue, consultation) : pas de
+   worktree à créer.
+6. **Confirmer la retenue en une ligne** : branche de travail (branche +
+   SHA + propreté) **+ lieu de travail** (worktree, ou exception
+   déclarée : livraison, demande explicite de l'utilisateur). Un tag ou
+   un commit comme base fonctionne avec `worktree add --base <ref>` ; la
+   libération y retourne en HEAD détaché.
 
 ## Rappels
 
+- La branche de travail est une base, pas un lieu de travail : proposer
+  d'y travailler directement est réservé aux exceptions de la règle
+  `worktrees.md` (livraison, demande explicite de l'utilisateur) —
+  jamais spontanément.
 - Un worktree = un lot de travail : la livraison (push) d'un lot le rend
   supprimable (`worktree close`, ou balayage automatique après
   `worktree add` / `worktree release`) ; le lot suivant démarre dans un

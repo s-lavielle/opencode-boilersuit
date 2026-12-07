@@ -1709,7 +1709,12 @@ modifiée : seul le code de la feature est basculé dans la branche de
 travail pendant la fenêtre.
 
 Règle simple : **tu as le verrou, ton code est dans la branche de travail ;
-tu n'as pas le verrou, tu travailles dans ton worktree.**
+tu n'as pas le verrou, tu travailles dans ton worktree.** Le lieu de
+travail par défaut de la session est **le worktree de son lot** ; la
+branche de travail (souvent `main`) est sa base, pas un lieu de travail —
+sauf deux exceptions, déclarées et motivées : le **merge de livraison**
+(non couvert par le verrou) et la **demande explicite de l'utilisateur**.
+L'agent ne propose jamais spontanément une exception.
 
 ## Vocabulaire
 
@@ -1786,6 +1791,11 @@ La branche de travail ne se devine pas : elle se déclare.
 - **Confirmation** — au premier moment qui engage (réserve du verrou,
   rapatriement, première modification de code), confirmer la branche retenue
   (branche + SHA + propreté) avant de continuer.
+- **Lieu de travail** — la branche de travail est la base des worktrees,
+  pas un lieu de travail : le travail de la session se fait dans le
+  worktree créé pour le lot ; les exceptions (livraison, demande
+  explicite de l'utilisateur) se déclarent, motivées — voir
+  `modules/project-runner/rules/worktrees.md`.
 - Un tag ou un commit comme branche de travail sert de base aux worktrees
   (`worktree add --base <ref>`) ; la libération y retourne en HEAD détaché.
 - **Changer de branche de travail en cours de session = fermer la fenêtre

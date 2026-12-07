@@ -31,7 +31,9 @@ travail, outillage.
 Un worktree naît pour un lot et ne lui survit pas :
 
 1. **Création** — `worktree add` (côté hôte) pour un nouveau lot, branché
-   sur la branche de travail.
+   sur la branche de travail. C'est le premier acte après la déclaration
+   de la branche de travail (skill `demarrer-session`) : le lot démarre
+   dans son worktree, pas dans la branche de travail.
 2. **Travail** — édition et commits dans le worktree, fenêtres de verrou
    au besoin (modèle trois états, règle `worktrees.md`).
 3. **Livraison** — le **push de la branche** clôt le lot. Le commit seul
@@ -91,6 +93,12 @@ La branche de travail ne se devine pas : elle se déclare.
 - **Confirmation** — au premier moment qui engage (réserve du verrou,
   rapatriement, première modification de code), confirmer la branche
   retenue (branche + SHA + propreté) avant de continuer.
+- **Lieu de travail** — la branche de travail est la base des worktrees,
+  pas un lieu de travail : le travail de la session se fait dans le
+  worktree créé pour le lot. Les exceptions (travail dans la branche de
+  travail hors fenêtre) se déclarent, motivées : livraison (merge du
+  lot, non couvert par le verrou) et demande explicite de l'utilisateur
+  (règle `worktrees.md`).
 - Un tag ou un commit comme branche de travail sert de base aux worktrees
   (`worktree add --base <ref>`) ; la libération y retourne en HEAD détaché.
 - **Changer de branche de travail en cours de session = fermer la fenêtre

@@ -11,6 +11,11 @@
 > Mise à jour : 2026-12-02 — pièges : `restore` sans `activate`,
 > péremption du verrou en fenêtre longue, livraison racée, récidive
 > `close` sans remote.
+> Mise à jour : 2026-12-07 — lieu de travail par défaut : le worktree du
+> lot ; exceptions déclarées (livraison, demande explicite).
+> Mise à jour : 2026-12-07 — sondage des worktrees natifs OpenCode
+> (placement, HEAD détaché, verrou indépendant) ; décision : noter et
+> attendre.
 
 ## En bref
 
@@ -20,12 +25,24 @@ branche clôt le lot, et le worktree est supprimé dès qu'il est
 strictement propre. La suppression est automatique et opportuniste
 (balayage aux moments d'action) ; un worktree qui traîne reste à
 supprimer à la main. Le verrou d'essai unique arbitre l'accès à la
-branche de travail partagée (fenêtres de test).
+branche de travail partagée (fenêtres de test). Le lieu de travail par
+défaut est le worktree du lot : la branche de travail n'en est pas un,
+hors fenêtre et hors exception déclarée (livraison, demande explicite).
 
 ## En détail
 
 ### Pourquoi ces choix (validés)
 
+- **Le lieu de travail par défaut est le worktree du lot** — la branche
+  de travail (typiquement `main`) est la base des worktrees et l'état
+  restauré à la libération, pas un lieu de travail. Les exceptions
+  (travail dans la branche de travail hors fenêtre) se déclarent
+  motivées : livraison (merge du lot, non couvert par le verrou) et
+  demande explicite de l'utilisateur ; l'agent n'en propose jamais de
+  lui-même. Validé le 2026-12-07 : des ouvertures de session proposaient
+  de travailler dans `main`, branche de travail déclarée — le skill
+  `demarrer-session` ne bouclait pas sur le worktree du lot ; corrigé
+  dans le skill et la règle `worktrees.md`.
 - **Le push, pas le commit, clôt un lot** : fixup, amend et retours de
   revue ne sont pas des fins de travail ; le push marque le travail
   enregistré upstream, donc récupérable sans le worktree.
@@ -94,6 +111,50 @@ branche de travail partagée (fenêtres de test).
   après ses commits). Re-vérifier `git status` de la branche de travail
   juste avant le merge ; sur refus, attendre ou signaler — jamais de
   stash ou de commit forcé sur le travail d'un autre.
+
+### Worktrees natifs OpenCode V2 — sondage (2026-12-07)
+
+OpenCode V2 embarque un mécanisme worktree natif : réglage
+`worktree.directory` dans `opencode.jsonc` + outils `worktree_create` /
+`worktree_list` / `worktree_remove` (+ `session_move`), stratégie git par
+défaut. **Aucun réglage n'est posé** (ni dans `config/opencode.jsonc`, ni
+dans l'`opencode.jsonc` des instances) ; le modèle reste l'outillage
+hôte (`boilersuit worktree add` sous `<projet>/.worktrees/`).
+
+Constats du sondage empirique (worktree natif créé puis supprimé) :
+
+- **Sans réglage, placement hors du projet** : data directory du serveur,
+  `~/.local/share/opencode/worktree/<6 car. de l'ID projet>/`. Le «
+  canonical checkout » est la racine du projet : le worktree natif est
+  bien enregistré dans le dépôt principal (`git worktree list`), donc le
+  SHA reste résolvable par `webtest` — mais `activate` échoue sur
+  l'emplacement (`.worktrees/<nom>` codé en dur dans `webtest.py`), et le
+  balayage ne le voit pas (scan de `<repo>/.worktrees/` uniquement).
+- **Création en HEAD détaché** : `worktree_create` ne crée pas de branche
+  — incompatible avec le modèle (un lot = une branche, le push clôt le
+  lot, `worktree close` exige une branche poussée avec amont) sans
+  `git checkout -b` post-création.
+- **Pas d'équivalent documenté de `--base`** : le piège « base d'un
+  nouveau worktree = HEAD de la branche de travail » n'est pas gérable
+  nativement.
+- **Le verrou est indépendant du mécanisme de création** :
+  `.worktrees/.webtest.lock` + jeton + péremption 30 min arbitrent la
+  branche de travail partagée ; `reserve`/`release` fonctionnent quel que
+  soit l'origine du worktree. Ce qui dépend du placement : la bascule
+  (`activate`) et le balayage des lots livrés.
+- **Orphelins** : plus de 50 worktrees natifs accumulés dans le data
+  directory (dont des noms d'anciennes sessions) — le mécanisme est
+  réellement utilisé par ailleurs (CLI `--worktree` / GUI) mais jamais
+  intégré au modèle ni balayé. `worktree_remove` natif ne supprime que
+  les worktrees de son propre registre, et échappe au système de
+  permissions (voir knowledge `profils-session.md`).
+
+Décision (2026-12-07, utilisateur) : **noter et attendre** — pas de
+règle ni de réglage pour l'instant. Options tranchées plus tard :
+(i) verrouiller le modèle hôte dans la conduite (natif hors modèle,
+création par l'alias hôte) ; (ii) adoption du natif avec
+`worktree.directory: .worktrees` + branchement systématique + gestion de
+la base + garde-fous de suppression + nettoyage des orphelins.
 
 ### Modes d'activation webtest (`checkout` / `symlink`)
 
