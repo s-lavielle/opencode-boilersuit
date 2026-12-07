@@ -55,6 +55,25 @@ Règle simple, en permanence :
 > **Tu as le verrou : ton code est dans la branche de travail.
 > Tu n'as pas le verrou : tu travailles dans ton worktree.**
 
+## Lieu de travail par défaut
+
+Le lieu de travail par défaut de la session est **le worktree créé pour
+son lot** (`worktree add` branché sur la branche de travail). La branche
+de travail (typiquement `main`) est la base des worktrees et l'état
+restauré à la libération — **pas un lieu de travail**.
+
+Les exceptions — travailler dans la branche de travail hors fenêtre — se
+déclarent à l'utilisateur, motivées, à chacune :
+
+- **Livraison** — merge du lot dans la branche de travail (non couvert
+  par le verrou) ;
+- **Demande explicite de l'utilisateur** — ex. hotfix direct : l'agent la
+  consigne dans le compte rendu.
+
+L'agent ne propose jamais spontanément une exception : sa proposition
+par défaut est toujours le worktree. Une exception hors d'un parcours
+demandé par l'utilisateur n'est pas exécutée sans son accord.
+
 ## Verrou : protocole
 
 ```text
@@ -92,8 +111,9 @@ la racine.
 
 ## Interdits
 
-- Travailler dans la branche de travail hors fenêtre de verrou : sans
-  verrou, le travail se fait dans son worktree.
+- Travailler dans la branche de travail hors fenêtre de verrou ou hors
+  exception déclarée (livraison, demande explicite de l'utilisateur) :
+  sans verrou, le travail se fait dans son worktree.
 - Modifier les fichiers de la stack Docker du projet (compose, Dockerfile,
   config nginx, templates) : la stack ne doit jamais être affectée.
 - Créer ou supprimer un worktree **depuis le conteneur `app`** : le

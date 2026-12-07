@@ -134,7 +134,7 @@ Référence : `rules/repertoire-agent.md`, `rules/frictions.md`,
 
 | Terme | Définition |
 |---|---|
-| **Branche de travail** | Le clone git principal du projet et la branche extraite (souvent `main`) : ce que l'IDE ouvre, ce que la stack sert, ce sur quoi les tests s'exécutent. Elle **se déclare** (settings du projet) et se contrôle au démarrage de session. |
+| **Branche de travail** | Le clone git principal du projet et la branche extraite (souvent `main`) : ce que l'IDE ouvre, ce que la stack sert, ce sur quoi les tests s'exécutent. Elle **se déclare** (settings du projet) et se contrôle au démarrage de session ; elle est la base des worktrees, pas un lieu de travail (sauf fenêtre ou exception déclarée). |
 | **Lot de travail** | Ce qu'un worktree porte : une feature ou un ensemble de changements livrés ensemble. Le **push** clôt le lot — le commit seul ne suffit pas. |
 | **Worktree de feature** | Copie git parallèle (`<projet>/.worktrees/<répertoire>`) où une session édite et committe son lot. Un worktree vit le temps de son lot ; le lot suivant en reçoit un nouveau. |
 | **Verrou d'essai** | Fichier d'arbitrage (`.worktrees/.webtest.lock`) : un seul essai (test navigateur) à la fois, avec propriétaire, jeton et horodatage (péremption 30 min). |
@@ -155,7 +155,7 @@ Référence : [README.md](../README.md) § Worktrees et essais verrouillés,
 | Terme | Définition |
 |---|---|
 | **Ticket** | Issue GitLab ou GitHub qui porte le travail. La session peut y être liée : le contexte sauvegardé se recharge alors au démarrage. Sans ticket, certaines sauvegardes sont inapplicables. |
-| **Skills de session** | Le cycle de vie d'une session : `demarrer-session` (branche de travail), `ouvrir-fenetre` / `liberer-fenetre` (fenêtre de test), `consulter-etat` (lecture seule), `sauve-context` / `maj-knowledge` (sauvegardes), `fin-session` (clôture). |
+| **Skills de session** | Le cycle de vie d'une session : `demarrer-session` (branche de travail + worktree du lot), `ouvrir-fenetre` / `liberer-fenetre` (fenêtre de test), `consulter-etat` (lecture seule), `sauve-context` / `maj-knowledge` (sauvegardes), `fin-session` (clôture). |
 | **Pilotage de session** | La règle de visibilité : pas de travail long en silence, pas de blocage caché, validation des commits, rapport de vérification en fin de tâche. |
 | **Fenêtre vs worktree** | Ne pas confondre : le *worktree* est le répertoire parallèle du lot ; la *fenêtre* est le moment où ce contenu est rapatrié dans la branche de travail pour être visualisé ou testé. |
 
