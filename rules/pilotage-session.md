@@ -9,6 +9,21 @@ L'utilisateur doit pouvoir suivre le travail sans être noyé : **pas de
 phase de travail longue en silence** (« tunnel »), **pas de blocage
 dissimulé**. Ces règles priment sur l'envie d'aller vite.
 
+## Début de session
+
+Si le profil actif charge le skill `demarrer-session` :
+
+- **Ouverture** — le proposer systématiquement en début de session
+  (outil `question`), une fois le profil activé, avant de commencer le
+  travail — le conseiller sans le lancer (voir « Décisions »).
+- **Une fois par session** — un refus clôt la question jusqu'à la fin
+  de la session.
+- **Changement de profil en cours de session** — si le skill est chargé
+  et n'a pas encore été proposé, la proposition se pose aussitôt.
+- **Reprise de session** — si le déroulé du skill a déjà été joué avant
+  l'interruption, ne pas le rejouer : vérifier l'état (branche, SHA,
+  propreté, lieu de travail) et le confirmer en une ligne.
+
 ## Avant une phase de travail longue
 
 On appelle **phase longue ou multi-étapes** un morceau de travail qui
