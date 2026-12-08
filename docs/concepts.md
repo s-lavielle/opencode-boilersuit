@@ -160,8 +160,7 @@ Référence : [README.md](../README.md) § Worktrees et essais verrouillés,
 | **Fenêtre vs worktree** | Ne pas confondre : le *worktree* est le répertoire parallèle du lot ; la *fenêtre* est le moment où ce contenu est rapatrié dans la branche de travail pour être visualisé ou testé. |
 
 Référence : `rules/pilotage-session.md`, `rules/commits.md`, les `SKILL.md`
-de `skills/`. Guide : [utilisateur/README.md](utilisateur/README.md)
-(à venir : `session-de-travail.md`).
+de `skills/`. Guide : [utilisateur/session-de-travail.md](utilisateur/session-de-travail.md).
 
 ---
 
