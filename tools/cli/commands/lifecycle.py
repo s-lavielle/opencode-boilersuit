@@ -11,7 +11,13 @@ from common.console import error, info, success, warn
 from common.gitinfo import template_check_branch
 from common.paths import PROG, RUNNER_SRC_DIR
 from common.prompt import ask
-from compose.client import Compose, active_module_names, compose_for, container_identity
+from compose.client import (
+    Compose,
+    active_module_names,
+    compose_for,
+    container_identity,
+    missing_opencode_artifact,
+)
 from instance.settings import (
     init_project_settings,
     show_settings_state,
@@ -228,6 +234,18 @@ def cmd_build(project_dir: Path) -> int:
     template_check_branch()
 
     modules_list = " ".join(active_module_names(inst))
+
+    # Garde-fou : le binaire OpenCode vient de l'image artefact
+    # (Dockerfile.opencode, construite à part) — absente, compose
+    # échouerait sur un FROM introuvable, sans explication.
+    missing = missing_opencode_artifact()
+    if missing:
+        version = missing.split(":", 1)[1]
+        error(f"Image artefact absente : {missing}")
+        info("Le binaire OpenCode (patché pour l'UI web) se construit à part, une fois :")
+        info(f"  docker build -f Dockerfile.opencode --build-arg OPENCODE_VERSION={version} -t {missing} .")
+        info("Détail et reconstructions : INSTALL-dev « Version d'OpenCode Server ».")
+        return 1
 
     info("Reconstruction de l'image Docker OpenCode...")
     info(f"Modules installés : {modules_list or '<aucun>'}")

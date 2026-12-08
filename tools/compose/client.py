@@ -8,6 +8,7 @@ implicite), puis les fragments Compose des modules actifs.
 from __future__ import annotations
 
 import codecs
+import re
 import subprocess
 import sys
 from dataclasses import dataclass, field
@@ -17,6 +18,35 @@ from common.paths import MODULES_DIR, OUTILLAGE_DOCKERFILE, OUTILLAGE_IMAGE, REP
 from instance.identity import Instance
 
 BASE_COMPOSE_FILE = REPO_ROOT / "compose.yaml"
+
+# ---------------------------------------------------------------------------
+# Artefact : binaire OpenCode patché (Dockerfile.opencode)
+# ---------------------------------------------------------------------------
+# Le binaire de l'image du projet vient de l'image artefact
+# `opencode-patched:<version>` (construite à part par `Dockerfile.opencode` :
+# sources d'opencode + patch de l'UI web, voir INSTALL-dev « Version
+# d'OpenCode Server »). La version est le défaut `ARG OPENCODE_VERSION` du
+# Dockerfile du projet — source unique, consommée par sa ligne `FROM`.
+
+
+def opencode_artifact_name() -> str | None:
+    """Nom de l'image artefact du binaire OpenCode, lu dans le Dockerfile."""
+    match = re.search(r"^ARG OPENCODE_VERSION=(\S+)", (REPO_ROOT / "Dockerfile").read_text(), re.MULTILINE)
+    return f"opencode-patched:{match.group(1)}" if match else None
+
+
+def missing_opencode_artifact() -> str | None:
+    """L'image artefact du binaire, si absente du daemon local ; sinon None.
+
+    Garde-fou de `boilersuit build` : sans cette image, le build du projet
+    échouerait sur un `FROM` introuvable — message docker peu explicite.
+    """
+    name = opencode_artifact_name()
+    if not name:
+        return None
+    if subprocess.run(["docker", "image", "inspect", name], capture_output=True).returncode == 0:
+        return None
+    return name
 
 
 def module_catalog() -> dict:
