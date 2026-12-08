@@ -98,6 +98,32 @@ Fixée par `OPENCODE_VERSION` dans le `Dockerfile` (actuellement
 `2.3.2`) : l'incrémenter puis `build` + `restart` pour changer de
 version.
 
+Le binaire n'est plus téléchargé depuis npm : il est **bâti depuis les
+sources** (monorepo Bun, tag `v<version>`) pour appliquer le patch
+`patches/opencode-web-plugin-bridge.patch`, qui ouvre le chargement des
+plugins GUI (volets, slots, pills) à l'UI web — voir knowledge
+`plugin-gui.md`. Ce build est **découplé** : il vit dans l'image
+artefact `opencode-patched` (`Dockerfile.opencode`), construite à part :
+
+```bash
+docker build -f Dockerfile.opencode --build-arg OPENCODE_VERSION=2.3.2 \
+  -t opencode-patched:2.3.2 .
+```
+
+Construite **une fois** (et reconstruite seulement quand `OPENCODE_VERSION`
+ou le patch changent, taguer alors la nouvelle version de l'artefact) :
+le `Dockerfile` du projet se contente d'`FROM opencode-patched:<version>`
+— les rebuilds courants de l'image d'une instance ne touchent plus aux
+sources d'opencode. Les étapes de `Dockerfile.opencode` étant identiques
+à l'ancien stage interne, le cache Docker du daemon rend la première
+construction quasi immédiate sur un hôte qui a déjà bâti l'image.
+
+À chaque montée de version, revalider le patch sur le nouveau tag dans un
+checkout vierge
+(`git apply --check patches/opencode-web-plugin-bridge.patch`) ; s'il ne
+s'applique plus, le rebaser sur `packages/app/src/runtime/` (fichiers
+`platform/web.ts` et `plugin/web-bridge.ts`).
+
 ### Tests
 
 ```bash

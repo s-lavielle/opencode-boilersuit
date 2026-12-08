@@ -10,8 +10,12 @@
 #
 # Approche liste blanche : seul ce qu'un Dockerfile copie entre dans le
 # contexte. Si un Dockerfile vient à copier autre chose, l'ajouter ici.
+# `patches/` : patch d'OpenCode appliqué au build de l'image (voir
+# Dockerfile, stage opencode-build).
 *
 !modules
 !modules/**
+!patches
+!patches/**
 !Dockerfile
 !Dockerfile.outillage

@@ -1,0 +1,52 @@
+# ===========================================================================
+# Artefact : binaire OpenCode patché (image `opencode-patched`)
+# ===========================================================================
+# Construit UNE FOIS le binaire OpenCode depuis les sources, avec le patch
+# de l'UI web, et ne contient que ce binaire :
+#
+#   docker build -f Dockerfile.opencode -t opencode-patched:2.3.2 .
+#
+# Le Dockerfile du projet (`FROM opencode-patched:<OPENCODE_VERSION>`) s'en
+# sert ensuite sans rien rebâtir : les rebuilds courants de l'image d'une
+# instance ne touchent plus aux sources d'opencode. Ce fichier n'est
+# reconstruit que quand OPENCODE_VERSION ou le patch changent (taguer alors
+# la nouvelle version de l'artefact).
+#
+# Les étapes ci-dessous sont **identiques** à l'ancien stage de build du
+# Dockerfile : le cache Docker du daemon les réutilise, la première
+# construction de l'artefact est donc quasi immédiate sur un hôte qui a
+# déjà construit l'image du projet.
+#
+# L'UI web de packages/app est empaquetée dans le binaire (app-assets) :
+# le patch en fait automatiquement partie. `--single` ne bâtit que le
+# binaire de la plateforme de build (linux-x64).
+# ===========================================================================
+
+FROM oven/bun:1.4.4 AS opencode-build
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+       ca-certificates \
+       git \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /src/opencode
+
+ARG OPENCODE_VERSION=2.3.2
+
+RUN git clone --depth 1 --branch "v${OPENCODE_VERSION}" https://github.com/anomalyco/opencode.git .
+
+RUN bun install --frozen-lockfile
+
+COPY patches/opencode-web-plugin-bridge.patch /tmp/
+RUN git apply /tmp/opencode-web-plugin-bridge.patch
+
+RUN cd packages/cli && bun run script/build.ts --single
+
+# ---------------------------------------------------------------------------
+# Artefact : le binaire seul.
+# ---------------------------------------------------------------------------
+
+FROM scratch
+
+COPY --from=opencode-build /src/opencode/packages/cli/dist/cli-linux-x64/bin/opencode /out/opencode

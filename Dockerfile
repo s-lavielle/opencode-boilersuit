@@ -1,3 +1,30 @@
+# ===========================================================================
+# Binaire OpenCode : artefact pré-construit et patché
+# ===========================================================================
+# Le binaire vient de l'image `opencode-patched` (Dockerfile.opencode),
+# construite à part : elle seule bâtit opencode depuis les sources avec le
+# patch de l'UI web (volets de plugins dans l'UI web, voir knowledge
+# `plugin-gui.md`). Les rebuilds courants de cette image ne touchent donc
+# plus aux sources d'opencode — ni à la durée de build qui va avec.
+#
+# Prérequis (une fois, puis à chaque changement de version ou de patch) :
+#   docker build -f Dockerfile.opencode --build-arg OPENCODE_VERSION=<v> \
+#     -t opencode-patched:<v> .
+#
+# La version reste pilotée par OPENCODE_VERSION (tag git `v<version>`,
+# porté par le tag de l'artefact) : incrémenter les deux ensemble, puis
+# `build` + `restart` pour changer de version — et revalider le patch sur
+# le nouveau tag (`git apply --check`).
+# ===========================================================================
+
+ARG OPENCODE_VERSION=2.3.2
+
+FROM opencode-patched:${OPENCODE_VERSION} AS opencode-src
+
+# ---------------------------------------------------------------------------
+# Image finale
+# ---------------------------------------------------------------------------
+
 FROM debian:bookworm-slim
 
 ARG OPENCODE_VERSION=2.3.2
@@ -31,26 +58,11 @@ RUN apt-get update \
 # ---------------------------------------------------------------------------
 # OpenCode (cœur)
 # ---------------------------------------------------------------------------
-# Installation de la version d'OpenCode utilisée par le projet.
-#
-# Depuis OpenCode 2, les releases GitHub ne publient plus les binaires v2.
-# Le binaire natif est fourni par le paquet npm versionné
-# @opencode/cli-linux-x64 (contient bin/opencode).
-#
-# On télécharge directement l'archive du paquet plutôt que d'utiliser
-# `npm install -g @opencode/cli` : le script postinstall de ce dernier
-# échoue dans le build Docker (détection plateforme / ré-installation
-# du binaire natif).
+# Le binaire vient de l'artefact `opencode-patched` (voir ci-dessus).
 # ---------------------------------------------------------------------------
 
-RUN curl -fsSL \
-      "https://registry.npmjs.org/@opencode/cli-linux-x64/-/cli-linux-x64-${OPENCODE_VERSION}.tgz" \
-      -o /tmp/opencode-cli.tgz \
-    && mkdir -p /tmp/opencode-cli \
-    && tar -xzf /tmp/opencode-cli.tgz -C /tmp/opencode-cli \
-    && install -m 0755 /tmp/opencode-cli/package/bin/opencode /usr/local/bin/opencode \
-    && rm -rf /tmp/opencode-cli /tmp/opencode-cli.tgz \
-    && opencode --version
+COPY --from=opencode-src /out/opencode /usr/local/bin/opencode
+RUN opencode --version
 
 # ---------------------------------------------------------------------------
 # Modules (fonctionnalités activables)
