@@ -54,7 +54,7 @@ Quatre familles :
 | Famille | Définition | Exemples |
 |---|---|---|
 | **Module** | Un service et tout ce qui l'accompagne : outils MCP, consignes, installation (souvent un coût infrastructure — rebuild, restart). | `gitlab`, `github`, `project-runner`, `playwright`, `mail-mini` |
-| **Skill** | Une procédure que l'agent suit à la demande. | `demarrer-session`, `ouvrir-fenetre`, `sauve-context`, `fin-session` |
+| **Skill** | Une procédure que l'agent suit à la demande. | `demarrer-session-developpement`, `ouvrir-fenetre`, `sauve-context`, `fin-session` |
 | **Règle** | Une consigne permanente de travail, chargée dans le contexte de l'agent. | `commits`, `pilotage-session`, `style-doc` |
 | **Fragment de settings** | Un bout du schéma de validation des settings du projet : il décrit une partie du `project-settings.yaml` (le dépôt GitLab, les branches, les personnes…) et n'est validé que s'il est activé. | `git-base`, `people`, `exchange-dir` |
 
@@ -155,7 +155,7 @@ Référence : [README.md](../README.md) § Worktrees et essais verrouillés,
 | Terme | Définition |
 |---|---|
 | **Ticket** | Issue GitLab ou GitHub qui porte le travail. La session peut y être liée : le contexte sauvegardé se recharge alors au démarrage. Sans ticket, certaines sauvegardes sont inapplicables. |
-| **Skills de session** | Le cycle de vie d'une session : `demarrer-session` (branche de travail + worktree du lot), `ouvrir-fenetre` / `liberer-fenetre` (fenêtre de test), `consulter-etat` (lecture seule), `sauve-context` / `maj-knowledge` (sauvegardes), `fin-session` (clôture). |
+| **Skills de session** | Le cycle de vie d'une session : `demarrer-session-developpement` (branche de travail + worktree du lot), `ouvrir-fenetre` / `liberer-fenetre` (fenêtre de test), `consulter-etat` (lecture seule), `sauve-context` / `maj-knowledge` (sauvegardes), `fin-session` (clôture). |
 | **Pilotage de session** | La règle de visibilité : pas de travail long en silence, pas de blocage caché, validation des commits, rapport de vérification en fin de tâche. |
 | **Fenêtre vs worktree** | Ne pas confondre : le *worktree* est le répertoire parallèle du lot ; la *fenêtre* est le moment où ce contenu est rapatrié dans la branche de travail pour être visualisé ou testé. |
 

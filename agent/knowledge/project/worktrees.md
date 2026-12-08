@@ -41,7 +41,7 @@ hors fenêtre et hors exception déclarée (livraison, demande explicite).
   demande explicite de l'utilisateur ; l'agent n'en propose jamais de
   lui-même. Validé le 2026-12-07 : des ouvertures de session proposaient
   de travailler dans `main`, branche de travail déclarée — le skill
-  `demarrer-session` ne bouclait pas sur le worktree du lot ; corrigé
+  `demarrer-session-developpement` ne bouclait pas sur le worktree du lot ; corrigé
   dans le skill et la règle `worktrees.md`.
 - **Le push, pas le commit, clôt un lot** : fixup, amend et retours de
   revue ne sont pas des fins de travail ; le push marque le travail

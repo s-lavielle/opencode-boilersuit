@@ -53,7 +53,7 @@ profiles:
       - worktree_*
     includes:
       skills:
-        - demarrer-session
+        - demarrer-session-developpement
         - sauve-context
         - maj-knowledge
       rules:
@@ -81,7 +81,7 @@ profiles:
         - gitlab
         - github
       skills:
-        - demarrer-session
+        - demarrer-session-developpement
         - ouvrir-fenetre
         - liberer-fenetre
         - consulter-etat

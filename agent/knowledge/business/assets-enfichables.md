@@ -33,7 +33,7 @@ processus, ni outil, ni consigne, ni règle de validation du contexte.
 Une **règle** dit *comment travailler* : une contrainte de conduite qui
 s'applique dès que le travail concerné se fait, sans geste de l'agent
 (`commits`, `style-doc`). Un **skill** dit *comment dérouler* une tâche :
-une procédure invoquée à la demande, en étapes (`demarrer-session`).
+une procédure invoquée à la demande, en étapes (`demarrer-session-developpement`).
 
 Quand le contenu tient de la contrainte et non de la procédure, le
 critère décisif est l'**invocation** : voulue à la demande, depuis

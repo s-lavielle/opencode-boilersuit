@@ -32,7 +32,7 @@ Un worktree naît pour un lot et ne lui survit pas :
 
 1. **Création** — `worktree add` (côté hôte) pour un nouveau lot, branché
    sur la branche de travail. C'est le premier acte après la déclaration
-   de la branche de travail (skill `demarrer-session`) : le lot démarre
+   de la branche de travail (skill `demarrer-session-developpement`) : le lot démarre
    dans son worktree, pas dans la branche de travail.
 2. **Travail** — édition et commits dans le worktree, fenêtres de verrou
    au besoin (modèle trois états, règle `worktrees.md`).

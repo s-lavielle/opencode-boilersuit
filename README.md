@@ -786,7 +786,7 @@ profiles:
       modules:
         - project-runner
       skills:
-        - demarrer-session
+        - demarrer-session-developpement
       rules:
         - commits
 ```

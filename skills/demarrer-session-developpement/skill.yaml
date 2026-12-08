@@ -1,5 +1,5 @@
 # Métadonnées du skill — voir skills/maj-knowledge/skill.yaml pour la description.
-id: demarrer-session
+id: demarrer-session-developpement
 default: true
 depends:
   modules:

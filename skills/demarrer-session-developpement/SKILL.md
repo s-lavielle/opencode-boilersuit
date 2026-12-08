@@ -1,5 +1,5 @@
 ---
-name: demarrer-session
+name: demarrer-session-developpement
 description: Démarre la session du bon pied — contrôle de propreté, choix de la branche de travail (base des worktrees), proposition du worktree du lot, puis confirmation. À utiliser en début de session quand du code va être modifié, ou quand l'utilisateur veut choisir ou changer de branche de travail.
 ---
 

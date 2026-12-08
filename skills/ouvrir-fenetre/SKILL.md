@@ -13,7 +13,7 @@ le skill `worktrees-modele` pour le modèle détaillé.
 ## Déroulé
 
 1. **Prérequis** : branche de travail connue et confirmée — sinon jouer
-   d'abord `demarrer-session`.
+   d'abord `demarrer-session-developpement`.
 2. **Vérifier le verrou** (`boilersuit worktree status <repo>` ou
    `webtest status`) :
    - `OCCUPÉ par X` : attendre, ou s'arrêter en signalant que le verrou

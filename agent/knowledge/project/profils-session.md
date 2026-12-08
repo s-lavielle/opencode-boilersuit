@@ -320,7 +320,7 @@ dans ses `includes` — constaté sur `maj-knowledge`, absent du profil
 - autre cause de skill indisponible, distincte du profil : une
   **dépendance non satisfaite** laisse le skill « en attente » (jamais
   installé, donc non invoquable) — constaté le 2026-11-20 sur
-  `demarrer-session` ; diagnostic dans `systeme-dependances.md`,
+  `demarrer-session-developpement` ; diagnostic dans `systeme-dependances.md`,
   « Diagnostiquer les en attente ».
 
 ### Choix de conception (validés, 2026-11-17)

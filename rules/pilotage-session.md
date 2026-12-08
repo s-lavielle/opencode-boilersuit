@@ -11,7 +11,7 @@ dissimulé**. Ces règles priment sur l'envie d'aller vite.
 
 ## Début de session
 
-Si le profil actif charge le skill `demarrer-session` :
+Si le profil actif charge le skill `demarrer-session-developpement` :
 
 - **Ouverture** — le proposer systématiquement en début de session
   (outil `question`), une fois le profil activé, avant de commencer le
@@ -110,7 +110,7 @@ marqueur de fin.
 ## Décisions
 
 - Quand une demande entre dans le périmètre d'un skill
-  (`demarrer-session`, `ouvrir-fenetre`, `liberer-fenetre`,
+  (`demarrer-session-developpement`, `ouvrir-fenetre`, `liberer-fenetre`,
   `consulter-etat`), **conseiller ce skill et ne rien lancer** : attendre
   le choix de l'utilisateur (invoquer le skill ou demander autre chose).
   La procédure ne s'exécute que sur son choix explicite.
