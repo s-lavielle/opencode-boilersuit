@@ -11,6 +11,12 @@
 > Mise à jour : 2026-12-02 — ajout du guide
 > `developpeur/activation-assets.md` (filtrage et activation des
 > assets).
+> Mise à jour : 2026-12-03 — arborescence `utilisateur/` étendue à
+> 6 guides (validation utilisateur), rédaction de l'ensemble ; section
+> « La philosophie de l'outil » dans le sommaire (déploiement dockerisé
+> et redéploiement, travail en commun — tout le cycle du projet et
+> toutes les personnes qui collaborent, pratiques de l'entreprise,
+> outils normaux, cadre mixte IA / non-IA —, cadre de travail).
 
 ## En bref
 
@@ -30,8 +36,17 @@ docs/
 ├── index.md            accueil : les deux entrées, le glossaire
 ├── concepts.md         glossaire des notions (vocabulaire partagé)
 ├── utilisateur/        guides pour utiliser l'outil
-│   └── README.md       sommaire (guides à venir : session-de-travail,
-│                       assets, depannage)
+│   ├── README.md       sommaire : philosophie de l'outil, parcours de
+│   │                   lecture, état des guides
+│   ├── module-gitlab.md  le jeton d'accès du module gitlab
+│   ├── session-de-travail.md  le cycle de vie d'une session (profil,
+│   │                   ticket, branche, commits, fin de session)
+│   ├── projets.md      piloter ses projets et ses instances
+│   ├── lots-et-fenetres.md  lots, worktrees, verrou, fenêtres
+│   ├── assets.md       activer/désactiver règles, modules, skills ;
+│   │                   profils de session
+│   ├── settings-projet.md  saisir et valider les settings
+│   └── depannage.md    cas courants
 └── developpeur/        guides pour contribuer à l'outil
     ├── README.md       sommaire
     ├── skill-repositories.md  le registre des repositories de skills
@@ -103,20 +118,20 @@ l'entrée de l'autre public quand le lecteur pourrait en avoir besoin.
   (numéro nu ou lien selon l'appréciation) constatés dans les documents
   produits.
 
-### Guides à venir (état 2026-12-02)
+### Guides à venir (état 2026-12-03)
 
 Écrit depuis : `developpeur/activation-assets.md` (2026-12-02) — le
 filtrage et l'activation des assets (catalogues, manifestes, socle,
 dépendances, profils, mécanismes OpenCode). Né d'une doc-gap constatée
 en session : le mécanisme n'était documenté que dans le README et la
 knowledge, la doc développeur l'annonçant « à venir ».
+Les 6 guides `utilisateur/` (2026-12-03) — arborescence étendue le même
+jour (validation utilisateur : guides séparés pour projets,
+lots/fenêtres et settings, plutôt que tout dans les 3 guides annoncés),
+puis rédaction complète en une session.
 
 Reste à écrire :
 
-- `utilisateur/session-de-travail.md` — profil, ticket, branche de
-  travail, fenêtres, commits ;
-- `utilisateur/assets.md` — activer / désactiver règles, modules, skills ;
-- `utilisateur/depannage.md` — cas courants ;
 - `developpeur/ajouter-un-asset.md` — frontmatter, `depends`, activation ;
 - `developpeur/architecture.md` — outillage `tools/`, régions générées,
   tests.
