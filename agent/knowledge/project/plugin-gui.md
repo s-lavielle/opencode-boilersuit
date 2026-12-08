@@ -1,0 +1,101 @@
+# Plugins GUI : volets de l'interface (panneaux, slots, pills)
+
+> Fiche de knowledge — mécanisme d'extension de l'UI OpenCode par les
+> plugins, ses deux hôtes (Desktop / UI web) et l'apport du patch maison.
+> Source : enquête de session (analyse du bundle web servi par l'instance,
+> doc officielle `opencode.ai/docs/build/plugins/gui`, sources upstream
+> `anomalyco/opencode` tag `v2.3.2`).
+
+## Deux mécanismes d'UI, à ne pas confondre
+
+- **Vues internes** : « Revue », « Terminal », « Ouvrir un fichier »…
+  sont des vues **compilées dans l'app** (`windowEntry` natifs :
+  `terminal`, `file`, `review`, `details`, `browser`…). Elles s'inscrivent
+  dans le même registre de panneaux que les plugins, mais leur code voyage
+  avec le produit.
+- **Contributions de plugins** (API GUI expérimentale
+  `@opencode/plugin/gui`, `./gui-experimental`) : `Panel`
+  (`region: "side"` = volet latéral), `Slot` (`session.header`,
+  `window.bottom`, `session.location.menu`, `session.panel.end`),
+  `ComposerPill`, `Command`, `MenuItem`, `SettingsPage`, `CodeBlock`,
+  `Theme`. Le bundle est un **CommonJS précompilé** (preset
+  `@opencode/plugin/gui/vite`, Solid JSX, un seul fichier — l'app ne
+  charge pas de second chunk).
+
+## Où les bundles GUI sont hébergés
+
+- **OpenCode Desktop** : le processus principal liste les plugins du
+  serveur et lit les bundles (`GET /api/plugin/gui?id=`), avec un
+  credential qu'il est seul à détenir ; il les pousse aux fenêtres par le
+  pont `Bridge` (`bridge.pluginGuis()`, `bridge.on()`).
+- **UI web (onglet navigateur), OpenCode ≤ 2.3.2 sans notre patch** : le
+  chargeur de l'app (`packages/app/src/runtime/plugin/plugins`) ne se
+  monte **que si `Platform.plugins` (le pont) existe** — et la fabrique
+  d'hôte web (`packages/app/src/runtime/platform/web.ts`) ne le fournit
+  pas. Aucun volet, slot ou pill de plugin ne s'affiche : les registres et
+  l'évaluateur de bundles sont pourtant déjà dans le bundle web. C'est le
+  seul maillon manquant.
+
+## Le patch maison (validé localement, pas encore soumis upstream)
+
+`patches/opencode-web-plugin-bridge.patch` (appliqué au tag `v<version>`
+lors du build de l'image, voir INSTALL-dev « Version d'OpenCode Server »)
+:
+
+- `packages/app/src/runtime/plugin/web-bridge.ts` (nouveau) : pont web
+  implémentant `pluginGuis()` (lecture `/api/plugin` +
+  `/api/plugin/gui?id=`, filtre `shipsPluginGui`), `on()` (relevé
+  périodique de l'inventaire, faute d'événement poussé), `configure()`
+  (l'app y transmet les endpoints et mots de passe — l'auth est du Basic
+  `opencode:<mot de passe>`), et des stubs inertes pour les parties
+  natives (Ipc, embeds, menus).
+- `packages/app/src/runtime/platform/web.ts` : `plugins:
+  createWebPluginBridge()` dans la plateforme.
+- `packages/cli/src/services/web-ui.ts` : ajout de `'unsafe-eval'` au
+  `script-src` de la CSP — l'évaluation des bundles GUI passe par
+  `Function()` (host `@opencode/plugin/gui`), bloquée par la politique par
+  défaut dans un onglet navigateur (constat : `EvalError: call to
+  Function() blocked by CSP`). C'est la même latitude qu'Electron accorde
+  déjà à ces bundles ; arbitrage assumé sur une origine locale
+  (127.0.0.1, authentifiée).
+
+Points de vigilance :
+
+- **Auth** : les requêtes du pont utilisent d'abord les identifiants
+  ambiants de la page (cookies de session) ; le mot de passe reçu par
+  `configure` (protocole du pont) n'est envoyé qu'en repli après un
+  refus — un Basic erroné ferait échouer une requête que le cookie
+  autorise (constat : le jeton d'appairage est refusé en Basic alors que
+  le cookie authentifie).
+- **Build découplé** : le binaire patché est pré-construit dans l'image
+  artefact `opencode-patched:<version>` (`Dockerfile.opencode`, voir
+  INSTALL-dev) — les rebuilds courants de l'image d'une instance ne
+  rebâtissent pas les sources d'opencode.
+- **Montée de version** : revalider le patch
+  (`git apply --check`) sur le nouveau tag ; le rebaser sur
+  `packages/app/src/runtime/` s'il ne s'applique plus. L'API GUI est
+  marquée *expérimentale* côté upstream.
+- **Décision reportée** : soumission upstream (PR `anomalyco/opencode`)
+  uniquement après validation locale du volet dans l'UI web.
+
+## Le volet « Session » du plugin `profiles`
+
+- Partie serveur (`plugins/profiles/index.ts`) : pont RPC
+  `profiles.activeProfile(sessionID)` (+ événement `changed`), exposant
+  l'état du profil depuis le storage du plugin (`active:<sid>`) — seule
+  source de vérité, insensible à la troncature d'historique.
+- Partie GUI (`plugins/profiles/gui-src/` → `gui-experimental.cjs`) :
+  panneau « Session » (profil actif, description, choisi ou par défaut).
+  Chaîne de build : `npm install && npm run build` dans `gui-src/`
+  (Vite + preset GUI) ; le bundle construit est versionné et copié dans
+  l'instance par `plugin_config.install` (les sources `gui-src/` et
+  `node_modules` sont exclus de la copie, cf. `COPY_IGNORE`).
+
+## Limites connues
+
+- Le relevé périodique du pont web (5 s) remplace l'événement poussé du
+  Desktop : un changement de plugin GUI est vu « au plus tard dans les
+  5 s ».
+- `manager.enable/disable/reload` sont inertes côté web (pas de route
+  serveur) : la page Extensions ne pilote pas les plugins depuis l'UI web.
+- Les Ipc de plugin sont inactifs sur le web (comportement upstream).
