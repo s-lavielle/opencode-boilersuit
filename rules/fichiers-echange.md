@@ -25,6 +25,15 @@ le même jour partagent `<répertoire d'échange>/<AAAA-MM-JJ>/` (date du
 jour au format ISO 8601, ex. `2026-12-02`). Ce nommage est fixe : il
 n'est pas paramétrable.
 
+La date du jour est celle de l'environnement **au moment du dépôt** : une
+session peut traverser plusieurs jours. Ne jamais se calquer sur un
+sous-répertoire déjà présent.
+
+**Famille de fichiers** — un travail en cours (document, ses versions, ses
+notes de revue) reste groupé dans le sous-répertoire où il a été déposé :
+la cohérence de la famille prime pour les fichiers qui s'y rattachent. Les
+dépôts indépendants suivent la date du jour.
+
 Ce répertoire est **exclu du versionné** : vérifier qu'il figure dans le
 `.gitignore` du projet, et l'y ajouter sinon (en respectant la règle des
 commits).
@@ -41,7 +50,9 @@ Jamais ailleurs :
   Ce qui doit durer va dans le ticket GitLab (commentaire) ou dans
   `agent/context/` (skill `sauve-context`).
 - Signaler systématiquement à l'utilisateur les fichiers déposés et leur
-  emplacement.
+  emplacement, **avec le chemin complet, date incluse** (ex.
+  `tmp/2026-12-04/mon-fichier.md`) : un signalement daté se vérifie d'un
+  coup d'œil.
 - En fin de session : les laisser en place (l'utilisateur les récupère) ou
   les effacer sur demande. Ne jamais les promouvoir silencieusement en
   contenu projet.
