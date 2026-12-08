@@ -54,6 +54,7 @@
 // de modules (ex. set_session_title) ne sont pas rattachés à leur
 // module.
 import { Plugin } from "@opencode/plugin"
+import { Profiles } from "./rpc"
 import { execFile } from "node:child_process"
 import { readFile, readdir } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
@@ -365,6 +366,12 @@ export default Plugin.define({
       await apiCall("put", entriesPath(sessionID, ACTIVE_KEY), { value: name })
       activeProfiles.set(sessionID, name)
       await ctx.storage.set(activeKey(sessionID), name)
+      // Le volet latéral (partie GUI) suit les activations.
+      try {
+        await rpcReg?.events.emit("changed", { sessionID, profile: name })
+      } catch {
+        /* jamais bloquant */
+      }
 
       // Permissions de session : hors profil, les serveurs MCP des
       // modules n'ont ni outils, ni présentation, ni resources dans
@@ -454,6 +461,28 @@ export default Plugin.define({
       const name = defaultProfile(data)
       if (!name) return
       await activate(sessionID, name, false)
+    }
+
+    // ---- pont RPC vers la partie GUI (volet latéral `gui-experimental`).
+    // Seule source de vérité consultée par le volet : le profil actif
+    // vit ici (map + storage), pas dans l'historique de session.
+    let rpcReg: any = null
+    try {
+      rpcReg = await ctx.rpc.register(Profiles, {
+        activeProfile: async (input: any) => {
+          const sid = String(input.sessionID)
+          const name = await activeProfile(sid)
+          const profile = name ? (await loadData()).profiles[name] : undefined
+          return {
+            active: !!name,
+            profile: name ?? "",
+            description: profile?.description ?? "",
+            chosen: !!(await ctx.storage.get(chosenKey(sid))),
+          }
+        },
+      })
+    } catch {
+      /* RPC indisponible : le volet affiche son état d'erreur, rien d'autre ne casse */
     }
 
     // ---- rappel d'ouverture : premier prompt, aucun profil choisi.
