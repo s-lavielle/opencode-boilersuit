@@ -35,6 +35,11 @@ SUBDIR = "plugins"
 # Ils appartiennent à la génération de données, pas au code du plugin.
 GENERATED = ("data.json", "data")
 
+# Exclus de la copie d'installation : sources de build et dépendances
+# JS de la partie GUI des plugins (`gui-src/` construit le bundle
+# `gui-experimental.cjs`, copié lui comme le reste du plugin).
+COPY_IGNORE = ("gui-src", "node_modules")
+
 
 def core_plugin_names(plugins_dir: Path | None = None) -> list[str]:
     """Plugins cœur du dépôt : sous-répertoires de plugins/, triés."""
@@ -74,7 +79,7 @@ def install(config_dir: Path, plugins_dir: Path | None = None) -> list[str]:
                     shutil.move(str(p), str(saved / p.name))
             shutil.rmtree(dest)
         dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copytree(src, dest)
+        shutil.copytree(src, dest, ignore=shutil.ignore_patterns(*COPY_IGNORE))
         if saved is not None:
             for p in saved.iterdir():
                 shutil.move(str(p), str(dest / p.name))
