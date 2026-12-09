@@ -87,7 +87,9 @@ La branche de travail ne se devine pas : elle se déclare.
      modification) ;
   2. sinon, signaler que la branche de travail actuelle n'est pas propre
      et qu'elle doit l'être, puis proposer de nettoyer (stash / commit /
-     abandon des modifications) ;
+     abandon des modifications) et de rechercher les sessions ayant
+     produit les fichiers concernés (leur provenance éclaire le choix,
+     voir `demarrer-session-developpement`) ;
   3. proposer le choix de la branche de travail :
      - la branche courante (proposée uniquement si elle est propre) ;
      - les branches principales du dépôt (liste déclarée dans les settings,

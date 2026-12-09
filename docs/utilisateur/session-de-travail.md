@@ -72,6 +72,9 @@ l'agent confirme simplement (branche + SHA + propreté).
 2. L'état est contrôlé : branche courante, SHA, **propreté** de l'arbre.
    Un arbre non propre se traite avant d'aller plus loin — `stash`,
    `commit` ou abandon des modifications — jamais rien laisser d'ambigu.
+   L'agent propose aussi de rechercher les sessions ayant produit les
+   fichiers concernés : leur provenance (reste d'une session voisine,
+   brouillon oublié) éclaire la décision.
 3. La retenue se confirme en une ligne : branche + SHA + propreté.
 
 Ensuite, le travail s'écrit dans des **worktrees** (un par lot), pas dans
