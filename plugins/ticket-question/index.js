@@ -400,17 +400,22 @@ export default {
       log("enregistrement de l'outil impossible :", String(e))
     }
 
-    // Préfixe « fin de sujet » (règle `rules/titre-session.md`) : un
-    // renommage préfixé « ✓ » est volontaire — l'agent marque la fin de
-    // sujet — et non un auto-titre à combattre.
-    const DONE_MARK = /^\s*✓\s+/
+    // Préfixes d'état (règle `rules/titre-session.md`) : un renommage
+    // préfixé « ✓ » (fin de sujet), « ? » (interaction attendue) ou
+    // « ▶ » (travail en cours) — éventuellement suivi du compteur
+    // d'étapes « [n/m] », décorrélé du marqueur — est volontaire :
+    // l'agent marque l'état de la session, et non un auto-titre à
+    // combattre.
+    const STATUS_MARK = /^\s*(?:[✓?▶]\s+|\[\d+\/\d+\]\s+)+/
 
     // Garde anti-écrasement : l'auto-titre d'OpenCode peut renommer la session
     // après nous ; on ré-impose le titre souhaité une fois. Un renommage
-    // volontaire échappe à la garde : un titre « ✓ … » marque la fin de sujet,
-    // et un titre posé après ce marqueur ouvre un nouveau sujet — les deux
-    // sont adoptés comme titre souhaité, jamais ré-imposés. Limite : un
-    // auto-titre tardif après la fin de sujet serait donc adopté (l'auto-titre
+    // volontaire échappe à la garde : un titre « ✓ … » (fin de sujet),
+    // « ? … » (interaction attendue) ou « ▶ … » (travail en cours) —
+    // compteur « [n/m] » compris — marque un état de la session, et un titre
+    // posé après un tel marqueur change d'état ou ouvre un nouveau sujet —
+    // les deux sont adoptés comme titre souhaité, jamais ré-imposés. Limite :
+    // un auto-titre tardif après un marqueur serait donc adopté (l'auto-titre
     // d'OpenCode ne se déclenche qu'en ouverture de session).
     const ctrl = new AbortController()
     void (async () => {
@@ -424,7 +429,7 @@ export default {
           if (!wanted) continue
           const title = String(data.title || "")
           if (title === wanted) continue
-          if (DONE_MARK.test(title) || DONE_MARK.test(wanted)) {
+          if (STATUS_MARK.test(title) || STATUS_MARK.test(wanted)) {
             log("renommage volontaire (" + sid + ") : « " + title + " »")
             await storeDesiredTitle(sid, title)
             continue
