@@ -78,6 +78,10 @@ La branche de travail ne se devine pas : elle se déclare.
   usuelle (`conventions.default_branch`) et les branches principales avec
   leur contexte d'utilisation (`conventions.main_branches` : un nom et un
   descriptif par branche).
+- **Provenance** — une branche nommée l'est avec sa provenance
+  (`main(local)`, `main(origin)`, règle `provenance-branches`) : la
+  déclaration dit laquelle est visée, et l'écart local/distant se
+  vérifie avant de servir de base.
 - **Au démarrage de session** :
   1. vérifier que la branche de travail est **propre** (aucune
      modification) ;
@@ -92,7 +96,7 @@ La branche de travail ne se devine pas : elle se déclare.
      - un champ libre pour repartir d'un tag ou d'un commit précis.
 - **Confirmation** — au premier moment qui engage (réserve du verrou,
   rapatriement, première modification de code), confirmer la branche
-  retenue (branche + SHA + propreté) avant de continuer.
+  retenue (branche + provenance + SHA + propreté) avant de continuer.
 - **Lieu de travail** — la branche de travail est la base des worktrees,
   pas un lieu de travail : le travail de la session se fait dans le
   worktree créé pour le lot. Les exceptions (travail dans la branche de

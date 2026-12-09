@@ -27,7 +27,9 @@ skill `worktrees-modele` pour le modèle détaillé.
    - `commit` (figer, avec validation du découpage et du contenu),
    - `abandon` des modifications.
 4. **Proposer le choix de la branche de travail — base des worktrees,
-   pas le lieu de travail** (outil `question`) :
+   pas le lieu de travail** (outil `question` ; chaque candidat nommé
+   avec sa provenance, ex. `main(local)` / `main(origin)` — règle
+   `provenance-branches`) :
    - la branche courante (proposée uniquement si elle est propre) — le
      travail se fera dans un worktree branché dessus ;
    - les branches principales du dépôt — liste déclarée dans les settings,
@@ -41,7 +43,7 @@ skill `worktrees-modele` pour le modèle détaillé.
    modification de code (recherche, revue, consultation) : pas de
    worktree à créer.
 6. **Confirmer la retenue en une ligne** : branche de travail (branche +
-   SHA + propreté) **+ lieu de travail** (worktree, ou exception
+   provenance + SHA + propreté) **+ lieu de travail** (worktree, ou exception
    déclarée : livraison, demande explicite de l'utilisateur). Un tag ou
    un commit comme base fonctionne avec `worktree add --base <ref>` ; la
    libération y retourne en HEAD détaché.

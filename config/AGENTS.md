@@ -10,6 +10,7 @@ catalogue `rules/` à la racine du dépôt, **activables par projet** :
 - `rules/outils-inhabituels.md` — documentation des outils inhabituels (fiches d'usage)
 - `rules/entretien-guides.md` — entretien des guides (mise à jour, élagage)
 - `rules/commits.md` — validation des commits (découpage, contenu)
+- `rules/provenance-branches.md` — provenance des branches (main(local), main(origin))
 - `rules/style-doc.md` — style et lisibilité des contenus documentaires
 - `rules/pourquoi.md` — documentation du pourquoi (commits, tests, incidents)
 - `rules/frictions.md` — frictions de session : capturer, faire remonter, distiller

@@ -30,6 +30,9 @@ skill **`worktrees-modele`**, chargé à l'invocation avec l'outil `skill`.
 - **Verrou d'essai** : `<projet>/.worktrees/.webtest.lock` — un seul
   utilisateur de la branche de travail à la fois.
 
+Branche nommée, provenance nommée : `main(local)`, `main(origin)` —
+jamais de nom nu (règle `provenance-branches`).
+
 « Rapatrier le worktree dans la branche de travail » décrit l'opération ;
 d'autres formulations (« récupérer », « remonter »…) renvoient à la même
 intention. Le vocabulaire est souple : en cas de doute sur le sens d'une

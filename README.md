@@ -300,19 +300,20 @@ projet**, comme les skills :
 
 ```text
 rules/
-├── repertoire-agent.md   répertoire agent/ du projet
-├── settings-projet.md    settings du projet (project-settings.yaml)
-├── choix-outils.md       choix de l'outil (noyau)
-├── outils-inhabituels.md documentation des outils inhabituels (fiches)
-├── entretien-guides.md   entretien des guides (mise à jour, élagage)
-├── commits.md            validation des commits (découpage, contenu)
-├── style-doc.md          style et lisibilité des contenus documentaires
-├── pourquoi.md           documentation du pourquoi (commits, tests, incidents)
-├── frictions.md          frictions de session (capture, promotion)
-├── pilotage-session.md   pilotage de session (visibilité, validation, blocages)
-├── perimetre-projet.md   périmètre de session (un projet, un sujet)
-├── titre-session.md      titre de session : marquer la fin de sujet
-└── fichiers-echange.md   fichiers d'échange et de travail (répertoire daté)
+├── repertoire-agent.md     répertoire agent/ du projet
+├── settings-projet.md      settings du projet (project-settings.yaml)
+├── choix-outils.md         choix de l'outil (noyau)
+├── outils-inhabituels.md   documentation des outils inhabituels (fiches)
+├── entretien-guides.md     entretien des guides (mise à jour, élagage)
+├── commits.md              validation des commits (découpage, contenu)
+├── provenance-branches.md  provenance des branches (main(local), main(origin))
+├── style-doc.md            style et lisibilité des contenus documentaires
+├── pourquoi.md             documentation du pourquoi (commits, tests, incidents)
+├── frictions.md            frictions de session (capture, promotion)
+├── pilotage-session.md     pilotage de session (visibilité, validation, blocages)
+├── perimetre-projet.md     périmètre de session (un projet, un sujet)
+├── titre-session.md        titre de session : marquer la fin de sujet
+└── fichiers-echange.md     fichiers d'échange et de travail (répertoire daté)
 ```
 
 Une règle est un fichier Markdown unique dont les métadonnées vivent dans

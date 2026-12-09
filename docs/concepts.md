@@ -135,6 +135,7 @@ Référence : `rules/repertoire-agent.md`, `rules/frictions.md`,
 | Terme | Définition |
 |---|---|
 | **Branche de travail** | Le clone git principal du projet et la branche extraite (souvent `main`) : ce que l'IDE ouvre, ce que la stack sert, ce sur quoi les tests s'exécutent. Elle **se déclare** (settings du projet) et se contrôle au démarrage de session ; elle est la base des worktrees, pas un lieu de travail (sauf fenêtre ou exception déclarée). |
+| **Provenance de branche** | Une branche nommée avec son origine : `main(local)` (clone de travail) ou `main(origin)` (dépôt distant). Jamais de nom nu — `main` seul est ambigu (règle `provenance-branches`). |
 | **Lot de travail** | Ce qu'un worktree porte : une feature ou un ensemble de changements livrés ensemble. Le **push** clôt le lot — le commit seul ne suffit pas. |
 | **Worktree de feature** | Copie git parallèle (`<projet>/.worktrees/<répertoire>`) où une session édite et committe son lot. Un worktree vit le temps de son lot ; le lot suivant en reçoit un nouveau. |
 | **Verrou d'essai** | Fichier d'arbitrage (`.worktrees/.webtest.lock`) : un seul essai (test navigateur) à la fois, avec propriétaire, jeton et horodatage (péremption 30 min). |
