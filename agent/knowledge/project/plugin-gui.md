@@ -75,8 +75,14 @@ Points de vigilance :
   (`git apply --check`) sur le nouveau tag ; le rebaser sur
   `packages/app/src/runtime/` s'il ne s'applique plus. L'API GUI est
   marquée *expérimentale* côté upstream.
-- **Décision reportée** : soumission upstream (PR `anomalyco/opencode`)
-  uniquement après validation locale du volet dans l'UI web.
+- **Suite upstream** : issue
+  [#69386](https://github.com/anomalyco/opencode/issues/69386) déposée le
+  2026-12-09 (« Plugin GUIs in the web UI »). **À faire dès qu'un
+  mainteneur y valide la direction** : rebaser le patch sur `dev`
+  (2.4.x) et ouvrir la PR — la forme du pont et l'approche CSP
+  (`'unsafe-eval'`) peuvent y être rediscutées, ne pas travailler la PR
+  avant ce retour. GitHub notifie l'auteur de l'issue à chaque
+  commentaire : le relais est automatique.
 
 ## Le volet « Session » du plugin `profiles`
 
