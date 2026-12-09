@@ -25,7 +25,14 @@ skill `worktrees-modele` pour le modèle détaillé.
    puis proposer de nettoyer :
    - `stash` (mettre de côté),
    - `commit` (figer, avec validation du découpage et du contenu),
-   - `abandon` des modifications.
+   - `abandon` des modifications ;
+
+   et proposer également de **rechercher les sessions ayant produit les
+   fichiers concernés** — dans les journaux de sessions des instances du
+   projet (`session_message` de `<HOME instance>/.local/share/opencode/
+   opencode.db`, une base par instance). Leur provenance éclaire le choix :
+   un reste de session voisine se fige ou se rend, une modification oubliée
+   se nettoie.
 4. **Proposer le choix de la branche de travail — base des worktrees,
    pas le lieu de travail** (outil `question` ; chaque candidat nommé
    avec sa provenance, ex. `main(local)` / `main(origin)` — règle
