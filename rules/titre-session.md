@@ -11,6 +11,10 @@ il est préfixé d'une checkmark — `✓ <intitulé en place>`.
 
 ## Poser la checkmark
 
+Une session dont la production n'est pas réglée (règle
+`cloture-session-developpement`) a un sujet en cours : tant qu'un travail
+non commité traîne, pas de checkmark.
+
 Quand la demande courante est **achevée ou refusée** et qu'aucun sujet n'est
 en cours, préfixer le titre de la marque « ✓ » (outil
 `opencode.session_rename`) :

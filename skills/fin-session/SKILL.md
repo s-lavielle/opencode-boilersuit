@@ -10,7 +10,9 @@ description: Clôture la demande en cours quand la session est achevée et qu'il
 Quand la demande est achevée et qu'il n'y a plus rien à faire : le
 parcours type de la session est intégralement **traité ou refusé** par
 l'utilisateur — plan (optionnel), implémentation, commit, merge —
-et le rapport de vérification a été donné.
+et le rapport de vérification a été donné. La production de la session y
+est **réglée** (règle `cloture-session-developpement`) : commitée — et
+poussée quand `origin` existe — ou refusée explicitement.
 
 Tous ces points étant vus, et soit effectués soit refusés, rien ne reste
 à faire : c'est le moment de clore.
@@ -20,13 +22,21 @@ s'en servir pour remplacer le rapport de vérification. Les skills
 `sauve-context` / `maj-knowledge` ne s'exécutent pas d'eux-mêmes ici :
 ils sont **proposés** à l'utilisateur (étape 2), jamais supposés acquis.
 
-## Étape 0 — Checkmark du titre
+## Étape 0 — Production réglée, puis checkmark du titre
 
-Dès l'entrée dans ce skill, avant la question : poser la checkmark « ✓ »
-du titre — `opencode.session_rename` (marqueur, cas particuliers et
-retrait : règle `titre-session.md`). Quelle que soit la suite (« Non »,
-nouvelle demande, absence de réponse), le statut de l'onglet est déjà
-juste.
+**Contrôle de complétude** d'abord (règle
+`cloture-session-developpement`) : `git status --short` ne montre aucune
+production de session, le commit est présent sur la branche travaillée,
+l'écart `HEAD` / `origin/<branche>` est vérifié quand `origin` existe. Ce
+qui traîne se **règle** d'abord — commit (découpage et contenu validés :
+règle `commits`), push (canal de livraison, branche explicite),
+synchronisation du checkout — ou reçoit un **refus explicite** de
+l'utilisateur, qui vaut décision.
+
+Puis poser la checkmark « ✓ » du titre — `opencode.session_rename`
+(marqueur, cas particuliers et retrait : règle `titre-session.md`).
+Quelle que soit la suite (« Non », nouvelle demande, absence de réponse),
+le statut de l'onglet est déjà juste.
 
 ## Étape 1 — Question pivot « autre demande »
 
@@ -76,10 +86,11 @@ de session, dans cet ordre :
    Le déclenchement est **idempotent** : « systématique » garantit la
    complétude, pas la répétition — ce qui est déjà fait ou refusé n'est
    pas re-proposé.
-3. **Confirmation de fin** : annoncer que la session est terminée. Cela
-   vient **après** les propositions ci-dessus : les deux opérations
-   (checkmark, sauvegardes) sont toujours traitées avant que la fin de
-   session soit considérée acquise.
+3. **Confirmation de fin** : annoncer que la session est terminée — la
+   production est réglée (contrôle de l'étape 0). Cela vient **après**
+   les propositions ci-dessus : les deux opérations (checkmark,
+   sauvegardes) sont toujours traitées avant que la fin de session soit
+   considérée acquise.
 
 ## Autres réponses
 
@@ -103,7 +114,8 @@ question, demande encore en cours — c'est une réponse ordinaire : rien ne
 se déclenche.
 
 Si la clôture se joue **hors skill** (« la session est terminée »,
-« ne fait plus rien », refus de le jouer) : poser la checkmark (règle
+« ne fait plus rien », refus de le jouer) : le contrôle de complétude
+s'applique aussi (étape 0), puis poser la checkmark (règle
 `titre-session.md`) et proposer les sauvegardes restantes, puis confirmer
 la fin — le même enchaînement que l'étape 2. Si un « Non » est reçu alors
 que la question pivot n'a pas été posée dans ce contexte, ne rien clore :

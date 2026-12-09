@@ -82,8 +82,10 @@ verrou de test requis dans la branche de travail).
 ## Fin de demande
 
 Quand la demande est achevée et qu'il n'y a plus rien à faire — le
-parcours type est traité ou refusé (plan, implémentation, commit, merge)
-et le rapport de vérification est donné — invoquer le skill `fin-session` :
+parcours type est traité ou refusé (plan, implémentation, commit, merge),
+la production de la session est réglée (règle
+`cloture-session-developpement`) et le rapport de vérification est donné —
+invoquer le skill `fin-session` :
 il marque la fin de sujet dans le titre (checkmark) et pose la question
 « autre demande ». La réponse « Non » déclenche les opérations de fin de
 session : les sauvegardes en attente (`sauve-context`, `maj-knowledge` —

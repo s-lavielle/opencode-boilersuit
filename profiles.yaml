@@ -97,6 +97,7 @@ profiles:
         - frictions
         - fichiers-echange
         - titre-session
+        - cloture-session-developpement
       capabilities:
         - mailer
   accessibilite:
