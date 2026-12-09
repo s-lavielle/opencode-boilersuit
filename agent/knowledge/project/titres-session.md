@@ -5,9 +5,10 @@
 > `opencode.session_rename`, et les règles `rules/titre-session.md`,
 > `modules/*/rules/session-*.md`.
 
-Le titre d'onglet d'une session est un **indicateur d'état** : sujet en
-cours, ou plus rien à reprendre. Il se compose d'un intitulé (le sujet) et
-d'un préfixe de statut (la checkmark) — deux propriétaires distincts.
+Le titre d'onglet d'une session est un **indicateur d'état** : travail en
+cours, interaction attendue de l'utilisateur, ou plus rien à reprendre. Il
+se compose d'un intitulé (le sujet) et d'un préfixe de statut (« ? »,
+« ✓ ») — deux propriétaires distincts.
 
 ## Composition de l'intitulé
 
@@ -25,23 +26,30 @@ L'auto-titre d'OpenCode peut renommer la session après coup : le plugin
 stocke le **titre souhaité** (`ctx.storage`) et le ré-impose à chaque
 `session.renamed` qui en diffère.
 
-**Renommages volontaires** (2026-12-01) : un titre préfixé « ✓ » — ou un
-titre posé **après** un tel titre — est adopté comme titre souhaité, jamais
-ré-imposé. Sans cela, la garde écrasait la checkmark de fin de sujet dans
-les sessions à ticket. Limite assumée : un auto-titre tardif après la fin
-de sujet serait adopté (l'auto-titre d'OpenCode ne se déclenche qu'en
-ouverture de session).
+**Renommages volontaires** (2026-12-01, étendu aux marqueurs d'état le
+2026-12-09) : un titre préfixé « ✓ » ou « ? » — ou un titre posé **après**
+un tel titre — est adopté comme titre souhaité, jamais ré-imposé. Sans
+cela, la garde écrasait les marqueurs d'état dans les sessions à ticket.
+Limite assumée : un auto-titre tardif après un marqueur serait adopté
+(l'auto-titre d'OpenCode ne se déclenche qu'en ouverture de session).
 
-## Checkmark de fin de sujet (règle `titre-session.md`)
+## Marqueurs d'état (règle `titre-session.md`)
 
-Quand la session n'a plus de sujet en cours (demande achevée ou refusée,
-moment `fin-session`), le titre est préfixé « ✓ » ; dès qu'un nouveau sujet
-démarre, le préfixe disparaît. La règle est livrée par le profil
-`developpement` et ne touche qu'au **préfixe**, jamais à l'intitulé.
+La règle est livrée par le profil `developpement` et ne touche qu'au
+**préfixe**, jamais à l'intitulé — deux marqueurs, deux états, jamais
+simultanés :
+
+- **« ? » — interaction attendue** (2026-12-09) : posé dès que l'agent
+  formule une demande explicite à l'utilisateur (question posée, choix à
+  arbitrer, validation de commit, confirmation) et retiré dès sa réponse —
+  deux gestes explicites de renommage. Ne se pose pas à chaque fin de tour.
+- **« ✓ » — fin de sujet** : posé quand la demande est achevée ou refusée
+  (moment `fin-session`), retiré dès qu'un nouveau sujet démarre ; il
+  remplace un « ? » éventuel (la fin de sujet l'emporte).
 
 ## Où regarder en cas de problème
 
 - les logs du plugin portent `[ticket-question]` : « renommage volontaire »
-  (checkmark posée ou reprise) vs « auto-titre détecté … ré-imposition » ;
+  (marqueur d'état posé ou repris) vs « auto-titre détecté … ré-imposition » ;
 - `opencode.db` de l'instance (voir `opencode-contexte-session.md`) :
   l'événement `session.renamed` et l'issue réellement affichée.
