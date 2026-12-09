@@ -81,6 +81,14 @@ verrou de test requis dans la branche de travail).
 
 ## Fin de demande
 
+**Toute fin de boucle agentique se termine par une demande à
+l'utilisateur** : un tour de travail ne se referme jamais sur un simple
+constat. Quand une suite est évidente (étape suivante, validation
+attendue, choix à trancher), la poser ; quand aucune suite n'est
+évidente, demander si la session est terminée — de la manière qui
+convient : le mécanisme prévu ci-dessous quand la demande est achevée,
+une simple question sinon.
+
 Quand la demande est achevée et qu'il n'y a plus rien à faire — le
 parcours type est traité ou refusé (plan, implémentation, commit, merge)
 et le rapport de vérification est donné — invoquer le skill `fin-session` :
