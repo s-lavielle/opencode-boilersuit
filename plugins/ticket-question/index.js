@@ -401,15 +401,18 @@ export default {
     }
 
     // Préfixes d'état (règle `rules/titre-session.md`) : un renommage
-    // préfixé « ✓ » (fin de sujet) ou « ? » (interaction attendue) est
-    // volontaire — l'agent marque l'état de la session — et non un
-    // auto-titre à combattre.
-    const STATUS_MARK = /^\s*[✓?]\s+/
+    // préfixé « ✓ » (fin de sujet), « ? » (interaction attendue) ou
+    // « ▶ » (travail en cours) — éventuellement suivi du compteur
+    // d'étapes « [n/m] », décorrélé du marqueur — est volontaire :
+    // l'agent marque l'état de la session, et non un auto-titre à
+    // combattre.
+    const STATUS_MARK = /^\s*(?:[✓?▶]\s+|\[\d+\/\d+\]\s+)+/
 
     // Garde anti-écrasement : l'auto-titre d'OpenCode peut renommer la session
     // après nous ; on ré-impose le titre souhaité une fois. Un renommage
-    // volontaire échappe à la garde : un titre « ✓ … » (fin de sujet) ou
-    // « ? … » (interaction attendue) marque un état de la session, et un titre
+    // volontaire échappe à la garde : un titre « ✓ … » (fin de sujet),
+    // « ? … » (interaction attendue) ou « ▶ … » (travail en cours) —
+    // compteur « [n/m] » compris — marque un état de la session, et un titre
     // posé après un tel marqueur change d'état ou ouvre un nouveau sujet —
     // les deux sont adoptés comme titre souhaité, jamais ré-imposés. Limite :
     // un auto-titre tardif après un marqueur serait donc adopté (l'auto-titre
