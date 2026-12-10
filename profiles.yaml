@@ -1,4 +1,6 @@
-# Profils de session — assets chargés ensemble selon le travail.
+# Profils de session — GÉNÉRÉ depuis les profils textuels de profiles/
+# (un Markdown par profil). Ne pas éditer à la main : tout changement
+# passe par un profil textuel, puis la génération (skill generer-profils).
 #
 # Un profil est une sélection de assets (modules, skills, règles,
 # fragments de contexte) chargés ensemble quand l'utilisateur choisit ce
@@ -40,8 +42,8 @@ profiles:
     includes:
       rules:
         - perimetre-projet
-  preparation-projet:
-    description: "Préparation de projet : contexte, assets, sauvegardes."
+  accessibilite:
+    description: "Accessibilité : contenus lisibles, communication client. À compléter."
     hide_tools:
       - generate_image
       - experimental_image_generate
@@ -53,19 +55,13 @@ profiles:
       - worktree_*
     includes:
       skills:
-        - demarrer-session-developpement
-        - sauve-context
-        - maj-knowledge
+        - mail-synthese-client
       rules:
-        - settings-projet
-        - repertoire-agent
-        - outils-inhabituels
-        - choix-outils
-        - entretien-guides
-        - frictions
-        - fichiers-echange
+        - style-doc
         - pilotage-session
         - perimetre-projet
+        - frictions
+        - fichiers-echange
   developpement:
     description: "Développement courant : commits, pilotage, fenêtres de travail."
     hide_tools:
@@ -99,26 +95,6 @@ profiles:
         - titre-session
       capabilities:
         - mailer
-  accessibilite:
-    description: "Accessibilité : contenus lisibles, communication client. À compléter."
-    hide_tools:
-      - generate_image
-      - experimental_image_generate
-      - opencode_models
-      - opencode_list_mcp_resources
-      - opencode_read_mcp_resource
-      - opencode_session_move
-      - opencode_worktree_*
-      - worktree_*
-    includes:
-      skills:
-        - mail-synthese-client
-      rules:
-        - style-doc
-        - pilotage-session
-        - perimetre-projet
-        - frictions
-        - fichiers-echange
   gestion-projet:
     description: "Gestion de projet : suivi et pilotage des tickets."
     hide_tools:
@@ -135,6 +111,52 @@ profiles:
         - gitlab
         - github
       rules:
+        - perimetre-projet
+  gestion-skills:
+    description: "Gestion des skills : création, distillation et entretien des skills boilersuit."
+    hide_tools:
+      - generate_image
+      - experimental_image_generate
+      - opencode_models
+      - opencode_list_mcp_resources
+      - opencode_read_mcp_resource
+      - opencode_session_move
+      - opencode_worktree_*
+      - worktree_*
+    includes:
+      modules:
+        - skill-distiller
+      skills:
+        - generer-profils
+      rules:
+        - entretien-guides
+        - style-doc
+        - perimetre-projet
+  preparation-projet:
+    description: "Préparation de projet : contexte, assets, sauvegardes."
+    hide_tools:
+      - generate_image
+      - experimental_image_generate
+      - opencode_models
+      - opencode_list_mcp_resources
+      - opencode_read_mcp_resource
+      - opencode_session_move
+      - opencode_worktree_*
+      - worktree_*
+    includes:
+      skills:
+        - demarrer-session-developpement
+        - sauve-context
+        - maj-knowledge
+      rules:
+        - settings-projet
+        - repertoire-agent
+        - outils-inhabituels
+        - choix-outils
+        - entretien-guides
+        - frictions
+        - fichiers-echange
+        - pilotage-session
         - perimetre-projet
   revue:
     description: "Revue de code : retours compacts, suggestifs et bienveillants."
@@ -157,21 +179,3 @@ profiles:
         - choix-outils
       settings:
         - git-base
-  gestion-skills:
-    description: "Gestion des skills : création, distillation et entretien des skills boilersuit."
-    hide_tools:
-      - generate_image
-      - experimental_image_generate
-      - opencode_models
-      - opencode_list_mcp_resources
-      - opencode_read_mcp_resource
-      - opencode_session_move
-      - opencode_worktree_*
-      - worktree_*
-    includes:
-      modules:
-        - skill-distiller
-      rules:
-        - entretien-guides
-        - style-doc
-        - perimetre-projet
