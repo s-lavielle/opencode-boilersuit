@@ -777,16 +777,17 @@ dépendances — c'est un ensemble nommé de graines, dont la fermeture
 ## Profils textuels (`profiles/`)
 
 La source de vérité des profils est le répertoire `profiles/` : un
-Markdown par profil, **sans frontmatter**, qui le décrit (intention,
-quand l'utiliser, contexte chargé, outils masqués, statut). La
+Markdown par profil, **sans frontmatter**, simple **description du
+travail** qu'il porte — prose libre, jamais de liste d'assets. La
 convention des textes est dans `profiles/README.md`.
 
-Le catalogue `profiles.yaml` en est **généré** par l'agent — skill
-`generer-profils` : composition du YAML à partir des textes,
-**confirmation interactive** des assets incertains, contrôle de
-structure et comparaison de charge avant/après. Le fichier généré ne
-s'édite jamais à la main — tout changement passe par un profil textuel,
-puis la génération.
+Le catalogue `profiles.yaml` en est **composé** par l'agent — skill
+`generer-profils` : il **déduit** la charge du texte (comprendre le
+travail, recouper avec les assets disponibles et leurs dépendances,
+synthétiser la charge de session la plus juste), **confirme
+interactivement** les choix douteux et contrôle la structure. Le
+fichier composé ne s'édite jamais à la main — tout changement passe par
+un profil textuel, puis une nouvelle composition.
 
 ## Catalogue `profiles.yaml`
 

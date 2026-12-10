@@ -1,51 +1,70 @@
 ---
 name: generer-profils
-description: Génère le catalogue profiles.yaml à partir des profils textuels du répertoire profiles/ (un Markdown par profil) — composition du YAML, confirmation interactive des assets incertains, contrôle de structure. À utiliser quand un profil textuel est créé ou modifié, ou quand l'utilisateur demande de créer, régénérer ou vérifier un profil de session.
+description: Compose le catalogue profiles.yaml à partir des descriptions textuelles de profiles/ — déduction de la charge de session, recoupement avec les assets disponibles, confirmation interactive des choix douteux. À utiliser quand un profil textuel est créé ou modifié, ou quand l'utilisateur demande de créer, composer ou revoir un profil de session.
 ---
 
-# Génération des profils de session
+# Composition des profils de session
 
-`profiles/` (racine du dépôt) est la **source de vérité** des profils de
-session : un Markdown par profil, rédigé pour être lu. `profiles.yaml`
-en est **généré** et ne s'édite jamais à la main. Ce skill mène la
-génération, du texte au YAML validé.
+`profiles/` est la source de vérité : un Markdown par profil, simple
+description du travail qu'il porte. `profiles.yaml` n'en est **pas une
+transcription** : il est **déduit**. L'agent comprend ce que le profil
+demande, le recoupe avec les briques disponibles et compose la charge de
+session **la plus juste possible** — ni large par défaut, ni insuffisante
+: chaque asset a un coût de contexte, payé à chaque appel LLM.
 
-## Prérequis
+## Ce que la tâche demande
 
-- La convention des textes : `profiles/README.md` (format des fichiers,
-  mapping sections → clés YAML).
-- Le catalogue généré : `profiles.yaml` (clés `description`, `default`,
-  `hide_tools`, `includes` — listes en forme bloc uniquement).
+Trois gestes, dans cet ordre :
+
+- **Comprendre** — lire le texte du profil : quel travail, quels moments,
+  quelles activités, quelles limites. Le texte parle du travail, jamais
+  des assets ;
+- **Recouper** — confronter cette lecture aux briques du dépôt :
+  catalogues de règles, skills, modules et fragments de settings, leurs
+  compétences et leurs **dépendances**. Un asset listé tire les siennes
+  (moteur `tools/deps/`) : ne pas prévoir ce que la dépendance apportera
+  déjà ;
+- **Synthétiser** — retenir la couverture la plus juste, arbitrer quand
+  plusieurs briques couvrent le même besoin, et confirmer avec
+  l'utilisateur ce qui reste douteux.
 
 ## Déroulé
 
-1. **Relevé de référence** — `./boilersuit profile list` avant toute
-   modification : la charge de chaque profil sert de comparaison finale.
-2. **Lecture des textes** — `profiles/*.md` et `profiles/README.md`.
-   Pour un profil **nouveau** : rédiger d'abord son fichier texte
-   d'après la demande (intention, quand l'utiliser, charge pressentie),
-   puis continuer ici.
-3. **Composition du YAML** — traduction des sections (détail dans
-   `profiles/README.md`) :
-   - nom du fichier → clé du profil ;
-   - paragraphe sous le titre → `description`, **tel quel** ;
-   - `## Contexte chargé` → `includes` (`modules`, `skills`, `rules`,
-     `settings`, `capabilities`) — l'ordre des noms est conservé ;
-   - `## Outils masqués` → `hide_tools` ;
-   - `## Statut` → `default: true` si socle, clé absente sinon.
-   Jamais de liste en ligne : le parseur YAML minimal les refuse.
-4. **Doutes → confirmation interactive** — les trancher avec l'outil
-   `question`, **par lots** (une question à choix multiples par famille
-   de doutes, jamais une question par asset) :
-   - un asset suggéré par la prose mais absent des listes — l'ajouter ?
-   - un nom listé absent du catalogue (`./boilersuit asset list`) —
-     orthographe, asset à créer, ou nom à retirer ?
-   - un module désigné par son nom (signalé « à migrer ») — migrer vers
-     la compétence correspondante, ou garder le nom direct ?
-   - un profil nouveau — a-t-il sa place dans la charge d'autres
-     profils (règles ou skills partagés) ?
+1. **Relevé de référence** — `./boilersuit profile list`, `profile info
+   <nom>`. Pour un profil existant, la charge en place est un point de
+   départ, **pas une vérité** : c'est le texte qui décide.
+2. **Lecture des textes** — `profiles/*.md` (convention :
+   `profiles/README.md`). Pour un profil **nouveau**, rédiger d'abord sa
+   description textuelle d'après la demande, puis continuer ici.
+3. **Recoupement** — inventaire des briques disponibles
+   (`./boilersuit asset list`, `asset info <nom>`, catalogues `rules/`,
+   `skills/`, `modules/`, `settings/`) : compétences plutôt que modules
+   nommés quand c'est possible ; inconnus, en attente et dépendances
+   non satisfaites signalés.
+4. **Déduction et composition** — pour chaque profil, retenir :
+   - `description` : courte, synthétisée du texte (sa première phrase
+     s'y prête) ;
+   - `default : true` seulement si le texte dit qu'il est le socle
+     d'ouverture ;
+   - `hide_tools` : les outils qui ne servent pas à ce travail, masqués
+     pour alléger la session (repères : génération d'images, `models` et
+     resources MCP ne servent jamais ; worktrees et `session_move` ne
+     restent visibles que là où le travail se fait dans des worktrees) ;
+   - `includes` : les briques **justifiées par le texte**
+     (`modules`/`capabilities`, `skills`, `rules`, `settings`).
+5. **Doutes → confirmation interactive** — l'outil `question`, **par
+   lots** (une question à choix multiples par famille de doutes, jamais
+   une question par asset) :
+   - un besoin du texte couvrable de plusieurs façons — quelle brique
+     retenir ?
+   - une brique faiblement justifiée par le texte — la garder, l'ôter,
+     ou enrichir le texte si l'activité manque vraiment ?
+   - un profil existant dont la charge déduite diffère de la charge en
+     place — valider la différence ?
+   - un besoin sans couverture dans les catalogues — asset à créer, ou
+     périmètre assumé ?
    Ne jamais trancher seul un ajout ou un retrait d'asset.
-5. **Écriture du YAML** — réécrire `profiles.yaml` entièrement, forme
+6. **Écriture du YAML** — réécrire `profiles.yaml` entièrement, forme
    canonique :
    - en-tête « généré depuis `profiles/` », avec le rappel des clés ;
    - ordre des profils : `minimal` (socle) en tête, puis ordre
@@ -53,26 +72,25 @@ génération, du texte au YAML validé.
    - clés d'un profil dans l'ordre : `description`, `default`,
      `hide_tools`, `includes` ;
    - `includes` dans l'ordre : `modules`, `skills`, `rules`, `settings`,
-     `capabilities` ; une famille vide est omise.
-6. **Contrôle de structure** — `./boilersuit profile list` doit passer
-   sans erreur de parse, puis comparer profil par profil avec le relevé
-   de l'étape 1 : toute différence de charge est **présentée** — et
-   confirmée si elle n'a pas été demandée à l'étape 4. `./boilersuit
-   profile info <nom>` donne le détail d'un profil douteux.
-7. **Rapport** — résumer : profils créés ou modifiés, assets ajoutés ou
-   retirés (avec les confirmations obtenues), et le diff du YAML. La
-   règle `commits` s'applique ensuite : découpage et contenu validés
-   avant tout commit.
+     `capabilities` ; une famille vide est omise ; listes en forme bloc
+     uniquement (le parseur YAML minimal refuse les listes en ligne).
+7. **Contrôle et présentation** — `./boilersuit profile list` passe sans
+   erreur de parse. Puis présenter, profil par profil, la charge retenue
+   **et sa justification** (« ce texte demande X → briques Y ») et toute
+   différence avec la charge précédente. L'objectif est une charge
+   **juste** : dire quand un profil paraît surchargé ou insuffisant au
+   regard de son texte.
+8. **Rapport** — profils composés, choix confirmés, diff du YAML. La
+   règle `commits` s'applique ensuite (découpage et contenu validés).
 
 ## Garde-fous
 
 - `profiles.yaml` ne s'édite jamais à la main : tout changement passe
-  par un texte de profil, puis la génération.
-- Un profil textuel à charge vide est valide : un profil peut n'être que
-  procédure et masquage (comme `minimal`).
-- La `description` du YAML reste courte : le détail vit dans « Quand
-  l'utiliser », jamais dans le YAML.
+  par un profil textuel, puis la composition.
+- Un texte vague donne une charge discutée : les doutes se confirment,
+  ils ne se devinent pas.
+- Ne jamais inventer une brique qui n'existe pas.
 - Ne jamais supprimer un profil textuel sans confirmation explicite.
 - Une instance déjà installée rafraîchit sa charge par
   `boilersuit profile generate <projet>` : action humaine, la signaler
-  quand la génération change la charge d'un profil.
+  quand la composition change la charge d'un profil.

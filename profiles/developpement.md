@@ -2,28 +2,16 @@
 
 Développement courant : commits, pilotage, fenêtres de travail.
 
-## Quand l'utiliser
+Le travail de code au quotidien, autour d'un seul projet : des lots qui
+démarrent chacun dans leur worktree, des commits découpés et validés avec
+l'utilisateur, des tests dans la branche de travail quand une fenêtre s'ouvre,
+et un pilotage qui laisse toujours lisible où en est le travail — y compris le
+pourquoi des choix, dans les messages comme dans les tests.
 
-Le travail de code au quotidien : lots en worktrees, commits validés
-avec l'utilisateur, fenêtres de verrou pour tester dans la branche de
-travail, pilotage de session. Profil complet — modules d'exécution et
-de forge, procédures de fenêtres de travail.
-
-## Contexte chargé
-
-- Modules : project-runner, host-runner, gitlab, github
-- Skills : demarrer-session-developpement, ouvrir-fenetre, liberer-fenetre, consulter-etat, sauve-context, maj-knowledge, fin-session
-- Règles : commits, pilotage-session, pourquoi, perimetre-projet, choix-outils, frictions, fichiers-echange, titre-session
-- Compétences : mailer
-
-## Outils masqués
-
-- generate_image
-- experimental_image_generate
-- opencode_models
-- opencode_list_mcp_resources
-- opencode_read_mcp_resource
-
-## Statut
-
-Optionnel
+La session doit pouvoir exécuter du code, aller voir tickets et changements
+côté forge, choisir ses outils sans tâtonner, préparer des brouillons quand il
+faut écrire, retrouver au besoin la procédure des fenêtres de travail, livrer
+ses lots prêts, déposer ses fichiers d'échange au bon endroit, garder trace de
+ce qui coince, sauvegarder le contexte des tickets et la connaissance du
+projet, et clôturer proprement chaque demande. La charge s'arrête là : le
+quotidien d'un développement, pas plus.

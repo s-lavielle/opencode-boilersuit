@@ -2,28 +2,10 @@
 
 Accessibilité : contenus lisibles, communication client. À compléter.
 
-## Quand l'utiliser
+Rédaction de contenus lisibles par tous et échanges avec le client : synthèses,
+relectures, reformulation d'un texte difficile. Le ton et la clarté priment
+sur la technique — le travail se joue sur les mots, pas sur le code.
 
-Rédaction de contenus lisibles par tous et communication avec le
-client : synthèses, relectures, reformulation. Le profil est ouvert —
-sa charge sera complétée au fil des besoins identifiés.
-
-## Contexte chargé
-
-- Skills : mail-synthese-client
-- Règles : style-doc, pilotage-session, perimetre-projet, frictions, fichiers-echange
-
-## Outils masqués
-
-- generate_image
-- experimental_image_generate
-- opencode_models
-- opencode_list_mcp_resources
-- opencode_read_mcp_resource
-- opencode_session_move
-- opencode_worktree_*
-- worktree_*
-
-## Statut
-
-Optionnel
+Profil ouvert : sa charge s'affine au fil des besoins identifiés, autour de la
+conduite de base d'une session — où en est le travail, ce qui coince, les
+fichiers d'échange — dans le périmètre du projet. Ni forge ni exécution.

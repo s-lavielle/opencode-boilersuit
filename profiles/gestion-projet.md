@@ -2,28 +2,9 @@
 
 Gestion de projet : suivi et pilotage des tickets.
 
-## Quand l'utiliser
+Suivi du travail côté forge : où en sont les tickets, ce qui bloque, ce qui
+sort, préparer un point projet. C'est le tableau de bord du projet — lire et
+discuter les tickets — pas le code.
 
-Suivi du travail côté forge : tickets, états, priorités, préparation de
-points projet. La charge reste légère — périmètre de projet et accès aux
-forges — c'est le tableau de bord, pas le code.
-
-## Contexte chargé
-
-- Modules : gitlab, github
-- Règles : perimetre-projet
-
-## Outils masqués
-
-- generate_image
-- experimental_image_generate
-- opencode_models
-- opencode_list_mcp_resources
-- opencode_read_mcp_resource
-- opencode_session_move
-- opencode_worktree_*
-- worktree_*
-
-## Statut
-
-Optionnel
+Il faut pouvoir aller voir les forges du projet et situer la session dans son
+périmètre, sans plus : rien qui serve à développer.

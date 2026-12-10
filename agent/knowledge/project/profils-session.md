@@ -15,8 +15,9 @@
 > `bundle`, guides MCP condensés (`guide-mcp.md`) et retrait de la
 > région `loaded-rules` du AGENTS.md (double injection). Mise à jour :
 > 2026-12-10 — source textuelle `profiles/` (un Markdown par profil,
-> sans frontmatter) ; `profiles.yaml` devient un artefact **généré** par
-> le skill `generer-profils`.
+> sans frontmatter, simple description du travail) ; `profiles.yaml`
+> devient un artefact **composé par déduction** (skill
+> `generer-profils`).
 
 ## En bref
 
@@ -34,10 +35,12 @@ des outils MCP des modules absents.
 ### Catalogue et état
 
 - Source de vérité : `profiles/` (racine du dépôt), un Markdown par
-  profil, sans frontmatter (convention : `profiles/README.md`).
-  `profiles.yaml` par source (racine du dépôt, `entreprise/`) en est
-  **généré** — skill `generer-profils`, avec confirmation interactive
-  des assets incertains — et ne s'édite jamais à la main. Un nom de
+  profil — simple description du travail, sans frontmatter ni liste
+  d'assets (convention : `profiles/README.md`). `profiles.yaml` par
+  source (racine du dépôt, `entreprise/`) en est **composé par
+  déduction** — skill `generer-profils` : comprendre le texte, recouper
+  avec les briques disponibles et leurs dépendances, confirmer les
+  choix douteux — et ne s'édite jamais à la main. Un nom de
   profil est unique entre les sources. Clés d'un profil : `description`, `default`
   (socle : toujours disponible), `includes` (assets du profil,
   clés `modules` / `skills` / `rules` / `settings` et `capabilities`,
