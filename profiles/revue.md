@@ -2,30 +2,11 @@
 
 Revue de code : retours compacts, suggestifs et bienveillants.
 
-## Quand l'utiliser
+Rédaction de retours de revue sur des merge requests ou des contributions :
+signaler un problème, suggérer une piste, laisser l'implémentation à son
+auteur. Le travail se joue sur les changements proposés, avec la lecture de
+la forge et le souci d'un texte lisible.
 
-Rédaction de retours de revue (merge requests, contributions) : on
-signale, on suggère, on laisse l'implémentation à son auteur. Accès à la
-forge pour lire les changements, style de doc pour des retours lisibles.
-
-## Contexte chargé
-
-- Modules : gitlab
-- Skills : revue-code
-- Règles : style-doc, choix-outils
-- Fragments de settings : git-base
-
-## Outils masqués
-
-- generate_image
-- experimental_image_generate
-- opencode_models
-- opencode_list_mcp_resources
-- opencode_read_mcp_resource
-- opencode_session_move
-- opencode_worktree_*
-- worktree_*
-
-## Statut
-
-Optionnel
+La session doit pouvoir suivre les changements côté forge, comparer les
+branches entre elles, choisir ses outils sans tâtonner, et écrire des retours
+au bon style — sans outil de développement.
