@@ -774,10 +774,24 @@ travail demandé. Un profil n'est pas un asset ni un nœud du graphe de
 dépendances — c'est un ensemble nommé de graines, dont la fermeture
 (`tools/deps/`) est tirée automatiquement.
 
+## Profils textuels (`profiles/`)
+
+La source de vérité des profils est le répertoire `profiles/` : un
+Markdown par profil, **sans frontmatter**, qui le décrit (intention,
+quand l'utiliser, contexte chargé, outils masqués, statut). La
+convention des textes est dans `profiles/README.md`.
+
+Le catalogue `profiles.yaml` en est **généré** par l'agent — skill
+`generer-profils` : composition du YAML à partir des textes,
+**confirmation interactive** des assets incertains, contrôle de
+structure et comparaison de charge avant/après. Le fichier généré ne
+s'édite jamais à la main — tout changement passe par un profil textuel,
+puis la génération.
+
 ## Catalogue `profiles.yaml`
 
 Le catalogue est un fichier `profiles.yaml` par source (racine du dépôt,
-`entreprise/`) :
+`entreprise/`), généré depuis les profils textuels :
 
 ```yaml
 profiles:
@@ -799,8 +813,9 @@ profiles:
   automatiquement ; un asset listé absent des catalogues est
   signalé « inconnu ».
 
-Le catalogue en ligne compte les profils `preparation-projet`,
-`developpement`, `accessibilite`, `gestion-projet` et `revue` ;
+Le catalogue en ligne compte les profils `minimal` (socle),
+`preparation-projet`, `developpement`, `accessibilite`, `gestion-projet`,
+`revue` et `gestion-skills`, tous décrits dans `profiles/` ;
 `boilersuit profile list` donne, pour chacun, sa charge détaillée.
 
 ## Disponibilité par projet

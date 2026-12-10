@@ -13,7 +13,10 @@
 > masquage des blocs `<mcp_instructions>` (fuite observée en session) ;
 > puis profil `minimal` par défaut activé à l'ouverture, saut des règles
 > `bundle`, guides MCP condensés (`guide-mcp.md`) et retrait de la
-> région `loaded-rules` du AGENTS.md (double injection).
+> région `loaded-rules` du AGENTS.md (double injection). Mise à jour :
+> 2026-12-10 — source textuelle `profiles/` (un Markdown par profil,
+> sans frontmatter) ; `profiles.yaml` devient un artefact **généré** par
+> le skill `generer-profils`.
 
 ## En bref
 
@@ -30,8 +33,12 @@ des outils MCP des modules absents.
 
 ### Catalogue et état
 
-- `profiles.yaml` par source (racine du dépôt, `entreprise/`), un nom
-  unique entre les sources. Clés d'un profil : `description`, `default`
+- Source de vérité : `profiles/` (racine du dépôt), un Markdown par
+  profil, sans frontmatter (convention : `profiles/README.md`).
+  `profiles.yaml` par source (racine du dépôt, `entreprise/`) en est
+  **généré** — skill `generer-profils`, avec confirmation interactive
+  des assets incertains — et ne s'édite jamais à la main. Un nom de
+  profil est unique entre les sources. Clés d'un profil : `description`, `default`
   (socle : toujours disponible), `includes` (assets du profil,
   clés `modules` / `skills` / `rules` / `settings` et `capabilities`,
   listes en forme bloc). Les modules se désignent par **compétence**
