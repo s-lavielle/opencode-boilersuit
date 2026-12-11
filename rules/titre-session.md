@@ -92,6 +92,9 @@ qui survit à sa réponse ment sur le statut.
 Quand la demande courante est **achevée ou refusée** et qu'aucun sujet n'est
 en cours, préfixer le titre de la marque « ✓ » :
 
+- **la production est réglée** (règle `cloture-session-developpement`) :
+  tant qu'un travail non commité traîne, le sujet est en cours (« ▶ ») —
+  pas de checkmark ;
 - le point d'exécution est le skill `fin-session` ; la clôture peut aussi se
   jouer **hors skill** — refus de le jouer, « la session est terminée »,
   « ne fait plus rien » : dès qu'une clôture est ainsi constatée, poser la

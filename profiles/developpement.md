@@ -13,5 +13,7 @@ côté forge, choisir ses outils sans tâtonner, préparer des brouillons quand 
 faut écrire, retrouver au besoin la procédure des fenêtres de travail, livrer
 ses lots prêts, déposer ses fichiers d'échange au bon endroit, garder trace de
 ce qui coince, sauvegarder le contexte des tickets et la connaissance du
-projet, et clôturer proprement chaque demande. La charge s'arrête là : le
+projet, et clôturer proprement chaque demande — chaque clôture réglée :
+production commitée, poussée quand un remote existe, branche synchronisée
+(règle `cloture-session-developpement`). La charge s'arrête là : le
 quotidien d'un développement, pas plus.

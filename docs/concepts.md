@@ -158,9 +158,11 @@ Référence : [README.md](../README.md) § Worktrees et essais verrouillés,
 | **Ticket** | Issue GitLab ou GitHub qui porte le travail. La session peut y être liée : le contexte sauvegardé se recharge alors au démarrage. Sans ticket, certaines sauvegardes sont inapplicables. |
 | **Skills de session** | Le cycle de vie d'une session : `demarrer-session-developpement` (branche de travail + worktree du lot), `ouvrir-fenetre` / `liberer-fenetre` (fenêtre de test), `consulter-etat` (lecture seule), `sauve-context` / `maj-knowledge` (sauvegardes), `fin-session` (clôture). |
 | **Pilotage de session** | La règle de visibilité : pas de travail long en silence, pas de blocage caché, validation des commits, rapport de vérification en fin de tâche. |
+| **Clôture de session** | Une session de développement ne se déclare pas terminée tant que sa production n'est pas réglée : commitée (règle `commits`), poussée quand `origin` existe, branche synchronisée — ou refus explicite (règle `cloture-session-developpement`). |
 | **Fenêtre vs worktree** | Ne pas confondre : le *worktree* est le répertoire parallèle du lot ; la *fenêtre* est le moment où ce contenu est rapatrié dans la branche de travail pour être visualisé ou testé. |
 
-Référence : `rules/pilotage-session.md`, `rules/commits.md`, les `SKILL.md`
+Référence : `rules/pilotage-session.md`, `rules/commits.md`,
+`rules/cloture-session-developpement.md`, les `SKILL.md`
 de `skills/`. Guide : [utilisateur/session-de-travail.md](utilisateur/session-de-travail.md).
 
 ---

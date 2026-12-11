@@ -28,7 +28,8 @@ Règles :
 - **Proposition après modifications** : quand la session a produit des
   modifications dans le projet, l'agent propose systématiquement leur
   commit — même présentation que ci-dessus (découpage, message, fichiers,
-  résumé) — avant de considérer la demande achevée. Un refus de
+  résumé) — avant de considérer la demande achevée (la clôture de session en
+  dépend : règle `cloture-session-developpement`). Un refus de
   l'utilisateur vaut décision.
 - L'approbation vaut pour un découpage et un contenu précis : tout ajout de
   fichier, changement de message ou regroupement différent exige une
