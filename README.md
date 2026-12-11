@@ -761,12 +761,18 @@ de schéma qui la porte (`depends.settings`) ; l'activer tire le fragment
   `project-settings.yaml`, **non validée**, signalée par un avertissement
   (voir « Contexte projet »).
 
-Sémantique de `enable` / `disable`, identique pour toutes les familles :
+Sémantique de `enable` / `disable`, identique pour les familles module,
+skill et règle :
 
 | Commande | Sans `--cascade` | Avec `--cascade` |
 |---|---|---|
 | `enable X` | active X seul ; **erreur actionnable** si une dépendance manque | **propage l'activation** : X + sa fermeture de dépendances |
 | `disable X` | retire X seul ; **erreur** si un actif dépend encore | **propage la désactivation** : X + ses dépendants voulus |
+
+Les arêtes vers les **fragments de settings** dérogent de ce tableau :
+tirées par **dérivation**, elles ne bloquent jamais un `enable` et ne
+cascadent jamais — un `disable` de fragment reste possible même avec un
+consommateur actif, c'est une **dérogation**, portée par le manifeste.
 
 Si rien ne bloque, la commande agit sur les seuls éléments nommés, flag
 ou pas. Une dépendance explicitement désactivée est un blocage normal ;
@@ -1996,13 +2002,17 @@ aussi les dépendances inconnues ou cycliques, les extensions orphelines
 et les chemins `x-*` fantômes. L'assemblage de tous les fragments
 reproduit le schéma de référence `config/project-settings.schema.json`.
 
-L'état des fragments suit le modèle des skills et des règles :
-**(socle ∪ enabled) − disabled**, manifeste `settings.yaml` dans la
-config de l'instance. **Sans manifeste, tous les fragments sont actifs** :
-la validation est alors strictement celle du schéma historique. Les
-dépendances vont **consommateur → fragment** (un asset déclare les
-fragments qu'il exploite, `depends.settings`) et **fragment → fragment**
-(ex. `git-tags` dépend de `git-base`) ; `enable --cascade` les tire.
+L'état des fragments est **dérivé** :
+**(socle ∪ fermeture(assets actifs) ∪ enabled) − disabled**. Le manifeste
+`settings.yaml` de la config d'instance ne porte que les **écarts** —
+ajouts explicites hors fermeture, retraits explicites dans la fermeture
+(le socle y est listé pour lisibilité). Il est généré systématiquement à
+l'ajout du projet, **socle seul**. **Sans manifeste, l'état suit les
+actifs** : la validation ne réclame que les données des outils réellement
+actifs. Les dépendances vont **consommateur → fragment** (un asset déclare
+les fragments qu'il exploite, `depends.settings`) et **fragment →
+fragment** (ex. `git-tags` dépend de `git-base`) ; elles sont **souples** :
+tirées par dérivation, jamais bloquantes, jamais cascadantes.
 
 Une section remplie alors que son fragment est inactif est **tolérée,
 non validée** : signalée par un avertissement, jamais rejetée.

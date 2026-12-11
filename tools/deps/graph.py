@@ -155,7 +155,13 @@ class DepGraph:
         return seen
 
     def closure_up(self, seeds: set[Node]) -> set[Node]:
-        """Fermeture montante (dépendants transitifs), graines incluses."""
+        """Fermeture montante (dépendants transitifs), graines incluses.
+
+        Les arêtes `settings` sont **souples** : un fragment est une
+        dépendance de données, pas de fonctionnement. Ses consommateurs
+        ne sont donc jamais emportés par sa désactivation (la dérogation
+        reste possible) et ne la bloquent pas.
+        """
         seen: set[Node] = set()
         stack = list(seeds)
         while stack:
@@ -163,8 +169,31 @@ class DepGraph:
             if node in seen:
                 continue
             seen.add(node)
+            if node[0] == "settings":
+                continue
             stack.extend(self._dependents.get(node, set()) - seen)
         return seen
+
+    def closure_settings(self, seeds: set[Node]) -> set[str]:
+        """Noms de fragments tirés transitivement par `seeds`.
+
+        Suit les arêtes `depends.settings`, y compris fragment ->
+        fragment. C'est la « fermeture des assets actifs » du modèle de
+        dérivation des settings (project_settings.state.effective_state).
+        """
+        seen: set[Node] = set()
+        stack = list(seeds)
+        out: set[str] = set()
+        while stack:
+            node = stack.pop()
+            if node in seen:
+                continue
+            seen.add(node)
+            for dep in self.deps(node):
+                if dep[0] == "settings":
+                    out.add(dep[1])
+                stack.append(dep)
+        return out
 
     def check_cycles(self, seeds: set[Node] | None = None) -> None:
         """Lève DepError si un cycle est atteint.

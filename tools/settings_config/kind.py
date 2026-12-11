@@ -18,6 +18,7 @@ from project_settings.state import (
     effective_state,
     has_manifest,
     read_manifest,
+    socle_names,
     split_state,
     write_manifest,
 )
@@ -40,14 +41,14 @@ class ContextKind(Kind):
     none_word = "(aucun)"
     unknown_one = "fragment inconnu"
     unknown_many = "fragment(s) inconnu(s)"
-    no_manifest_note = "[sans manifeste : tous actifs]"
+    no_manifest_note = "[sans manifeste : dérivé]"
     attr = "settings"
 
     def load(self, roots) -> dict:
         return load_fragments(roots)
 
-    def effective_state(self, config_dir, items):
-        return effective_state(config_dir, items)
+    def effective_state(self, config_dir, items, closure=None):
+        return effective_state(config_dir, items, closure)
 
     def has_manifest(self, config_dir):
         return has_manifest(config_dir)
@@ -57,8 +58,8 @@ class ContextKind(Kind):
         # schéma assemblé (IDE).
         return None
 
-    def write_state(self, config_dir, items, state):
-        enabled, disabled = split_state(items, state)
+    def write_state(self, config_dir, items, state, closure=None):
+        enabled, disabled = split_state(items, state, closure)
         write_manifest(config_dir, enabled, disabled)
 
     def generate(self, config_dir, items, state, actives):
@@ -72,8 +73,19 @@ class ContextKind(Kind):
         }
 
     def note(self, item, snap):
+        """Consommateurs + dérogation éventuelle (modèle dérivé)."""
+        parts = []
         consumers = _consumers(snap, item.name)
-        return f"consommé par : {', '.join(consumers)}" if consumers else "—"
+        parts.append(
+            f"consommé par : {', '.join(consumers)}" if consumers else "—")
+        if snap.config_dir:
+            enabled, disabled = read_manifest(snap.config_dir) or ([], [])
+            if item.name in disabled:
+                parts.append("dérogation : retrait")
+            elif (item.name in enabled
+                  and item.name not in socle_names(self.items(snap))):
+                parts.append("dérogation : ajout")
+        return " ; ".join(parts)
 
     def info_lines(self, item, snap):
         lines = []
@@ -88,8 +100,20 @@ class ContextKind(Kind):
     def check(self, snap):
         problems = check_fragments(self.items(snap))
         base = check_state(self, snap)
+        lines = [f"ERREUR {p}" for p in problems] + base["lines"]
+        # Garde-fou du modèle dérivé : un fragment ni de socle ni consommé
+        # ne sera jamais actif sans dérogation explicite — presque toujours
+        # un oubli de `depends.settings` côté catalogue. Avertissement, pas
+        # erreur : un fragment piloté seul par l'utilisateur est légitime.
+        socle = socle_names(self.items(snap))
+        for name in sorted(self.items(snap)):
+            if name not in socle and not _consumers(snap, name):
+                lines.append(
+                    f"AVERTISSEMENT settings:{name} : sans consommateur ni "
+                    "socle — jamais actif sans dérogation (oubli de "
+                    "depends.settings ?)")
         return {
-            "lines": [f"ERREUR {p}" for p in problems] + base["lines"],
+            "lines": lines,
             "problems": len(problems),
             "pending": base["pending"],
         }

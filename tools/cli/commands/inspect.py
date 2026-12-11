@@ -8,9 +8,10 @@ import sys
 from contextlib import redirect_stdout
 from pathlib import Path
 
-from common.console import GREEN, NC, RED, YELLOW, error, info, success, warn
+from common.console import error, info, success, warn
 from common.gitinfo import template_source
 from common.paths import ENV_DIR, RUNNER_SRC_DIR
+from common.render import render_listing, use_color
 from common.sources import asset_flags
 from compose.client import BASE_COMPOSE_FILE, Compose, compose_for
 from instance.settings import show_settings_state, sync_agent_settings
@@ -115,32 +116,18 @@ def _show_app_state(project_dir: Path) -> None:
         warn(line)
 
 
-def _pad(text: str, width: int) -> str:
-    """Complète à `width` OCTETS — comme `printf '%-Ns'` du bash (UTF-8).
-
-    Les deux commandes produisent ainsi des colonnes identiques, y compris
-    sur les textes accentués (« ARRÊTÉ » tient sur 8 octets, pas 6).
-    """
-    missing = width - len(text.encode("utf-8"))
-    return text + " " * max(0, missing)
-
-
-def _colored(text: str, color: str, width: int = 10) -> str:
-    return f"{color}{_pad(text, width)}{NC}"
-
-
-def _runner_label(running: bool, expected: bool | None) -> tuple[str, str]:
-    """(libellé, couleur) d'un runner : en marche, arrêté, ou non attendu.
+def _runner_label(running: bool, expected: bool | None) -> tuple[str, str | None]:
+    """(libellé, clé de couleur) d'un runner : en marche, arrêté, ou non attendu.
 
     `expected` : le module est actif sur l'instance (None = inconnu, repli
     sur l'affichage historique « ARRÊTÉ »). Un runner dont le module est
     inactif affiche « — » plutôt qu'un faux « ARRÊTÉ ».
     """
     if running:
-        return "EN MARCHE", GREEN
+        return "EN MARCHE", "vert"
     if expected is False:
-        return "—", NC
-    return "ARRÊTÉ", RED
+        return "—", None
+    return "ARRÊTÉ", "rouge"
 
 
 def _active_modules(home: Path) -> set[str] | None:
@@ -173,9 +160,7 @@ def cmd_list() -> int:
         print()
         return 0
 
-    print(f"{_pad('PROJET', 50)} {_pad('PORT', 6)} {_pad('CONTENEUR', 10)} {_pad('RUNNER', 10)} {_pad('HOST', 10)} {_pad('SERVEUR', 10)}")
-    print(f"{_pad('------', 50)} {_pad('----', 6)} {_pad('---------', 10)} {_pad('------', 10)} {_pad('----', 10)} {_pad('-------', 10)}")
-
+    rows = []
     count = 0
     for env_file in env_files:
         # Chaque valeur est extraite du fichier d'env sans jamais l'exécuter.
@@ -190,13 +175,13 @@ def cmd_list() -> int:
 
         if compose.service_running():
             container_running = True
-            container_status = _colored("EN MARCHE", GREEN)
+            container_status = ("EN MARCHE", "vert")
         elif compose.service_exists():
             container_running = False
-            container_status = _colored("ARRÊTÉ", YELLOW)
+            container_status = ("ARRÊTÉ", "jaune")
         else:
             container_running = False
-            container_status = _pad("ABSENT", 10)
+            container_status = "ABSENT"
 
         # Les runners tournent sur deux backends : pid (hôte) ou conteneur
         # `opencode-runner-<id>` / `opencode-host-runner-<id>` (mode
@@ -204,25 +189,29 @@ def cmd_list() -> int:
         # n'est pas attendu : « — » plutôt qu'un faux « ARRÊTÉ ».
         active = _active_modules(home)
 
-        text, color = _runner_label(
+        runner_status = _runner_label(
             runner_running(home / "project-runner.pid",
                            runner_container_name(env_file.stem)),
             None if active is None else "project-runner" in active)
-        runner_status = _colored(text, color)
 
-        text, color = _runner_label(
+        host_status = _runner_label(
             runner_running(home / "host-runner.pid",
                            host_runner_container_name(env_file.stem)),
             None if active is None else "host-runner" in active)
-        host_status = _colored(text, color)
 
         if container_running and _http_ok(f"http://127.0.0.1:{port}", timeout=1):
-            server_status = _colored("ACTIF", GREEN)
+            server_status = ("ACTIF", "vert")
         else:
-            server_status = _colored("INACTIF", RED)
+            server_status = ("INACTIF", "rouge")
 
-        print(f"{_pad(project_dir, 50)} {_pad(port, 6)} {container_status} {runner_status} {host_status} {server_status}")
+        rows.append([project_dir, port, container_status,
+                     runner_status, host_status, server_status])
         count += 1
+
+    for line in render_listing(
+            ["PROJET", "PORT", "CONTENEUR", "RUNNER", "HOST", "SERVEUR"],
+            rows, color=use_color()):
+        print(line)
 
     print()
     info(f"{count} projet(s) enregistré(s).")

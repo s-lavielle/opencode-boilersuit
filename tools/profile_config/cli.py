@@ -49,12 +49,7 @@ from deps.apply import Snapshot, load_snapshot
 from deps.graph import DepError, Node, fmt
 from deps.plan import KINDS
 
-from common.render import (  # noqa: E402  (rendu des tableaux)
-    DESC_MAX,
-    render_table,
-    truncate,
-    use_color,
-)
+from common.render import render_listing, use_color  # noqa: E402  (rendu des tableaux)
 
 from .catalog import Profile, load_profiles
 from .state import effective_state, read_manifest, split_state, write_manifest
@@ -166,11 +161,10 @@ def cmd_list(args, snap: Snapshot, profiles: dict[str, Profile]) -> dict:
                      "type": prof.type, "includes": includes,
                      "description": prof.description})
         table_rows.append([name, prof.source or "—", (status, state_color[status]),
-                           prof.type, includes,
-                           truncate(prof.description, DESC_MAX)])
+                           prof.type, includes, prof.description])
     lines = (
-        render_table(["PROFIL", "SOURCE", "ÉTAT", "TYPE", "CHARGE", "DESCRIPTION"],
-                     table_rows, color=use_color() and not args.json)
+        render_listing(["PROFIL", "SOURCE", "ÉTAT", "TYPE", "CHARGE", "DESCRIPTION"],
+                       table_rows, color=use_color() and not args.json)
         if rows else ["(aucun profil)"]
     )
     lines.append("")

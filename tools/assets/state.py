@@ -8,7 +8,7 @@ Deux formes de manifeste coexistent dans `<config-dir>` :
   lue à la migration comme `enabled` (le socle s'y ajoute).
 
 Politique d'absence de manifeste (migration) : propre à chaque famille,
-portée par sa fonction `effective_state` (socle pur, tous actifs, ou
+portée par sa fonction `effective_state` (socle pur, dérivé, ou
 état inféré du opencode.jsonc).
 """
 

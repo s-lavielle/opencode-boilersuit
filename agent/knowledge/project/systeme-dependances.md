@@ -89,7 +89,10 @@ skills et règles qui en dépendent.
   installé, signalé, installé automatiquement une fois satisfait
   (réévalué à chaque synchro et à chaque activation).
 
-État effectif (toutes familles) : `(socle ∪ enabled) − disabled`.
+État effectif : `(socle ∪ enabled) − disabled` pour les règles, skills et
+modules ; les **fragments de settings** sont **dérivés**
+(`(socle ∪ fermeture(assets actifs) ∪ enabled) − disabled`, manifeste en
+écarts — voir `project/settings-projet.md`).
 Les manifestes sont écrits au premier `enable`/`disable` ; avant,
 l'état est **inféré** (fichiers présents dans l'instance, **plus le
 socle**) : un socle ajouté au catalogue atterrit à la prochaine synchro,

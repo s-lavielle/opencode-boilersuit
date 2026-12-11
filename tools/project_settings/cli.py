@@ -10,7 +10,7 @@ Le schema est fourni de deux facons :
 - sinon : assemblage des fragments du catalogue `settings/` (sections et
   extensions, voir project_settings/catalog.py et assembly.py), selon
   l'etat des fragments (`--config-dir`, manifeste settings.yaml ; sans
-  manifeste, tous actifs). Les sections des fragments inactifs sont
+  manifeste, dérivé des actifs). Les sections des fragments inactifs sont
   tolerees mais non validees, avec avertissement.
 
 La presence (chemins obligatoires / recommandes) et la conformite au schema
@@ -49,7 +49,6 @@ import os
 from common.errors import CommandError
 
 from .assembly import assemble
-from .catalog import load_fragments
 from .report import (
     STATE_ABSENT,
     STATE_COMPLETE,
@@ -63,6 +62,8 @@ from .schema import check_paths, check_schema, inactive_warnings, load_schema, p
 from .state import effective_state
 from .yaml import YamlError, load_yaml_file
 
+from common.sources import family_sources
+
 EXIT_COMPLETE = 0
 EXIT_INCOMPLETE = 1
 EXIT_ABSENT = 2
@@ -72,19 +73,35 @@ EXIT_ERROR = 3
 def load_effective_schema(args):
     """(schema, required, recommended, actifs, inactifs, catalogue).
 
-    Monolithique si `--schema` est fourni, assemblage des fragments
-    sinon (état lu dans `--config-dir`, tous actifs sans manifeste).
+    Monolithique si `--schema` est fourni, assemblage des fragments sinon.
+    L'état des fragments est **dérivé** : fermeture des assets actifs du
+    projet (modules, skills, règles — leurs catalogues sont lus via
+    `--modules-dir` etc., par défaut ceux du dépôt) et dérogations du
+    manifeste `settings.yaml` — voir `project_settings.state`.
     """
     if args.schema:
         schema, required, recommended = load_schema(args.schema)
         return schema, required, recommended, [], {}, {}
     try:
-        fragments = load_fragments(args.fragments_dir)
+        from deps.apply import load_snapshot
+
+        snap = load_snapshot(
+            args.config_dir,
+            args.modules_dir or family_sources("modules"),
+            args.skills_dir or family_sources("skills"),
+            args.rules_dir or family_sources("rules"),
+            args.fragments_dir or family_sources("settings"),
+        )
     except CommandError as exc:  # catalogue cassé = erreur de validation
         raise YamlError(str(exc))
+    fragments = snap.settings
     if not fragments:
         raise YamlError("catalogue de fragments introuvable (settings/)")
-    active_names = effective_state(args.config_dir, fragments)
+    if args.config_dir:
+        active_names = snap.wanted["settings"]
+    else:
+        # Sans instance : aucun actif connu, seul le socle est exigé.
+        active_names = effective_state(None, fragments)
     active = {n: f for n, f in fragments.items() if n in active_names}
     inactive = {n: f for n, f in fragments.items() if n not in active_names}
     schema = assemble(active, inactive)
@@ -193,9 +210,22 @@ def main(argv=None):
         help="Source de fragments « id=chemin » (defaut : catalogue du depot)",
     )
     parser.add_argument(
+        "--modules-dir", action="append",
+        help="Source de modules « id=chemin » (defaut : catalogues du depot ; "
+             "sert a la derivation de l'etat des fragments)",
+    )
+    parser.add_argument(
+        "--skills-dir", action="append",
+        help="Source de skills « id=chemin » (defaut : catalogues du depot)",
+    )
+    parser.add_argument(
+        "--rules-dir", action="append",
+        help="Source de regles « id=chemin » (defaut : catalogues du depot)",
+    )
+    parser.add_argument(
         "--config-dir",
         help="Config d'instance portant le manifeste settings.yaml "
-             "(etat des fragments ; sans manifeste : tous actifs)",
+             "(ecarts ; l'etat reel est derive des assets actifs)",
     )
     parser.add_argument(
         "--status-file",

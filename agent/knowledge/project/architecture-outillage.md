@@ -2,8 +2,9 @@
 
 > Première rédaction : 2026-11-12. Mise à jour : 2026-11-19 — commande
 > renommée `boilersuit`, script bash supprimé. Mise à jour : 2026-11-20 —
-> tests sautés silencieusement sans `jsonschema`. Mise à jour : 2026-11-24
-> — cadrage nominal/historique des modes (décision).
+> tests sautés silencieusement sans `jsonschema`. Mise à jour :
+> 2026-11-23 — rendu des tableaux à replis maîtrisés. Mise à jour :
+> 2026-11-24 — cadrage nominal/historique des modes (décision).
 
 ## En bref
 
@@ -218,6 +219,42 @@ signalé par `diagnose` ; `remove_loaded_rules`
 (`tools/module_config/agents_md.py`) retire la région (marqueurs
 historiques compris, contenu hors région jamais touché). Ne jamais
 rétablir l'assemblage.
+
+### Rendu des sorties tableau (`common/render.py`)
+
+Toutes les sorties en tableau (`asset list`, `profile list`,
+`boilersuit list`) passent par `common/render.py`, qui garantit une
+lecture stable quelle que soit la largeur du terminal :
+
+- **`render_listing(headers, rows, …)`** est le point d'entrée des
+  commandes : tableau si les mots entiers tiennent dedans, sinon repli
+  vertical ;
+- **`render_table`** : en-tête, séparateur tirets, une ligne par
+  enregistrement. Les retours de ligne sont **maîtrisés** : une cellule
+  trop large repart sur les lignes suivantes, alignée sous sa colonne,
+  coupée sur les espaces puis les tirets (casse de mot en dernier
+  recours). Le terminal ne reprend jamais la main : ses replis cassent
+  l'alignement ;
+- **`render_blocks`** : rendu vertical, un bloc par enregistrement
+  (première colonne en titre, puis lignes `LIBELLÉ : valeur` à retrait
+  pendant). C'est le repli des terminaux étroits, **avec toute
+  l'information** — jamais une version résumée.
+
+Resserrement des colonnes en trois paliers (mots entiers → libellés
+entiers → tenue dans la largeur) à la proportionnelle du jeu de chaque
+colonne : la colonne à contenu long (CHARGE, DÉPEND DE) encaisse
+l'essentiel. Largeur cible : celle du terminal (`COLUMNS`), repli fixe
+`FALLBACK_WIDTH = 120` pour les sorties pipées.
+
+Conventions : les cellules sont un texte ou un couple `(texte, couleur)`
+(ANSI seulement sur TTY, jamais avec `NO_COLOR`) ; les largeurs se
+comptent en **caractères affichés** — le padding en octets hérité de
+`printf '%-Ns'` du bash désalignait les libellés accentués et a été
+retiré. **Aucune troncature** dans ces tableaux (l'ancien `truncate` /
+`DESC_MAX` est supprimé) : l'information complète est dans le tableau,
+le détail dans les commandes `info` et le `--json` (payload inchangé).
+Tests de non-régression du rendu : `tools/tests/test_module_config.py`
+(`RenderTableTest`, `RenderBlocksTest`, `RenderListingTest`).
 
 ### Conventions de tests
 

@@ -31,7 +31,7 @@ from project_settings import fill as fill_mod  # noqa: E402
 from project_settings.edit import retire  # noqa: E402
 from project_settings.yaml import load_yaml_file  # noqa: E402
 from tests.test_assets_cli import make_skill  # noqa: E402
-from tests.test_settings_config import make_context_fragment  # noqa: E402
+from tests.test_settings_config import make_settings_fragment  # noqa: E402
 
 BASE_SCHEMA = {
     "properties": {
@@ -85,7 +85,7 @@ class FillTest(unittest.TestCase):
         self.settings_file.write_text(CONTEXT_YAML)
         for family in ("modules", "rules", "skills", "settings"):
             (root / family).mkdir()
-        make_context_fragment(root / "settings", "base", BASE_SCHEMA,
+        make_settings_fragment(root / "settings", "base", BASE_SCHEMA,
                               default=True)
         make_skill(root / "skills", "outil", default=False, settings=("base",))
         self.root = root
@@ -364,7 +364,7 @@ class FillTest(unittest.TestCase):
     def test_chemin_encore_porte_ne_bouge_pas(self):
         # urls.local et urls.staging sont aussi déclarés par base2 (actif) :
         # rien n'est orphelin, rien ne bouge.
-        make_context_fragment(self.root / "settings", "base2", {
+        make_settings_fragment(self.root / "settings", "base2", {
             "properties": {"urls": {"properties": {
                 "local": {"type": "string"},
                 "staging": {"type": ["string", "null"]}}}},

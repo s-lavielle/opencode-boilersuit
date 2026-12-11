@@ -252,14 +252,24 @@ class AssembleTest(unittest.TestCase):
 
 
 class StateTest(unittest.TestCase):
-    """Manifeste settings.yaml et état (socle ∪ enabled) − disabled."""
+    """État des settings : (socle ∪ fermeture ∪ enabled) − disabled."""
 
-    def test_sans_manifeste_tous_actifs(self):
+    def test_sans_manifeste_derive(self):
+        """Sans manifeste, l'état suit les actifs — plus « tout actif ».
+
+        Non-régression (refonte-stgs, 2026-11-23) : « tout actif »
+        réclamait `repository.github.url` sur les projets sans module
+        GitHub, dès lors qu'aucun manifeste n'avait été écrit. La
+        dérivation ne demande que les données des outils réellement actifs.
+        """
         fragments = catalog.load_fragments()
+        socle = pc.socle_names(fragments)
         with tempfile.TemporaryDirectory() as tmp:
-            self.assertEqual(pc.effective_state(Path(tmp), fragments),
-                             set(fragments))
-        self.assertEqual(pc.effective_state(None, fragments), set(fragments))
+            self.assertEqual(pc.effective_state(Path(tmp), fragments), socle)
+            self.assertEqual(
+                pc.effective_state(Path(tmp), fragments, {"git-base"}),
+                socle | {"git-base"})
+        self.assertEqual(pc.effective_state(None, fragments), socle)
 
     def test_manifeste(self):
         fragments = catalog.load_fragments()
@@ -275,12 +285,36 @@ class StateTest(unittest.TestCase):
             self.assertNotIn("git-base", active)  # non listé
 
     def test_split_state(self):
+        """Le manifeste ne porte que les écarts : socle listé + ajouts."""
         fragments = catalog.load_fragments()
-        enabled, disabled = pc.split_state(fragments, {"project", "git-base"})
-        self.assertEqual(enabled, ["git-base"])
-        self.assertEqual(disabled, ["app-container", "entities",
-                                    "environments", "people",
-                                    "people-entity"])
+        socle = pc.socle_names(fragments)
+        enabled, disabled = pc.split_state(fragments, socle | {"git-base"})
+        self.assertEqual(enabled, sorted(socle | {"git-base"}))
+        self.assertEqual(disabled, [])
+        enabled, disabled = pc.split_state(fragments, socle - {"people"})
+        self.assertEqual(disabled, ["people"])
+
+    def test_generate_manifeste_initial(self):
+        """Le manifeste est généré systématiquement, socle seul.
+
+        Spécification (2026-11-23) : à l'ajout d'un projet, le manifeste
+        ne contient que les fragments de socle (`default: true`) — la
+        dérivation fait le reste, jamais figée dans le manifeste.
+        Idempotent : une seconde génération ne touche pas au fichier.
+        """
+        fragments = catalog.load_fragments()
+        socle = pc.socle_names(fragments)
+        with tempfile.TemporaryDirectory() as tmp:
+            config_dir = Path(tmp)
+            self.assertTrue(pc.generate_manifest(config_dir, fragments))
+            self.assertEqual(pc.read_manifest(config_dir),
+                             (sorted(socle), []))
+            # Idempotence + non-écrasement d'un manifeste existant.
+            self.assertFalse(pc.generate_manifest(config_dir, fragments))
+            pc.write_manifest(config_dir, ["git-base"], [])
+            self.assertFalse(pc.generate_manifest(config_dir, fragments))
+            self.assertEqual(pc.read_manifest(config_dir),
+                             (["git-base"], []))
 
 
 class ToleranceTest(unittest.TestCase):
@@ -353,6 +387,8 @@ class CliFragmentsTest(unittest.TestCase):
             base = Path(tmp)
             config_dir = base / "config"
             config_dir.mkdir()
+            for family in ("modules", "skills", "rules"):
+                (base / family).mkdir()
             if manifest is not None:
                 pc.write_manifest(config_dir, *manifest)
             context_path = base / "project-settings.yaml"
@@ -362,6 +398,11 @@ class CliFragmentsTest(unittest.TestCase):
                 code = pc.main([
                     "--settings", str(context_path),
                     "--config-dir", str(config_dir),
+                    # Catalogues voisins vides : la dérivation reste
+                    # maîtrisée par le manifeste du test.
+                    "--modules-dir", str(base / "modules"),
+                    "--skills-dir", str(base / "skills"),
+                    "--rules-dir", str(base / "rules"),
                     "--status-file", str(status_path),
                     "--summary",
                 ])
@@ -380,8 +421,14 @@ class CliFragmentsTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("warnings=repository", status)
         self.assertNotIn("git-base", status.split("fragments=")[1].split("\n")[0])
-        # Sans manifeste (tous actifs) : repository absent -> incomplet.
+        # Sans manifeste : état dérivé — aucun actif ne tire git-base,
+        # donc repository.gitlab.url n'est PAS exigé (non-régression
+        # refonte-stgs : l'ancien « tous actifs » l'exigeait à tort).
         code, status = self.run_cli(self.CONTEXT)
+        self.assertEqual(code, 0)
+        self.assertNotIn("missing_required=repository", status)
+        # git-base activé explicitement : la donnée devient exigée.
+        code, status = self.run_cli(self.CONTEXT, manifest=(["git-base"], []))
         self.assertEqual(code, 1)
         self.assertIn("missing_required=repository.gitlab.url", status)
 
