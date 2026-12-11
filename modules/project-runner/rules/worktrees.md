@@ -69,7 +69,8 @@ Les exceptions — travailler dans la branche de travail hors fenêtre — se
 déclarent à l'utilisateur, motivées, à chacune :
 
 - **Livraison** — merge du lot dans la branche de travail (non couvert
-  par le verrou) ;
+  par le verrou) ; le push de la branche clôt le lot (règle
+  `cloture-session-developpement`) ;
 - **Demande explicite de l'utilisateur** — ex. hotfix direct : l'agent la
   consigne dans le compte rendu.
 

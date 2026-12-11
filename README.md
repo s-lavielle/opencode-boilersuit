@@ -324,6 +324,7 @@ rules/
 ├── pilotage-session.md     pilotage de session (visibilité, validation, blocages)
 ├── perimetre-projet.md     périmètre de session (un projet, un sujet)
 ├── titre-session.md        titre de session : marquer la fin de sujet
+├── cloture-session-developpement.md  clôture de session de développement (commit, push, synchro)
 └── fichiers-echange.md     fichiers d'échange et de travail (répertoire daté)
 ```
 

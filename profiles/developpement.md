@@ -31,4 +31,7 @@ dans les tests.
 - déposer ses fichiers d'échange au bon endroit,
 - garder trace de ce qui coince,
 - sauvegarder le contexte des tickets et la connaissance du projet,
-- clôturer proprement chaque demande.
+- clôturer proprement chaque demande — chaque clôture réglée : production
+  commitée, poussée quand un remote existe, branche synchronisée (règle
+  `cloture-session-developpement`). La charge s'arrête là : le quotidien
+  d'un développement, pas plus.
