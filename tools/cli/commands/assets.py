@@ -3,7 +3,7 @@
 Sous-commandes :
   asset list [<projet>] [--type T] [--json]
   asset info <nom> [--type T] [--json]
-  asset enable <projet> <nom>... [--type T] [--cascade] [--json]
+  asset enable <projet> <nom>... [--type T] [--cascade] [--review] [--json]
   asset disable <projet> <nom>... [--type T] [--cascade] [--force] [--json]
   asset generate <projet> [--type T] [--json]
   asset check [<projet>] [--type T] [--json]
@@ -11,10 +11,12 @@ Sous-commandes :
   asset servers [<projet>]
   asset refresh-rules <projet>
 
-`enable` demande en plus les données project-settings manquantes des
+`enable` demande en plus les données project-settings **manquantes** des
 fragments apportés par l'asset (saisie interactive obligatoire ; sans
 TTY, un requis manquant refuse l'activation avant tout changement d'état
-— l'automatisation pré-remplit project-settings.yaml).
+— l'automatisation pré-remplit project-settings.yaml). Les valeurs déjà
+renseignées sont signalées avec leur valeur, jamais demandées ;
+`--review` les repasse toutes (assistant complet).
 
 --type : rule | skill | module | context | all (défaut : all).
 """
@@ -42,7 +44,7 @@ NEEDS_NAME = {"info", "enable", "disable"}
 USAGE = {
     "list": f"{PROG} asset list [<projet>] [--type T]",
     "info": f"{PROG} asset info <nom> [--type T]",
-    "enable": f"{PROG} asset enable <projet> <nom>... [--type T] [--cascade]",
+    "enable": f"{PROG} asset enable <projet> <nom>... [--type T] [--cascade] [--review]",
     "disable": f"{PROG} asset disable <projet> <nom>... [--type T] [--cascade] [--force]",
     "generate": f"{PROG} asset generate <projet> [--type T]",
     "check": f"{PROG} asset check [<projet>] [--type T]",
@@ -77,6 +79,10 @@ def _split_flags(argv: list[str]) -> tuple[dict, list[str]]:
             flags["cascade"] = True
             i += 1
             continue
+        if arg == "--review":
+            flags["review"] = True
+            i += 1
+            continue
         if arg == "--force":
             flags["force"] = True
             i += 1
@@ -101,6 +107,8 @@ def _engine_argv(action: str, flags: dict, names: list[str],
         argv += ["--type", flags["type"]]
     if flags.get("cascade"):
         argv += ["--cascade"]
+    if flags.get("review"):
+        argv += ["--review"]
     if flags.get("force"):
         argv += ["--force"]
     if flags.get("json"):

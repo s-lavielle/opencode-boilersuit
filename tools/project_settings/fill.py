@@ -1,16 +1,23 @@
 """Renseignement des données `project-settings` apportées par les assets.
 
-À l'activation (`asset enable`), un **assistant complet** repasse toutes
-les valeurs des fragments apportés (et de leurs dépendances,
-`depends.settings`), une par une :
+À l'activation (`asset enable`), l'assistant ne demande que ce qui
+manque — ou ce qui mérite une décision :
 
-- une valeur qui existe déjà — y compris **désactivée** (commentée,
-  fragment inactif) — est proposée comme **valeur par défaut** ;
-- sinon, saisie libre (`Entrée` = laisser vide) ;
+- une valeur **déjà active** (renseignée) n'est jamais demandée : elle
+  est **signalée avec sa valeur**, conservée telle quelle ;
+- une valeur **désactivée** (commentée, marqueur daté) est demandée,
+  puisqu'il y a décision : `Entrée` la **réactive**, `m` la modifie,
+  `v` la laisse de côté (elle reste désactivée) ;
+- une valeur **absente** est demandée comme auparavant : saisie libre
+  (`Entrée` = laisser vide) ;
 - `a` = **abandonner** : le processus s'interrompt **sans rien modifier**
   — ni le contexte, ni l'activation ;
 - les valeurs **requises** sont obligatoires : gardées / saisies, ou
   abandon — jamais sautées.
+
+`--review` reprend l'ancien **assistant complet** : toutes les valeurs
+sont repassées, une par une, chaque valeur existante étant proposée
+comme **valeur antérieure** (`Entrée` = garder, `m` = modifier).
 
 Hors interaction (script, CI, `--json`), aucun assistant : les valeurs
 requises manquantes refusent l'activation **avant toute modification
@@ -23,7 +30,11 @@ reproposée à la réactivation. Voir `project_settings/edit.py`.
 
 Pourquoi l'obligation et l'abandon : un repli silencieux laissait
 activer un asset en contexte incomplet, exactement ce que la saisie
-devait empêcher (décisions des 2026-11-22 et 2026-11-23).
+devait empêcher (décisions des 2026-11-22 et 2026-11-23). Pourquoi ne
+plus demander les valeurs déjà actives : confirmer muettement une
+donnée connue n'apporte rien — une série d'`Entrée` sans information,
+qui masquait au passage la vraie décision (réactiver une valeur
+désactivée). La relecture complète reste derrière `--review`.
 """
 
 from __future__ import annotations
@@ -54,8 +65,9 @@ class Entry(NamedTuple):
 
 
 def _empty() -> dict:
-    return {"lines": [], "kept": [], "filled": [], "skipped": [], "manual": [],
-            "missing": [], "aborted": False}
+    return {"lines": [], "already": [], "restored": [], "kept": [],
+            "filled": [], "skipped": [], "manual": [], "missing": [],
+            "aborted": False}
 
 
 def field_description(contribution: dict, path: str) -> str:
@@ -230,26 +242,32 @@ def _split(text, context, entries):
 # ============================================================
 
 
-def fill_for_enable(snap, nodes, interactive: bool = True) -> dict:
+def fill_for_enable(snap, nodes, interactive: bool = True,
+                    review: bool = False) -> dict:
     """Étape de `asset enable` : assistant de saisie des valeurs.
 
-    Retourne `{"lines", "kept", "filled", "skipped", "manual", "missing",
-    "aborted"}` — `aborted` : l'utilisateur a abandonné, ou un requis
-    n'est pas saisissable ; l'appelant doit interrompre **sans rien
-    modifier**.
+    Retourne `{"lines", "already", "restored", "kept", "filled", "skipped",
+    "manual", "missing", "aborted"}` — `aborted` : l'utilisateur a
+    abandonné, ou un requis n'est pas saisissable ; l'appelant doit
+    interrompre **sans rien modifier**.
+
+    `review=True` repasse aussi les valeurs déjà actives (assistant
+    complet) ; par défaut, elles sont seulement signalées.
     """
     entries = review_entries(snap, nodes)
     if not entries:
         return _empty()
     return fill_settings(Path(snap.config_dir) / "project-settings.yaml",
-                        entries, interactive)
+                        entries, interactive, review)
 
 
-def fill_settings(settings_file, entries, interactive: bool = True) -> dict:
-    """Passe toutes les valeurs, une par une ; écrit en fin de parcours.
+def fill_settings(settings_file, entries, interactive: bool = True,
+                  review: bool = False) -> dict:
+    """Passe les valeurs à traiter, une par une ; écrit en fin de parcours.
 
     Le document n'est écrit **que** si le parcours se termine : un
-    abandon (ou un requis non saisissable) ne laisse aucune trace.
+    abandon (ou un requis non saisissable) ne laisse aucune trace —
+    les réactivations comprises.
     """
     summary = _empty()
     entries = list(entries)
@@ -271,13 +289,9 @@ def fill_settings(settings_file, entries, interactive: bool = True) -> dict:
     if not interactive:
         return _no_tty(summary, text, context, entries)
 
-    # Les valeurs désactivées redeviennent leurs valeurs : le parcours
-    # les propose comme défaut ; un abandon les laisse commentées.
     original = text
-    text, _ = _wake_values(text, entries)
-
     for entry, is_required in entries:
-        result = _review_entry(text, entry, is_required, summary)
+        result = _review_entry(text, entry, is_required, summary, review)
         if result is None:            # abandon ou requis non saisissable
             summary["aborted"] = True
             summary["lines"] = summary["lines"] + [INTERRUPTED]
@@ -303,38 +317,19 @@ def _no_tty(summary, text, context, entries):
     return summary
 
 
-def _wake_values(text, entries):
-    """Réveille les unités désactivées couvrant les valeurs du parcours.
-
-    Mécanique et non destructif : le parcours montre ces valeurs comme
-    défaut ; un abandon ne les touche pas (le texte n'est pas écrit).
-    """
-    woken: list[str] = []
-    for entry, _ in entries:
-        for node in find_nodes(text, entry.path):
-            if not node.dormant:
-                continue
-            outer = node
-            while outer.parent is not None and outer.parent.dormant:
-                outer = outer.parent
-            info = dormant_line(text.split("\n")[outer.num - 1])
-            if info is None or info[1] is None:
-                continue
-            text, count = restore(text, info[1], outer.num)
-            if count:
-                woken.append(info[1])
-    return text, sorted(set(woken))
-
-
-def _review_entry(text, entry, is_required, summary):
-    """Passe une valeur (une occurrence par élément de liste).
+def _review_entry(text, entry, is_required, summary, review=False):
+    """Traite une valeur selon son état : signalée, réactivée ou demandée.
 
     Retourne le texte mis à jour, ou None pour un abandon / un requis
     non saisissable.
     """
     if not entry.scalar:
-        if any(n.children or n.value for n in find_nodes(text, entry.path)):
-            return text  # déjà là : rien à saisir, rien à signaler
+        found = find_nodes(text, entry.path)
+        if any(n.children or n.value for n in found):
+            label = ("liste ou objet — désactivée"
+                     if any(n.dormant for n in found) else "liste ou objet")
+            summary["already"].append((entry.path, "", label))
+            return text
         summary["manual"].append(entry.path)
         return _unfillable(text, entry, is_required, summary, "liste ou objet")
 
@@ -345,22 +340,30 @@ def _review_entry(text, entry, is_required, summary):
                            "clé absente ou aucun élément")
 
     for node in nodes:
-        default = ""
-        if node.value is not None:
-            try:
-                default = _parse_scalar(node.value, node.num)
-            except YamlError:
-                default = node.value
-        default = "" if default is None else str(default)
-        answer = _ask_value(entry, is_required, _item_of(node), default)
+        default = _node_value(node)
+        item = _item_of(node)
+        if node.dormant:
+            answer = _ask_value(entry, is_required, item, default,
+                                dormant_date=_dormant_date(text, node))
+        elif default and not review:
+            # Déjà active : signalée avec sa valeur, jamais demandée.
+            summary["already"].append((entry.path, item, default))
+            continue
+        else:
+            answer = _ask_value(entry, is_required, item, default)
         if answer is None:            # abandon
             return None
         if answer is CLEAR:
-            text, _ok = set_scalar(text, entry.path, "")
+            if not node.dormant:      # laisser de côté : elle reste en sommeil
+                text, _ok = set_scalar(text, entry.path, "")
             summary["skipped"].append(entry.path)
             continue
         if answer == "":
-            if default:
+            if node.dormant:
+                # Décision : la valeur revient, marqueur effacé.
+                text, _count = restore(text, entry.path, node.num)
+                summary["restored"].append((entry.path, item, default))
+            elif default:
                 summary["kept"].append(entry.path)
             else:
                 summary["skipped"].append(entry.path)
@@ -368,6 +371,24 @@ def _review_entry(text, entry, is_required, summary):
         text, ok = set_scalar(text, entry.path, answer)
         summary["filled" if ok else "manual"].append(entry.path)
     return text
+
+
+def _node_value(node) -> str:
+    """Valeur du nœud en clair (sommeil compris : le contenu capturé
+    est celui de la ligne d'origine), "" si absente."""
+    if node.value is None:
+        return ""
+    try:
+        value = _parse_scalar(node.value, node.num)
+    except YamlError:
+        value = node.value
+    return "" if value is None else str(value)
+
+
+def _dormant_date(text, node) -> str:
+    """Date du marqueur de sommeil de la ligne du nœud, "" si absente."""
+    info = dormant_line(text.split("\n")[node.num - 1])
+    return info[0] if info else ""
 
 
 def _unfillable(text, entry, is_required, summary, cause):
@@ -380,13 +401,14 @@ def _unfillable(text, entry, is_required, summary, cause):
     return text
 
 
-def _ask_value(entry, is_required, item, default):
+def _ask_value(entry, is_required, item, default, dormant_date=None):
     """Saisie d'une valeur — None = abandon de l'activation.
 
-    Grammaire de touches (2026-11-23) : `Entrée` garde la valeur
-    antérieure, `m` demande une nouvelle valeur (sous-saisie, vide =
-    annuler), `v` met à vide (non requis seulement), `a` abandonne
-    l'activation (aucune modification).
+    Grammaire de touches (2026-11-23, révisée 2026-12-11) : `Entrée`
+    garde la valeur antérieure — ou **réactive** une valeur désactivée
+    —, `m` demande une nouvelle valeur (sous-saisie, vide = annuler),
+    `v` met à vide ou laisse de côté (non requis seulement),
+    `a` abandonne l'activation (aucune modification).
     """
     label = "requis" if is_required else (
         "recommandé" if entry.recommended else "optionnel")
@@ -397,14 +419,20 @@ def _ask_value(entry, is_required, item, default):
     if entry.description:
         head += f" — {entry.description}"
     while True:
-        if default:
+        if dormant_date is not None:
+            mark = f"valeur désactivée {dormant_date}"
+            subject = f"{mark} [« {default} »]" if default else mark
+            actions = ["Entrée = réactiver",
+                       "m = modifier" if default else "m = saisir"]
+        elif default:
             subject = f"valeur antérieure [« {default} »]"
             actions = ["Entrée = garder", "m = modifier"]
         else:
             subject = "valeur"
             actions = ["m = saisir"]
         if not is_required:
-            actions.append("v = vide")
+            actions.append("v = laisser de côté" if dormant_date is not None
+                           else "v = vide")
         actions.append("a = abandonner l'activation")
         answer = ask(f"{head}\n  {subject} ({', '.join(actions)}) : ")
         if answer is None:            # EOF : interruption, jamais silencieuse
@@ -421,12 +449,12 @@ def _ask_value(entry, is_required, item, default):
             return new.strip()
         if answer.lower() == "v":
             if not is_required:
-                return CLEAR          # effacer la valeur (y compris antérieure)
+                return CLEAR          # vide, ou laisser de côté (sommeil)
             head += " — valeur obligatoire"
             continue
         if answer == "":
-            if default or not is_required:
-                return ""             # garder, ou laisser vide
+            if dormant_date is not None or default or not is_required:
+                return ""             # réactiver, garder, ou laisser vide
             head += " — valeur obligatoire"
             continue
         head += " — touches : Entrée, m, " + ("" if is_required else "v, ") + "a"
@@ -445,9 +473,13 @@ def _item_of(node) -> str:
 
 
 def _summary_lines(summary: dict, entries) -> list[str]:
-    """Récapitulatif : confirmées / renseignées / laissées / manuelles."""
+    """Récapitulatif : signalées / réactivées / confirmées / saisies."""
     required_paths = {entry.path for entry, req in entries if req}
     lines = []
+    _append_values(lines, "settings du projet : déjà renseignées, conservées — ",
+                   summary["already"])
+    _append_values(lines, "settings du projet : valeurs réactivées — ",
+                   summary["restored"])
     _append(lines, "settings du projet : valeurs confirmées — ", summary["kept"])
     _append(lines, "settings du projet : renseigné — ", summary["filled"])
     _append(lines, "settings du projet : laissé vide — ", summary["skipped"])
@@ -465,6 +497,24 @@ def _summary_lines(summary: dict, entries) -> list[str]:
 def _append(lines: list[str], prefix: str, paths: list[str]) -> None:
     if paths:
         lines.append(prefix + ", ".join(dict.fromkeys(paths)))
+
+
+def _append_values(lines: list[str], prefix: str,
+                   triples: list[tuple[str, str, str]]) -> None:
+    """Rend `(chemin, élément, valeur)` : « chemin = « valeur » ».
+
+    Une valeur non scalaire est rendue entre parenthèses :
+    `people (liste ou objet)`.
+    """
+    rendered = []
+    for path, item, value in triples:
+        label = f"{path} (élément « {item} »)" if item else path
+        if value.startswith("liste ou objet"):
+            rendered.append(f"{label} ({value})")
+        else:
+            rendered.append(f"{label} = « {value} »")
+    if rendered:
+        lines.append(prefix + ", ".join(dict.fromkeys(rendered)))
 
 
 # ============================================================
