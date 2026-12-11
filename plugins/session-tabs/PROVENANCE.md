@@ -4,7 +4,9 @@ Copie vendorisée du plugin autonome
 [`s-lavielle/opencode-session-tabs`](https://github.com/s-lavielle/opencode-session-tabs).
 
 - **Source** : `https://github.com/s-lavielle/opencode-session-tabs`
-- **Commit repris** : `dc4a6473b1c08cb16901b8f6607103e9aff9d318` (2026-12-11)
+- **Commit repris** : `2bca23c34a5efc69dfd85bbd2d5afebdacaa163a` (2026-12-11)
+  — consolidation : ouverture confirmée par observation, refus des
+  sessions inconnues, file bornée (TTL 24 h, plafond 50).
 - **Licence** : MIT
 
 ## Politique de synchro
