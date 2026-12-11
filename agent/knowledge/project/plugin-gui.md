@@ -97,6 +97,36 @@ Points de vigilance :
   l'instance par `plugin_config.install` (les sources `gui-src/` et
   `node_modules` sont exclus de la copie, cf. `COPY_IGNORE`).
 
+## Le plugin `session-tabs` : ouvrir des onglets depuis une session
+
+- **Constat (validé en session, 2026-12-10)** : `ctx.tabs.*` (ouvrir,
+  focaliser, déplacer, fermer un onglet) n'existe que dans le processus
+  du client ; **aucune route serveur** ne commande l'ouverture d'un
+  onglet (`POST /api/session/{id}/view` est un accusé de lecture). Une
+  session créée par l'API (`POST /api/session`) existe côté serveur mais
+  ne s'ouvre pas seule dans le client — ni en Desktop, ni en UI web.
+- Partie serveur (`plugins/session-tabs/index.ts`) : file de demandes
+  (`request` / `pending` / `ack` + événement `changed`), dédupliquée par
+  session, persistée dans le storage du plugin.
+- Partie GUI (`plugins/session-tabs/gui-src/` →
+  `gui-experimental.cjs`) : relecture périodique de la file (~1 s), puis
+  `ctx.tabs.open({server, id}, {focus})` — idempotent, une session déjà
+  ouverte garde son onglet — et acquittement. La clé de serveur vient
+  d'une session déjà montée, en repli `sidecar`.
+- **Patron réutilisable** : la route RPC
+  `/api/rpc/<id-du-plugin>/<méthode>` (corps `{"input": …}`, réponse
+  `{"output": …}`) est atteignable depuis une session par `opencode api
+  post` — le même canal que le volet `profiles`
+  (`/api/rpc/profiles/activeProfile`). C'est la passerelle des actions
+  GUI demandées par un agent : côté serveur on décrit une intention,
+  côté GUI on la consomme.
+- **Chargement à chaud** : un plugin nouvellement installé (copie par
+  `plugin_config.install` + région `plugins` régénérée) est chargé sans
+  redémarrage d'instance — son bundle GUI étant servi
+  (`GET /api/plugin/gui?id=`) et consommé par le client en quelques
+  secondes. Constaté en ajoutant `session-tabs` à une instance en
+  fonctionnement.
+
 ## Limites connues
 
 - Le relevé périodique du pont web (5 s) remplace l'événement poussé du

@@ -118,7 +118,25 @@ rouvrir une autre : la restauration doit rester sans ambiguïté.
 Pour savoir où en est le travail (verrou, fenêtre, worktrees) sans rien
 modifier : skill `consulter-etat`.
 
-### 5. Les fenêtres de travail
+### 5. Déléguer à d'autres sessions
+
+Une session n'est pas seule : le travail parallèle et les changements de
+sujet vont dans de **vraies sessions indépendantes** — chacune son onglet,
+son historique, son contexte — jamais dans des sous-agents, jamais dans
+une session courante alourdie de contexte.
+
+- **Répartir des missions** (skill `repartir-missions`) — le découpage se
+  valide avec vous : une session par mission, ouvertes dans leurs onglets.
+  La session principale interroge les autres au besoin, sans compte rendu
+  formalisé ; quand l'une d'elles vous pose une question, vous lui
+  répondez dans son onglet, sans bloquer les autres.
+- **Passer le relais** (skill `deleguer-session`) — une nouvelle demande
+  s'écarte du sujet en cours : l'agent propose de la traiter dans une
+  session dédiée, lui transmet les éléments utiles, puis clôt la session
+  courante. La nouvelle session est autonome : aucune information ne
+  revient en arrière.
+
+### 6. Les fenêtres de travail
 
 Pour visualiser le travail dans l'IDE ou le tester dans le navigateur, le
 contenu du worktree est **rapatrié dans la branche de travail**, sous
@@ -129,7 +147,7 @@ commités, restauration de la branche de travail, libération du verrou.
 Gestes associés : skills `ouvrir-fenetre` / `liberer-fenetre`. Détails du
 modèle : [lots-et-fenetres.md](lots-et-fenetres.md).
 
-### 6. Fin de session
+### 7. Fin de session
 
 Quand la demande est traitée ou refusée et le rapport de vérification
 donné, la session se clôt (skill `fin-session`) :

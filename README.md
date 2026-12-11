@@ -171,6 +171,7 @@ Arborescence du dépôt :
 ├── entreprise/        couche entreprise (règles et skills transverses)
 ├── modules/           catalogue des modules activables par projet
 ├── rules/             catalogue des règles activables par projet
+├── plugins/           plugins cœur, installés sur toute instance
 ├── Dockerfile
 ├── .gitignore
 ├── README.md
@@ -182,6 +183,16 @@ Arborescence du dépôt :
 ├── tools/
 └── skills/            catalogue des skills activables par projet
 ```
+
+Les **plugins cœur** de `plugins/` s'installent sur toute instance
+(`plugin_config.install`, sans activation), puis s'inscrivent dans le
+tableau `plugins` du `opencode.jsonc` à la génération :
+
+- `profiles` — profils de session (volet « Session » dans le client) ;
+- `ticket-question` — question d'ouverture « ticket » et renommage de
+  session ;
+- `session-tabs` — ouverture d'onglets de sessions à la demande d'une
+  session (pont RPC vers `ctx.tabs.open`, côté client).
 
 Le répertoire `opencode-home` contient les données locales générées par les instances OpenCode.
 
@@ -852,9 +863,10 @@ installé sur toute instance, sans activation) :
 `profile generate` — et la synchronisation (`sync`, `start`,
 `restart`) — fait deux choses :
 
-1. copie `plugins/profiles/` vers `<config-dir>/plugins/profiles/` (copie
-   propre) et l'inscrit dans le tableau `plugins` du `opencode.jsonc`
-   (région générée, avec les plugins de modules) ;
+1. copie les **plugins cœur** de `plugins/` vers `<config-dir>/plugins/`
+   (copie propre de chacun, `profiles` compris) et les inscrit dans le
+   tableau `plugins` du `opencode.jsonc` (région générée, avec les
+   plugins de modules) ;
 2. précalcule `<config-dir>/plugins/profiles/data.json` : descriptions,
    fermetures de dépendances, assets « en attente », table des serveurs
    MCP par module (base du masquage), disponibilité des profils —
