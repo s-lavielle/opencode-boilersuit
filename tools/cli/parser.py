@@ -23,7 +23,7 @@ KNOWN_COMMANDS = {
     "start", "stop", "restart", "status", "diagnose", "sync", "forget",
     "list", "validate-settings", "validate-context", "hostcheck", "worktree",
     "pair", "build", "asset", "profile", "capability", "outillage", "runtime",
-    "open-url", "alias", "git-push", "metrics",
+    "open-url", "alias", "git-push", "metrics", "opencode",
 }
 
 # Ces commandes gèrent elles-mêmes leurs arguments (pas de <projet> obligatoire).
@@ -50,6 +50,10 @@ Commandes:
   list              Liste tous les projets gérés et leur statut
   diagnose          Diagnostique Docker, jeton GitLab et MCP
   pair              Génère un lien d'appairage pour connecter un client (Desktop, app)
+  opencode          Relaie une commande de la CLI OpenCode dans le conteneur
+                    du projet (opencode <projet> <args…>) — ex. :
+                    opencode <projet> api get /api/plugin. La CLI vit dans le
+                    conteneur : depuis l'hôte, c'est la voie d'accès.
   open-url          Ouvre une URL dans le navigateur par défaut (relais hôte
                     si la commande tourne dans un conteneur)
   sync              Synchronise la configuration commune et les assets actifs
@@ -230,6 +234,10 @@ def main(argv: list[str] | None = None) -> int:
             from cli.commands.lifecycle import cmd_pair
 
             return cmd_pair(project_dir, rest[1:])
+        if command == "opencode":
+            from cli.commands.opencode import cmd_opencode
+
+            return cmd_opencode(project_dir, rest[1:])
         if command == "open-url":
             from cli.commands.web import cmd_open_url
 
