@@ -108,5 +108,7 @@ des fragments** activables, comme les autres assets
 
 - Équiper le projet (fragments activables) : [assets.md](assets.md).
 - Le déroulé de session : [session-de-travail.md](session-de-travail.md).
+- Limiter les modèles IA du projet : [projets.md](projets.md) § Limiter
+  les modèles IA d'un projet.
 - Schéma, fragments, codes de sortie : [README.md](../../README.md) §
   Contexte projet (« settings du projet »).

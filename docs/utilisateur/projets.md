@@ -3,6 +3,8 @@
 > Public : **utilisateurs** d'opencode-boilersuit — ceux qui pilotent des
 > projets et des sessions de travail. Vocabulaire partagé :
 > [../concepts.md](../concepts.md). Première rédaction : 2026-12-03.
+> Mise à jour : 2026-12-11 — section « Limiter les modèles IA d'un
+> projet ».
 
 ## En bref
 
@@ -105,6 +107,23 @@ Règles de résolution :
 - un alias inconnu ne devine pas : l'erreur liste les alias enregistrés ;
 - le registre (`opencode-home/aliases.yaml`, local) est réécrit
   intégralement : un commentaire ajouté à la main n'y survit pas.
+
+### Limiter les modèles IA d'un projet
+
+Pour un projet sensible, certains modèles peuvent être déconseillés ou
+proscrits — sans disparaître pour autant des autres projets.
+
+- La configuration OpenCode est **propre au projet** : un modèle peut y
+  être retiré de la liste de sélection, ou un fournisseur entier y être
+  bloqué. Le détail est dans la documentation OpenCode :
+  [Modèles](https://opencode.ai/docs/models),
+  [Config](https://opencode.ai/docs/config),
+  [Policies](https://opencode.ai/docs/policies).
+- Cette configuration **oriente** le travail du projet : elle n'empêche
+  pas de la rééditer. Un refus qui doit résister se pose dans la
+  configuration managée ou Console (hors du projet).
+- La déclaration dans les settings du projet n'existe pas encore :
+  c'est une piste d'évolution.
 
 ## Pour aller plus loin
 
