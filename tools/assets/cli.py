@@ -3,14 +3,17 @@
 Usage (moteur — la couche `cli/commands/assets.py` traduit <projet>) :
   asset_config.py <action> --modules-dir M [--rules-dir R]...
       [--skills-dir S]... [--settings-dir C]... [--config-dir C]
-      [--type rule|skill|module|settings|all] [--cascade] [--json] [noms...]
+      [--type rule|skill|module|settings|all] [--cascade] [--review] [--json]
+      [noms...]
 
 Actions :
   list           état des assets (tableau, une colonne TYPE)
   info <nom>     détail d'un asset (résolution de nom si --type all)
   enable <nom>…  active (--cascade : + dépendances) et demande les
-                 données project-settings manquantes des fragments
-                 apportés (x-required / x-recommended) ; sans interaction,
+                 données project-settings **manquantes** des fragments
+                 apportés (x-required / x-recommended) — les valeurs déjà
+                 renseignées sont signalées, jamais demandées ; --review
+                 les repasse toutes (assistant complet) ; sans interaction,
                  un requis manquant refuse l'activation avant tout
                  changement d'état
   disable <nom>… désactive (--cascade : + dépendants)
@@ -425,8 +428,9 @@ def _substitutions(snap, nodes, can_ask: bool) -> tuple[list, list[str]]:
 def _toggle(args, snap, enable: bool) -> dict:
     kinds = select(args.type)
     nodes = _resolve_requests(args, snap, kinds, allow_capabilities=enable)
-    fill = {"lines": [], "kept": [], "filled": [], "skipped": [], "manual": [],
-            "missing": [], "aborted": False}
+    fill = {"lines": [], "already": [], "restored": [], "kept": [],
+            "filled": [], "skipped": [], "manual": [], "missing": [],
+            "aborted": False}
     sub_lines: list[str] = []
     substitutions: list = []
     if enable and snap.config_dir is not None:
@@ -454,7 +458,8 @@ def _toggle(args, snap, enable: bool) -> dict:
                 + ", ".join(pending["required"])
                 + " — les renseigner dans project-settings.yaml avant "
                   "l'activation, ou lancer dans un terminal interactif")
-        fill = fill_for_enable(snap, nodes, interactive=can_ask)
+        fill = fill_for_enable(snap, nodes, interactive=can_ask,
+                               review=getattr(args, "review", False))
         if fill["aborted"]:
             raise SystemExit("activation interrompue — "
                              + " ; ".join(fill["lines"]))
@@ -609,6 +614,9 @@ def main(argv=None) -> int:
     ap.add_argument("--cascade", action="store_true")
     ap.add_argument("--force", action="store_true",
                     help="disable : y compris un module de socle")
+    ap.add_argument("--review", action="store_true",
+                    help="enable : repasser toutes les valeurs des fragments "
+                         "apportés, y compris les déjà renseignées")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("names", nargs="*")
     args = ap.parse_intermixed_args(argv)

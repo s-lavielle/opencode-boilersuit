@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Tests de l'assistant de saisie du contexte à l'activation (fill).
 
-Pourquoi ces tests : la fonctionnalité protège le contrat « repasser
-toutes les valeurs, obligatoirement » — ils vérifient que chaque valeur
-des fragments apportés est proposée (existante = défaut), qu'un requis
-ne peut être sauté (rempli ou **abandon**), qu'un abandon interrompt
-**sans rien modifier** (ni contexte, ni activation — décision
-2026-11-23), et que les valeurs désactivées sont reproposées puis
-conservées en cas d'abandon.
+Pourquoi ces tests : ils protègent le contrat « ne demander que ce qui
+manque ou ce qui mérite une décision » — une valeur **déjà active** est
+signalée avec sa valeur et **jamais demandée** (non-régression
+2026-12-11 : la confirmation muette d'une donnée connue, une série
+d'`Entrée` sans information), une valeur **désactivée** n'est
+réactivée que sur décision explicite (non-régression : le réveil
+silencieux de fin de parcours), un requis ne peut être sauté (rempli ou
+**abandon**), et un abandon interrompt **sans rien modifier** (ni
+contexte, ni activation — décision 2026-11-23). `--review` reprend
+l'ancien repassage complet.
 
 Lancement :
     python3 -m unittest discover -s tools -p 'test_*.py'
@@ -98,14 +101,15 @@ class FillTest(unittest.TestCase):
                              self.root / "skills", self.root / "rules",
                              self.root / "settings")
 
-    def fill(self, answers=(), interactive=True):
+    def fill(self, answers=(), interactive=True, review=False):
         ask = FakeAsk(answers)
         with mock.patch.object(fill_mod, "ask", ask):
             summary = fill_mod.fill_for_enable(
-                self.snap(), {("skill", "outil")}, interactive=interactive)
+                self.snap(), {("skill", "outil")}, interactive=interactive,
+                review=review)
         return summary, ask
 
-    def enable(self, name, *, tty, answers=(), action="enable"):
+    def enable(self, name, *, tty, answers=(), action="enable", review=False):
         """cmd_enable/disable avec TTY simulé et saisie jouée (jamais
         d'entrée réelle dans un test)."""
         ask = FakeAsk(answers)
@@ -115,7 +119,8 @@ class FillTest(unittest.TestCase):
                        else asset_cli.cmd_disable)
             return command(
                 argparse.Namespace(config_dir=str(self.config_dir), json=False,
-                                   cascade=False, names=[name], type="all"),
+                                   cascade=False, review=review,
+                                   names=[name], type="all"),
                 self.snap())
 
     def _filled_context(self, extra=""):
@@ -148,27 +153,64 @@ class FillTest(unittest.TestCase):
 
     # ------------------------------------------------- assistant interactif
 
-    def test_tout_est_repasse_meme_quand_c_est_rempli(self):
+    def test_valeurs_remplies_signalees_sans_prompt(self):
+        # Non-régression (2026-12-11) : une valeur déjà active n'est
+        # jamais demandée — elle est signalée avec sa valeur.
         self._filled_context(extra='  - name: "X"\n    gitlab_username: "x1"\n')
-        summary, ask = self.fill(answers=["", "", "", ""])
-        # 4 saisies (people, non scalaire, est signalé) : tout est confirmé.
-        self.assertEqual(len(ask.questions), 4)
-        self.assertEqual(len(summary["kept"]), 4)
-        self.assertEqual(summary["lines"], ["settings du projet : valeurs "
-                                            "confirmées — urls.local, "
-                                            "urls.staging, "
-                                            "people.gitlab_username, "
-                                            "people.name"])
+        summary, ask = self.fill(answers=[])
+        self.assertEqual(ask.questions, [])
+        self.assertEqual(summary["already"], [
+            ("urls.local", "", "http://ancien"),
+            ("urls.staging", "", "https://s"),
+            ("people", "", "liste ou objet"),
+            ("people.gitlab_username", "X", "x1"),
+            ("people.name", "X", "X"),
+        ])
+        self.assertEqual(summary["lines"], [
+            "settings du projet : déjà renseignées, conservées — "
+            "urls.local = « http://ancien », "
+            "urls.staging = « https://s », "
+            "people (liste ou objet), "
+            "people.gitlab_username (élément « X ») = « x1 », "
+            "people.name (élément « X ») = « X »"])
         self.assertEqual(self.settings_file.read_text(),
                          '# conservé\nurls:\n  local: "http://ancien"\n'
                          '  staging: "https://s"\npeople:\n'
                          '  - name: "X"\n    gitlab_username: "x1"\n')
 
-    def test_valeur_existante_proposee_comme_defaut(self):
+    def test_review_repasse_meme_les_valeurs_remplies(self):
+        # --review reprend l'ancien assistant complet : chaque valeur
+        # existante est proposée comme valeur antérieure. Seule
+        # exception, inchangée : une liste renseignée ne se saisit pas
+        # au prompt — elle est signalée.
+        self._filled_context(extra='  - name: "X"\n    gitlab_username: "x1"\n')
+        summary, ask = self.fill(answers=["", "", "", ""], review=True)
+        self.assertEqual(len(ask.questions), 4)
+        self.assertEqual(len(summary["kept"]), 4)
+        self.assertEqual(summary["lines"], [
+            "settings du projet : déjà renseignées, conservées — "
+            "people (liste ou objet)",
+            "settings du projet : valeurs confirmées — urls.local, "
+            "urls.staging, people.gitlab_username, people.name"])
+        self.assertEqual(self.settings_file.read_text(),
+                         '# conservé\nurls:\n  local: "http://ancien"\n'
+                         '  staging: "https://s"\npeople:\n'
+                         '  - name: "X"\n    gitlab_username: "x1"\n')
+
+    def test_valeur_existante_proposee_comme_defaut_en_review(self):
         self._filled_context()
-        summary, ask = self.fill(answers=["", "", ""])
-        self.assertIn("http://ancien", ask.questions[0])
+        summary, ask = self.fill(answers=["", "", ""], review=True)
+        self.assertIn("valeur antérieure [« http://ancien »]", ask.questions[0])
         self.assertEqual(summary["kept"][:2], ["urls.local", "urls.staging"])
+
+    def test_non_scalaire_rempli_signale(self):
+        # Une liste renseignée ne se saisit pas au prompt : signalée,
+        # jamais silencieuse, jamais demandée.
+        self._filled_context(extra='  - name: "X"\n')
+        summary, ask = self.fill(answers=[])
+        self.assertIn(("people", "", "liste ou objet"), summary["already"])
+        self.assertIn("people (liste ou objet)", summary["lines"][0])
+        self.assertEqual(ask.questions, [])
 
     def test_nouvelle_valeur_saisie(self):
         summary, _ = self.fill(answers=["m", "http://localhost", ""])
@@ -218,21 +260,26 @@ class FillTest(unittest.TestCase):
         self.assertIn("manuellement", "\n".join(summary["lines"]))
 
     def test_champ_de_liste_un_prompt_par_element(self):
+        # Valeur manquante dans chaque intervenant : un prompt par
+        # élément ; les valeurs renseignées sont signalées, pas demandées.
         self._filled_context(
-            extra='  - name: "X"\n    gitlab_username: "x1"\n'
-                  '  - name: "Y"\n    gitlab_username: "y1"\n')
-        summary, ask = self.fill(answers=["", "", "", "", "", ""])
+            extra='  - name: "X"\n    gitlab_username: ""\n'
+                  '  - name: "Y"\n    gitlab_username: ""\n')
+        summary, ask = self.fill(answers=["", ""])
         by_path = [q for q in ask.questions if "gitlab_username" in q]
         self.assertEqual(len(by_path), 2)
         self.assertIn("« X »", by_path[0])
         self.assertIn("« Y »", by_path[1])
-        self.assertEqual(len(summary["kept"]), 6)
+        self.assertEqual(summary["skipped"], ["people.gitlab_username",
+                                              "people.gitlab_username"])
+        self.assertIn(("people.name", "X", "X"), summary["already"])
+        self.assertIn(("people.name", "Y", "Y"), summary["already"])
 
     # ------------------------------------------------- grammaire des touches
 
     def test_grammaire_des_touches(self):
         self._filled_context()
-        summary, ask = self.fill(answers=["", "", ""])
+        summary, ask = self.fill(answers=["", "", ""], review=True)
         # Valeur antérieure, requise : garder / modifier / abandon.
         self.assertIn("valeur antérieure [« http://ancien »]", ask.questions[0])
         self.assertIn("Entrée = garder, m = modifier, "
@@ -243,7 +290,8 @@ class FillTest(unittest.TestCase):
 
     def test_m_modifie_la_valeur(self):
         self._filled_context()
-        summary, _ = self.fill(answers=["m", "http://nouveau", "", ""])
+        summary, _ = self.fill(answers=["m", "http://nouveau", "", ""],
+                               review=True)
         self.assertEqual(summary["filled"], ["urls.local"])
         self.assertIn('  local: "http://nouveau"',
                       self.settings_file.read_text())
@@ -252,13 +300,13 @@ class FillTest(unittest.TestCase):
         # `v` n'existe que sur les non requis : il efface réellement
         # l'ancienne valeur (elle redevient absente).
         self._filled_context()
-        summary, _ = self.fill(answers=["", "v"])
+        summary, _ = self.fill(answers=["", "v"], review=True)
         self.assertEqual(summary["skipped"][:1], ["urls.staging"])
         self.assertIn('  staging: ""', self.settings_file.read_text())
 
     def test_v_refuse_sur_requis(self):
         self._filled_context()
-        summary, ask = self.fill(answers=["v", "", ""])
+        summary, ask = self.fill(answers=["v", "", ""], review=True)
         self.assertIn("valeur obligatoire", ask.questions[1])
         self.assertEqual(summary["kept"][:1], ["urls.local"])
 
@@ -269,18 +317,49 @@ class FillTest(unittest.TestCase):
 
     # ------------------------------------------ valeurs désactivées
 
-    def test_valeur_desactivee_reproposee_comme_defaut(self):
+    def test_valeur_desactivee_reactivee_sur_entree(self):
+        # Non-régression (2026-12-11) : une valeur désactivée n'est
+        # réactivée que sur décision — le prompt le dit, `Entrée` la
+        # fait revenir. L'ancien réveil silencieux de fin de parcours a
+        # disparu.
         self._filled_context()
         text, _ = retire(self.settings_file.read_text(), "urls.local",
                          "2026-11-23")
         self.settings_file.write_text(text)
-        summary, ask = self.fill(answers=["", "", ""])
-        self.assertIn("http://ancien", ask.questions[0])
-        self.assertEqual(summary["kept"][0], "urls.local")
-        # Gardée : la valeur revient, marquage effacé, fichier écrit.
+        summary, ask = self.fill(answers=[""])
+        self.assertIn("valeur désactivée 2026-11-23 [« http://ancien »]",
+                      ask.questions[0])
+        self.assertIn("Entrée = réactiver", ask.questions[0])
+        self.assertEqual(summary["restored"],
+                         [("urls.local", "", "http://ancien")])
+        self.assertIn("valeurs réactivées", "\n".join(summary["lines"]))
+        # Réactivée : la valeur revient, marquage effacé, fichier écrit.
         text = self.settings_file.read_text()
         self.assertNotIn("[désactivée", text)
         self.assertIn('  local: "http://ancien"', text)
+
+    def test_valeur_desactivee_modifiee_par_m(self):
+        self._filled_context()
+        text, _ = retire(self.settings_file.read_text(), "urls.local",
+                         "2026-11-23")
+        self.settings_file.write_text(text)
+        summary, _ = self.fill(answers=["m", "http://nouveau"])
+        self.assertEqual(summary["filled"], ["urls.local"])
+        text = self.settings_file.read_text()
+        self.assertNotIn("[désactivée", text)
+        self.assertIn('  local: "http://nouveau"', text)
+
+    def test_valeur_desactivee_laissee_de_cote(self):
+        # `v` sur une valeur désactivée (non requise) : elle reste en
+        # sommeil, reproposée à la réactivation du fragment.
+        self._filled_context()
+        text, _ = retire(self.settings_file.read_text(), "urls.staging",
+                         "2026-11-23")
+        self.settings_file.write_text(text)
+        summary, ask = self.fill(answers=["v"])
+        self.assertIn("v = laisser de côté", ask.questions[0])
+        self.assertEqual(summary["skipped"], ["urls.staging"])
+        self.assertIn("[désactivée", self.settings_file.read_text())
 
     def test_abandon_laisse_valeurs_desactivees_intactes(self):
         self._filled_context()
