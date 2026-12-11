@@ -16,7 +16,7 @@ conversation simulée dans la session courante.
    mission, titre de chaque session). Ne rien créer sans son accord.
 
 2. **Contraintes par défaut des filles** :
-   - agent classique `build`, **sans `parentID`** ;
+   - agent classique `build` par défaut, **sans `parentID`** ;
    - `location` : le répertoire du projet courant ;
    - mission d'analyse ⇒ verrous `edit: deny` et `subagent: deny` + la
      consigne « lecture seule » ; mission de développement ⇒ pas de
@@ -25,6 +25,20 @@ conversation simulée dans la session courante.
      d'ouverture de profil) ;
    - consigne explicite : ne jamais utiliser de sous-agents ; consigne de
      ne modifier aucun fichier quand la mission est en lecture seule.
+
+   **Agent et modèle — facultatifs**, à ne préciser que si la mission le
+   mérite : sans ces champs, la fille hérite de l'agent `build` et du
+   modèle du projet, ce qui suffit le plus souvent.
+
+   - `"agent"` : un agent de l'instance (`opencode api get /api/agent`).
+     `explore` = exploration en lecture seule, `plan` = planification en
+     lecture seule, `build` = par défaut. Piège : `general` ne peut pas
+     poser de questions — à éviter dès que la fille devra solliciter
+     l'utilisateur ;
+   - `"model"` : `{"providerID": "…", "id": "…"}`, un modèle configuré
+     pour l'instance (providers du `opencode.jsonc`). L'API accepte un
+     modèle inconnu **sans le valider** : vérifier sa disponibilité
+     avant, l'échec ne survient qu'au premier tour.
 
 3. **Création d'une session** :
 

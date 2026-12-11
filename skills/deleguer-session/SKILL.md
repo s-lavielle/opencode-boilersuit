@@ -40,6 +40,14 @@ léger des deux côtés.
       }'
       ```
 
+      Les champs `agent` et `model` sont **facultatifs** : sans eux, la
+      session prend l'agent `build` et le modèle du projet — ce qui
+      suffit le plus souvent. `agent` choisit un agent de l'instance
+      (`opencode api get /api/agent` — attention, `general` ne peut pas
+      poser de questions), `model` un modèle configuré
+      (`{"providerID": "…", "id": "…"}`, à vérifier avant : l'API accepte
+      un modèle inconnu sans le valider).
+
    2. **Transmettre le contexte** en UN message de démarrage complet :
       la demande de l'utilisateur telle qu'elle a été formulée, plus les
       éléments utiles (décisions déjà prises, liens, contraintes,
