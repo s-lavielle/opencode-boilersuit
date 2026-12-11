@@ -124,9 +124,7 @@ def migrate_instance_settings(instance: Instance) -> None:
         target = instance.config_dir / "settings.yaml"
         if manifest.is_file():
             if not target.is_file():
-                manifest.rename(target)
-                info(f"Settings : manifeste migré ({LEGACY_MANIFEST} → "
-                     "settings.yaml), contenu conservé.")
+                _reset_legacy_manifest(instance.config_dir, manifest)
             else:
                 warn(f"Settings : état mixte — {manifest} et {target} "
                      "coexistent : tous les deux conservés, comparaison "
@@ -151,6 +149,35 @@ def migrate_instance_settings(instance: Instance) -> None:
         legacy_rule.unlink()
         info("Settings : copie de règle legacy retirée "
              "(rules/contexte-projet.md → rules/settings-projet.md).")
+
+
+def _reset_legacy_manifest(config_dir: Path, legacy: Path) -> None:
+    """Reset un ancien manifeste au socle — ses listes n'étaient pas des choix.
+
+    L'ancien défaut « sans manifeste : tous actifs » faisait écrire à
+    `asset enable|disable` la liste complète des actifs : ces entrées
+    reflétaient la mécanique, pas des choix délibérés — figer le contenu
+    reproduirait l'exigence de données hors cible (repository.github.url
+    sans module github). Seuls les retraits explicites (`disabled`) sont
+    conservés ; les entrées retirées sont listées dans le rapport, à
+    re-expliciter via `boilersuit asset enable <projet> <fragment>
+    --type settings`.
+    """
+    from assets.state import read_manifest as read_split
+    from project_settings.catalog import load_fragments
+    from project_settings.state import socle_names, write_manifest
+
+    enabled, disabled = read_split(config_dir, legacy.name) or ([], [])
+    socle = socle_names(load_fragments())
+    write_manifest(config_dir, sorted(socle), list(disabled))
+    legacy.unlink()
+    info(f"Settings : manifeste legacy reseté au socle "
+         f"({legacy.name} → settings.yaml).")
+    retraites = sorted(set(enabled) - socle)
+    if retraites:
+        info("  Entrées retirées du manifeste (à re-expliciter via "
+             "`asset enable --type settings` si besoin) : "
+             + ", ".join(retraites))
 
 
 def _settings_file(instance: Instance):
