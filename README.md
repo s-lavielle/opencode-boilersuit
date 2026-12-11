@@ -2044,12 +2044,16 @@ non validée** : signalée par un avertissement, jamais rejetée.
 
 ## Saisie des données à l'activation
 
-`boilersuit asset enable` complète les settings du projet par un **assistant
-complet** : toutes les valeurs des fragments apportés par l'asset et ses
-dépendances (`depends.settings`) sont repassées **une par une** :
+`boilersuit asset enable` complète les settings du projet : l'assistant
+demande ce qui **manque** — ou ce qui mérite une décision — et signale
+le reste :
 
-- une valeur qui existe déjà est **proposée comme valeur antérieure**
-  : `Entrée` = garder, `m` = modifier ; sinon, `m` = saisir ;
+- une valeur **déjà renseignée** n'est jamais demandée : elle est
+  **signalée avec sa valeur**, conservée telle quelle ;
+- une valeur **désactivée** (commentée, marqueur daté) est demandée,
+  puisqu'il y a décision : `Entrée` = **réactiver**, `m` = modifier,
+  `v` = laisser de côté (elle reste désactivée) ;
+- une valeur **absente** : `m` = saisir, `Entrée` = laisser vide ;
 - `v` = **vide** (recommandées et optionnelles seulement — sur un
   requis, la touche est refusée), `a` = **abandonner l'activation** :
   le processus s'interrompt **sans rien modifier** — ni le contexte, ni
@@ -2059,6 +2063,11 @@ dépendances (`depends.settings`) sont repassées **une par une** :
   sont sautables ;
 - une donnée non scalaire (liste, objet) ou sans clé correspondante ne
   se saisit pas au prompt : signalée pour un remplissage manuel.
+
+`--review` reprend l'ancien **assistant complet** : toutes les valeurs
+des fragments apportés par l'asset et ses dépendances (`depends.settings`)
+sont repassées **une par une**, chaque valeur existante étant proposée
+comme **valeur antérieure** (`Entrée` = garder, `m` = modifier).
 
 Les valeurs sont écrites en place (commentaires et forme du fichier
 préservés) ; l'état (`project-settings.status`) est régénéré et la copie
@@ -2085,7 +2094,8 @@ people:
 
 Invisible pour le parseur (aucune collision de schéma), réversible au
 caractère près. À la réactivation du fragment, la **valeur désactivée**
-redevient simplement la valeur proposée par défaut de l'assistant.
+est reproposée par l'assistant : `Entrée` la réactive — jamais rétablie
+silencieusement.
 
 ## Fichiers
 

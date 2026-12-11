@@ -47,11 +47,16 @@ absolue : **aucun secret** dans les settings.
 
 ### Saisir les valeurs
 
-- **À l'activation d'un asset** — un assistant repasse les valeurs une par
-  une : garder la valeur antérieure, la modifier, la mettre à vide
-  (recommandées et optionnelles seulement) ou abandonner sans rien
-  modifier. Les valeurs **requises** sont obligatoires ; les données
-  complexes (listes, objets) sont signalées pour un remplissage manuel.
+- **À l'activation d'un asset** — l'assistant demande ce qui manque ou
+  ce qui mérite une décision : les valeurs **déjà renseignées** sont
+  signalées avec leur valeur (jamais redemandées), les valeurs
+  **désactivées** demandent un choix (`Entrée` = réactiver, `m` =
+  modifier), les valeurs absentes se saisissent (`m`) ou se laissent
+  vides. Les valeurs **requises** sont obligatoires ; `v` = mettre à
+  vide ou laisser de côté (recommandées et optionnelles seulement) ;
+  `a` = abandonner sans rien modifier. Les données complexes (listes,
+  objets) sont signalées pour un remplissage manuel. `--review` repasse
+  toutes les valeurs, y compris les renseignées.
 - **À la main** — dans le YAML, avec autocomplétion et validation dans
   les IDE qui comprennent `yaml-language-server`.
 - **Fragment désactivé** — ses valeurs orphelines sont **commentées en

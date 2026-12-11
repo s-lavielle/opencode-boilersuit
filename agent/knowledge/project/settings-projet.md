@@ -143,17 +143,20 @@ qu'après coup (`validate-context`, fichier d'état) : on activait un
 asset dont les données de contexte manquaient sans que rien ne le dise
 au moment utile.
 
-**Mécanique.** `asset enable` lance un **assistant complet** : toutes les
-valeurs des fragments apportés et de leurs dépendances (fermeture
-`tools/deps`, `depends.settings`) sont repassées **une par une** —
-feuilles déclarées plus chemins `x-*` (l'exigence vient de là). Valeur
-existante (y compris désactivée) = **valeur antérieure** proposée
-(`Entrée` = garder, `m` = modifier), sinon `m` = saisir ; `v` = vide
-(non requis, efface une éventuelle ancienne valeur) ; `a` = **abandonner
+**Mécanique (révisé 2026-12-11).** `asset enable` demande ce qui
+**manque** — ou ce qui mérite une décision — parmi les valeurs des
+fragments apportés et de leurs dépendances (fermeture `tools/deps`,
+`depends.settings`) : feuilles déclarées plus chemins `x-*` (l'exigence
+vient de là). Valeur **déjà active** = signalée avec sa valeur, jamais
+demandée ; valeur **désactivée** = demandée (`Entrée` = **réactiver**,
+`m` = modifier, `v` = laisser de côté — elle reste en sommeil) ; valeur
+**absente** = `m` = saisir, `Entrée` = laisser vide ; `a` = **abandonner
 l'activation**, interruption totale **sans rien modifier** ; un requis
 n'est jamais vidé ni sauté (gardé, saisi, ou abandon). Toute autre
 frappe rappelle les touches. Par élément de liste, un prompt par
-occurrence avec son libellé. Chaîne :
+occurrence avec son libellé. `--review` reprend l'ancien assistant
+complet : toutes les valeurs repassées, l'existante proposée comme
+valeur antérieure (`Entrée` = garder). Chaîne :
 `tools/project_settings/fill.py` (assistant — `review_entries`,
 confrontation, récapitulatif), `common/prompt.py` (saisie `ask`,
 isatty), `project_settings/edit.py` (écriture ciblée, valeurs
@@ -161,6 +164,18 @@ désactivées). La confrontation utilise `check_paths` : « manquant » veut
 dire exactement `missing_required=` du fichier d'état. Après
 l'activation, l'état est régénéré et la copie `agent/settings/`
 resynchronisée par la couche CLI.
+
+**Révision (2026-12-11).** L'assistant complet (2026-11-21) repassait
+**toutes** les valeurs, y compris les renseignées : une donnée connue
+exigeait une confirmation muette (`Entrée`) — une série de touches sans
+information, dénoncée par les utilisateurs (« la valeur est déjà
+présente, pourquoi la demande-t-il ? »), et qui masquait la vraie
+décision : réactiver une valeur désactivée était un effet de bord
+invisible (le réveil de fin de parcours l'écrivait sans le dire).
+Désormais : les valeurs actives sont **signalées avec leur valeur**,
+seules les manquantes et les désactivées sont demandées (le prompt
+désactivée dit « Entrée = réactiver »), et la relecture complète reste
+derrière `--review`.
 
 **Replis — saisie obligatoire (2026-11-22, 2026-11-23).** Sans
 interaction possible (script, CI, `--json`, EOF), un **requis** manquant
