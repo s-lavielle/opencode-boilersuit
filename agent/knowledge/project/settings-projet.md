@@ -90,12 +90,20 @@ GitLab à un projet GitHub qui voulait suivre ses tickets). Chaque
 module de forge déclare son fragment de dépôt et les deux consomment
 `git-tags` — voir `project/modules-forge.md`.
 
-**État et dépendances.** `(socle ∪ enabled) − disabled` via le manifeste
-`settings.yaml` ; **sans manifeste, tous actifs** — la validation reste
-celle du schéma historique (migration sans surprise). Les dépendances
-suivent le moteur commun (`tools/deps/`) : **consommateur → fragment**
+**État et dépendances.** État **dérivé** :
+`(socle ∪ fermeture(assets actifs) ∪ enabled) − disabled` — la validation
+ne réclame que les données des outils réellement actifs. Le manifeste
+`settings.yaml` ne porte que les **écarts** (ajouts explicites hors
+fermeture, retraits explicites dans la fermeture ; socle listé pour
+lisibilité) et est généré systématiquement à l'ajout du projet, socle
+seul. **Sans manifeste, l'état suit les actifs** (piège « tous actifs »
+réglé le 2026-11-23 : refonte-stgs se voyait réclamer
+`repository.github.url` sans module github). Les dépendances suivent le
+moteur commun (`tools/deps/`) : **consommateur → fragment**
 (`depends.settings` dans `module.yaml`/`skill.yaml`/frontmatter) et
-**fragment → fragment** ; `enable --cascade` les tire.
+**fragment → fragment** ; elles sont **souples** : tirées par dérivation,
+jamais bloquantes, jamais cascadantes — un fragment peut être retiré
+avec un consommateur actif (dérogation portée par le manifeste).
 
 **Vigilance — « exploite » vs « exige ».** `depends.settings` active le
 fragment, donc ses chemins `x-required` deviennent exigés : ne déclarer
@@ -271,7 +279,12 @@ ticket bloqué à tort).
   `project-settings.*`) dans la config d'instance **et** les miroirs
   (`agent/context/project-*` → `agent/settings/` — `agent/context/`
   reste dédié aux contextes de session) ; l'ancien manifeste
-  `contexts.yaml` devient `settings.yaml`, **contenu conservé** ;
+  `contexts.yaml` devient `settings.yaml`, **reseté au socle** (ses
+  listes reflétaient l'ancien défaut « tous actifs », pas des choix
+  délibérés — les garder figées reproduiraient l'exigence de données
+  hors cible) : les retraits explicites sont conservés et les entrées
+  retirées listées dans le rapport, à re-expliciter via
+  `asset enable --type settings` ;
 - en **état mixte** (les deux générations présentes) : la copie
   régénérée (`.status`, `.example`, `.schema`) et le **squelette** sont
   retirés — squelette = valeurs vides ou identiques au gabarit
@@ -286,7 +299,7 @@ ticket bloqué à tort).
 - lit l'ancien nom en repli (`_settings_file`) : `validate-settings`
   avant migration ne dit jamais « absent ».
 
-Tests : `tools/tests/test_settings_migration.py` (9 tests).
+Tests : `tools/tests/test_settings_migration.py` (10 tests).
 
 ### Pièges à connaître
 

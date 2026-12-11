@@ -93,9 +93,10 @@ explicite (`--force`).
 Une désactivation explicite est stable : l'asset ne revient pas
 aux synchronisations suivantes. Les éléments présents dans le projet
 mais inconnus des catalogues (skills ou règles personnels) ne sont
-jamais modifiés. Spécificité des fragments de settings : sans choix
-enregistré, **tous sont actifs** — le contexte existant reste validé
-comme avant leur introduction.
+jamais modifiés. Spécificité des fragments de settings : leur activation
+**suit les outils actifs** — un fragment n'est validé que si un outil
+activé l'exploite, ou si le projet l'a demandé explicitement. Le
+settings n'exige donc jamais une donnée qu'aucun outil n'utilise.
 
 ## Dépendances
 
@@ -129,7 +130,11 @@ d'un profil est la fermeture de dépendances de ses assets.
   a besoin, le retrait retire tout ce qui s'appuie sur lui.
 
 Règle simple : sans `--cascade`, on ne casse rien et on ne tire rien ;
-avec, on aligne tout l'ensemble sur la demande.
+avec, on aligne tout l'ensemble sur la demande. Les fragments de settings
+font exception : leur lien vers l'outil qui les exploite est **souple** —
+l'activation les tire d'eux-mêmes, jamais bloquée par eux, et un fragment
+peut être **retiré même si un outil l'exploite encore** : c'est une
+dérogation, conservée jusqu'à ce qu'on la lève.
 
 ## Deux espaces de contenu
 
