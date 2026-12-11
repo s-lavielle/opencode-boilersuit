@@ -4,9 +4,11 @@ Copie vendorisée du plugin autonome
 [`s-lavielle/opencode-session-tabs`](https://github.com/s-lavielle/opencode-session-tabs).
 
 - **Source** : `https://github.com/s-lavielle/opencode-session-tabs`
-- **Commit repris** : `2bca23c34a5efc69dfd85bbd2d5afebdacaa163a` (2026-12-11)
-  — consolidation : ouverture confirmée par observation, refus des
-  sessions inconnues, file bornée (TTL 24 h, plafond 50).
+- **Commit repris** : `2d09838bd308b557130651bf62782b4d77fb4ade` (2026-12-11)
+  — version 0.2.0 « propre » : validation des sessions par le SDK
+  (`ctx.session.get`, refus `Session.NotFoundError`), polling unique et
+  documenté (pas de code spéculatif), forme de chargement vérifiée
+  (répertoire local, features `server`/`rpc`/`gui` complètes).
 - **Licence** : MIT
 
 ## Politique de synchro
