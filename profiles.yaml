@@ -128,6 +128,7 @@ profiles:
         - skill-distiller
       skills:
         - generer-profils
+        - audit-description-profile
       rules:
         - entretien-guides
         - style-doc
