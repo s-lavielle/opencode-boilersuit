@@ -75,14 +75,27 @@ Points de vigilance :
   (`git apply --check`) sur le nouveau tag ; le rebaser sur
   `packages/app/src/runtime/` s'il ne s'applique plus. L'API GUI est
   marquée *expérimentale* côté upstream.
-- **Suite upstream** : issue
-  [#69386](https://github.com/anomalyco/opencode/issues/69386) déposée le
-  2026-12-09 (« Plugin GUIs in the web UI »). **À faire dès qu'un
-  mainteneur y valide la direction** : rebaser le patch sur `dev`
-  (2.4.x) et ouvrir la PR — la forme du pont et l'approche CSP
-  (`'unsafe-eval'`) peuvent y être rediscutées, ne pas travailler la PR
-  avant ce retour. GitHub notifie l'auteur de l'issue à chaque
-  commentaire : le relais est automatique.
+- **Suite upstream** : notre issue
+  [#69386](https://github.com/anomalyco/opencode/issues/69386) (2026-12-09)
+  est clôturée en doublon de
+  [#60976](https://github.com/anomalyco/opencode/issues/60976) — la demande
+  canonique, ouverte depuis le 2026-10-31 et toujours suivie. Deux draft PR
+  la traitent déjà, **sans `'unsafe-eval'`** :
+  [#62608](https://github.com/anomalyco/opencode/pull/62608) (opt-in
+  `experimental.plugin_gui_web`, évaluation par import `blob:`) et
+  [#61950](https://github.com/anomalyco/opencode/pull/61950) (chargement par
+  défaut, module same-origin à jetons à usage unique, CSP inchangée).
+  Direction actée (2026-12-11) : opt-in admin + CSP plus étroite que
+  `'unsafe-eval'` — **ne pas ouvrir de PR maison**, notre volet CSP n'est
+  pas à porter upstream. Notre apport utile : notes d'implémentation sur
+  #60976 (auth cookie-first avec liens d'appairage — le jeton d'appairage
+  est refusé en Basic alors que le cookie authentifie ; polling 5 s faute
+  de flux push, à comparer avec `plugin.updated`) et retour de test des PR
+  sur notre stack (Docker auto-hébergé, liens d'appairage, Firefox) — elles
+  n'ont été testées que sur Chromium/Edge. GitHub notifie l'auteur de
+  l'issue à chaque commentaire : le relais est automatique. À la fusion
+  d'une des PR : abandonner le volet CSP du patch pour l'option retenue et
+  suivre la montée de version ci-dessus.
 
 ## Le volet « Session » du plugin `profiles`
 
