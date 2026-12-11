@@ -1490,6 +1490,19 @@ Les valeurs sont propagées vers les runners par `.env.d/<id>.env` (clés
 (`docker compose ps`), exécution (`docker exec -u`), affichages `status` /
 `diagnose` et message de mode dégradé suivent alors le service déclaré.
 
+Avant d'agir, `start` et `restart` signalent les **dépendances d'assets
+non satisfaites** de l'instance (skills, modules ou règles « en
+attente » — voir `asset check`) :
+
+```
+[WARN] 2 dépendances ne sont pas satisfaites : 2 assets en attente seront absents de l'instance.
+Que faire ? [c]ontinuer / [i]nterrompre / [d]étails
+```
+
+`détails` liste les assets concernés et ce qui leur manque, puis repose
+la question. Sans terminal interactif (script, CI, sous-agent),
+l'avertissement s'affiche et la commande continue.
+
 ---
 
 # Plusieurs projets simultanément
@@ -1574,6 +1587,9 @@ La commande redémarre le conteneur puis vérifie :
 * le serveur OpenCode ;
 * le MCP GitLab ;
 * la connexion MCP.
+
+Le même contrôle des dépendances d'assets non satisfaites que `start`
+s'applique avant le redémarrage (continuer / interrompre / détails).
 
 ---
 

@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 from typing import NoReturn
 
-from common.console import error, warn
+from common.console import error, info, warn
 from common.errors import CommandError, SilentExit
 from common.paths import PROG, RUNNER_SRC_DIR
 
@@ -195,6 +195,16 @@ def main(argv: list[str] | None = None) -> int:
             project_dir = resolve_project(project_arg)
         else:
             project_dir = None
+
+        # Pré-check de démarrage (start/restart uniquement) : signale les
+        # dépendances d'assets non satisfaites avant d'agir — continuer /
+        # interrompre / détails. Voir cli/precheck.py.
+        if command in ("start", "restart"):
+            from cli.precheck import confirm_dependencies
+
+            if not confirm_dependencies(project_dir):
+                info("Commande interrompue.")
+                return 1
 
         if command == "start":
             from cli.commands.lifecycle import cmd_start
