@@ -354,7 +354,7 @@ class PluginsTest(unittest.TestCase):
 id: plug
 description: Module avec plugin
 plugins:
-  - plugin/ticket-question
+  - plugin/plugin-exemple
 """
 
     def setUp(self):
@@ -363,10 +363,10 @@ plugins:
         root = Path(self.tmp.name)
         self.modules_dir = root / "modules"
         mod = self.modules_dir / "plug"
-        (mod / "plugin" / "ticket-question").mkdir(parents=True)
+        (mod / "plugin" / "plugin-exemple").mkdir(parents=True)
         (mod / "module.yaml").write_text(self.MODULE_PLUG)
         (mod / "mcp.jsonc").write_text('{"test": {"type": "local", "command": ["true"]}}')
-        (mod / "plugin" / "ticket-question" / "index.js").write_text("export default {}")
+        (mod / "plugin" / "plugin-exemple" / "index.js").write_text("export default {}")
         self.config_dir = root / "config"
         self.config_dir.mkdir()
         (self.config_dir / "opencode.jsonc").write_text(
@@ -382,14 +382,14 @@ plugins:
 
     def test_plugins_targets(self):
         mod = mc.load_modules(self.modules_dir)["plug"]
-        self.assertEqual(mc.plugins_targets(mod), ["./modules/plug/plugin/ticket-question"])
+        self.assertEqual(mc.plugins_targets(mod), ["./modules/plug/plugin/plugin-exemple"])
 
     def test_generate_insere_plugins(self):
         mod = mc.load_modules(self.modules_dir)
         mc.generate(self.config_dir, mod, ["plug"])
         text = (self.config_dir / "opencode.jsonc").read_text()
         self.assertIn('"plugins"', text)
-        self.assertIn("./modules/plug/plugin/ticket-question", text)
+        self.assertIn("./modules/plug/plugin/plugin-exemple", text)
         self.assertIn('"mcp"', text)
 
     def test_generate_sans_plugin(self):
@@ -399,7 +399,7 @@ plugins:
     def test_sync_rules_copie_plugin(self):
         mod = mc.load_modules(self.modules_dir)
         mc.sync_rules(self.config_dir, mod, ["plug"])
-        copied = self.config_dir / "modules" / "plug" / "plugin" / "ticket-question" / "index.js"
+        copied = self.config_dir / "modules" / "plug" / "plugin" / "plugin-exemple" / "index.js"
         self.assertTrue(copied.is_file())
 
     def test_sync_rules_retire_plugin_module_inactif(self):
@@ -414,7 +414,7 @@ plugins:
         mc.generate(self.config_dir, mod, ["plug"])
         text = (self.config_dir / "opencode.jsonc").read_text()
         self.assertEqual(text.count('"plugins"'), 1)
-        self.assertEqual(text.count("ticket-question"), 1)
+        self.assertEqual(text.count("plugin-exemple"), 1)
 
 
 class RegionBeginTest(unittest.TestCase):

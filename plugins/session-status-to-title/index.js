@@ -38,6 +38,17 @@
 // ticket) + renommage direct quand le numéro figure dans le premier prompt.
 // Les deux écrivent le titre souhaité dans `ctx.storage` et le ré-imposent si
 // l'auto-titre d'OpenCode venait l'écraser (événement `session.renamed`).
+//
+// MARQUEURS D'ÉTAT (règle `rules/titre-session.md`) : les préfixes « ▶ »
+// (travail en cours), « ? » (interaction attendue) et « ✓ » (plus de sujet
+// en cours) sont posés par CE plugin sur événements, jamais par la
+// discipline de l'agent :
+// - `▶` : premier outil de travail après un prompt ;
+// - `?`  : appel de l'outil `question`, retiré à sa réponse ;
+// - `✓` : invocation du skill `fin-session`.
+// Un nouveau sujet (prompt utilisateur après `✓`) retire le préfixe. Un
+// renommage manuel reste possible : il tient l'intitulé (le marqueur
+// courant est préservé) ou change d'état s'il porte un marqueur.
 import { existsSync, readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import path from "node:path"
@@ -50,7 +61,7 @@ const TICKET_NUM = /\bticket\b\D{0,6}(\d+)/i
 
 function log(...args) {
   try {
-    console.log("[ticket-question]", ...args)
+    console.log("[session-status-to-title]", ...args)
   } catch {}
 }
 
@@ -243,7 +254,7 @@ function ticketProvider(location) {
 }
 
 export default {
-  id: "ticket-question",
+  id: "session-status-to-title",
   async setup(ctx) {
     const alreadyAsked = async (sessionID) => {
       try {
@@ -283,6 +294,84 @@ export default {
         log("échec de renommage :", String(e))
       }
     }
+
+    // --- Marqueurs d'état (règle `rules/titre-session.md`) -------
+    //
+    // Moteur de marqueurs : les préfixes « ▶ », « ? », « ✓ » sont posés
+    // par le plugin sur événements (voir le bandeau d'en-tête). L'état
+    // par session vit dans `ctx.storage` ; le titre affiché est
+    // « <marqueur> <intitulé> », l'intitulé seul étant conservé en base.
+    // L'ancien compteur d'étapes « [n/m] » est retiré de la règle : il
+    // reste reconnu par STATUS_MARK pour normaliser les vieux titres.
+    const MARKERS = { working: "▶", waiting: "?", done: "✓" }
+    const MODE_OF_MARKER = { "▶": "working", "?": "waiting", "✓": "done" }
+
+    // Un préfixe d'état est un marqueur (espace optionnel — les formes
+    // compactes « ▶[1/5] … », « ✓terminé » sont des renommages
+    // volontaires, pas des auto-titres) ou un compteur hérité « [n/m] ».
+    const STATUS_MARK = /^\s*(?:[✓?▶]\s*|\[\d+\/\d+\]\s*)+/
+
+    const markState = async (sessionID) => {
+      try {
+        return (await ctx.storage.get("mark:" + sessionID)) || { mode: "idle", base: "" }
+      } catch {
+        return { mode: "idle", base: "" }
+      }
+    }
+    const saveMark = async (sessionID, st) => {
+      try {
+        await ctx.storage.set("mark:" + sessionID, st)
+      } catch {}
+    }
+    const baseOf = (title) => String(title || "").replace(STATUS_MARK, "").trim()
+    const markerOf = (title) => {
+      const m = String(title || "").match(/^\s*([✓?▶])/)
+      return m ? m[1] : ""
+    }
+
+    // Ré-écriture du titre à partir de l'état : « <marqueur> <intitulé> ».
+    const applyMark = async (sessionID) => {
+      const st = await markState(sessionID)
+      const marker = MARKERS[st.mode] || ""
+      const wanted = await desiredTitle(sessionID)
+      const base = st.base || baseOf(wanted)
+      const title = [marker, base].filter(Boolean).join(" ")
+      if (!title || title === wanted) return
+      await setDesiredTitle(sessionID, title)
+    }
+
+    // Transition d'état (idle / working / waiting / done).
+    const transition = async (sessionID, mode, opts) => {
+      const st = await markState(sessionID)
+      const o = opts || {}
+      await saveMark(sessionID, {
+        mode,
+        base: o.base !== undefined ? o.base : st.base,
+        resume: o.resume !== undefined ? o.resume : st.resume,
+      })
+      await applyMark(sessionID)
+    }
+
+    // Renommage volontaire par un outil (`session_rename`) : l'événement
+    // `session.renamed` qui suit n'est pas un auto-titre à combattre. Un
+    // renommage par outil marque le drapeau ; la garde le consomme.
+    const voluntaryAt = new Map()
+    const flagVoluntary = (sessionID) => {
+      voluntaryAt.set(sessionID, Date.now())
+    }
+    const takeVoluntary = (sessionID) => {
+      const t = voluntaryAt.get(sessionID)
+      if (!t) return false
+      voluntaryAt.delete(sessionID)
+      return Date.now() - t < 10000
+    }
+
+    // Classification des outils pour les marqueurs. `question` est une
+    // interaction attendue ; les outils de renommage ne sont pas du
+    // travail ; tout le reste (shell, fichiers, MCP, sous-agents…) l'est.
+    const isQuestionTool = (name) => /(^|\.)question$/.test(String(name || ""))
+    const isRenameTool = (name) =>
+      /(^|\.)session_rename$|set_session_title$/.test(String(name || ""))
 
     // Vérifie le périmètre du ticket et retourne son titre (règle
     // « Périmètre de session », config/rules/perimetre-projet.md) :
@@ -348,8 +437,14 @@ export default {
       }
       const title = check.title
       const short = title && title.length > 56 ? title.slice(0, 55) + "…" : title
-      await setDesiredTitle(
-        sessionID, "#" + iid + " — " + (short || PROVIDERS[key].fallbackTitle))
+      // Le titre du ticket devient l'intitulé ; le marqueur d'état
+      // courant est préservé (« ▶ #12 — … » en travail).
+      const st = await markState(sessionID)
+      await saveMark(sessionID, {
+        ...st,
+        base: "#" + iid + " — " + (short || PROVIDERS[key].fallbackTitle),
+      })
+      await applyMark(sessionID)
       return check
     }
 
@@ -400,47 +495,135 @@ export default {
       log("enregistrement de l'outil impossible :", String(e))
     }
 
-    // Préfixes d'état (règle `rules/titre-session.md`) : un renommage
-    // préfixé « ✓ » (fin de sujet), « ? » (interaction attendue) ou
-    // « ▶ » (travail en cours) — éventuellement suivi du compteur
-    // d'étapes « [n/m] », décorrélé du marqueur — est volontaire :
-    // l'agent marque l'état de la session, et non un auto-titre à
-    // combattre.
-    const STATUS_MARK = /^\s*(?:[✓?▶]\s+|\[\d+\/\d+\]\s+)+/
+    // --- Pose des marqueurs sur événements ----------------------
+    //
+    // `?` : l'outil `question` est une interaction attendue — posé à
+    // l'appel, retiré à la réponse (retour au marqueur précédent).
+    // `▶` : tout autre outil est un travail en cours.
+    try {
+      await ctx.tool.hook("execute.before", async (h) => {
+        const sid = h && h.sessionID
+        if (!sid) return
+        if (isQuestionTool(h.tool)) {
+          const st = await markState(sid)
+          if (st.mode === "waiting") return
+          await transition(sid, "waiting", { resume: st.mode })
+          return
+        }
+        if (isRenameTool(h.tool)) {
+          // `session_rename` (renommage agent) : volontaire. Le
+          // renommage par ticket passe par notre propre écriture de
+          // titre, déjà ignorée par la garde.
+          if (/(^|\.)session_rename$/.test(String(h.tool || ""))) flagVoluntary(sid)
+          return
+        }
+        const st = await markState(sid)
+        if (st.mode === "working") return
+        await transition(sid, "working")
+      })
+      await ctx.tool.hook("execute.after", async (h) => {
+        const sid = h && h.sessionID
+        if (!sid || !isQuestionTool(h.tool)) return
+        const st = await markState(sid)
+        if (st.mode !== "waiting") return
+        const back = st.resume === "waiting" || !st.resume ? "idle" : st.resume
+        await transition(sid, back, { resume: undefined })
+      })
+    } catch (e) {
+      log("hooks d'outils indisponibles :", String(e))
+    }
 
-    // Garde anti-écrasement : l'auto-titre d'OpenCode peut renommer la session
-    // après nous ; on ré-impose le titre souhaité une fois. Un renommage
-    // volontaire échappe à la garde : un titre « ✓ … » (fin de sujet),
-    // « ? … » (interaction attendue) ou « ▶ … » (travail en cours) —
-    // compteur « [n/m] » compris — marque un état de la session, et un titre
-    // posé après un tel marqueur change d'état ou ouvre un nouveau sujet —
-    // les deux sont adoptés comme titre souhaité, jamais ré-imposés. Limite :
-    // un auto-titre tardif après un marqueur serait donc adopté (l'auto-titre
-    // d'OpenCode ne se déclenche qu'en ouverture de session).
+    // `✓` : la clôture passe par le skill `fin-session` (règle
+    // `rules/titre-session.md`). Hors skill (« la session est terminée »),
+    // un renommage manuel « ✓ … » reste reconnu par la garde.
+    //
+    // Garde anti-écrasement : l'auto-titre d'OpenCode peut renommer la
+    // session après nous ; il est distingué d'un renommage volontaire :
+    // - un renommage par outil (`session_rename`) est volontaire : il tient
+    //   l'intitulé (marqueur courant préservé) ou change d'état s'il porte
+    //   un marqueur ;
+    // - un titre marqué (« ✓ », « ? », « ▶ », compteur hérité « [n/m] »),
+    //   même hors outil, est un renommage d'état : adopté ;
+    // - un titre nu sans renommage volontaire est un auto-titre : son texte
+    //   devient le nouvel intitulé, le marqueur courant est ré-imposé ;
+    // - sans marqueur courant ni titre souhaité, le titre est adopté.
     const ctrl = new AbortController()
     void (async () => {
       try {
         for await (const ev of ctx.event.subscribe({ signal: ctrl.signal })) {
-          if (String(ev && ev.type) !== "session.renamed") continue
+          const type = String(ev && ev.type)
           const data = (ev && ev.data) || {}
           const sid = data.sessionID || (ev.durable && ev.durable.aggregateID)
           if (!sid) continue
+
+          if (type === "session.skill.activated") {
+            if (/(^|\/)fin-session$/.test(String(data.name || ""))) {
+              log("fin-session invoquée (" + sid + ") : fin de sujet")
+              await transition(sid, "done")
+            }
+            continue
+          }
+          if (type !== "session.renamed") continue
+
           const wanted = await desiredTitle(sid)
-          if (!wanted) continue
           const title = String(data.title || "")
+          const voluntary = takeVoluntary(sid)
           if (title === wanted) continue
-          if (STATUS_MARK.test(title) || STATUS_MARK.test(wanted)) {
+          const st = await markState(sid)
+
+          if (voluntary) {
+            const mk = markerOf(title)
             log("renommage volontaire (" + sid + ") : « " + title + " »")
+            await saveMark(sid, {
+              mode: mk ? MODE_OF_MARKER[mk] : st.mode,
+              base: baseOf(title),
+            })
             await storeDesiredTitle(sid, title)
             continue
           }
-          log("auto-titre détecté (" + sid + ") : ré-imposition de « " + wanted + " »")
-          await setDesiredTitle(sid, wanted)
+          if (STATUS_MARK.test(title)) {
+            const mk = markerOf(title)
+            log("renommage d'état (" + sid + ") : « " + title + " »")
+            await saveMark(sid, {
+              mode: mk ? MODE_OF_MARKER[mk] : st.mode,
+              base: baseOf(title),
+            })
+            await storeDesiredTitle(sid, title)
+            continue
+          }
+
+          // Titre nu, non volontaire : auto-titre. Son texte devient le
+          // nouvel intitulé et le marqueur courant est préservé.
+          if (st.mode && MARKERS[st.mode]) {
+            const base = baseOf(title) || st.base
+            log("auto-titre (" + sid + ") : intitulé « " + base +
+              " », marqueur « " + MARKERS[st.mode] + " » préservé")
+            await saveMark(sid, { mode: st.mode, base })
+            await applyMark(sid)
+            continue
+          }
+          if (wanted) {
+            log("auto-titre détecté (" + sid + ") : ré-imposition de « " + wanted + " »")
+            await setDesiredTitle(sid, wanted)
+            continue
+          }
+          await storeDesiredTitle(sid, title)
         }
       } catch (e) {
         log("flux d'événements interrompu :", String(e))
       }
     })()
+
+    // Nouveau sujet : un prompt utilisateur qui suit « ✓ » retire le
+    // préfixe — action du plugin, pas un effet attendu de l'agent.
+    await ctx.session.hook("prompt", async (event) => {
+      const sid = event && event.sessionID
+      if (!sid) return
+      const st = await markState(sid)
+      if (st.mode !== "done") return
+      log("nouveau sujet (" + sid + ") : préfixe retiré")
+      await transition(sid, "idle", { base: "", resume: undefined })
+    })
 
     // --- Rappel d'ouverture (premier prompt) ----------------
 

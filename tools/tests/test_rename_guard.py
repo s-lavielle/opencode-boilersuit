@@ -55,6 +55,10 @@ LEGACY_TOKENS = (
     "contexts/",
     '("context",',
     '"context",',
+    # Renommage 2026-12-12 : le plugin `ticket-question` (question
+    # d'ouverture + titre) est devenu `session-status-to-title` (titre,
+    # marqueurs d'état, ouverture) — son périmètre avait débordé du nom.
+    "ticket-question",
 )
 
 # Fichiers qui manipulent légitimement les anciens noms : migration,
@@ -64,7 +68,7 @@ LEGACY_OK_FILES = (
     "tools/instance/settings.py",
     "tools/tests/test_settings_migration.py",
     "tools/tests/test_rename_guard.py",  # porte les jetons qu'il cherche
-    "plugins/ticket-question/index.js",
+    "plugins/session-status-to-title/index.js",
     "agent/knowledge/project/errata.md",
     "docs/concepts.md",
 )

@@ -37,7 +37,7 @@
 // encore choisi de profil, un message synthétique relance la règle
 // « Profils de session ». Une règle seule a été sautée en session
 // réelle (non-compliance du modèle) ; les rappels synthétiques
-// d'ouverture sont eux suivis (patron du plugin `ticket-question`).
+// d'ouverture sont eux suivis (patron du plugin `session-status-to-title`).
 //
 // Masquage : les serveurs MCP des modules absents du profil sont
 // retirés du catalogue Code Mode (bloc système et messages catalogue),
