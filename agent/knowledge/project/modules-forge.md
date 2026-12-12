@@ -2,7 +2,7 @@
 
 > Première rédaction : 2026-11-20 (création du module github).
 > Concerne `modules/gitlab/`, `modules/github/`, les fragments
-> `git-base`/`github-base`/`git-tags`, et le plugin `ticket-question`.
+> `git-base`/`github-base`/`git-tags`, et le plugin `session-status-to-title`.
 
 Les projets gérés sont hébergés sur une forge : GitLab ou GitHub. Les
 **modules de forge** (`modules/gitlab/`, `modules/github/`) donnent à la
@@ -52,9 +52,9 @@ vocabulaire adapté (ticket/issue, MR/PR).
 - **Jetons en fichiers hôtes** (`~/.config/opencode/<forge>-mcp.env`,
   `MCP_*_TOKEN`) : jamais versionnés, testés par `check.sh`.
 
-## Plugin `ticket-question` — multi-fournisseur (2026-11-20)
+## Plugin `session-status-to-title` — multi-fournisseur (2026-11-20)
 
-Le plugin `plugins/ticket-question/` est un **plugin cœur** (installé sur
+Le plugin `plugins/session-status-to-title/` est un **plugin cœur** (installé sur
 toute instance, comme `profiles`) et **multi-fournisseur** : il couvre
 GitLab et GitHub par adaptateurs (contexte `repository.gitlab` /
 `repository.github`, API, jetons, libellés), avec sélection déterministe

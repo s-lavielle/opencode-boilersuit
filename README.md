@@ -189,8 +189,10 @@ Les **plugins cœur** de `plugins/` s'installent sur toute instance
 tableau `plugins` du `opencode.jsonc` à la génération :
 
 - `profiles` — profils de session (volet « Session » dans le client) ;
-- `ticket-question` — question d'ouverture « ticket » et renommage de
-  session ;
+- `session-status-to-title` — titre de session : marqueurs d'état posés
+  sur événements, garde anti-écrasement, question d'ouverture « ticket »
+  et renommage d'après le ticket (anciennement `ticket-question`, renommé
+  le 2026-12-12) ;
 - `session-tabs` — ouverture d'onglets de sessions à la demande d'une
   session (pont RPC vers `ctx.tabs.open`, côté client).
 
@@ -900,7 +902,7 @@ remplace les entrées du précédent — les suppressions sont annoncées par
 OpenCode.
 
 La question d'ouverture est doublée d'un **rappel synthétique** injecté
-au premier prompt par le plugin (patron du plugin `ticket-question`) :
+au premier prompt par le plugin (patron du plugin `session-status-to-title`) :
 une règle seule a été sautée en session réelle, le rappel la fait
 appliquer. Une seule fois par session, et jamais si un profil a déjà
 été **choisi par l'utilisateur**.
