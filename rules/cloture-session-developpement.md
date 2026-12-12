@@ -6,7 +6,7 @@ default: true
 # Clôture de session de développement
 
 Une session de développement qui a produit du code ne se déclare pas
-terminée tant que sa production n'est pas **réglée** — trois conditions,
+terminée tant que sa production n'est pas **réglée** — quatre conditions,
 vérifiées avant de clore :
 
 - **Commit** — la production est commitée dans la branche travaillée
@@ -20,13 +20,20 @@ vérifiées avant de clore :
   du clone principal (fenêtre ouverte, ou travail direct) : ce checkout
   inclut le dernier commit de la session et, quand `origin` existe,
   n'est pas en retard sur `origin/<branche>`.
+- **Livraison** — le sort du lot est tranché **avec l'utilisateur**, qui
+  décide si et où le merger : merge explicite dans la branche de travail
+  (commit de merge, `workflow-git.md`), ou différé/abandonné sur sa
+  décision. La cible est nommée avec sa provenance (règle
+  `provenance-branches`). Jamais de clôture sur un lot oublié dans son
+  worktree.
 
 Point de contrôle, avant de déclarer la fin — et avant la checkmark
 (règle `titre-session`) : `git status --short` sans production de session ;
 commit présent sur la branche travaillée ; écart `HEAD` /
-`origin/<branche>` vérifié quand `origin` existe. Le résultat est annoncé,
-y compris ce qui n'a pas pu l'être (pas d'`origin`, canal de livraison
-indisponible).
+`origin/<branche>` vérifié quand `origin` existe ; sort du lot tranché et
+annoncé (mergé dans `<branche>`, ou différé/abandonné sur décision de
+l'utilisateur). Le résultat est annoncé, y compris ce qui n'a pas pu
+l'être (pas d'`origin`, canal de livraison indisponible).
 
 Le sort de la production est toujours tranché — réglée, ou refus explicite
 de l'utilisateur qui l'assume. Jamais de clôture sur un oubli.
@@ -35,6 +42,10 @@ de l'utilisateur qui l'assume. Jamais de clôture sur un oubli.
 
 Un travail non commité à la clôture est un diff fantôme : invisible à la
 reprise, perdu à la libération d'une fenêtre, absent de toute livraison —
-et le titre de session ment sur son statut. Le push rend le travail
-récupérable sans le worktree ; la synchronisation évite que la branche que
-l'humain regarde ne soit en retard sur ce que la session a produit.
+et le titre de session ment sur son statut. Un lot non mergé est une
+livraison fantôme : le travail existe mais n'atteint jamais la branche
+que l'humain regarde, et c'est un oubli de merge découvert trop tard ;
+demander « si et où merger » force la décision au moment où elle se pose.
+Le push rend le travail récupérable sans le worktree ; la synchronisation
+évite que la branche que l'humain regarde ne soit en retard sur ce que la
+session a produit.

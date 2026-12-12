@@ -12,7 +12,8 @@ parcours type de la session est intégralement **traité ou refusé** par
 l'utilisateur — plan (optionnel), implémentation, commit, merge —
 et le rapport de vérification a été donné. La production de la session y
 est **réglée** (règle `cloture-session-developpement`) : commitée — et
-poussée quand `origin` existe — ou refusée explicitement.
+poussée quand `origin` existe — le lot livré (mergé dans la branche de
+travail) ou son sort tranché avec l'utilisateur — ou refusée explicitement.
 
 Tous ces points étant vus, et soit effectués soit refusés, rien ne reste
 à faire : c'est le moment de clore.
@@ -27,11 +28,14 @@ ils sont **proposés** à l'utilisateur (étape 2), jamais supposés acquis.
 **Contrôle de complétude** d'abord (règle
 `cloture-session-developpement`) : `git status --short` ne montre aucune
 production de session, le commit est présent sur la branche travaillée,
-l'écart `HEAD` / `origin/<branche>` est vérifié quand `origin` existe. Ce
-qui traîne se **règle** d'abord — commit (découpage et contenu validés :
-règle `commits`), push (canal de livraison, branche explicite),
-synchronisation du checkout — ou reçoit un **refus explicite** de
-l'utilisateur, qui vaut décision.
+l'écart `HEAD` / `origin/<branche>` est vérifié quand `origin` existe, et
+le sort du lot est tranché avec l'utilisateur (mergé dans la branche de
+travail, ou différé/abandonné sur sa décision). Ce qui traîne se
+**règle** d'abord — commit (découpage et contenu validés : règle
+`commits`), push (canal de livraison, branche explicite), synchronisation
+du checkout, livraison du lot (si et où merger : décision de
+l'utilisateur) — ou reçoit un **refus explicite** de l'utilisateur, qui
+vaut décision.
 
 Puis poser la checkmark « ✓ » du titre — `opencode.session_rename`
 (marqueur, cas particuliers et retrait : règle `titre-session.md`).
