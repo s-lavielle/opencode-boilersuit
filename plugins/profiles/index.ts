@@ -675,6 +675,42 @@ export default Plugin.define({
           content: await activate(context.sessionID, String(input.name)),
         }),
       })
+      editor.add({
+        name: "panel_publish",
+        description:
+          "Publie une information de session dans le volet « Informations de session » " +
+          "(onglet latéral) : section + contenu, horodatés automatiquement. " +
+          "À utiliser au fil de l'eau, selon la règle info-session : jalon " +
+          "d'avancement, décision validée, blocage, vie des worktrees, ticket, " +
+          "friction, lien utile.",
+        input: {
+          type: "object",
+          properties: {
+            section: {
+              type: "string",
+              description: `section d'accueil, parmi : ${SECTIONS.join(", ")}`,
+            },
+            content: {
+              type: "string",
+              description: "information courte et fidèle (une phrase, ce qui est vrai)",
+            },
+          },
+          required: ["section", "content"],
+          additionalProperties: false,
+        },
+        execute: async (input: any, context: any) => {
+          const r = await publishInfo(
+            context.sessionID,
+            String(input.section),
+            String(input.content),
+          )
+          return {
+            content: r.ok
+              ? `Publié dans « ${input.section} » (${r.count} entrées).`
+              : `Refusé : ${r.error}`,
+          }
+        },
+      })
     })
   },
 })
