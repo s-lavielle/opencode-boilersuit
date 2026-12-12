@@ -53,8 +53,14 @@
 // avec le profil). Limite connue : les outils apportés par les plugins
 // de modules (ex. set_session_title) ne sont pas rattachés à leur
 // module.
+//
+// Informations de session : le volet « Informations » ne se limite pas
+// au profil — il rend un modèle structuré (sections fermées, `SECTIONS`
+// de rpc.ts), alimenté pendant la session par l'agent (`publish`, voie
+// RPC `/api/rpc/profiles/publish`). Le storage `info:<sid>` en est la
+// source de vérité : le volet relit, il ne devine rien.
 import { Plugin } from "@opencode/plugin"
-import { Profiles } from "./rpc"
+import { Profiles, SECTIONS } from "./rpc"
 import { execFile } from "node:child_process"
 import { readFile, readdir } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
@@ -463,6 +469,51 @@ export default Plugin.define({
       await activate(sessionID, name, false)
     }
 
+    // ---- informations de session publiées (volet « Informations »).
+    // Source de vérité : storage `info:<sid>` — entrées horodatées
+    // {section, content, time} en ordre de publication. Append-only et
+    // plafonnée : le volet est un journal, pas une base ; au-delà du
+    // plafond, les entrées les plus anciennes tombent plutôt que de
+    // grossir le storage. Une section inconnue est refusée : le rendu
+    // compte sur le vocabulaire fermé de `rpc.ts`.
+    const infoKey = (sid: string) => `info:${sid}`
+    const MAX_INFO_ENTRIES = 200
+    const MAX_INFO_CONTENT = 4000
+    type InfoEntry = { section: string; content: string; time: number }
+
+    async function infoEntries(sessionID: string): Promise<InfoEntry[]> {
+      const stored = await ctx.storage.get(infoKey(sessionID))
+      return Array.isArray(stored) ? (stored as InfoEntry[]) : []
+    }
+
+    async function publishInfo(
+      sessionID: string,
+      section: string,
+      content: string,
+    ): Promise<{ ok: boolean; count: number; error: string }> {
+      const count = (await infoEntries(sessionID)).length
+      if (!(SECTIONS as readonly string[]).includes(section)) {
+        return {
+          ok: false,
+          count,
+          error: `Section inconnue : ${section}. Sections : ${SECTIONS.join(", ")}`,
+        }
+      }
+      const text = content.trim().slice(0, MAX_INFO_CONTENT)
+      if (!text) return { ok: false, count, error: "Contenu vide" }
+      const entries = await infoEntries(sessionID)
+      entries.push({ section, content: text, time: Date.now() })
+      const capped = entries.slice(-MAX_INFO_ENTRIES)
+      await ctx.storage.set(infoKey(sessionID), capped)
+      // Le volet suit les publications ; jamais bloquant pour l'agent.
+      try {
+        await rpcReg?.events.emit("info.changed", { sessionID })
+      } catch {
+        /* jamais bloquant */
+      }
+      return { ok: true, count: capped.length, error: "" }
+    }
+
     // ---- pont RPC vers la partie GUI (volet latéral `gui-experimental`).
     // Seule source de vérité consultée par le volet : le profil actif
     // vit ici (map + storage), pas dans l'historique de session.
@@ -478,6 +529,23 @@ export default Plugin.define({
             profile: name ?? "",
             description: profile?.description ?? "",
             chosen: !!(await ctx.storage.get(chosenKey(sid))),
+          }
+        },
+        publish: async (input: any) =>
+          publishInfo(
+            String(input.sessionID),
+            String(input.section),
+            String(input.content),
+          ),
+        info: async (input: any) => {
+          const sid = String(input.sessionID)
+          const name = await activeProfile(sid)
+          const profile = name ? (await loadData()).profiles[name] : undefined
+          return {
+            profile: name ?? "",
+            profile_description: profile?.description ?? "",
+            chosen: !!(await ctx.storage.get(chosenKey(sid))),
+            entries: await infoEntries(sid),
           }
         },
       })
