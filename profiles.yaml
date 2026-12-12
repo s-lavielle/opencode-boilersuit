@@ -113,8 +113,8 @@ profiles:
         - github
       rules:
         - perimetre-projet
-  gestion-skills:
-    description: "Gestion des skills : création, distillation et entretien des skills boilersuit."
+  gestion-agent:
+    description: "Gestion des assets agent : création, distillation et entretien des règles, skills, modules et profils boilersuit."
     hide_tools:
       - generate_image
       - experimental_image_generate
@@ -130,10 +130,12 @@ profiles:
       skills:
         - generer-profils
         - audit-description-profile
+        - maj-knowledge
       rules:
         - entretien-guides
         - style-doc
         - perimetre-projet
+        - repertoire-agent
   preparation-projet:
     description: "Préparation de projet : contexte, assets, sauvegardes."
     hide_tools:

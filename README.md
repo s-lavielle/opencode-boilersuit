@@ -834,7 +834,7 @@ profiles:
 
 Le catalogue en ligne compte les profils `minimal` (socle),
 `preparation-projet`, `developpement`, `accessibilite`, `gestion-projet`,
-`revue` et `gestion-skills`, tous décrits dans `profiles/` ;
+`revue` et `gestion-agent`, tous décrits dans `profiles/` ;
 `boilersuit profile list` donne, pour chacun, sa charge détaillée.
 
 ## Disponibilité par projet
