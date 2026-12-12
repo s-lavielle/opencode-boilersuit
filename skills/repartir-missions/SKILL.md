@@ -11,9 +11,16 @@ conversation simulée dans la session courante.
 
 ## Déroulé
 
-1. **Découpage** : identifier les missions (une par session) et proposer
-   le découpage à l'utilisateur (outil `question` : périmètre de chaque
-   mission, titre de chaque session). Ne rien créer sans son accord.
+1. **Découpage et accord** : identifier les missions (une par session) et
+   proposer le découpage à l'utilisateur (outil `question` : périmètre
+   de chaque mission, titre de chaque session). L'accord de l'utilisateur
+   de la session mère est **obligatoire avant tout lancement de session
+   interactive** : chaque session n'est créée et lancée qu'après son
+   accord explicite, recueilli avec l'outil `question` si disponible
+   (sinon question en texte — jamais une décision implicite). L'accord
+   sur le découpage ne vaut que pour les missions présentées : toute
+   session ajoutée ou modifiée en cours de route demande un nouvel
+   accord.
 
 2. **Contraintes par défaut des filles** :
    - agent classique `build` par défaut, **sans `parentID`** ;
@@ -40,7 +47,8 @@ conversation simulée dans la session courante.
      modèle inconnu **sans le valider** : vérifier sa disponibilité
      avant, l'échec ne survient qu'au premier tour.
 
-3. **Création d'une session** :
+3. **Création d'une session** — uniquement pour une mission couverte par
+   l'accord de l'étape 1 :
 
    ```sh
    opencode api post /api/session --data '{
@@ -100,6 +108,9 @@ conversation simulée dans la session courante.
 
 ## Rappels
 
+- Aucune session interactive (création ou envoi de mission) sans accord
+  explicite de l'utilisateur de la session mère — l'outil `question` est
+  la voie privilégiée pour le recueillir.
 - Ne jamais utiliser le mécanisme de sous-agents : les filles sont des
   sessions indépendantes, visibles dans le client graphique.
 - Ne pas relancer une fille « au cas où » : interroger l'utilisateur en
