@@ -77,7 +77,7 @@ métadonnée par source**. Le contexte se pilote par les hooks de plugin
 - Un **message synthétique** d'ouverture (`ctx.session.synthetic`, repli
   `ctx.session.prompt` en `delivery: "queue"`) est en revanche suivi :
   c'est le mécanisme fiable pour déclencher un comportement de début de
-  session (patron `plugins/ticket-question`, repris par
+  session (patron `plugins/session-status-to-title`, repris par
   `plugins/profiles`).
 
 ### Diagnostiquer une session d'une instance
@@ -101,9 +101,9 @@ Faits collectés en préparation de la montée 2.0.29 → 2.3.2 :
   — le chemin d'installation du Dockerfile est inchangé ;
 - les migrations de `opencode.db` sont **unidirectionnelles** : sauvegarder
   les bases avant montée, tout retour arrière exige une restauration ;
-- les **plugins maison** (`profiles`, `ticket-question`) sont à revérifier
+- les **plugins maison** (`profiles`, `session-status-to-title`) sont à revérifier
   après montée : l'API de plugin évolue (2.3.0 exporte `Tool` depuis
-  `@opencode/plugin/effect`), et `ticket-question`/`profiles` utilisent
+  `@opencode/plugin/effect`), et `session-status-to-title`/`profiles` utilisent
   l'API **expérimentale** `/api/experimental/session/…` — vérifier la
   question d'ouverture, le renommage de session et l'injection des règles ;
 - stratégie recommandée : montée **pilote sur une instance** (batterie de

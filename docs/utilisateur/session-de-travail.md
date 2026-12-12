@@ -95,12 +95,10 @@ rouvrir une autre : la restauration doit rester sans ambiguïté.
   commit) se décide avec vous. En cas de doute sur le sens d'une demande,
   l'agent confirme avant d'agir plutôt que d'interpréter à votre place.
 - **Titre d'onglet** — le titre dit où en est la session, sans l'ouvrir :
-  « ▶ » quand le travail est en cours, « ? » quand l'agent attend une
-  réponse de vous (question, choix, validation de commit, confirmation),
-  « ✓ » quand plus rien n'est à reprendre. Un compteur d'étapes suit le
-  marqueur, quel qu'il soit (« ▶ [2/5] … », « ? [2/5] … ») : il dit où en
-  est le travail et évolue avec lui, y compris quand le total change en
-  cours de route ([2/5] → [2/6]).
+  « ▶ » quand le travail est en cours, « ? » quand une réponse de vous est
+  attendue (question posée via l'outil de question), « ✓ » quand plus rien
+  n'est à reprendre. Ces marqueurs sont posés automatiquement par le
+  plugin au fil des événements — rien à faire de votre côté.
 - **Problèmes** — 2 à 3 tentatives de correction autonome, puis arrêt :
   ce qui a été tenté, ce qui bloque, les options avec une recommandation.
   Rien ne se cache : pas de contournement silencieux, pas de test
@@ -155,8 +153,7 @@ donné, la session se clôt (skill `fin-session`) :
 1. **Le titre** se préfixe d'une checkmark (« ✓ ») : c'est un état — la
    session n'a plus de sujet en cours, elle peut être rangée sans être
    ouverte. La checkmark remplace un éventuel « ▶ » de travail ou « ? »
-   d'attente et disparaît dès qu'un nouveau sujet démarre (le compteur
-   d'étapes avec elle).
+   d'attente et disparaît dès qu'un nouveau sujet démarre.
 2. La question **« autre demande ? »** est posée ; c'est la réponse
    « Non » qui déclenche la fin.
 3. Les **sauvegardes** sont proposées — jamais supposées acquises — puis

@@ -27,8 +27,8 @@ vérifiées avant de clore :
   `provenance-branches`). Jamais de clôture sur un lot oublié dans son
   worktree.
 
-Point de contrôle, avant de déclarer la fin — et avant la checkmark
-(règle `titre-session`) : `git status --short` sans production de session ;
+Point de contrôle, avant de déclarer la fin — et avant la fin de sujet
+(« ✓ », posé par le plugin à `fin-session` — règle `titre-session`) : `git status --short` sans production de session ;
 commit présent sur la branche travaillée ; écart `HEAD` /
 `origin/<branche>` vérifié quand `origin` existe ; sort du lot tranché et
 annoncé (mergé dans `<branche>`, ou différé/abandonné sur décision de

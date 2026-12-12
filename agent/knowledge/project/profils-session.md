@@ -101,7 +101,7 @@ config ne les efface plus.
   d'ouverture reste portée par la règle et le rappel d'ouverture.
 - **Rappel d'ouverture** : au premier prompt, si l'utilisateur n'a pas
   encore choisi de profil, le plugin injecte un message synthétique qui
-  relance la règle (patron du plugin `ticket-question`, repli `prompt`
+  relance la règle (patron du plugin `session-status-to-title`, repli `prompt`
   en `queue`). Pourquoi : une règle d'ouverture textuelle a été
   **sautée en session réelle** (le modèle a préféré clarifier la
   demande), alors que les rappels synthétiques sont suivis — le rappel
@@ -110,7 +110,7 @@ config ne les efface plus.
   rappel synthétique générique pousse les consignes d'ouverture des
   règles du profil (« pose-les avec l'outil `question` si disponible » —
   affichage structuré). Les autres rappels d'ouverture
-  (ex. `ticket-question`) sont **suspendus** quand le plugin profiles
+  (ex. `session-status-to-title`) sont **suspendus** quand le plugin profiles
   gère l'instance : la question du ticket n'arrive qu'après le choix du
   profil, jamais en « pas de profil », jamais pour un profil sans
   forge. Chaque règle porte sa propre ouverture (source de vérité).
