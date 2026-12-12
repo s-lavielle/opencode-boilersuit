@@ -20,15 +20,20 @@ léger des deux côtés.
    Ne pas le proposer systématiquement : seulement quand le bénéfice
    (contexte léger) est clair.
 
-2. **Proposition à l'utilisateur** (outil `question`) :
-   « Cette demande mérite une session dédiée pour préserver un contexte
-   léger. Déléguer à une nouvelle session ? » — choix :
-   **Déléguer** / **Traiter ici**.
+2. **Accord de l'utilisateur** (outil `question` si disponible, sinon
+   question en texte) : « Cette demande mérite une session dédiée pour
+   préserver un contexte léger. Déléguer à une nouvelle session ? » —
+   choix : **Déléguer** / **Traiter ici**.
+
+   Cet accord est **obligatoire avant tout lancement de session
+   interactive** : sans « Déléguer » explicite de l'utilisateur de la
+   session mère, ne rien créer ni lancer. Un accord ne vaut que pour la
+   demande présentée : un périmètre différent demande un nouvel accord.
 
 3. **Sur « Traiter ici »** : traiter la demande dans la session
    courante, comme d'habitude.
 
-4. **Sur « Déléguer »** :
+4. **Sur « Déléguer »** — l'accord de l'étape 2 est acquis :
    1. **Créer la session** — sans `parentID` (session indépendante,
       jamais une sous-session), `location` = répertoire du projet :
 
@@ -79,3 +84,7 @@ léger des deux côtés.
   `parentID`, pas de rapport de retour vers la session d'origine.
 - Si l'utilisateur refuse le relais, oublier l'idée : ne pas la
   re-proposer à chaque message.
+- Jamais de lancement de session sans l'accord explicite de
+  l'utilisateur de la session mère (outil `question` si disponible) :
+  la création de la session et l'envoi de la demande ne se font qu'après
+  cet accord.
