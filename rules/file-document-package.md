@@ -1,3 +1,8 @@
+---
+description: "File Document Package : tout document est généré comme package documentaire"
+bundle: true
+---
+
 Tout document utilisant la convention File Document Package la doit être généré sous la forme d'un package documentaire.
 
 Chaque package est constitué d'un répertoire portant le nom complet du document, extension comprise (exemple "mon-document.md"). 
