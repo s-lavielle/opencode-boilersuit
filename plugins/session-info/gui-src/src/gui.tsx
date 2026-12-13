@@ -1,12 +1,12 @@
-// Partie GUI du plugin `profiles` — volet latéral « Session ».
+// Partie GUI du plugin `session-info` — volet latéral « Informations de
+// session ».
 //
 // Construite par gui-src/ (`npm run build`) en `gui-experimental.cjs` à
 // la racine du plugin : le chargeur de plugins locaux d'OpenCode prend
-// ce fichier (API GUI expérimentale, Desktop et onglet web ≥ v2.2.0).
-// Le volet rend le modèle d'informations de session : profil actif
-// (fourni par l'état du plugin), valeurs suivies (remplacées à
-// l'identique, clés à points pour les sous-niveaux) et journal
-// (append-only) — voir `rpc.ts` pour le vocabulaire.
+// ce fichier (API GUI expérimentale, Desktop et onglet web). Le volet
+// rend le modèle du plugin : valeurs suivies (remplacées à l'identique,
+// clés à points pour les sous-niveaux) et journal (append-only) — voir
+// `rpc.ts` pour le vocabulaire.
 //
 // Données : uniquement par le pont RPC du plugin (`rpc.ts`) — l'état
 // vit côté serveur (storage du plugin), jamais deviné côté UI.
@@ -16,17 +16,17 @@ import { MenuItem, Panel, Plugin, usePlugin } from "@opencode/plugin/gui"
 type FieldEntry = { section: string; key: string; value: string; time: number }
 type JournalEntry = { id: string; section: string; content: string; time: number }
 type SessionInfo = {
-  profile: string
-  profile_description: string
-  chosen: boolean
   fields: FieldEntry[]
   entries: JournalEntry[]
 }
 
-// Ordre d'affichage des sections — à maintenir en phase avec SECTIONS
-// de `rpc.ts`. Le bundle GUI ne l'importe pas : il doit rester autonome
-// (sans dépendance à `@opencode/plugin/rpc`, non résolue côté hôte web).
+// Ordre d'affichage des sections par défaut — à maintenir en phase avec
+// DEFAULT_SECTIONS de `rpc.ts`. Le bundle GUI n'importe pas le contrat :
+// il doit rester autonome (sans dépendance à `@opencode/plugin/rpc`, non
+// résolue côté hôte web). Les sections configurées hors défaut s'affichent
+// après, avec leur clé pour libellé.
 const SECTION_ORDER = [
+  "session",
   "avancement",
   "decision",
   "blocage",
@@ -68,16 +68,13 @@ function buildTree(fields: FieldEntry[]): TreeNode {
 const definition = Plugin.define({
   i18n: {
     en: {
-      title: "Session",
-      "panel.title": "Session",
+      title: "Session info",
+      "panel.title": "Session info",
       "menu.open": "Session info",
-      "profil.title": "Active profile",
-      "profil.none": "None yet (default profile on first prompt)",
-      "profil.default": "default profile",
-      "profil.chosen": "chosen by you",
-      "profil.loading": "Loading…",
+      "loading": "Loading…",
       "entries.none": "No information published yet.",
       "journal.title": "Journal",
+      "section.session": "Session",
       "section.avancement": "Progress",
       "section.decision": "Decisions",
       "section.blocage": "Blockers",
@@ -87,16 +84,13 @@ const definition = Plugin.define({
       "section.lien": "Links",
     },
     fr: {
-      title: "Session",
-      "panel.title": "Session",
+      title: "Informations de session",
+      "panel.title": "Informations",
       "menu.open": "Informations de session",
-      "profil.title": "Profil actif",
-      "profil.none": "Aucun pour l'instant (profil par défaut à la première demande)",
-      "profil.default": "profil par défaut",
-      "profil.chosen": "choisi par vous",
-      "profil.loading": "Chargement…",
+      "loading": "Chargement…",
       "entries.none": "Aucune information publiée pour l'instant.",
       "journal.title": "Journal",
+      "section.session": "Session",
       "section.avancement": "Avancement",
       "section.decision": "Décisions",
       "section.blocage": "Blocages",
@@ -159,11 +153,11 @@ function InfoView(props: { session: { id: string } }) {
   // Consommation du pont RPC en fetch direct : `ctx.client` se résout
   // côté web sur un client de repli qui refuse tout appel (« The server
   // that runs this plugin is unavailable ») — la route HTTP
-  // /api/rpc/profiles/info, elle, authentifie avec les identifiants de
-  // la page.
+  // /api/rpc/session-info/info, elle, authentifie avec les identifiants
+  // de la page.
   const refresh = () => {
     setError(null)
-    fetch("/api/rpc/profiles/info", {
+    fetch("/api/rpc/session-info/info", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ input: { sessionID: props.session.id } }),
@@ -186,9 +180,8 @@ function InfoView(props: { session: { id: string } }) {
   })
 
   // Sections dans l'ordre du modèle (valeurs suivies + journal groupés),
-  // puis les sections inconnues (un serveur plus récent que le bundle
-  // peut publier une section non prévue — l'afficher plutôt que la
-  // perdre).
+  // puis les sections hors défaut (une section configurée non prévue par
+  // le bundle s'affiche avec sa clé pour libellé).
   const sections = () => {
     const bySection = new Map<
       string,
@@ -229,74 +222,49 @@ function InfoView(props: { session: { id: string } }) {
           when={info()}
           fallback={
             <div style={{ "font-size": "12px", opacity: "0.7" }}>
-              {ctx.t("profil.loading")}
+              {ctx.t("loading")}
             </div>
           }
         >
-          {(i) => (
-            <>
-              {/* Profil actif : fourni par l'état du plugin, jamais
-                  envoyé — c'est la première section du modèle. */}
-              <div style={{ display: "flex", "flex-direction": "column", gap: "4px" }}>
+          {() => (
+            <Show
+              when={sections().length > 0}
+              fallback={
                 <div style={{ "font-size": "12px", opacity: "0.7" }}>
-                  {ctx.t("profil.title")}
+                  {ctx.t("entries.none")}
                 </div>
-                <div style={{ "font-size": "16px", "font-weight": "600" }}>
-                  {i().profile || ctx.t("profil.none")}
-                </div>
-                <Show when={i().profile && i().profile_description}>
-                  <div style={{ "font-size": "12px", opacity: "0.7" }}>
-                    {i().profile_description}
-                  </div>
-                </Show>
-                <Show when={i().profile}>
-                  <div style={{ "font-size": "11px", opacity: "0.6" }}>
-                    {i().chosen ? ctx.t("profil.chosen") : ctx.t("profil.default")}
-                  </div>
-                </Show>
-              </div>
-
-              {/* Sections : valeurs suivies (arbre, en haut) puis
-                  journal (entrées datées, en bas). */}
-              <Show
-                when={sections().length > 0}
-                fallback={
-                  <div style={{ "font-size": "12px", opacity: "0.7" }}>
-                    {ctx.t("entries.none")}
-                  </div>
-                }
-              >
-                <For each={sections()}>
-                  {(s) => (
-                    <div style={{ display: "flex", "flex-direction": "column", gap: "4px" }}>
-                      <div style={{ "font-size": "12px", opacity: "0.7" }}>
-                        {ctx.t(`section.${s.section}`) || s.section}
-                      </div>
-                      <Show when={s.fields.length > 0}>
-                        <TreeBranch node={buildTree(s.fields)} depth={0} />
-                      </Show>
-                      <Show when={s.entries.length > 0 && s.fields.length > 0}>
-                        <div style={{ "font-size": "11px", opacity: "0.6" }}>
-                          {ctx.t("journal.title")}
-                        </div>
-                      </Show>
-                      <For each={s.entries}>
-                        {(e) => (
-                          <div style={{ display: "flex", "flex-direction": "column", gap: "2px" }}>
-                            <div style={{ "font-size": "12px", "white-space": "pre-wrap" }}>
-                              {e.content}
-                            </div>
-                            <div style={{ "font-size": "11px", opacity: "0.6" }}>
-                              {new Date(e.time).toLocaleTimeString()}
-                            </div>
-                          </div>
-                        )}
-                      </For>
+              }
+            >
+              <For each={sections()}>
+                {(s) => (
+                  <div style={{ display: "flex", "flex-direction": "column", gap: "4px" }}>
+                    <div style={{ "font-size": "12px", opacity: "0.7" }}>
+                      {ctx.t(`section.${s.section}`) || s.section}
                     </div>
-                  )}
-                </For>
-              </Show>
-            </>
+                    <Show when={s.fields.length > 0}>
+                      <TreeBranch node={buildTree(s.fields)} depth={0} />
+                    </Show>
+                    <Show when={s.entries.length > 0 && s.fields.length > 0}>
+                      <div style={{ "font-size": "11px", opacity: "0.6" }}>
+                        {ctx.t("journal.title")}
+                      </div>
+                    </Show>
+                    <For each={s.entries}>
+                      {(e) => (
+                        <div style={{ display: "flex", "flex-direction": "column", gap: "2px" }}>
+                          <div style={{ "font-size": "12px", "white-space": "pre-wrap" }}>
+                            {e.content}
+                          </div>
+                          <div style={{ "font-size": "11px", opacity: "0.6" }}>
+                            {new Date(e.time).toLocaleTimeString()}
+                          </div>
+                        </div>
+                      )}
+                    </For>
+                  </div>
+                )}
+              </For>
+            </Show>
           )}
         </Show>
       </Show>
@@ -308,11 +276,11 @@ export default Plugin.define({
   ...definition,
   setup(ctx) {
     const tab = {
-      id: "profil",
+      id: "info",
       get title() {
         return ctx.t("panel.title")
       },
-      closable: false,
+      closable: true,
       fallback: true,
       tabbable: true,
     }
@@ -324,12 +292,12 @@ export default Plugin.define({
       id: "main",
       region: "side",
       width: "narrow",
-      list: (input) => (input.open.includes("profil") ? [tab] : []),
+      list: (input) => (input.open.includes("info") ? [tab] : []),
       render: (props) => <InfoView session={props.session} />,
     })
 
     // Lanceur du volet (menu « + » et vue « Nouvel onglet » de la région
-    // latérale) : ouvre et mémorise l'onglet « profil » de la session.
+    // latérale) : ouvre et mémorise l'onglet « info » de la session.
     // `opened` masque le lanceur des listes tant que l'onglet est ouvert
     // (le menu « + » continue de le lister) — sinon le clic y est sans
     // effet et l'entrée fausse le lanceur.
@@ -337,14 +305,14 @@ export default Plugin.define({
       const session = ctx.sessions.current()
       return {
         menu: "session.panel",
-        id: "open",
+        id: "open-info",
         get title() {
           return ctx.t("menu.open")
         },
         icon: "status",
-        opened: !!session && ctx.layout.state(`${ctx.id}:profil`, session) !== "closed",
+        opened: !!session && ctx.layout.state(`${ctx.id}:info`, session) !== "closed",
         run: () => {
-          if (session) ctx.layout.open(`${ctx.id}:profil`, session)
+          if (session) ctx.layout.open(`${ctx.id}:info`, session)
         },
       }
     })
