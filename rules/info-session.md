@@ -21,6 +21,8 @@ Mieux vaut une entrée de plus, courte, qu'une information perdue.
 
 Le vocabulaire de sections est fermé (une section inconnue est refusée) :
 
+- `session` — métainformation de la session : le **profil actif y est
+  publié automatiquement** par le plugin `profiles` (pas à faire) ;
 - `avancement` — jalon franchi, étape d'un plan achevée, point d'étape ;
 - `decision` — choix validé avec l'utilisateur, qui s'applique ensuite ;
 - `blocage` — attente, dépendance, problème qui retient le travail ;
