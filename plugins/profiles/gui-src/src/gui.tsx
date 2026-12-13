@@ -4,20 +4,23 @@
 // la racine du plugin : le chargeur de plugins locaux d'OpenCode prend
 // ce fichier (API GUI expérimentale, Desktop et onglet web ≥ v2.2.0).
 // Le volet rend le modèle d'informations de session : profil actif
-// (fourni par l'état du plugin) + sections publiées pendant la session
-// (`publish`, voie RPC — voir `rpc.ts` pour le vocabulaire).
+// (fourni par l'état du plugin), valeurs suivies (remplacées à
+// l'identique, clés à points pour les sous-niveaux) et journal
+// (append-only) — voir `rpc.ts` pour le vocabulaire.
 //
 // Données : uniquement par le pont RPC du plugin (`rpc.ts`) — l'état
 // vit côté serveur (storage du plugin), jamais deviné côté UI.
 import { createEffect, createSignal, For, onCleanup, Show } from "solid-js"
 import { MenuItem, Panel, Plugin, usePlugin } from "@opencode/plugin/gui"
 
-type InfoEntry = { section: string; content: string; time: number }
+type FieldEntry = { section: string; key: string; value: string; time: number }
+type JournalEntry = { id: string; section: string; content: string; time: number }
 type SessionInfo = {
   profile: string
   profile_description: string
   chosen: boolean
-  entries: InfoEntry[]
+  fields: FieldEntry[]
+  entries: JournalEntry[]
 }
 
 // Ordre d'affichage des sections — à maintenir en phase avec SECTIONS
@@ -33,6 +36,33 @@ const SECTION_ORDER = [
   "lien",
 ]
 
+// Sous-niveaux : une clé à points (lot1.statut) devient une branche
+// (lot1) portant une feuille (statut). Profondeur libre ; l'ordre des
+// champs est celui de la première pose (stable au remplacement).
+type TreeNode = {
+  label: string
+  field?: FieldEntry
+  children: Map<string, TreeNode>
+}
+
+function buildTree(fields: FieldEntry[]): TreeNode {
+  const root: TreeNode = { label: "", children: new Map() }
+  for (const f of fields) {
+    const segs = f.key.split(".").filter(Boolean)
+    let node = root
+    for (const s of segs.length ? segs : [f.key]) {
+      let child = node.children.get(s)
+      if (!child) {
+        child = { label: s, children: new Map() }
+        node.children.set(s, child)
+      }
+      node = child
+    }
+    node.field = f
+  }
+  return root
+}
+
 // Déclarations (icônes, libellés) : lisibles par les setups sans
 // import circulaire avec la définition complète.
 const definition = Plugin.define({
@@ -47,6 +77,7 @@ const definition = Plugin.define({
       "profil.chosen": "chosen by you",
       "profil.loading": "Loading…",
       "entries.none": "No information published yet.",
+      "journal.title": "Journal",
       "section.avancement": "Progress",
       "section.decision": "Decisions",
       "section.blocage": "Blockers",
@@ -65,6 +96,7 @@ const definition = Plugin.define({
       "profil.chosen": "choisi par vous",
       "profil.loading": "Chargement…",
       "entries.none": "Aucune information publiée pour l'instant.",
+      "journal.title": "Journal",
       "section.avancement": "Avancement",
       "section.decision": "Décisions",
       "section.blocage": "Blocages",
@@ -75,6 +107,47 @@ const definition = Plugin.define({
     },
   },
 })
+
+// Branche de l'arbre des valeurs suivies : en-tête de branche (ou
+// feuille étiquetée), puis les enfants indentés.
+function TreeBranch(props: { node: TreeNode; depth: number }) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        "flex-direction": "column",
+        gap: "2px",
+        "padding-left": props.depth > 0 ? "12px" : "0",
+      }}
+    >
+      <Show
+        when={props.node.field}
+        fallback={
+          <Show when={props.node.label}>
+            <div style={{ "font-size": "12px", opacity: "0.7" }}>{props.node.label}</div>
+          </Show>
+        }
+      >
+        {(f) => (
+          <div style={{ display: "flex", gap: "6px", "align-items": "baseline" }}>
+            <div style={{ "font-size": "12px", "font-weight": "600" }}>
+              {props.node.label}
+            </div>
+            <div style={{ "font-size": "12px", "white-space": "pre-wrap", flex: "1" }}>
+              {f().value}
+            </div>
+            <div style={{ "font-size": "11px", opacity: "0.6" }}>
+              {new Date(f().time).toLocaleTimeString()}
+            </div>
+          </div>
+        )}
+      </Show>
+      <For each={[...props.node.children.values()]}>
+        {(child) => <TreeBranch node={child} depth={props.depth + 1} />}
+      </For>
+    </div>
+  )
+}
 
 // Volet : modèle d'informations de la session affichée. Le composant
 // lit `props.session` en getter réactif (changement de session).
@@ -112,22 +185,28 @@ function InfoView(props: { session: { id: string } }) {
     onCleanup(() => clearInterval(timer))
   })
 
-  // Sections dans l'ordre du modèle, puis les sections inconnues (un
-  // serveur plus récent que le bundle peut publier une section non
-  // prévue — l'afficher plutôt que la perdre).
-  const grouped = () => {
-    const bySection = new Map<string, InfoEntry[]>()
-    for (const e of info()?.entries ?? []) {
-      const list = bySection.get(e.section) ?? []
-      list.push(e)
-      bySection.set(e.section, list)
+  // Sections dans l'ordre du modèle (valeurs suivies + journal groupés),
+  // puis les sections inconnues (un serveur plus récent que le bundle
+  // peut publier une section non prévue — l'afficher plutôt que la
+  // perdre).
+  const sections = () => {
+    const bySection = new Map<
+      string,
+      { fields: FieldEntry[]; entries: JournalEntry[] }
+    >()
+    const get = (s: string) => {
+      let g = bySection.get(s)
+      if (!g) {
+        g = { fields: [], entries: [] }
+        bySection.set(s, g)
+      }
+      return g
     }
+    for (const f of info()?.fields ?? []) get(f.section).fields.push(f)
+    for (const e of info()?.entries ?? []) get(e.section).entries.push(e)
     const known = SECTION_ORDER.filter((s) => bySection.has(s))
     const extra = [...bySection.keys()].filter((s) => !SECTION_ORDER.includes(s))
-    return [...known, ...extra].map((s) => ({
-      section: s,
-      entries: bySection.get(s) ?? [],
-    }))
+    return [...known, ...extra].map((s) => ({ section: s, ...bySection.get(s)! }))
   }
 
   return (
@@ -177,23 +256,31 @@ function InfoView(props: { session: { id: string } }) {
                 </Show>
               </div>
 
-              {/* Sections publiées pendant la session, par section puis
-                  dans l'ordre de publication (le volet est un journal). */}
+              {/* Sections : valeurs suivies (arbre, en haut) puis
+                  journal (entrées datées, en bas). */}
               <Show
-                when={grouped().length > 0}
+                when={sections().length > 0}
                 fallback={
                   <div style={{ "font-size": "12px", opacity: "0.7" }}>
                     {ctx.t("entries.none")}
                   </div>
                 }
               >
-                <For each={grouped()}>
-                  {(g) => (
+                <For each={sections()}>
+                  {(s) => (
                     <div style={{ display: "flex", "flex-direction": "column", gap: "4px" }}>
                       <div style={{ "font-size": "12px", opacity: "0.7" }}>
-                        {ctx.t(`section.${g.section}`) || g.section}
+                        {ctx.t(`section.${s.section}`) || s.section}
                       </div>
-                      <For each={g.entries}>
+                      <Show when={s.fields.length > 0}>
+                        <TreeBranch node={buildTree(s.fields)} depth={0} />
+                      </Show>
+                      <Show when={s.entries.length > 0 && s.fields.length > 0}>
+                        <div style={{ "font-size": "11px", opacity: "0.6" }}>
+                          {ctx.t("journal.title")}
+                        </div>
+                      </Show>
+                      <For each={s.entries}>
                         {(e) => (
                           <div style={{ display: "flex", "flex-direction": "column", gap: "2px" }}>
                             <div style={{ "font-size": "12px", "white-space": "pre-wrap" }}>
