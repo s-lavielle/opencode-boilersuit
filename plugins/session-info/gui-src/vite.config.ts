@@ -1,4 +1,4 @@
-// Build de la partie GUI du plugin `profiles`.
+// Build de la partie GUI du plugin `session-info`.
 //
 // Le preset `gui()` de `@opencode/plugin/gui/vite` compile le JSX Solid
 // et émet UN fichier CommonJS (`../gui-experimental.cjs`) : l'app ne
