@@ -106,7 +106,7 @@ Faits collectés en préparation de la montée 2.0.29 → 2.3.2 :
   generate`) : un changement de plugin dans le dépôt — renommage,
   correction, nouveau comportement — n'est actif sur l'instance qu'après
   cette régénération (constat 2026-12-12 : le plugin renommé
-  `session-status-to-title` ne remplacera `ticket-question` qu'au
+  `session-status-to-title` ne remplacera l'ancien `ticket-question` qu'au
   prochain `sync`) ; l'ancien répertoire installé peut rester orphelin,
   hors `opencode.jsonc` ;
 - les **plugins maison** (`profiles`, `session-status-to-title`) sont à revérifier

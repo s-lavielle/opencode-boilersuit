@@ -329,14 +329,31 @@ export default {
       return m ? m[1] : ""
     }
 
+    // Titre réellement affiché de la session. Le plugin ne connaît que ce
+    // qu'il a lui-même écrit (storage) : une session neuve — ou un titre
+    // déjà écrasé — ne lui est connu qu'ici.
+    const currentTitle = async (sessionID) => {
+      try {
+        const info = await ctx.session.get({ sessionID })
+        return String((info && info.title) || "")
+      } catch {
+        return ""
+      }
+    }
+
     // Ré-écriture du titre à partir de l'état : « <marqueur> <intitulé> ».
+    // Un marqueur SANS intitulé n'écrit jamais rien : écrire « ▶ » seul
+    // supprimerait le titre de la session (constat 2026-12-12 : les
+    // onglets se résumaient au caractère, l'intitulé détruit). Sans
+    // intitulé en storage, on reprend celui réellement affiché.
     const applyMark = async (sessionID) => {
       const st = await markState(sessionID)
       const marker = MARKERS[st.mode] || ""
       const wanted = await desiredTitle(sessionID)
-      const base = st.base || baseOf(wanted)
+      let base = st.base || baseOf(wanted)
+      if (!base) base = baseOf(await currentTitle(sessionID))
       const title = [marker, base].filter(Boolean).join(" ")
-      if (!title || title === wanted) return
+      if (!title || !base || title === wanted) return
       await setDesiredTitle(sessionID, title)
     }
 
@@ -602,7 +619,12 @@ export default {
             await applyMark(sid)
             continue
           }
-          if (wanted) {
+          // Ré-imposition seulement si `wanted` porte un intitulé réel
+          // (titre de ticket, renommage) : un titre souhaité réduit à un
+          // marqueur nu (« ▶ », « ? » — reste d'un écrasement) n'a rien à
+          // défendre, l'auto-titre devient l'intitulé (constat 2026-12-12 :
+          // l'auto-titre était ré-écrasé par le marqueur nu).
+          if (wanted && baseOf(wanted)) {
             log("auto-titre détecté (" + sid + ") : ré-imposition de « " + wanted + " »")
             await setDesiredTitle(sid, wanted)
             continue
