@@ -58,6 +58,16 @@ listes (`missing_*`) et y ajoute les violations (`errors=`), les
 sections tolérées non validées (`warnings=`) et les fragments actifs
 (`fragments=`).
 
+**Le fichier d'état est un instantané** (constat 2026-12-12) : il ne dit
+que la **dernière** validation. Un `state=invalid` sans `errors=` ni
+`missing_*` est un instantané périmé ou incohérent, pas une nouvelle
+catégorie d'erreur : relancer `boilersuit validate-settings <projet>`
+avant de chercher plus loin — le fichier se régénère avec les vraies
+listes (observé : `invalid` sans détail → `incomplete` avec
+`missing_required`/`missing_recommended` renseignés). Cause du
+détail vide non résolue ; si ça régresse, la validation de ce cas-là
+manque.
+
 ### Fragments de schéma (2026-11-17)
 
 **Pourquoi.** Le schéma monolithique liait tout le monde à tout :

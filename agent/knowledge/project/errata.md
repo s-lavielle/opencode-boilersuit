@@ -28,8 +28,8 @@ change — la note « retour arrière prévu » était restée lettre morte.
 **Constaté** : 2026-11-27 (session module skill-distiller), **deux fois**
 — un par lot livré (`feature/module-skill-distiller`,
 `feature/module-skill-distiller-service`). Récidive à chaque lot livré
-du dépôt depuis (constaté les 2026-12-01 et 2026-12-02, toujours résolu
-par `worktree remove` confirmé).
+du dépôt depuis (constaté les 2026-12-01, 2026-12-02 et 2026-12-12,
+toujours résolu par `worktree remove` confirmé).
 
 La suppression automatique d'un worktree de lot livré exige « branche
 poussée » (`boilersuit.worktree.close` : « branche sans amont (non

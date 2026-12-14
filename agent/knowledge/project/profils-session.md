@@ -157,6 +157,18 @@ config ne les efface plus.
   pas que le contenu manque du dépôt — vérifier l'état d'activation de
   l'instance (`modules.yaml`, `boilersuit asset list`) et la fraîcheur de
   la charge avant de chercher une anomalie de catalogue.
+- **La charge est un instantané, régénéré par `boilersuit`** (constat
+  2026-12-12) : seules `profile generate`, `profile enable|disable` et
+  les synchros (`sync`, `start`, `restart`) la réécrivent — `asset
+  generate`, `asset enable|disable` et `validate-settings` la laissent en
+  l'état. Un asset modifié dans le catalogue (règle, skill, règle de
+  module) **n'arrive en session qu'après une régénération** : sinon la
+  session reçoit l'ancien texte, sans aucun avertissement. Observé : la
+  règle `titre-session` enrichie des marqueurs `▶`/`?` (2026-12-09) a été
+  livrée périmée pendant 3 jours — les sessions ne voyaient que la
+  checkmark `✓`, la règle « ne fonctionnait pas ». Après toute évolution
+  de règle/skill/module : régénérer, puis vérifier (`grep` du texte
+  attendu dans `plugins/profiles/data/`).
 
 ### Reprise de session (2026-11-20)
 

@@ -101,6 +101,14 @@ Faits collectés en préparation de la montée 2.0.29 → 2.3.2 :
   — le chemin d'installation du Dockerfile est inchangé ;
 - les migrations de `opencode.db` sont **unidirectionnelles** : sauvegarder
   les bases avant montée, tout retour arrière exige une restauration ;
+- les plugins installés (`<config-dir>/plugins/`) sont des **copies** du
+  dépôt, régénérées par `boilersuit sync|start|restart` (ou `profile
+  generate`) : un changement de plugin dans le dépôt — renommage,
+  correction, nouveau comportement — n'est actif sur l'instance qu'après
+  cette régénération (constat 2026-12-12 : le plugin renommé
+  `session-status-to-title` ne remplacera `ticket-question` qu'au
+  prochain `sync`) ; l'ancien répertoire installé peut rester orphelin,
+  hors `opencode.jsonc` ;
 - les **plugins maison** (`profiles`, `session-status-to-title`) sont à revérifier
   après montée : l'API de plugin évolue (2.3.0 exporte `Tool` depuis
   `@opencode/plugin/effect`), et `session-status-to-title`/`profiles` utilisent
