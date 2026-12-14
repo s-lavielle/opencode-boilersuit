@@ -17,6 +17,12 @@ logique) branché sur un `ctx` factice et exerce les deux chemins. Sans lui,
 une régression silencieuse ré-écraserait les titres — les tests de
 `test_title_guard.py` ne couvrent que la regex de reconnaissance.
 
+Couvre aussi, depuis le 2026-12-14 : le `✓` posé par l'outil `skill`
+(qui n'émet aucun `session.skill.activated` — constat du 2026-12-14),
+le `skill` traité en méta-outil (sans `▶`), et le marqueur `✕`
+d'interruption (posé à `session.execution.interrupted`, retiré à la
+reprise).
+
 Lancement :
     python3 -m unittest discover -s tools -p 'test_*.py'
 ou
@@ -88,17 +94,24 @@ async function waitFor(fn, label, timeout = 3000) {
   }
   assert.fail("timeout en attente : " + label);
 }
-const runBefore = async (sid, tool) => {
-  for (const fn of toolHooks["execute.before"] || []) await fn({ sessionID: sid, tool });
+const runBefore = async (sid, tool, input) => {
+  for (const fn of toolHooks["execute.before"] || []) await fn({ sessionID: sid, tool, input });
 };
 const runAfter = async (sid, tool) => {
   for (const fn of toolHooks["execute.after"] || []) await fn({ sessionID: sid, tool });
 };
+const runPrompt = async (sid, text) => {
+  for (const fn of sessionHooks["prompt"] || []) await fn({ sessionID: sid, prompt: { text } });
+};
+// Un événement du bus (interruption, reprise, renommage…).
+const emit = (type, data) => {
+  queue.push({ type, data });
+  if (wakeup) { const r = wakeup; wakeup = null; r(); }
+};
 // OpenCode a déjà renommé (titre affiché) quand l'événement arrive.
 const autoTitle = (sid, title) => {
   titles.set(sid, title);
-  queue.push({ type: "session.renamed", data: { sessionID: sid, title } });
-  if (wakeup) { const r = wakeup; wakeup = null; r(); }
+  emit("session.renamed", { sessionID: sid, title });
 };
 const updatesOf = (sid) => updates.filter((u) => u.sessionID === sid).map((u) => u.title);
 
@@ -150,6 +163,40 @@ await waitFor(() => updatesOf("ses_ticket").includes("#12 — corriger le login"
   "titre voulu ré-imposé sur l'auto-titre");
 assert.strictEqual(titles.get("ses_ticket"), "#12 — corriger le login",
   "le titre de ticket tient l'onglet");
+
+// --- 6. L'outil `skill` est un méta-outil : pas de « ▶ » pour un skill
+// ordinaire — et `fin-session` y pose « ✓ ». Ce test protège le constat
+// 2026-12-14 : l'outil `skill` (chemin réel de session) n'émet AUCUN
+// événement session.skill.activated, seul le hook d'outils le voit.
+titles.set("ses_skill", "Sujet skill");
+await runBefore("ses_skill", "skill", { id: "maj-knowledge" });
+assert.strictEqual(titles.get("ses_skill"), "Sujet skill",
+  "un skill ordinaire ne pousse pas « ▶ » (méta-outil)");
+await runBefore("ses_skill", "skill", { id: "fin-session" });
+assert.strictEqual(titles.get("ses_skill"), "✓ Sujet skill",
+  "« ✓ » posé par l'outil skill, chemin réel de fin-session");
+
+// --- 7. Interruption (utilisateur ou agent) : « ✕ », puis la reprise
+// repart en « ▶ ».
+titles.set("ses_stop", "Sujet stop");
+await runBefore("ses_stop", "shell");
+assert.strictEqual(titles.get("ses_stop"), "▶ Sujet stop");
+emit("session.execution.interrupted", { sessionID: "ses_stop", reason: "user" });
+await waitFor(() => titles.get("ses_stop") === "✕ Sujet stop",
+  "interruption : « ✕ » avec l'intitulé, jamais le marqueur seul");
+emit("session.execution.started", { sessionID: "ses_stop" });
+await waitFor(() => titles.get("ses_stop") === "▶ Sujet stop",
+  "reprise : retour en « ▶ »");
+
+// --- 8. Reprise par prompt après interruption : le préfixe part mais
+// l'intitulé reste — c'est le même sujet qui reprend, pas un nouveau.
+titles.set("ses_reprise", "Sujet reprise");
+await runBefore("ses_reprise", "shell");
+emit("session.execution.interrupted", { sessionID: "ses_reprise", reason: "user" });
+await waitFor(() => titles.get("ses_reprise") === "✕ Sujet reprise", "interruption posée");
+await runPrompt("ses_reprise", "on reprend");
+assert.strictEqual(titles.get("ses_reprise"), "Sujet reprise",
+  "reprise par prompt : préfixe retiré, intitulé gardé");
 
 console.log("moteur de marqueurs : OK");
 process.exit(0);

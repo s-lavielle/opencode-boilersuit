@@ -40,12 +40,17 @@
 // l'auto-titre d'OpenCode venait l'écraser (événement `session.renamed`).
 //
 // MARQUEURS D'ÉTAT (règle `rules/titre-session.md`) : les préfixes « ▶ »
-// (travail en cours), « ? » (interaction attendue) et « ✓ » (plus de sujet
-// en cours) sont posés par CE plugin sur événements, jamais par la
-// discipline de l'agent :
+// (travail en cours), « ? » (interaction attendue), « ✕ » (interrompu)
+// et « ✓ » (plus de sujet en cours) sont posés par CE plugin sur
+// événements, jamais par la discipline de l'agent :
 // - `▶` : premier outil de travail après un prompt ;
 // - `?`  : appel de l'outil `question`, retiré à sa réponse ;
-// - `✓` : invocation du skill `fin-session`.
+// - `✕` : exécution interrompue (`session.execution.interrupted`, cause
+//   quelconque — utilisateur ou agent) ; la reprise le retire ;
+// - `✓` : invocation du skill `fin-session` — DEUX déclencheurs : l'outil
+//   `skill` (chemin réel de la session : il n'émet aucun événement,
+//   constat 2026-12-14) et l'événement `session.skill.activated` (route
+//   API /skill).
 // Un nouveau sujet (prompt utilisateur après `✓`) retire le préfixe. Un
 // renommage manuel reste possible : il tient l'intitulé (le marqueur
 // courant est préservé) ou change d'état s'il porte un marqueur.
@@ -303,13 +308,13 @@ export default {
     // « <marqueur> <intitulé> », l'intitulé seul étant conservé en base.
     // L'ancien compteur d'étapes « [n/m] » est retiré de la règle : il
     // reste reconnu par STATUS_MARK pour normaliser les vieux titres.
-    const MARKERS = { working: "▶", waiting: "?", done: "✓" }
-    const MODE_OF_MARKER = { "▶": "working", "?": "waiting", "✓": "done" }
+    const MARKERS = { working: "▶", waiting: "?", interrupted: "✕", done: "✓" }
+    const MODE_OF_MARKER = { "▶": "working", "?": "waiting", "✕": "interrupted", "✓": "done" }
 
     // Un préfixe d'état est un marqueur (espace optionnel — les formes
     // compactes « ▶[1/5] … », « ✓terminé » sont des renommages
     // volontaires, pas des auto-titres) ou un compteur hérité « [n/m] ».
-    const STATUS_MARK = /^\s*(?:[✓?▶]\s*|\[\d+\/\d+\]\s*)+/
+    const STATUS_MARK = /^\s*(?:[✓?▶✕]\s*|\[\d+\/\d+\]\s*)+/
 
     const markState = async (sessionID) => {
       try {
@@ -325,7 +330,7 @@ export default {
     }
     const baseOf = (title) => String(title || "").replace(STATUS_MARK, "").trim()
     const markerOf = (title) => {
-      const m = String(title || "").match(/^\s*([✓?▶])/)
+      const m = String(title || "").match(/^\s*([✓?▶✕])/)
       return m ? m[1] : ""
     }
 
@@ -385,10 +390,18 @@ export default {
 
     // Classification des outils pour les marqueurs. `question` est une
     // interaction attendue ; les outils de renommage ne sont pas du
-    // travail ; tout le reste (shell, fichiers, MCP, sous-agents…) l'est.
+    // travail ; `skill` charge des instructions (méta-outil, il ne pousse
+    // pas « ▶ ») ; tout le reste (shell, fichiers, MCP, sous-agents…) l'est.
     const isQuestionTool = (name) => /(^|\.)question$/.test(String(name || ""))
     const isRenameTool = (name) =>
       /(^|\.)session_rename$|set_session_title$/.test(String(name || ""))
+    const isSkillTool = (name) => /(^|\.)skill$/.test(String(name || ""))
+    // `fin-session` = fin de sujet (« ✓ »). L'outil `skill` ne déclenche
+    // AUCUN événement `session.skill.activated` (constat 2026-12-14) :
+    // c'est ici, sur l'input de l'outil, que le déclencheur réel vit —
+    // l'événement couvre le chemin API /skill (voir le bus d'événements).
+    const isFinSessionSkill = (input) =>
+      /(^|\/)fin-session$/.test(String((input && (input.id || input.name)) || ""))
 
     // Vérifie le périmètre du ticket et retourne son titre (règle
     // « Périmètre de session », config/rules/perimetre-projet.md) :
@@ -534,6 +547,14 @@ export default {
           if (/(^|\.)session_rename$/.test(String(h.tool || ""))) flagVoluntary(sid)
           return
         }
+        if (isSkillTool(h.tool)) {
+          // Méta-outil : pas de « ▶ » — sauf fin-session, fin de sujet.
+          if (isFinSessionSkill(h.input)) {
+            log("fin-session invoquée (" + sid + ") : fin de sujet")
+            await transition(sid, "done")
+          }
+          return
+        }
         const st = await markState(sid)
         if (st.mode === "working") return
         await transition(sid, "working")
@@ -573,8 +594,25 @@ export default {
           const sid = data.sessionID || (ev.durable && ev.durable.aggregateID)
           if (!sid) continue
 
+          if (type === "session.execution.interrupted") {
+            // Interruption — utilisateur ou agent, cause quelconque.
+            const st = await markState(sid)
+            if (st.mode !== "interrupted") {
+              log("exécution interrompue (" + sid + ", " + String(data.reason || "?") + ")")
+              await transition(sid, "interrupted")
+            }
+            continue
+          }
+          if (type === "session.execution.started") {
+            // Reprise après interruption : le travail reprend (« ▶ »).
+            const st = await markState(sid)
+            if (st.mode === "interrupted") await transition(sid, "working")
+            continue
+          }
           if (type === "session.skill.activated") {
-            if (/(^|\/)fin-session$/.test(String(data.name || ""))) {
+            // Chemin API /skill : l'outil `skill` de session ne déclenche
+            // pas cet événement (son déclencheur vit dans le hook d'outils).
+            if (/(^|\/)fin-session$/.test(String(data.name || data.id || ""))) {
               log("fin-session invoquée (" + sid + ") : fin de sujet")
               await transition(sid, "done")
             }
@@ -637,14 +675,22 @@ export default {
     })()
 
     // Nouveau sujet : un prompt utilisateur qui suit « ✓ » retire le
-    // préfixe — action du plugin, pas un effet attendu de l'agent.
+    // préfixe — action du plugin, pas un effet attendu de l'agent. Une
+    // reprise après « ✕ » retire le préfixe aussi, mais garde l'intitulé :
+    // c'est le même sujet qui reprend, pas un nouveau.
     await ctx.session.hook("prompt", async (event) => {
       const sid = event && event.sessionID
       if (!sid) return
       const st = await markState(sid)
-      if (st.mode !== "done") return
-      log("nouveau sujet (" + sid + ") : préfixe retiré")
-      await transition(sid, "idle", { base: "", resume: undefined })
+      if (st.mode === "done") {
+        log("nouveau sujet (" + sid + ") : préfixe retiré")
+        await transition(sid, "idle", { base: "", resume: undefined })
+        return
+      }
+      if (st.mode === "interrupted") {
+        log("reprise après interruption (" + sid + ") : préfixe retiré")
+        await transition(sid, "idle", { resume: undefined })
+      }
     })
 
     // --- Rappel d'ouverture (premier prompt) ----------------

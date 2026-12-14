@@ -54,6 +54,7 @@ class TestTitleStatusMark(unittest.TestCase):
             "[2/5] #12 — corriger le login",
             "▶ #12 — corriger le login",
             "? #12 — corriger le login",
+            "✕ #12 — corriger le login",
             "✓ #12 — corriger le login",
         ):
             with self.subTest(title=title):
@@ -67,6 +68,7 @@ class TestTitleStatusMark(unittest.TestCase):
             "▶[1/5] #12 — corriger le login",
             "▶corriger le login",
             "✓terminé",
+            "✕interrompu",
             "?[2/5] #12 — corriger le login",
             "?que faire ?",
         ):
@@ -94,6 +96,8 @@ class TestTitleStatusMark(unittest.TestCase):
             ("▶[1/5] #12 — corriger le login", "#12 — corriger le login"),
             ("? [2/5] #12 — corriger le login", "#12 — corriger le login"),
             ("✓ [5/5] #12 — corriger le login", "#12 — corriger le login"),
+            ("✕ interrompu", "interrompu"),
+            ("✕interrompu", "interrompu"),
             ("[2/5] #12 — corriger le login", "#12 — corriger le login"),
             ("✓terminé", "terminé"),
             ("#12 — corriger le login", "#12 — corriger le login"),
@@ -113,10 +117,10 @@ class TestMoteurBranché(unittest.TestCase):
     def test_declencheurs_presents(self):
         text = PLUGIN.read_text(encoding="utf8")
         for needle, why in (
-            ('ctx.tool.hook("execute.before"', "pose « ? » / « ▶ »"),
+            ('ctx.tool.hook("execute.before"', "pose « ? » / « ▶ » / « ✓ »"),
             ('ctx.tool.hook("execute.after"', "retrait « ? »"),
             ("fin-session", "pose « ✓ »"),
-            ('MARKERS = { working: "▶", waiting: "?", done: "✓" }',
+            ('MARKERS = { working: "▶", waiting: "?", interrupted: "✕", done: "✓" }',
              "table des marqueurs"),
         ):
             with self.subTest(needle=needle):
