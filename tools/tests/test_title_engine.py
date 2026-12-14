@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+"""Garde de non-régression : le marqueur d'état ne mange jamais l'intitulé.
+
+Ce que ça protège : l'incident du 2026-12-12 — après l'automatisation des
+marqueurs, les onglets de session se résumaient au caractère (« ▶ », « ? »)
+et l'intitulé était détruit. Deux causes dans
+`plugins/session-status-to-title/index.js` :
+
+- `applyMark` composait le titre depuis le seul storage du plugin : sur une
+  session neuve (aucun intitulé stocké), il écrasait le titre affiché par un
+  marqueur nu ;
+- la garde anti-écrasement ré-imposait ce marqueur nu (`wanted`) par-dessus
+  l'auto-titre d'OpenCode, qui venait pourtant de fournir un intitulé.
+
+Ce test rejoue le **vrai plugin** (importé tel quel, pas une copie de sa
+logique) branché sur un `ctx` factice et exerce les deux chemins. Sans lui,
+une régression silencieuse ré-écraserait les titres — les tests de
+`test_title_guard.py` ne couvrent que la regex de reconnaissance.
+
+Lancement :
+    python3 -m unittest discover -s tools -p 'test_*.py'
+ou
+    python3 tools/tests/test_title_engine.py
+"""
+
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+PLUGIN = Path(__file__).resolve().parents[2] / "plugins" / "session-status-to-title" / "index.js"
+
+SCENARIO = r"""
+import plugin from "./plugin.mjs";
+import assert from "node:assert";
+
+// --- ctx factice : storage, titres, hooks, bus d'événements.
+const storage = new Map();
+const titles = new Map();
+const updates = [];
+const toolHooks = {};
+const sessionHooks = {};
+const queue = [];
+let wakeup = null;
+
+const ctx = {
+  location: { directory: "/tmp/none" },
+  storage: {
+    get: async (k) => storage.get(k),
+    set: async (k, v) => { storage.set(k, v); },
+  },
+  session: {
+    get: async ({ sessionID }) => ({ id: sessionID, title: titles.get(sessionID) || "" }),
+    update: async ({ sessionID, title }) => {
+      titles.set(sessionID, title);
+      updates.push({ sessionID, title });
+    },
+    context: async () => [{}],
+    synthetic: async () => {},
+    prompt: async () => {},
+    hook: async (name, fn) => { (sessionHooks[name] ||= []).push(fn); },
+  },
+  tool: {
+    transform: async (fn) => fn({ add: (t) => { /* outil enregistré */ } }),
+    hook: async (name, fn) => { (toolHooks[name] ||= []).push(fn); },
+  },
+  event: {
+    subscribe: async function* () {
+      while (true) {
+        while (queue.length) yield queue.shift();
+        await new Promise((r) => { wakeup = r; });
+      }
+    },
+  },
+  mcp: { list: async () => ({ data: [] }) },
+};
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function waitFor(fn, label, timeout = 3000) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < timeout) {
+    if (fn()) return;
+    await sleep(10);
+  }
+  assert.fail("timeout en attente : " + label);
+}
+const runBefore = async (sid, tool) => {
+  for (const fn of toolHooks["execute.before"] || []) await fn({ sessionID: sid, tool });
+};
+const runAfter = async (sid, tool) => {
+  for (const fn of toolHooks["execute.after"] || []) await fn({ sessionID: sid, tool });
+};
+// OpenCode a déjà renommé (titre affiché) quand l'événement arrive.
+const autoTitle = (sid, title) => {
+  titles.set(sid, title);
+  queue.push({ type: "session.renamed", data: { sessionID: sid, title } });
+  if (wakeup) { const r = wakeup; wakeup = null; r(); }
+};
+const updatesOf = (sid) => updates.filter((u) => u.sessionID === sid).map((u) => u.title);
+
+await plugin.setup(ctx);
+
+// --- 1. Première action de travail sur une session qui a déjà un titre :
+// le marqueur s'ajoute, il ne remplace jamais l'intitulé.
+titles.set("ses_neuve", "Sujet du jour");
+await runBefore("ses_neuve", "shell");
+assert.strictEqual(titles.get("ses_neuve"), "▶ Sujet du jour",
+  "le marqueur s'ajoute à l'intitulé, il ne le remplace pas");
+
+// --- 2. Question puis réponse : « ? » posé puis retiré, intitulé intact.
+titles.set("ses_question", "Sujet question");
+await runBefore("ses_question", "question");
+assert.strictEqual(titles.get("ses_question"), "? Sujet question", "« ? » posé avec l'intitulé");
+await runAfter("ses_question", "question");
+assert.strictEqual(titles.get("ses_question"), "Sujet question",
+  "retrait de « ? » : l'intitulé reste, le marqueur part");
+
+// --- 3. Session sans aucun intitulé connu : RIEN n'est écrit (surtout pas
+// un marqueur nu), puis l'auto-titre d'OpenCode est adopté avec le marqueur.
+titles.set("ses_vide", "");
+await runBefore("ses_vide", "shell");
+assert.strictEqual(titles.get("ses_vide"), "",
+  "sans intitulé connu : aucun écrit — jamais de marqueur nu");
+autoTitle("ses_vide", "Titre auto");
+await waitFor(() => titles.get("ses_vide") === "▶ Titre auto",
+  "auto-titre adopté, marqueur de travail ré-imposé");
+
+// --- 4. Session corrompue (titre réduit à un marqueur nu, reste d'un
+// écrasement) : l'auto-titre est adopté, le marqueur nu n'est pas ré-imposé.
+storage.set("title:ses_corrompue", "?");
+storage.set("mark:ses_corrompue", { mode: "idle", base: "" });
+autoTitle("ses_corrompue", "Titre récupéré");
+await waitFor(() => storage.get("title:ses_corrompue") === "Titre récupéré",
+  "intitulé récupéré côté storage");
+assert.strictEqual(titles.get("ses_corrompue"), "Titre récupéré",
+  "un titre souhaité réduit à un marqueur nu ne défend rien");
+assert.ok(!updatesOf("ses_corrompue").includes("?"),
+  "le marqueur nu n'est jamais ré-imposé sur un auto-titre");
+
+// --- 5. Un vrai titre voulu (ex. titre de ticket) reste défendu contre
+// l'auto-titre : c'est l'intention de la garde, à préserver.
+storage.set("title:ses_ticket", "#12 — corriger le login");
+storage.set("mark:ses_ticket", { mode: "idle", base: "#12 — corriger le login" });
+autoTitle("ses_ticket", "Auto titre envahissant");
+await waitFor(() => updatesOf("ses_ticket").includes("#12 — corriger le login"),
+  "titre voulu ré-imposé sur l'auto-titre");
+assert.strictEqual(titles.get("ses_ticket"), "#12 — corriger le login",
+  "le titre de ticket tient l'onglet");
+
+console.log("moteur de marqueurs : OK");
+process.exit(0);
+"""
+
+
+@unittest.skipIf(shutil.which("node") is None, "node absent du PATH")
+class TitleEngineTest(unittest.TestCase):
+    """Le vrai plugin, branché sur un ctx factice, exercé avec node."""
+
+    def test_marqueur_ne_mange_pas_le_titre(self):
+        src = PLUGIN.read_text(encoding="utf-8")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "plugin.mjs").write_text(src, encoding="utf-8")
+            (root / "scenario.mjs").write_text(SCENARIO, encoding="utf-8")
+            proc = subprocess.run(
+                ["node", str(root / "scenario.mjs")],
+                capture_output=True, text=True, timeout=30,
+            )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("moteur de marqueurs : OK", proc.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()
