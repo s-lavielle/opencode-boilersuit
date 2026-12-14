@@ -23,12 +23,12 @@ KNOWN_COMMANDS = {
     "start", "stop", "restart", "status", "diagnose", "sync", "forget",
     "list", "validate-settings", "validate-context", "hostcheck", "worktree",
     "pair", "build", "asset", "profile", "capability", "outillage", "runtime",
-    "open-url", "alias", "git-push", "metrics", "opencode",
+    "open-url", "alias", "git-push", "metrics", "opencode", "plugin",
 }
 
 # Ces commandes gèrent elles-mêmes leurs arguments (pas de <projet> obligatoire).
 SELF_ARGV_COMMANDS = {"list", "worktree", "asset", "profile", "capability",
-                      "outillage", "runtime", "open-url", "alias"}
+                      "outillage", "runtime", "open-url", "alias", "plugin"}
 
 # Familles d'assets : anciennes commandes, remplacées par `asset`.
 OLD_ASSET_COMMANDS = {"rule", "skill", "module", "settings"}
@@ -87,6 +87,16 @@ Profils de session (ensembles de assets chargés selon le travail) :
   profile info <nom>                Ce que le profil charge (fermeture, en attente)
   profile enable <projet> <nom>...  Rend des profils disponibles au projet
   profile disable <projet> <nom>... Retire des profils de la question d'ouverture
+
+Plugins cœur (copie vendorisée ou version de travail, un seul chemin) :
+  plugin pull <nom> [--ref <réf>] [--dev] [--install <projet>]
+                                 Met plugins/<nom>/ à jour depuis son dépôt
+                                 source (déclaré dans son PROVENANCE.md).
+                                 --dev : version de travail (clone git réel,
+                                 on y commit et pousse avec git) ; sans --dev :
+                                 copie vendorisée (non gittée). Refuse si du
+                                 travail est non commité ou non poussé.
+                                 --install : copie propre dans l'instance.
 
 Compétences (catégories fonctionnelles des modules) :
   capability list [<projet>]    Dictionnaire, modules fournisseurs et
@@ -285,6 +295,10 @@ def main(argv: list[str] | None = None) -> int:
             from cli.commands.profiles import cmd_profile
 
             return cmd_profile(rest)
+        if command == "plugin":
+            from cli.commands.plugins import cmd_plugin
+
+            return cmd_plugin(rest)
         if command == "capability":
             from cli.commands.capability import cmd_capability
 
