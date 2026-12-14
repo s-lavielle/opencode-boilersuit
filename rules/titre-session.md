@@ -35,7 +35,9 @@ l'agent :
   repart en `▶`, un nouveau prompt retire le préfixe en gardant
   l'intitulé) ;
 - **`✓`** — posé à l'invocation du skill `fin-session` (par l'outil
-  `skill` ou par l'API) ;
+  `skill` ou par l'API) ; il **tient jusqu'au prochain sujet** : les
+  opérations de clôture qui suivent (vérifications, contrôles) ne le
+  retirent pas ;
 - **nouveau sujet** — un prompt utilisateur qui suit `✓` retire le
   préfixe (marqueur et intitulé repartent du nouveau sujet).
 

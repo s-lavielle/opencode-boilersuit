@@ -556,7 +556,11 @@ export default {
           return
         }
         const st = await markState(sid)
-        if (st.mode === "working") return
+        // « ✓ » tient jusqu'au prochain sujet : les opérations de clôture
+        // elles-mêmes (vérifications, contrôles) ne le retirent pas — seul
+        // un nouveau prompt l'a fait. Un outil de travail après « ✕ »
+        // reprend le travail (« ▶ ») ; après « ? », il suit le marqueur.
+        if (st.mode === "working" || st.mode === "done") return
         await transition(sid, "working")
       })
       await ctx.tool.hook("execute.after", async (h) => {
