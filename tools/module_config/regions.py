@@ -57,7 +57,7 @@ def region_begin(text: str, begin: str) -> str | None:
     return None
 
 
-def render_mcp_block(servers: dict, plugins: list[str] | None = None, indent: str = "  ") -> str:
+def render_mcp_block(servers: dict, plugins: list | None = None, indent: str = "  ") -> str:
     body = json.dumps({"servers": servers}, indent=2, ensure_ascii=False)
     body = "\n".join(indent + line for line in body.splitlines()).lstrip()
     lines = [f'{indent}{BEGIN_MCP}', f'{indent}"mcp": {body},']
@@ -94,7 +94,7 @@ def has_markers(text: str, begin: str, end: str) -> bool:
     return bool(found) and end in text and text.index(found) < text.index(end)
 
 
-def ensure_mcp_region(text: str, servers: dict, plugins: list[str] | None = None) -> str:
+def ensure_mcp_region(text: str, servers: dict, plugins: list | None = None) -> str:
     found = region_begin(text, BEGIN_MCP)
     if found and END_MCP in text:
         return splice(text, render_mcp_block(servers, plugins), found, END_MCP)

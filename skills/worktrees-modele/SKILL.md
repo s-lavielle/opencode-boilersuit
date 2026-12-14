@@ -37,11 +37,14 @@ Un worktree naît pour un lot et ne lui survit pas :
    volet (section `git`, règle `info-session`) suivent le mouvement :
    `worktree` et `branche-cible` mis à jour à chaque nouveau lot.
 2. **Travail** — édition et commits dans le worktree, fenêtres de verrou
-   au besoin (modèle trois états, règle `worktrees.md`).
+   au besoin (modèle trois états, règle `worktrees.md`). L'état du lot
+   (`git.etat` du volet) suit : `En cours` au travail, `local` au commit.
 3. **Livraison** — le **push de la branche** clôt le lot. Le commit seul
    ne suffit pas : WIP, fixup, amend et retours de revue ne sont pas des
    fins de travail. Le push, lui, marque le travail enregistré upstream,
-   donc récupérable sans le worktree.
+   donc récupérable sans le worktree. `git.etat` passe à `distant`, puis
+   `MR créée` à l'ouverture d'une revue (sa référence dans `git.mr` ou
+   `git.pr`) et `mergé` au merge.
 4. **Suppression automatique** — dès que le worktree est **strictement
    propre** (aucune modification, ni fichier non tracké, ni fichier
    ignoré). `vendor`, `core`, `settings`, `.env`… comptent comme des

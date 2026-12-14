@@ -54,6 +54,47 @@ def targets(plugins_dir: Path | None = None) -> list[str]:
     return [f"./{SUBDIR}/{name}" for name in core_plugin_names(plugins_dir)]
 
 
+# Vocabulaire d'affichage du volet « Informations de session » (plugin
+# `session-info`, agnostique) : sections ordonnées et libellés déclarés
+# ici, côté instance. La nature des données (clés, états) vit dans les
+# règles (`rules/info-session.md`), pas dans le plugin.
+SESSION_INFO_SECTIONS = [
+    "session", "git", "avancement", "decision", "blocage", "worktree",
+    "ticket", "friction", "lien",
+]
+SESSION_INFO_LABELS = {
+    "session": "Session",
+    "git": "Git",
+    "avancement": "Avancement",
+    "decision": "Décisions",
+    "blocage": "Blocages",
+    "worktree": "Worktrees",
+    "ticket": "Tickets",
+    "friction": "Frictions",
+    "lien": "Liens",
+}
+
+
+def plugin_entries(plugins_dir: Path | None = None) -> list:
+    """Entrées du tableau `plugins` : chemins, options pour session-info.
+
+    Une entrée peut être un chemin (string) ou un couple [chemin, options]
+    — la forme acceptée par le tableau `plugins` d'opencode.jsonc. Seul
+    `session-info` porte des options : son vocabulaire d'affichage.
+    """
+    entries: list = []
+    for name in core_plugin_names(plugins_dir):
+        path = f"./{SUBDIR}/{name}"
+        if name == "session-info":
+            entries.append([path, {
+                "sections": SESSION_INFO_SECTIONS,
+                "labels": SESSION_INFO_LABELS,
+            }])
+        else:
+            entries.append(path)
+    return entries
+
+
 def install(config_dir: Path, plugins_dir: Path | None = None) -> list[str]:
     """Copie les plugins cœur dans l'instance ; renvoie les noms installés.
 

@@ -19,13 +19,16 @@ Mieux vaut une entrée de plus, courte, qu'une information perdue.
 
 ## Quoi, quand — le vocabulaire
 
-Le vocabulaire de sections est fermé (une section inconnue est refusée) :
+Le vocabulaire de sections est celui de la **config d'instance** (options
+du plugin `session-info`, voir `plugin_config` — fermé : une section
+inconnue est refusée) :
 
 - `session` — métainformation de la session : le **profil actif y est
   publié automatiquement** par le plugin `profiles` (pas à faire) ;
 - `git` — repères git de la session : branche de départ, branche cible
-  du lot, worktree — publiés à la déclaration de la branche de travail et
-  à chaque changement de lot ou de worktree (voir « Repères git ») ;
+  du lot, worktree, état du lot, MR/PR — publiés à la déclaration de la
+  branche de travail et suivis à chaque étape du lot (voir « Repères
+  git ») ;
 - `avancement` — jalon franchi, étape d'un plan achevée, point d'étape ;
 - `decision` — choix validé avec l'utilisateur, qui s'applique ensuite ;
 - `blocage` — attente, dépendance, problème qui retient le travail ;
@@ -59,8 +62,9 @@ groupent sous « lot2 » dans le volet. Conventions de clés :
 
 - `lot<N>.statut`, `lot<N>.branche`, `lot<N>.worktree` — l'avancement
   des lots ;
-- `git.branche-depart`, `git.branche-cible`, `git.worktree` — les
-  repères git de la session (voir « Repères git ») ;
+- `git.branche-depart`, `git.branche-cible`, `git.worktree`, `git.etat`,
+  `git.mr` / `git.pr` — les repères git de la session (voir « Repères
+  git ») ;
 - `blocage.<sujet>` — le point bloquant actuel ;
 - toute autre clé est possible (`segment.segment`), mais stable : c'est
   elle qui fait que la mise à jour remplace au lieu d'empiler.
@@ -70,7 +74,13 @@ Quand l'information n'a plus lieu d'être (lot supprimé, suivi clos) :
 
 ## Repères git — section `git`
 
-Trois valeurs disent où le travail se situe, sans ouvrir un terminal :
+Les repères disent où le travail se situe et où en est le lot, sans
+ouvrir un terminal.
+
+**Lieu de travail** — trois valeurs, publiées quand il se déclare ou
+change (déclaration de la branche de travail et création du worktree,
+skill `demarrer-session-developpement` ; nouveau lot ; changement de
+branche de travail) :
 
 - `git.branche-depart` — la base des worktrees, la branche de travail
   déclarée, **avec sa provenance** (ex. `main(local)`, règle
@@ -80,11 +90,25 @@ Trois valeurs disent où le travail se situe, sans ouvrir un terminal :
 - `git.worktree` — le répertoire du worktree du lot
   (ex. `<projet>/.worktrees/feature-volet-section-git`).
 
-À publier quand le lieu de travail se déclare ou change : déclaration de
-la branche de travail et création du worktree (skill
-`demarrer-session-developpement`), nouveau lot dans un nouveau worktree,
-changement de branche de travail. Les trois valeurs se remplacent par la
-même clé : elles restent vraies pour le lot en cours.
+**État du lot** — `git.etat`, une valeur de la progression suivante, mise
+à jour à chaque étape du cycle (skill `worktrees-modele`) :
+
+| valeur | quand |
+|---|---|
+| `En cours` | du travail non commité dans le worktree |
+| `local` | commits dans la branche du lot, rien poussé |
+| `distant` | branche du lot poussée sur le dépôt distant |
+| `MR créée` | une revue ouverte vers la branche d'intégration |
+| `mergé` | la revue (ou le lot) fusionné |
+
+**Revue de code** — publiée seulement quand elle existe, retirée avec
+`panel_unset` sinon :
+
+- `git.mr` — l'URL (ou la référence) de la merge request (GitLab) ;
+- `git.pr` — l'URL (ou la référence) de la pull request (GitHub).
+
+Les valeurs se remplacent par la même clé : elles restent vraies pour le
+lot en cours.
 
 ## Lire avant d'écrire
 

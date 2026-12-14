@@ -204,7 +204,9 @@ def generate(config_dir: Path, modules: dict[str, Module], active: list[str]) ->
     # livrées par les entrées de profil (charge du plugin `profiles`).
     rules: list[str] = []
     # Plugins cœur (plugins/ du dépôt, socle) puis plugins de modules.
-    plugins: list[str] = plugin_config.targets()
+    # Entrées mixtes : chemin, ou [chemin, options] pour le vocabulaire
+    # d'affichage de session-info (plugin agnostique).
+    plugins: list = plugin_config.plugin_entries()
     for name in active:
         if name not in modules:
             # Hors catalogue : rien à générer, jamais modifié.
