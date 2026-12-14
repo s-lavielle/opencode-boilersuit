@@ -48,9 +48,12 @@ l'insu de l'agent — fini les marqueurs oubliés ou posés en retard :
   n'émet **aucun** `session.skill.activated` (constat 2026-12-14, probe
   événementielle) : le hook `tool.execute.before` (outil `skill`,
   `input.id` = `fin-session`) pour le chemin réel, l'événement
-  `session.skill.activated` pour la route API `/skill`. Hors skill
-  (clôture constatée : « la session est terminée »), un renommage manuel
-  « ✓ … » reste le recours.
+  `session.skill.activated` pour la route API `/skill`. **Le `✓` tient
+  jusqu'au prochain sujet** : les opérations de clôture qui suivent
+  (vérifications, contrôles) ne le retirent pas (constat 2026-12-14 : le
+  hook de travail rebasculait en « ▶ » sur la moindre commande). Hors
+  skill (clôture constatée : « la session est terminée »), un renommage
+  manuel « ✓ … » reste le recours.
 - **Nouveau sujet** : un prompt utilisateur qui suit « ✓ » retire le
   préfixe automatiquement.
 

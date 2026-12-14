@@ -198,6 +198,20 @@ await runPrompt("ses_reprise", "on reprend");
 assert.strictEqual(titles.get("ses_reprise"), "Sujet reprise",
   "reprise par prompt : préfixe retiré, intitulé gardé");
 
+// --- 9. « ✓ » tient jusqu'au prochain sujet : une opération de clôture
+// (vérification, contrôle) ne le retire pas. Ce test protège le constat
+// 2026-12-14 : le ✓ posé par fin-session était écrasé en « ▶ » par la
+// moindre commande de vérification qui suivait.
+titles.set("ses_clos", "Sujet clos");
+await runBefore("ses_clos", "skill", { id: "fin-session" });
+assert.strictEqual(titles.get("ses_clos"), "✓ Sujet clos", "« ✓ » posé par fin-session");
+await runBefore("ses_clos", "shell");
+assert.strictEqual(titles.get("ses_clos"), "✓ Sujet clos",
+  "après fin-session : un outil de clôture ne retire pas « ✓ »");
+await runPrompt("ses_clos", "nouveau sujet");
+assert.strictEqual(titles.get("ses_clos"), "Sujet clos",
+  "seul un nouveau sujet retire le « ✓ »");
+
 console.log("moteur de marqueurs : OK");
 process.exit(0);
 """
