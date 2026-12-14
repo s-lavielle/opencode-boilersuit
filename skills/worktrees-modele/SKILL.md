@@ -33,7 +33,9 @@ Un worktree naît pour un lot et ne lui survit pas :
 1. **Création** — `worktree add` (côté hôte) pour un nouveau lot, branché
    sur la branche de travail. C'est le premier acte après la déclaration
    de la branche de travail (skill `demarrer-session-developpement`) : le lot démarre
-   dans son worktree, pas dans la branche de travail.
+   dans son worktree, pas dans la branche de travail. Les repères git du
+   volet (section `git`, règle `info-session`) suivent le mouvement :
+   `worktree` et `branche-cible` mis à jour à chaque nouveau lot.
 2. **Travail** — édition et commits dans le worktree, fenêtres de verrou
    au besoin (modèle trois états, règle `worktrees.md`).
 3. **Livraison** — le **push de la branche** clôt le lot. Le commit seul

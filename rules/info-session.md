@@ -23,6 +23,9 @@ Le vocabulaire de sections est fermé (une section inconnue est refusée) :
 
 - `session` — métainformation de la session : le **profil actif y est
   publié automatiquement** par le plugin `profiles` (pas à faire) ;
+- `git` — repères git de la session : branche de départ, branche cible
+  du lot, worktree — publiés à la déclaration de la branche de travail et
+  à chaque changement de lot ou de worktree (voir « Repères git ») ;
 - `avancement` — jalon franchi, étape d'un plan achevée, point d'étape ;
 - `decision` — choix validé avec l'utilisateur, qui s'applique ensuite ;
 - `blocage` — attente, dépendance, problème qui retient le travail ;
@@ -56,12 +59,32 @@ groupent sous « lot2 » dans le volet. Conventions de clés :
 
 - `lot<N>.statut`, `lot<N>.branche`, `lot<N>.worktree` — l'avancement
   des lots ;
+- `git.branche-depart`, `git.branche-cible`, `git.worktree` — les
+  repères git de la session (voir « Repères git ») ;
 - `blocage.<sujet>` — le point bloquant actuel ;
 - toute autre clé est possible (`segment.segment`), mais stable : c'est
   elle qui fait que la mise à jour remplace au lieu d'empiler.
 
 Quand l'information n'a plus lieu d'être (lot supprimé, suivi clos) :
 `panel_unset(section, key)` la retire.
+
+## Repères git — section `git`
+
+Trois valeurs disent où le travail se situe, sans ouvrir un terminal :
+
+- `git.branche-depart` — la base des worktrees, la branche de travail
+  déclarée, **avec sa provenance** (ex. `main(local)`, règle
+  `provenance-branches`) ;
+- `git.branche-cible` — la branche du lot, celle où ses commits
+  atterrissent (ex. `feature/volet-section-git`) ;
+- `git.worktree` — le répertoire du worktree du lot
+  (ex. `<projet>/.worktrees/feature-volet-section-git`).
+
+À publier quand le lieu de travail se déclare ou change : déclaration de
+la branche de travail et création du worktree (skill
+`demarrer-session-developpement`), nouveau lot dans un nouveau worktree,
+changement de branche de travail. Les trois valeurs se remplacent par la
+même clé : elles restent vraies pour le lot en cours.
 
 ## Lire avant d'écrire
 

@@ -54,6 +54,10 @@ skill `worktrees-modele` pour le modèle détaillé.
    déclarée : livraison, demande explicite de l'utilisateur). Un tag ou
    un commit comme base fonctionne avec `worktree add --base <ref>` ; la
    libération y retourne en HEAD détaché.
+7. **Publier les repères git** dans le volet (règle `info-session`) :
+   `panel_set(section="git", key=…)` pour `branche-depart` (avec sa
+   provenance), `branche-cible` (branche du lot) et `worktree` (son
+   répertoire). À remettre à jour quand le lot ou le worktree change.
 
 ## Rappels
 
