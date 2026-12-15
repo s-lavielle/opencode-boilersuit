@@ -140,6 +140,24 @@ Points de vigilance :
   secondes. Constaté en ajoutant `session-tabs` à une instance en
   fonctionnement.
 
+## La zone « Revue » : contrat fermé, elle suit la session
+
+- La zone « Revue » du volet latéral est alimentée par le contrat GUI
+  `review.changes` (`gui/review.d.ts`), **fourni par la vue de revue de
+  l'app**. `ctx.provide()` refuse tout contrat dont l'identifiant n'est
+  pas celui du plugin (`<id>.<name>`) : un autre plugin ne peut ni
+  alimenter ni remplacer ce contrat ; `ctx.use(Changes)` reste lisible et
+  appelable (`open`, `focus`, `watch`).
+- Elle montre les changements de la **session routée** (son répertoire de
+  travail), en trois modes : `working` (non commité), `branch` (commits
+  de la branche contre une `base`), `committed` — servis par
+  `GET /api/vcs/diff` (`location[directory]`, `mode`, `base`), qui
+  accepte n'importe quel répertoire.
+- Conséquence (constaté le 2026-12-15) : pour afficher la revue d'un
+  worktree, il faut y router la session —
+  `POST /api/session/{id}/move {"directory": <absolu>}` (équivalent
+  agent : l'outil `opencode.session_move`).
+
 ## Limites connues
 
 - Le relevé périodique du pont web (5 s) remplace l'événement poussé du
