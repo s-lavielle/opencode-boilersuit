@@ -10,7 +10,9 @@ champ `plugins`), qui suivent l'activation de leur module.
   seul écrivain de la région) ;
 - `install(config_dir)` : copie propre de `plugins/<nom>/` vers
   `<config-dir>/plugins/<nom>/` (copie propre : les fichiers retirés du
-  plugin disparaissent aussi de l'instance).
+  plugin disparaissent aussi de l'instance) — et **purge des orphelins** :
+  tout répertoire de `<config-dir>/plugins/` absent du catalogue est
+  retiré et signalé.
 
 Ordre : `install` puis génération des données reste la bonne pratique,
 mais les artefacts générés (`GENERATED`) survivent aux recopies —
@@ -27,6 +29,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
+from common.console import info
 from common.paths import PLUGINS_DIR
 
 SUBDIR = "plugins"
@@ -107,8 +110,15 @@ def install(config_dir: Path, plugins_dir: Path | None = None) -> list[str]:
     les fichiers retirés du plugin disparaissent de l'instance. Les
     artefacts générés (`data.json`, `data/`) sont mis à l'abri puis
     restaurés : régénérer la config ne doit jamais effacer les données
-    d'un autre outillage. Les répertoires `<config-dir>/plugins/`
-    inconnus du dépôt ne sont pas touchés.
+    d'un autre outillage.
+
+    Les répertoires `<config-dir>/plugins/` **absents du catalogue sont
+    purgés** et signalés (constat 2026-12-15) : la V2 auto-découvre tout
+    ce répertoire, la liste `opencode.jsonc` ne filtre rien — un orphelin
+    (ex. l'ancien `ticket-question`, laissé par un renommage) y reste
+    chargé et se bat avec le plugin courant. Conséquence : ce répertoire
+    est **géré** ; un plugin personnel y déposé disparaît à la synchro
+    (signalé) — il doit vivre dans le catalogue du dépôt.
     """
     base = PLUGINS_DIR if plugins_dir is None else plugins_dir
     dest_root = Path(config_dir) / SUBDIR
@@ -130,4 +140,9 @@ def install(config_dir: Path, plugins_dir: Path | None = None) -> list[str]:
             for p in saved.iterdir():
                 shutil.move(str(p), str(dest / p.name))
             saved.rmdir()
+    if dest_root.is_dir():
+        for child in sorted(dest_root.iterdir()):
+            if child.is_dir() and child.name not in names:
+                shutil.rmtree(child)
+                info(f"plugin orphelin purgé : {child.name} (absent du catalogue)")
     return names

@@ -12,6 +12,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -131,12 +132,27 @@ class InstallTest(PluginDirCase):
         self.assertTrue((dest / "data" / "rules" / "r.md").is_file())
         self.assertTrue((dest / "nouveau.ts").is_file())
 
-    def test_repertoires_inconnus_preserves(self):
+    def test_repertoires_inconnus_purges(self):
+        # La V2 auto-découvre <config-dir>/plugins/ : un orphelin (ex.
+        # l'ancien `ticket-question` laissé par un renommage) y reste
+        # chargé et se bat avec le plugin courant — constat 2026-12-15,
+        # titres de session ré-écrasés. La synchro le purge et le signale.
         self.make_plugin("profiles")
         config_dir = self.root / "config"
         (config_dir / "plugins" / "perso").mkdir(parents=True)
+        (config_dir / "plugins" / "perso" / "index.js").write_text("x")
         pc.install(config_dir)
-        self.assertTrue((config_dir / "plugins" / "perso").is_dir())
+        self.assertFalse((config_dir / "plugins" / "perso").exists())
+        self.assertTrue((config_dir / "plugins" / "profiles").is_dir())
+
+    def test_purge_signalee(self):
+        self.make_plugin("profiles")
+        config_dir = self.root / "config"
+        (config_dir / "plugins" / "perso").mkdir(parents=True)
+        with mock.patch.object(pc, "info") as info:
+            pc.install(config_dir)
+        info.assert_called_once()
+        self.assertIn("perso", info.call_args[0][0])
 
 
 class RegionTest(PluginDirCase):
