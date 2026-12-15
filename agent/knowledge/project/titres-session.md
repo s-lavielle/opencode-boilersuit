@@ -7,9 +7,9 @@
 > `opencode.session_rename`, et les règles `rules/titre-session.md`,
 > `modules/*/rules/session-*.md`.
 
-Le titre d'onglet d'une session est un **indicateur d'état** : travail en
-cours, interaction attendue de l'utilisateur, travail interrompu, ou plus
-rien à reprendre. Il se compose d'un intitulé (le sujet) et d'un préfixe
+Le titre d'onglet d'une session est un **indicateur d'état** : exécution
+en cours, attente de l'utilisateur, exécution interrompue, ou plus rien
+à reprendre. Il se compose d'un intitulé (le sujet) et d'un préfixe
 d'état (« ▶ », « ? », « ✕ », « ✓ ») — deux propriétaires distincts : le
 plugin tient le préfixe, l'agent tient l'intitulé.
 
@@ -30,14 +30,18 @@ Le moteur de marqueurs vit dans `plugins/session-status-to-title` (le
 propriétaire du titre) : les préfixes sont posés **sur événements**, à
 l'insu de l'agent — fini les marqueurs oubliés ou posés en retard :
 
-- **« ▶ » — travail en cours** : posé au premier outil de travail après
-  un prompt (hook `tool.execute.before`, tout outil hors `question`,
-  hors renommage et hors `skill` — ce dernier est un méta-outil qui
-  charge des instructions, il ne pousse pas « ▶ »).
-- **« ? » — interaction attendue** : posé à l'appel de l'outil
-  `question`, retiré à sa réponse (retour au marqueur précédent). Les
-  questions posées en prose, sans l'outil, ne portent pas de marqueur —
-  arbitrage « périmètre fiable ».
+- **« ▶ » — exécution en cours** : posé à `session.execution.started`,
+  retiré à la fin du tour. Le marqueur suit le **cycle d'exécution**, pas
+  les outils (arbitrage 2026-12-15 : l'ancien déclencheur « premier outil
+  de travail » laissait « ▶ » collé après le tour, alors que la session
+  attendait déjà l'utilisateur).
+- **« ? » — attente utilisateur** : posé quand un tour se termine
+  (`session.execution.succeeded` / `failed`) — ce qui couvre les
+  **questions posées en prose** (constat 2026-12-15 : une demande de
+  validation en fin de message n'avait aucun marqueur, seul l'outil
+  `question` étant visible du moteur). Aussi posé à l'appel de l'outil
+  `question`, retiré à sa réponse (retour au marqueur précédent) ; les
+  questions posées en prose, sans l'outil, ne sont plus un angle mort.
 - **« ✕ » — interrompu** : posé à `session.execution.interrupted` (cause
   quelconque — utilisateur ou agent, `data.reason` : user, shutdown,
   superseded, inactivity). Retiré à la reprise : `execution.started`
