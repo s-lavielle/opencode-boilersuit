@@ -5,8 +5,8 @@ l'agent remplit pendant la session — l'**état actuel** (valeurs suivies,
 mises à jour en place) et l'**histoire** (journal daté), pour savoir où
 en est une session sans l'ouvrir.
 
-Quand une session travaille longtemps, ce qu'il faut savoir — le lot en
-cours, la décision prise, le blocage, le lien utile — se dilue dans le
+Quand une session travaille longtemps, ce qu'il faut savoir — l'étape en
+cours, la décision prise, ce qui bloque, le lien utile — se dilue dans le
 fil de conversation. Ce plugin donne à l'agent un endroit où le poser,
 et à l'utilisateur un endroit où le lire.
 
@@ -25,12 +25,12 @@ Deux mécanismes, deux usages :
 
 | | **Journal** — `panel_publish` | **Valeurs suivies** — `panel_set` |
 |---|---|---|
-| Pour | les événements : jalon franchi, décision prise, blocage survenu | les informations qui changent : statut d'un lot, branche, étape |
+| Pour | les événements datés : jalon franchi, décision prise, alerte survenue | les informations qui changent : état, étape, valeur courante |
 | Comportement | append-only, horodaté | même clé = même emplacement : **la valeur remplace** |
 | Correction | `panel_unpublish(id)` | `panel_unset(section, key)` |
 
-Les clés à points portent les **sous-niveaux** : `panel_set(key="lot2.statut")`
-et `panel_set(key="lot2.branche")` groupent sous « lot2 » dans le volet,
+Les clés à points portent les **sous-niveaux** : `panel_set(key="groupe.cle_a")`
+et `panel_set(key="groupe.cle_b")` groupent sous « groupe » dans le volet,
 indentés.
 
 ## Ce qu'il n'est pas
@@ -75,34 +75,101 @@ Cinq outils, une invocation par information :
 
 À la prompt, l'agent traduit l'intention :
 
-> « mets à jour le statut du lot 2 : en cours »
-> → `panel_set(section="avancement", key="lot2.statut", value="en cours")`
+> « mets à jour l'étape courante : revue des retours »
+> → `panel_set(section="etat", key="etape.courante", value="revue des retours")`
 
 Une règle de discipline (« quand tu franchis un jalon, publie-le ») rend
 les prompts optionnels : le volet se remplit tout seul.
 
 ## Sections
 
-Le vocabulaire est **fermé** (une section inconnue est refusée) : le volet
-range et rend par section. Sections par défaut :
-
-`session`, `avancement`, `decision`, `blocage`, `worktree`, `ticket`,
-`friction`, `lien`
-
-La section `session` porte la métainformation (profil, mode, ticket…) :
-c'est la section où d'autres plugins publient leur contexte.
-
-Personnalisation par les options du plugin :
+Le vocabulaire est **celui de votre déploiement** : le plugin n'impose
+ni section ni libellé, ni la nature des données qui s'y posent. Il se
+déclare par les options du plugin — `sections` (identifiants ordonnés,
+qui ferment le vocabulaire : une section inconnue est refusée) et
+`labels` (libellés affichés) :
 
 ```jsonc
 {
   "plugins": [
-    ["opencode-session-info", { "sections": ["etat", "decisions", "risques"] }]
+    ["opencode-session-info", {
+      "sections": ["session", "etat", "decisions"],
+      "labels": { "etat": "État", "decisions": "Décisions" }
+    }]
   ]
 }
 ```
 
-Les sections hors défaut s'affichent avec leur clé pour libellé.
+Sans `sections`, le vocabulaire est **ouvert** : toute section est
+acceptée et affichée par sa clé (`labels` s'applique quand même). Dans
+les deux cas, le volet reçoit le vocabulaire avec le modèle — une section
+portée par les données mais absente du vocabulaire s'affiche après, avec
+sa clé pour libellé.
+
+## Exemple complet
+
+Une session qui prépare une **livraison**. Le vocabulaire est le nôtre —
+`etat` (ce qui est vrai maintenant), `decisions` (ce qui a été tranché),
+`liens` (références utiles) ; `session` reste aux plugins qui publient
+leur contexte.
+
+Configuration du déploiement :
+
+```jsonc
+{
+  "plugins": [
+    ["opencode-session-info", {
+      "sections": ["session", "etat", "decisions", "liens"],
+      "labels": { "etat": "État", "decisions": "Décisions", "liens": "Liens" }
+    }]
+  ]
+}
+```
+
+Au fil de la session, l'agent publie — une invocation par information :
+
+```text
+panel_set(section="etat", key="livraison", value="2.1 — en préparation")
+panel_publish(section="decisions", content="Gel des fonctionnalités vendredi ; ensuite, correctifs seuls.")
+panel_set(section="etat", key="verification.tests", value="12/12 verts")
+panel_set(section="etat", key="verification.revue", value="en attente de Marie")
+panel_set(section="liens", key="recette", value="https://recette.exemple.net")
+```
+
+La livraison avance : **même clé, la valeur remplace** — pas de doublon :
+
+```text
+panel_set(section="etat", key="livraison", value="2.1 — en recette")
+```
+
+La revue est faite : cette ligne n'a plus lieu d'être, elle se retire.
+Une entrée de journal erronée se corrige — `panel_info` donne son
+identifiant :
+
+```text
+panel_unset(section="etat", key="verification.revue")
+panel_info()          → retrouver l'id de l'entrée fausse
+panel_unpublish(id="1797284164380-k3f9x2")
+```
+
+Le volet latéral « Informations de session » affiche alors, par section
+(dans l'ordre de la config), les valeurs suivies en arbre — les clés à
+points deviennent des sous-niveaux — au-dessus du journal :
+
+```text
+État
+  livraison          2.1 — en recette            14:32
+  verification
+    tests            12/12 verts                 14:28
+Décisions
+  Gel des fonctionnalités vendredi ; ensuite,
+  correctifs seuls.                             14:12
+Liens
+  recette            https://recette.exemple.net  14:35
+```
+
+Les sections sans données ne s'affichent pas (ici `session`), et chaque
+ligne porte l'heure de sa dernière mise à jour.
 
 ## Architecture
 

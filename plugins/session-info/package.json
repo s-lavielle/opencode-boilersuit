@@ -1,6 +1,6 @@
 {
   "name": "opencode-session-info",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "type": "module",
   "description": "Plugin OpenCode : volet « Informations de session » — journal et valeurs suivies publiés par l'agent (panneau latéral)",
   "exports": {

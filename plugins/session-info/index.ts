@@ -15,11 +15,12 @@
 // - valeurs suivies `state:<sid>` : champs {section, key, value, time}
 //   **remplacés à l'identique** (même section + même clé = même
 //   emplacement) — le mécanisme des informations qui changent.
-// Les clés à points (lot1.statut) portent les sous-niveaux du volet.
-// Une section hors vocabulaire est refusée : le rendu compte sur un
-// vocabulaire fermé (options `sections`, sinon DEFAULT_SECTIONS).
+// Les clés à points (parent.enfant) portent les sous-niveaux du volet.
+// Le vocabulaire d'affichage (sections, libellés) vient des options du
+// plugin : le plugin n'impose aucune nature de données. `sections` ferme
+// le vocabulaire ; sans elle, il est ouvert.
 import { Plugin } from "@opencode/plugin"
-import { DEFAULT_SECTIONS, SessionInfo } from "./rpc"
+import { SessionInfo } from "./rpc"
 
 type InfoEntry = { id: string; section: string; content: string; time: number }
 type StateField = { section: string; key: string; value: string; time: number }
@@ -27,13 +28,23 @@ type StateField = { section: string; key: string; value: string; time: number }
 export default Plugin.define({
   id: "session-info",
   async setup(ctx) {
-    // Vocabulaire des sections : options du plugin si fournies, sinon
-    // le défaut du contrat. Toujours fermé — voir rpc.ts.
-    const configured = (ctx as any).options?.sections
-    const SECTIONS: string[] =
-      Array.isArray(configured) && configured.length
-        ? configured.map(String)
-        : [...DEFAULT_SECTIONS]
+    // Vocabulaire d'affichage : entièrement déclaré par le déploiement
+    // (options du plugin) — aucune section ni aucun libellé par défaut.
+    // `sections` (ordonnée) ferme le vocabulaire ; absente, il est ouvert
+    // et les sections s'affichent par leur clé (sauf `labels`).
+    const opts: any = (ctx as any).options ?? {}
+    const SECTIONS: string[] = Array.isArray(opts.sections)
+      ? opts.sections.map(String)
+      : []
+    const LABELS: Record<string, unknown> =
+      opts.labels && typeof opts.labels === "object" ? opts.labels : {}
+    const labelOf = (id: string): string =>
+      LABELS[id] ? String(LABELS[id]) : id
+    const sectionHint = SECTIONS.length
+      ? `section d'accueil, parmi : ${SECTIONS.join(", ")}`
+      : "section d'accueil (vocabulaire libre)"
+    const sectionRejected = (section: string) =>
+      SECTIONS.length > 0 && !SECTIONS.includes(section)
 
     const infoKey = (sid: string) => `info:${sid}`
     const stateKey = (sid: string) => `state:${sid}`
@@ -88,7 +99,7 @@ export default Plugin.define({
       content: string,
     ): Promise<{ ok: boolean; count: number; error: string }> {
       const count = (await infoEntries(sessionID)).length
-      if (!SECTIONS.includes(section)) {
+      if (sectionRejected(section)) {
         return { ok: false, count, error: sectionError(section) }
       }
       const text = content.trim().slice(0, MAX_CONTENT)
@@ -110,7 +121,7 @@ export default Plugin.define({
       value: string,
     ): Promise<{ ok: boolean; count: number; error: string }> {
       const count = (await stateFields(sessionID)).length
-      if (!SECTIONS.includes(section)) {
+      if (sectionRejected(section)) {
         return { ok: false, count, error: sectionError(section) }
       }
       const k = key.trim()
@@ -120,7 +131,7 @@ export default Plugin.define({
           count,
           error:
             "Clé invalide : segments alphanumériques (tirets acceptés) " +
-            "séparés par des points, ex. lot1.statut",
+            "séparés par des points, ex. parent.enfant",
         }
       }
       const v = value.trim().slice(0, MAX_CONTENT)
@@ -168,13 +179,34 @@ export default Plugin.define({
       return { ok: true, error: "" }
     }
 
+    // Vocabulaire d'affichage du volet : sections ordonnées (config) puis
+    // celles que le vocabulaire ne prévoit pas mais que les données
+    // portent, avec leur libellé (config, ou clé brute). La GUI ne lit
+    // pas la config : elle reçoit le vocabulaire dans le modèle.
+    function vocabulary(fields: StateField[], entries: InfoEntry[]) {
+      const ids: string[] = [...SECTIONS]
+      const seen = new Set(ids)
+      for (const f of fields) {
+        if (!seen.has(f.section)) {
+          seen.add(f.section)
+          ids.push(f.section)
+        }
+      }
+      for (const e of entries) {
+        if (!seen.has(e.section)) {
+          seen.add(e.section)
+          ids.push(e.section)
+        }
+      }
+      return ids.map((id) => ({ id, label: labelOf(id) }))
+    }
+
     // Modèle de vue complet — le volet (et l'outil panel_info) ne lisent
     // que ça.
     async function infoModel(sessionID: string): Promise<any> {
-      return {
-        fields: await stateFields(sessionID),
-        entries: await infoEntries(sessionID),
-      }
+      const fields = await stateFields(sessionID)
+      const entries = await infoEntries(sessionID)
+      return { sections: vocabulary(fields, entries), fields, entries }
     }
 
     // ---- pont RPC vers la partie GUI (volet latéral `gui-experimental`).
@@ -218,7 +250,7 @@ export default Plugin.define({
           properties: {
             section: {
               type: "string",
-              description: `section d'accueil, parmi : ${SECTIONS.join(", ")}`,
+              description: sectionHint,
             },
             content: {
               type: "string",
@@ -246,19 +278,19 @@ export default Plugin.define({
         description:
           "Pose ou met à jour une valeur suivie du volet « Informations de session » : " +
           "même section + même clé = même emplacement, la valeur remplace la précédente. " +
-          "Pour les informations qui changent (statut d'un lot, branche, étape) — à " +
+          "Pour les informations qui changent (état, étape, valeur courante) — à " +
           "l'inverse de panel_publish qui journalise. Clés à points pour les " +
-          "sous-niveaux (ex. lot1.statut).",
+          "sous-niveaux (ex. parent.enfant).",
         input: {
           type: "object",
           properties: {
             section: {
               type: "string",
-              description: `section d'accueil, parmi : ${SECTIONS.join(", ")}`,
+              description: sectionHint,
             },
             key: {
               type: "string",
-              description: "clé de l'emplacement, à points pour les sous-niveaux (ex. lot1.statut)",
+              description: "clé de l'emplacement, à points pour les sous-niveaux (ex. parent.enfant)",
             },
             value: { type: "string", description: "valeur courante" },
           },
@@ -283,7 +315,7 @@ export default Plugin.define({
         name: "panel_unset",
         description:
           "Retire une valeur suivie du volet « Informations de session » — quand " +
-          "l'information n'a plus lieu d'être (lot supprimé, suivi clos). " +
+          "l'information n'a plus lieu d'être (information périmée, suivi clos). " +
           "Silencieux si la clé n'existe pas.",
         input: {
           type: "object",

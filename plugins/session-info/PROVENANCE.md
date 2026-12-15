@@ -4,7 +4,7 @@ Copie vendorisée du plugin autonome
 [`s-lavielle/opencode-session-info`](https://github.com/s-lavielle/opencode-session-info).
 
 - **Source** : `https://github.com/s-lavielle/opencode-session-info`
-- **Commit repris** : `75cd946cacbf0a2474533d31ce27cee8f6b7f7da` (2026-12-13)
+- **Commit repris** : `30d6d402cb8ab78e9ed634655a033971f8052e92` (2026-12-15)
   — version 0.1.1 : journal et valeurs suivies, volet latéral
   multi-sections, section `session` dans le vocabulaire par défaut.
 - **Licence** : MIT
