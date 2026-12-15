@@ -1,6 +1,7 @@
 ---
 description: "Informations de session : publier au fil de l'eau dans le volet « Informations »"
 default: true
+bundle: true
 ---
 
 # Informations de session : alimenter le volet
