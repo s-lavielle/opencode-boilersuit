@@ -78,18 +78,23 @@ SESSION_INFO_LABELS = {
 def plugin_entries(plugins_dir: Path | None = None) -> list:
     """Entrées du tableau `plugins` : chemins, options pour session-info.
 
-    Une entrée peut être un chemin (string) ou un couple [chemin, options]
-    — la forme acceptée par le tableau `plugins` d'opencode.jsonc. Seul
-    `session-info` porte des options : son vocabulaire d'affichage.
+    Une entrée est un chemin (string) ou un objet {"package", "options"} —
+    la seule forme qui transmette des options au plugin (la doc V2
+    d'OpenCode : un couple [chemin, options] n'est pas reconnu, l'option
+    n'arrive jamais dans `ctx.options`). Seul `session-info` porte des
+    options : son vocabulaire d'affichage.
     """
     entries: list = []
     for name in core_plugin_names(plugins_dir):
         path = f"./{SUBDIR}/{name}"
         if name == "session-info":
-            entries.append([path, {
-                "sections": SESSION_INFO_SECTIONS,
-                "labels": SESSION_INFO_LABELS,
-            }])
+            entries.append({
+                "package": path,
+                "options": {
+                    "sections": SESSION_INFO_SECTIONS,
+                    "labels": SESSION_INFO_LABELS,
+                },
+            })
         else:
             entries.append(path)
     return entries

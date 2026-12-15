@@ -77,10 +77,13 @@ class EntriesTest(PluginDirCase):
         self.make_plugin("profiles")
         self.assertEqual(pc.plugin_entries(), [
             "./plugins/profiles",
-            ["./plugins/session-info", {
-                "sections": pc.SESSION_INFO_SECTIONS,
-                "labels": pc.SESSION_INFO_LABELS,
-            }],
+            {
+                "package": "./plugins/session-info",
+                "options": {
+                    "sections": pc.SESSION_INFO_SECTIONS,
+                    "labels": pc.SESSION_INFO_LABELS,
+                },
+            },
         ])
 
     def test_chaque_section_a_son_libelle(self):
