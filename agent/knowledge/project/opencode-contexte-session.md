@@ -113,10 +113,12 @@ Faits collectés en préparation de la montée 2.0.29 → 2.3.2 :
   (constat 2026-12-15 : l'ancien `ticket-question` tournait en
   parallèle du nouveau plugin, et sa garde anti-écrasement périmée —
   regex différente, ré-imposition de l'ancien titre — ré-écrasait les
-  titres : sessions réduites à leur seul marqueur). **Piste à traiter** :
-  la synchro (`sync|start|restart`) ou `plugin pull` devrait purger les
-  répertoires de plugins absents du catalogue, pour qu'un renommage ne
-  laisse jamais un doublon qui se bat avec le nouveau ;
+  titres : sessions réduites à leur seul marqueur). **Traité le
+  2026-12-15** : `plugin_config.install` purge désormais les répertoires
+  de plugins absents du catalogue (signalés à la synchro) ; la règle
+  `cloture-session-developpement` ajoute la resynchronisation de
+  l'instance à son point de contrôle, pour que la propagation ne
+  s'oublie plus ;
 - les **plugins maison** (`profiles`, `session-status-to-title`) sont à revérifier
   après montée : l'API de plugin évolue (2.3.0 exporte `Tool` depuis
   `@opencode/plugin/effect`), et `session-status-to-title`/`profiles` utilisent
