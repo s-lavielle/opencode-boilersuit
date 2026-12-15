@@ -4,6 +4,23 @@
 > revient devient une proposition de règle, de test ou de check — un
 > principe général n'est écrit qu'après ratification.
 
+## `boilersuit` lancé depuis un worktree : une instance fantôme
+
+**Constaté** : 2026-12-14 et 2026-12-15 (session « volet git »), **deux
+fois** — une `sync` lancée depuis `.worktrees/feature-volet-section-git`
+a écrit dans `…/opencode-home/opencode-boilersuit-b2bfbf/` (le worktree),
+et le même piège a failli faire relancer l'instance depuis le mauvais
+checkout.
+
+`boilersuit` dérive `HOME_BASE` de la racine du script
+(`tools/common/paths.py`) : lancé depuis un worktree, il vise l'instance
+**du worktree** (qu'il crée au besoin), pas celle du projet. Le warning
+« Template hors branche 'main' » existe mais ne dit pas ce déplacement de
+cible. **Contournement** : toujours lancer `boilersuit` depuis le
+checkout principal. **Proposition** (à ratifier) : refuser ou signaler
+explicitement un lancement depuis un chemin sous `.worktrees/`, ou dériver
+l'instance de la racine du dépôt principal plutôt que de celle du script.
+
 ## « `instructions` n'est pas chargé » était faux — double injection
 
 **Constaté** : 2026-11-28 (session « compte rendu du contexte de
