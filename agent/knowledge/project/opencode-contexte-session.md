@@ -107,8 +107,16 @@ Faits collectés en préparation de la montée 2.0.29 → 2.3.2 :
   correction, nouveau comportement — n'est actif sur l'instance qu'après
   cette régénération (constat 2026-12-12 : le plugin renommé
   `session-status-to-title` ne remplacera l'ancien `ticket-question` qu'au
-  prochain `sync`) ; l'ancien répertoire installé peut rester orphelin,
-  hors `opencode.jsonc` ;
+  prochain `sync`) ; l'ancien répertoire installé reste **chargé** tant
+  qu'il n'est pas supprimé : la V2 auto-découvre tout le répertoire
+  `plugins/` de la config, la liste `opencode.jsonc` ne filtre rien
+  (constat 2026-12-15 : l'orphelin `ticket-question` tournait en
+  parallèle du nouveau plugin, et sa garde anti-écrasement périmée —
+  regex différente, ré-imposition de l'ancien titre — ré-écrasait les
+  titres : sessions réduites à leur seul marqueur). **Piste à traiter** :
+  la synchro (`sync|start|restart`) ou `plugin pull` devrait purger les
+  répertoires de plugins absents du catalogue, pour qu'un renommage ne
+  laisse jamais un doublon qui se bat avec le nouveau ;
 - les **plugins maison** (`profiles`, `session-status-to-title`) sont à revérifier
   après montée : l'API de plugin évolue (2.3.0 exporte `Tool` depuis
   `@opencode/plugin/effect`), et `session-status-to-title`/`profiles` utilisent
