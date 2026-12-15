@@ -110,7 +110,7 @@ Faits collectés en préparation de la montée 2.0.29 → 2.3.2 :
   prochain `sync`) ; l'ancien répertoire installé reste **chargé** tant
   qu'il n'est pas supprimé : la V2 auto-découvre tout le répertoire
   `plugins/` de la config, la liste `opencode.jsonc` ne filtre rien
-  (constat 2026-12-15 : l'orphelin `ticket-question` tournait en
+  (constat 2026-12-15 : l'ancien `ticket-question` tournait en
   parallèle du nouveau plugin, et sa garde anti-écrasement périmée —
   regex différente, ré-imposition de l'ancien titre — ré-écrasait les
   titres : sessions réduites à leur seul marqueur). **Piste à traiter** :
