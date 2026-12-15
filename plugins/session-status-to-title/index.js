@@ -40,13 +40,16 @@
 // l'auto-titre d'OpenCode venait l'écraser (événement `session.renamed`).
 //
 // MARQUEURS D'ÉTAT (règle `rules/titre-session.md`) : les préfixes « ▶ »
-// (travail en cours), « ? » (interaction attendue), « ✕ » (interrompu)
+// (exécution en cours), « ? » (attente utilisateur), « ✕ » (interrompu)
 // et « ✓ » (plus de sujet en cours) sont posés par CE plugin sur
-// événements, jamais par la discipline de l'agent :
-// - `▶` : premier outil de travail après un prompt ;
-// - `?`  : appel de l'outil `question`, retiré à sa réponse ;
-// - `✕` : exécution interrompue (`session.execution.interrupted`, cause
-//   quelconque — utilisateur ou agent) ; la reprise le retire ;
+// événements, jamais par la discipline de l'agent. Sémantique « cycle
+// d'exécution » (arbitrage 2026-12-15) : le marqueur suit le cycle de
+// l'exécution, pas les outils — ce qui couvre les questions posées en
+// prose, invisibles pour l'outil `question` :
+// - `▶` : `session.execution.started` — l'exécution tourne ;
+// - `?`  : fin de tour (`execution.succeeded` / `failed`) — la session
+//   attend l'utilisateur ; aussi l'outil `question`, retiré à sa réponse ;
+// - `✕` : `session.execution.interrupted` (utilisateur ou agent) ;
 // - `✓` : invocation du skill `fin-session` — DEUX déclencheurs : l'outil
 //   `skill` (chemin réel de la session : il n'émet aucun événement,
 //   constat 2026-12-14) et l'événement `session.skill.activated` (route
@@ -548,27 +551,25 @@ export default {
           return
         }
         if (isSkillTool(h.tool)) {
-          // Méta-outil : pas de « ▶ » — sauf fin-session, fin de sujet.
+          // Méta-outil : pas de marqueur — sauf fin-session, fin de sujet.
           if (isFinSessionSkill(h.input)) {
             log("fin-session invoquée (" + sid + ") : fin de sujet")
             await transition(sid, "done")
           }
           return
         }
-        const st = await markState(sid)
-        // « ✓ » tient jusqu'au prochain sujet : les opérations de clôture
-        // elles-mêmes (vérifications, contrôles) ne le retirent pas — seul
-        // un nouveau prompt l'a fait. Un outil de travail après « ✕ »
-        // reprend le travail (« ▶ ») ; après « ? », il suit le marqueur.
-        if (st.mode === "working" || st.mode === "done") return
-        await transition(sid, "working")
+        // Rien d'autre : « ▶ » suit le cycle d'exécution (événement
+        // `session.execution.started`), pas les outils.
       })
       await ctx.tool.hook("execute.after", async (h) => {
         const sid = h && h.sessionID
         if (!sid || !isQuestionTool(h.tool)) return
         const st = await markState(sid)
         if (st.mode !== "waiting") return
-        const back = st.resume === "waiting" || !st.resume ? "idle" : st.resume
+        // La réponse relance le travail : retour au marqueur précédent
+        // (« ✓ » s'il s'agissait de la question de clôture, « ▶ » sinon —
+        // l'exécution tourne de nouveau).
+        const back = st.resume === "waiting" || !st.resume ? "working" : st.resume
         await transition(sid, back, { resume: undefined })
       })
     } catch (e) {
@@ -598,6 +599,28 @@ export default {
           const sid = data.sessionID || (ev.durable && ev.durable.aggregateID)
           if (!sid) continue
 
+          if (type === "session.execution.started") {
+            // L'exécution tourne : « ▶ ». « ✓ » tient jusqu'au prochain
+            // sujet, il n'est pas remplacé par une exécution de clôture.
+            const st = await markState(sid)
+            if (st.mode !== "working" && st.mode !== "done") {
+              await transition(sid, "working", { resume: undefined })
+            }
+            continue
+          }
+          if (type === "session.execution.succeeded" ||
+              type === "session.execution.failed") {
+            // Tour terminé (réussi ou en échec) : la session attend
+            // l'utilisateur — « ? », y compris les questions posées en
+            // prose que l'outil `question` ne voit pas (constat
+            // 2026-12-15).
+            const st = await markState(sid)
+            if (st.mode !== "waiting" && st.mode !== "done") {
+              log("tour terminé (" + sid + ") : attente utilisateur")
+              await transition(sid, "waiting", { resume: undefined })
+            }
+            continue
+          }
           if (type === "session.execution.interrupted") {
             // Interruption — utilisateur ou agent, cause quelconque.
             const st = await markState(sid)
@@ -605,12 +628,6 @@ export default {
               log("exécution interrompue (" + sid + ", " + String(data.reason || "?") + ")")
               await transition(sid, "interrupted")
             }
-            continue
-          }
-          if (type === "session.execution.started") {
-            // Reprise après interruption : le travail reprend (« ▶ »).
-            const st = await markState(sid)
-            if (st.mode === "interrupted") await transition(sid, "working")
             continue
           }
           if (type === "session.skill.activated") {
