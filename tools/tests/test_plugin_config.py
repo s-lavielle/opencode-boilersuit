@@ -63,6 +63,32 @@ class TargetsTest(PluginDirCase):
         self.assertEqual(pc.targets(), ["./plugins/profiles"])
 
 
+class EntriesTest(PluginDirCase):
+    """Le vocabulaire d'affichage de session-info voyage dans la config.
+
+    Pourquoi : le plugin `session-info` est agnostique — sections et
+    libellés viennent des options de l'instance. Si l'entrée perd ses
+    options, le volet retombe sur des clés brutes sans que rien ne
+    l'annonce : ces tests verrouillent le transport.
+    """
+
+    def test_session_info_porte_son_vocabulaire(self):
+        self.make_plugin("session-info")
+        self.make_plugin("profiles")
+        self.assertEqual(pc.plugin_entries(), [
+            "./plugins/profiles",
+            ["./plugins/session-info", {
+                "sections": pc.SESSION_INFO_SECTIONS,
+                "labels": pc.SESSION_INFO_LABELS,
+            }],
+        ])
+
+    def test_chaque_section_a_son_libelle(self):
+        self.assertEqual(
+            set(pc.SESSION_INFO_SECTIONS), set(pc.SESSION_INFO_LABELS)
+        )
+
+
 class InstallTest(PluginDirCase):
     def test_copie(self):
         self.make_plugin("profiles")

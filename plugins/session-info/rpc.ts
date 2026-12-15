@@ -5,21 +5,12 @@
 // l'implémentation.
 import { Rpc } from "@opencode/plugin/rpc"
 
-// Sections d'accueil par défaut. Un déploiement peut les remplacer par
-// les options du plugin (`options.sections`) — le vocabulaire reste
-// fermé : le volet range et rend par section. `session` porte la
-// métainformation (profil, mode, ticket…) : c'est la section où d'autres
-// plugins publient leur contexte.
-export const DEFAULT_SECTIONS = [
-  "session",
-  "avancement",
-  "decision",
-  "blocage",
-  "worktree",
-  "ticket",
-  "friction",
-  "lien",
-] as const
+// Vocabulaire d'affichage : entièrement déclaré par le déploiement, via
+// les options du plugin — `sections` (identifiants ordonnés, qui ferment
+// le vocabulaire) et `labels` (libellés affichés). Le plugin n'impose ni
+// section ni libellé ; sans `sections`, le vocabulaire est ouvert et tout
+// s'affiche par sa clé. Le volet reçoit le vocabulaire dans le modèle
+// `info` (il ne lit pas la config).
 
 export const SessionInfo = Rpc.define({
   id: "session-info",
@@ -33,7 +24,7 @@ export const SessionInfo = Rpc.define({
           sessionID: { type: "string" },
           section: {
             type: "string",
-            description: "section d'accueil, parmi les sections configurées",
+            description: "section d'accueil, parmi le vocabulaire configuré (libre si non configuré)",
           },
           content: { type: "string", description: "contenu de l'information" },
         },
@@ -63,11 +54,11 @@ export const SessionInfo = Rpc.define({
           sessionID: { type: "string" },
           section: {
             type: "string",
-            description: "section d'accueil, parmi les sections configurées",
+            description: "section d'accueil, parmi le vocabulaire configuré (libre si non configuré)",
           },
           key: {
             type: "string",
-            description: "clé de l'emplacement, à points pour les sous-niveaux (ex. lot1.statut)",
+            description: "clé de l'emplacement, à points pour les sous-niveaux (ex. parent.enfant)",
           },
           value: { type: "string", description: "valeur courante" },
         },
@@ -147,6 +138,20 @@ export const SessionInfo = Rpc.define({
       output: {
         type: "object",
         properties: {
+          sections: {
+            type: "array",
+            description:
+              "vocabulaire d'affichage : sections ordonnées avec leur libellé (config du déploiement, clé brute sinon)",
+            items: {
+              type: "object",
+              properties: {
+                id: { type: "string" },
+                label: { type: "string" },
+              },
+              required: ["id", "label"],
+              additionalProperties: false,
+            },
+          },
           fields: {
             type: "array",
             description: "valeurs suivies, par section et clé (remplacées à l'identique)",
@@ -154,7 +159,7 @@ export const SessionInfo = Rpc.define({
               type: "object",
               properties: {
                 section: { type: "string" },
-                key: { type: "string", description: "clé à points : sous-niveaux (lot1.statut)" },
+                key: { type: "string", description: "clé à points : sous-niveaux (parent.enfant)" },
                 value: { type: "string" },
                 time: { type: "integer", description: "horodatage de dernière mise à jour, epoch ms" },
               },
@@ -178,7 +183,7 @@ export const SessionInfo = Rpc.define({
             },
           },
         },
-        required: ["fields", "entries"],
+        required: ["sections", "fields", "entries"],
         additionalProperties: false,
       },
     },
