@@ -129,10 +129,11 @@ une session courante alourdie de contexte.
   formalisé ; quand l'une d'elles vous pose une question, vous lui
   répondez dans son onglet, sans bloquer les autres.
 - **Passer le relais** (skill `deleguer-session`) — une nouvelle demande
-  s'écarte du sujet en cours : l'agent propose de la traiter dans une
-  session dédiée, lui transmet les éléments utiles, puis clôt la session
-  courante. La nouvelle session est autonome : aucune information ne
-  revient en arrière.
+  s'écarte du sujet en cours, ou demande un profil que la session ne
+  charge pas : l'agent propose de la traiter dans une session dédiée
+  (proposition obligatoire si la session est déjà lourde), lui transmet
+  les éléments utiles, puis clôt la session courante. La nouvelle session
+  est autonome : aucune information ne revient en arrière.
 
 ### 6. Les fenêtres de travail
 

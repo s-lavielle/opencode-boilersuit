@@ -12,22 +12,32 @@ depends:
 
 Une session n'est pas tenue de tout porter. Quand une tâche de la demande
 peut être **déléguée à une autre session interactive**, le **proposer** à
-l'utilisateur. Scinder le travail, paralléliser les voies indépendantes et
-garder des sessions légères : un contexte qui gonfle ralentit chaque appel
-et mélange les sujets.
+l'utilisateur. La logique de fond reste **une session = un sujet** ; le
+mécanisme sert aussi à **préserver des tailles de sessions raisonnables** :
+scinder le travail, paralléliser les voies indépendantes et garder des
+sessions légères — un contexte qui gonfle ralentit chaque appel et mélange
+les sujets.
 
 Règles :
 
-- **Quand proposer** — une tâche est déléguable quand elle est autonome
-  (autre périmètre, autre livrable, autre projet), quand elle forme une
-  voie parallèle qui avancerait pendant que la session courante continue
-  (exploration, revue, autre lot), ou quand elle ouvre un chantier neuf
-  dans une session déjà lourde. Plusieurs missions indépendantes dans une
+- **Doit proposer — profil inadapté** — quand la demande nécessite des
+  outils, des modules ou des compétences que le profil actif ne charge
+  pas, la proposition est **obligatoire** : traiter la demande ici serait
+  bricoler sans ses outils. Dire ce qui manque à l'appui de la
+  proposition.
+- **Peut proposer — autre demande** — quand la demande ouvre un sujet
+  distinct de celui de la session (autre périmètre, autre livrable,
+  autre projet) et que la session courante est encore légère :
+  **facultatif**, seulement si le bénéfice (contexte léger,
+  parallélisme) est clair. Plusieurs missions indépendantes dans une
   même demande appellent la répartition plutôt que le relais.
-- **Quand se taire** — ne pas proposer systématiquement : une petite tâche
-  qui prolonge le sujet courant se traite sur place, et la fragmentation a
-  un coût. Ne proposer que quand le bénéfice (contexte léger,
-  parallélisme) est clair.
+- **Doit proposer — autre demande en session lourde** — même cas, mais la
+  session courante est de **taille importante** (contexte déjà chargé) :
+  la proposition est **obligatoire**, pour ne pas alourdir davantage une
+  session qui a déjà beaucoup à porter.
+- **Quand se taire** — une petite tâche qui prolonge le sujet courant se
+  traite sur place, et la fragmentation a un coût. Hors des cas
+  obligatoires, ne pas proposer systématiquement.
 - **Comment proposer** — exposer en quelques lignes ce qui pourrait être
   délégué et pourquoi, puis demander avec l'outil `question` :
   **Déléguer** / **Traiter ici**. Un refus clôt la proposition pour la
