@@ -18,33 +18,48 @@ Le principe : **quand une information de ce type est capturée, la
 publier aussitôt** — le volet est un tableau de bord, pas une mémoire.
 Mieux vaut une entrée de plus, courte, qu'une information perdue.
 
-## Quoi, quand — le vocabulaire
+## Deux niveaux : prioritaire et secondaire
 
-Le vocabulaire de sections est celui de la **config d'instance** (options
-du plugin `session-info`, voir `plugin_config` — fermé : une section
-inconnue est refusée) :
+Le premier niveau du volet reste lisible : il n'accueille que l'**état
+structuré** de la session, piloté par les skills et les règles. Tout le
+reste — événements, notes, informations secondaires — va dans la
+section **`autres`** (libellé « Autres »), en bout de volet.
+
+**Sections prioritaires** — valeurs suivies uniquement (`panel_set`),
+toujours à jour, remplacées à l'identique :
 
 - `session` — métainformation de la session : le **profil actif y est
   publié automatiquement** par le plugin `profiles` (pas à faire) ;
-- `git` — repères git de la session : branche de départ, branche cible
-  du lot, worktree, état du lot, MR/PR — publiés à la déclaration de la
+- `git` — repères et état du lot : `branche-depart`, `branche-cible`,
+  `worktree`, `etat`, `mr`/`pr` — publiés à la déclaration de la
   branche de travail et suivis à chaque étape du lot (voir « Repères
   git ») ;
-- `avancement` — jalon franchi, étape d'un plan achevée, point d'étape ;
-- `decision` — choix validé avec l'utilisateur, qui s'applique ensuite ;
-- `blocage` — attente, dépendance, problème qui retient le travail ;
-- `worktree` — vie des worktrees : lot ouvert, livré, fenêtre ouverte ;
-- `ticket` — ticket lié, ouvert, déplacé ;
-- `friction` — ce qui a gêné le travail : publier en même temps qu'on le
-  consigne (règle `frictions`) ;
-- `lien` — URL ou référence utile pour suivre le travail.
+- `ticket` — `courant` (iid et titre du ticket lié), `etat` (tag
+  courant du board, quand le vocabulaire est déclaré) ;
+- `blocage` — `blocage.<sujet>` : le point bloquant actuel, retiré
+  (`panel_unset`) quand il est levé.
 
-## Journal — `panel_publish(section, content)`
+**Section secondaire** — `autres`, tout ce qui n'est pas l'état
+structuré :
+
+- le **journal** (`panel_publish`) en entier : jalons, décisions,
+  frictions (règle `frictions`), liens, mouvements de ticket, notes que
+  l'agent juge dignes d'être consignées ;
+- les **valeurs secondaires** (un lien qui change, un repère ponctuel)
+  s'y posent aussi (`panel_set`).
+
+**Anti-doublon** : une information vit dans une seule section. Ce que
+`worktrees-modele` pilote (lieu du travail, état du lot, revue) ne sort
+jamais de `git` ; le journal ne rejoue jamais l'état courant (la valeur
+suivie suffit), et l'état courant ne rejoue pas l'histoire du journal.
+
+## Journal — `panel_publish(section="autres", content)`
 
 Pour les **événements** datés : décision prise, blocage survenu, jalon
-franchi. Une invocation par information :
+franchi. Une invocation par information, toujours dans `autres` — le
+journal n'entre pas dans les sections prioritaires :
 
-    panel_publish(section="avancement", content="Lot 1 livré : modèle serveur du volet")
+    panel_publish(section="autres", content="Lot 1 livré : modèle serveur du volet")
 
 Le journal n'est pas modifié ensuite — sauf correction : retirer une
 entrée fausse ou en doublon avec `panel_unpublish(id)` (l'identifiant
@@ -56,21 +71,19 @@ Pour les **informations qui changent** : statut d'un lot, branche,
 étape courante. Même clé = même emplacement : la valeur **remplace** la
 précédente (l'horodatage affiche la dernière mise à jour).
 
-    panel_set(section="avancement", key="lot2.statut", value="en cours")
+    panel_set(section="git", key="etat", value="local")
 
-Clés à points pour les **sous-niveaux** : `lot2.statut`, `lot2.branche`
-groupent sous « lot2 » dans le volet. Conventions de clés :
+Clés à points pour les **sous-niveaux** : `blocage.suivi-client`,
+`blocage.attente-marie` groupent sous « blocage » dans le volet.
+Conventions de clés :
 
-- `lot<N>.statut`, `lot<N>.branche`, `lot<N>.worktree` — l'avancement
-  des lots ;
-- `git.branche-depart`, `git.branche-cible`, `git.worktree`, `git.etat`,
-  `git.mr` / `git.pr` — les repères git de la session (voir « Repères
-  git ») ;
+- `git.*` — les repères git de la session (voir « Repères git ») ;
+- `ticket.courant`, `ticket.etat` — le ticket lié et son tag ;
 - `blocage.<sujet>` — le point bloquant actuel ;
 - toute autre clé est possible (`segment.segment`), mais stable : c'est
   elle qui fait que la mise à jour remplace au lieu d'empiler.
 
-Quand l'information n'a plus lieu d'être (lot supprimé, suivi clos) :
+Quand l'information n'a plus lieu d'être (blocage levé, suivi clos) :
 `panel_unset(section, key)` la retire.
 
 ## Repères git — section `git`

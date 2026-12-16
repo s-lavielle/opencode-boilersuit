@@ -61,20 +61,21 @@ def targets(plugins_dir: Path | None = None) -> list[str]:
 # `session-info`, agnostique) : sections ordonnées et libellés déclarés
 # ici, côté instance. La nature des données (clés, états) vit dans les
 # règles (`rules/info-session.md`), pas dans le plugin.
+#
+# Deux niveaux (règle `info-session.md`) : les sections prioritaires
+# (session, git, ticket, blocage) portent l'état structuré de la
+# session ; `autres`, en bout de volet, reçoit le journal et le
+# secondaire. L'ordre compte : `autres` reste la dernière, jamais une
+# section après elle.
 SESSION_INFO_SECTIONS = [
-    "session", "git", "avancement", "decision", "blocage", "worktree",
-    "ticket", "friction", "lien",
+    "session", "git", "ticket", "blocage", "autres",
 ]
 SESSION_INFO_LABELS = {
     "session": "Session",
     "git": "Git",
-    "avancement": "Avancement",
-    "decision": "Décisions",
-    "blocage": "Blocages",
-    "worktree": "Worktrees",
     "ticket": "Tickets",
-    "friction": "Frictions",
-    "lien": "Liens",
+    "blocage": "Blocages",
+    "autres": "Autres",
 }
 
 
