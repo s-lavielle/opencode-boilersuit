@@ -92,6 +92,22 @@ class EntriesTest(PluginDirCase):
             set(pc.SESSION_INFO_SECTIONS), set(pc.SESSION_INFO_LABELS)
         )
 
+    def test_autres_ferme_le_vocabulaire(self):
+        """Les sections prioritaires d'abord, « Autres » en bout de volet.
+
+        Pourquoi : la répartition prioritaire/secondaire du volet
+        (règle `info-session.md`) tient à l'ordre des sections — le
+        premier niveau reste l'état structuré (session, git, ticket,
+        blocage) et `autres` reçoit tout le journal. Une section
+        glissée après `autres`, ou un fourre-tout remonté devant les
+        sections prioritaires, casserait cette lecture.
+        """
+        self.assertEqual(pc.SESSION_INFO_SECTIONS[-1], "autres")
+        self.assertEqual(
+            pc.SESSION_INFO_SECTIONS[:-1],
+            ["session", "git", "ticket", "blocage"],
+        )
+
 
 class InstallTest(PluginDirCase):
     def test_copie(self):
