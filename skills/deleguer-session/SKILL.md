@@ -12,13 +12,17 @@ léger des deux côtés.
 
 ## Déroulé
 
-1. **Détection** — proposer le relais quand :
-   - la nouvelle demande de l'utilisateur s'écarte du sujet de la
-     session courante (autre périmètre, autre livrable, autre projet) ;
-   - ou la session courante approche d'un contexte lourd et que la
-     demande ouvre un chantier neuf.
-   Ne pas le proposer systématiquement : seulement quand le bénéfice
-   (contexte léger) est clair.
+1. **Détection** — les cas sont ceux de la règle `delegation-sessions` :
+   - **doit proposer** quand la demande nécessite des outils, des modules
+     ou des compétences que le profil actif ne charge pas (profil
+     inadapté) ;
+   - **doit proposer** quand la demande s'écarte du sujet de la session
+     courante (autre périmètre, autre livrable, autre projet) et que la
+     session est de taille importante (contexte déjà chargé) ;
+   - **peut proposer** quand la demande s'écarte du sujet dans une
+     session encore légère : seulement quand le bénéfice (contexte
+     léger, parallélisme) est clair.
+   Hors des cas obligatoires, ne pas proposer systématiquement.
 
 2. **Accord de l'utilisateur** (outil `question` si disponible, sinon
    question en texte) : « Cette demande mérite une session dédiée pour
