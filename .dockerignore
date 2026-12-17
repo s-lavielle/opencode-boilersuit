@@ -1,7 +1,7 @@
 # Contexte de build Docker — liste blanche.
 #
-# Aucun Dockerfile ne copie rien du contexte : le binaire OpenCode vient
-# de l'image officielle `ghcr.io/anomalyco/opencode` (multi-stage) et
+# Aucun Dockerfile ne copie rien du contexte : l'image officielle
+# `ghcr.io/anomalyco/opencode` sert de base au conteneur et
 # `Dockerfile.outillage` ne copie rien non plus. Tout le dépôt est donc
 # inutile au build — en particulier `opencode-home/` (données des
 # instances, plusieurs Go, sockets Unix et stores sqlite) et `tmp/` :

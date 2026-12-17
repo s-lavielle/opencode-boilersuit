@@ -31,8 +31,9 @@ services:
 
     network_mode: host
 
+    # L'ENTRYPOINT de l'image est `opencode` : la commande ne porte que
+    # ses arguments (jamais « opencode » ici, il serait doublé).
     command:
-      - opencode
       - serve
       - --hostname
       - 0.0.0.0

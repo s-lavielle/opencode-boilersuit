@@ -1,64 +1,44 @@
 # ===========================================================================
-# Binaire OpenCode : image officielle
+# Conteneur OpenCode : image officielle + outillage du socle
 # ===========================================================================
-# Le binaire vient de l'image officielle `ghcr.io/anomalyco/opencode`
-# (publiée à chaque release, multi-arch) : le socle ne construit rien,
-# n'applique aucun patch — il consomme OpenCode tel quel. La version est
-# le défaut `ARG OPENCODE_VERSION` ci-dessous (toujours nommer un tag 2.x :
-# le tag `latest` du registre reste sur OpenCode 1).
+# Le socle part de l'image officielle `ghcr.io/anomalyco/opencode`
+# (publiée à chaque release, Alpine, binaire dans /usr/local/bin) :
+# OpenCode est consommé tel quel — aucune compilation, aucun patch. On
+# n'ajoute que ce dont le serveur et les proxies MCP ont besoin dans le
+# conteneur : git/ssh pour les opérations sur le projet monté, node pour
+# le proxy des runners, quelques outils.
 #
-# Monter de version : incrémenter OPENCODE_VERSION (et le tag de l'image
-# artefact s'il est pré-tiré), puis `build` + `restart` — voir
-# INSTALL-dev « Version d'OpenCode Server ».
+# Version : le défaut `ARG OPENCODE_VERSION` ci-dessous — toujours nommer
+# un tag **2.x** (le tag `latest` du registre reste sur OpenCode 1).
+# Monter de version : incrémenter cette valeur, puis `build` + `restart`
+# (INSTALL-dev « Version d'OpenCode Server »).
+#
+# L'ENTRYPOINT de l'image officielle est `opencode` : le conteneur ne
+# reçoit que ses arguments (`serve --hostname 0.0.0.0 --port …`, voir
+# compose.yaml et le CMD ci-dessous).
 # ===========================================================================
 
 ARG OPENCODE_VERSION=2.3.2
 
-FROM ghcr.io/anomalyco/opencode:${OPENCODE_VERSION} AS opencode-src
-
-# ---------------------------------------------------------------------------
-# Image finale
-# ---------------------------------------------------------------------------
-
-FROM debian:bookworm-slim
-
-ARG OPENCODE_VERSION=2.3.2
+FROM ghcr.io/anomalyco/opencode:${OPENCODE_VERSION}
 
 # ---------------------------------------------------------------------------
 # Paquets système (cœur)
 # ---------------------------------------------------------------------------
+# L'image officielle est Alpine : les paquets viennent d'apk.
 # - ca-certificates / curl : téléchargements HTTPS
-# - git : nécessaire pour les opérations Git d'OpenCode
+# - git + openssh-client : opérations Git d'OpenCode sur le projet monté
 # - bash : utilisé par certains scripts/outils
-# - openssh-client : accès aux dépôts Git via SSH
-# - Node.js 20 : exécution des MCP Node (le proxy des runners du socle)
-#
-# Debian Bookworm fournit une version de Node.js trop ancienne pour les
-# prérequis actuels des MCP. On utilise donc le dépôt officiel NodeSource
-# pour installer Node.js 20.
+# - nodejs : exécution des MCP Node (le proxy des runners du socle)
 # ---------------------------------------------------------------------------
 
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends \
+RUN apk add --no-cache \
        ca-certificates \
        curl \
        git \
        bash \
        openssh-client \
-    && curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
-    && apt-get install -y --no-install-recommends \
-       nodejs \
-    && rm -rf /var/lib/apt/lists/*
-
-# ---------------------------------------------------------------------------
-# OpenCode (cœur)
-# ---------------------------------------------------------------------------
-# Le binaire vient de l'image officielle `ghcr.io/anomalyco/opencode`
-# (voir ci-dessus) : `/usr/local/bin/opencode`.
-# ---------------------------------------------------------------------------
-
-COPY --from=opencode-src /usr/local/bin/opencode /usr/local/bin/opencode
-RUN opencode --version
+       nodejs
 
 # ---------------------------------------------------------------------------
 # Stub xdg-open (cœur)
@@ -86,8 +66,8 @@ WORKDIR /workspace
 # ---------------------------------------------------------------------------
 # OpenCode Server
 # ---------------------------------------------------------------------------
-# Le serveur écoute sur toutes les interfaces du conteneur.
-# Le port réel est fourni par compose.yaml via OPENCODE_PORT.
+# L'ENTRYPOINT (`opencode`) vient de l'image officielle : CMD ne porte que
+# ses arguments. Le port réel est fourni par compose.yaml.
 # ---------------------------------------------------------------------------
 
-CMD ["opencode", "serve", "--hostname", "0.0.0.0", "--port", "4096"]
+CMD ["serve", "--hostname", "0.0.0.0", "--port", "4096"]

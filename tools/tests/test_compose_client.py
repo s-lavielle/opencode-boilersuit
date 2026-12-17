@@ -117,9 +117,13 @@ class ImageOfficielleTest(unittest.TestCase):
     """Le binaire OpenCode vient de l'image officielle, sans build sur mesure.
 
     Non-régression : le socle ne construit plus d'artefact patché
-    (`Dockerfile.opencode` a été retiré) — le Dockerfile du projet doit
-    rester un multi-stage vers `ghcr.io/anomalyco/opencode`, tag 2.x nommé
-    explicitement (le tag `latest` du registre reste sur OpenCode 1).
+    (`Dockerfile.opencode` a été retiré) et **prend l'image officielle
+    comme base** — la copier dans une autre distribution échouait au
+    lancement (binaire musl d'Alpine sur Debian glibc : « not found »).
+    Deux contrats à tenir : le registre officiel avec un tag 2.x nommé
+    explicitement (le tag `latest` du registre reste sur OpenCode 1), et
+    la commande du conteneur qui ne doit PAS répéter `opencode` —
+    l'ENTRYPOINT de l'image officielle l'est déjà.
     """
 
     def test_dockerfile_reference_le_registre_officiel(self):
@@ -131,6 +135,15 @@ class ImageOfficielleTest(unittest.TestCase):
         dockerfile = (Path(__file__).resolve().parents[2] / "Dockerfile").read_text()
         version = re.search(r"^ARG OPENCODE_VERSION=(\S+)", dockerfile, re.MULTILINE).group(1)
         self.assertRegex(version, r"^2\.\d+\.\d+$")
+
+    def test_commande_sans_double_entrypoint(self):
+        # ENTRYPOINT = `opencode` (image officielle) : `command:` ne porte
+        # que les arguments, sinon le conteneur reçoit
+        # `opencode opencode serve …` et redémarre en boucle.
+        compose = (Path(__file__).resolve().parents[2] / "compose.yaml").read_text()
+        block = re.search(r"command:\n((?:\s+- .+\n)+)", compose).group(1)
+        first = block.strip().splitlines()[0].strip()
+        self.assertEqual(first, "- serve")
 
 
 if __name__ == "__main__":

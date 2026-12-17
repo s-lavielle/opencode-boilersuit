@@ -65,9 +65,10 @@ accompagne chaque bug fix (il doit échouer sans le correctif).
 ## Version d'OpenCode Server
 
 Le binaire OpenCode du conteneur vient de l'**image officielle**
-`ghcr.io/anomalyco/opencode:<version>` (multi-stage : le binaire est
-copié dans l'image du projet). Le socle ne construit rien et n'applique
-aucun patch : OpenCode est consommé tel quel.
+`ghcr.io/anomalyco/opencode:<version>`, prise telle quelle comme
+**base** du conteneur (Alpine). Le socle ne construit rien et n'applique
+aucun patch : OpenCode est consommé tel quel, le socle n'y ajoute que
+git, node et les relais.
 
 Pour monter de version :
 

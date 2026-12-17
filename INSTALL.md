@@ -108,9 +108,9 @@ dans l'image d'outillage (Python 3.13, docker-cli + Compose, git) —
 aux mêmes chemins absolus : les deux modes d'exécution exécutent
 strictement le même code.
 
-Une image se construit ; l'image du conteneur OpenCode, elle, tire le
-binaire officiel (`ghcr.io/anomalyco/opencode`) automatiquement au
-premier build :
+Une image se construit ; le conteneur OpenCode, lui, part de l'image
+officielle `ghcr.io/anomalyco/opencode` (tirée automatiquement au
+premier build) :
 
 ```bash
 # L'image d'outillage — puis le mode nominal :
