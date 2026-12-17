@@ -34,9 +34,8 @@ from pathlib import Path
 TOOLS_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS_DIR))
 
-# Racines balayées : code, catalogues d'assets, gabarits, docs.
-SCAN_ROOTS = ("tools", "host-runner", "plugins", "rules", "skills", "modules",
-              "settings", "config", "docs", "agent/knowledge",
+# Racines balayées : code, gabarits, docs.
+SCAN_ROOTS = ("tools", "host-runner", "config",
               "README.md", "INSTALL.md", "INSTALL-dev.md", ".gitignore")
 SKIP_DIRS = ("__pycache__", ".venv", "node_modules", ".git")
 
@@ -61,16 +60,10 @@ LEGACY_TOKENS = (
     "ticket-question",
 )
 
-# Fichiers qui manipulent légitimement les anciens noms : migration,
-# repli de lecture, tests de migration, errata (historique), et la
-# notice qui explique l'ancien terme à qui le rencontre.
+# Fichiers qui manipulent légitimement les anciens noms : ce test lui-même
+# (il porte les jetons qu'il cherche).
 LEGACY_OK_FILES = (
-    "tools/instance/settings.py",
-    "tools/tests/test_settings_migration.py",
-    "tools/tests/test_rename_guard.py",  # porte les jetons qu'il cherche
-    "plugins/session-status-to-title/index.js",
-    "agent/knowledge/project/errata.md",
-    "docs/concepts.md",
+    "tools/tests/test_rename_guard.py",
 )
 
 # Lignes qui parlent *de* l'ancien nom : historique, migration, alias

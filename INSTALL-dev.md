@@ -109,6 +109,6 @@ dédié).
 
 ## Pour aller plus loin
 
-La cartographie détaillée des paquets vit dans
-`agent/knowledge/project/` (architecture d'exécution,
-host-runner…).
+La documentation d'OpenCode lui-même :
+[opencode.ai/docs](https://opencode.ai/docs/) (configuration, MCP,
+serveur, Docker).

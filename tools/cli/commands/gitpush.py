@@ -2,8 +2,7 @@
 
 Pousse depuis la racine enregistrée du projet, avec une **branche
 explicite** : jamais de `git push` nu, qui pousserait la branche de
-travail de la racine et non celle du lot (voir
-`agent/knowledge/project/host-runner.md`).
+travail de la racine et non celle du lot.
 
 En mode classique, `git push` s'exécute sur l'hôte directement. En mode
 container, il est relayé au démon hôte (`tools/hostrelay.py`) : dans
