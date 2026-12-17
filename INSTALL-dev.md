@@ -1,47 +1,28 @@
 # Développement d'opencode-boilersuit — environnement et maintien
 
-> Ce document concerne le **développement de l'outil lui-même** et le
-> maintien de ses dépendances. Le déploiement nominal (utilisation) :
-> [INSTALL.md](INSTALL.md). Référence technique : [README](README.md).
+Document destiné aux **développeurs du socle** (pas aux utilisateurs :
+voir [INSTALL.md](INSTALL.md)).
 
-- Le parcours nominal ne demande **aucun Python sur l'hôte** ; les
-  rares cas où il en faut sont décrits ici : environnements sans Docker
-  (sandbox d'agent) et ancien mode `host` (historique).
-- Les dépendances des modules sont **épinglées** dans leurs scripts
-  d'installation : les faire évoluer est une décision explicite, tracée
-  dans Git.
+## Environnements sans Docker (sandbox d'agent)
 
-### Environnements sans Docker (sandbox d'agent)
+Les commandes de cycle de vie ont besoin de Docker ; dans une sandbox
+sans Docker, seules les commandes hors conteneur fonctionnent
+(`alias`, `runtime`, `list`…). Les tests unitaires, eux, tournent sans
+Docker. Ne pas « simuler » Docker : signaler la limite.
 
-Le lanceur `boilersuit` bloque toute commande en mode `container` si
-Docker est absent (« docker est introuvable », code 127) — c'est
-voulu : seule `runtime` reste exécutée sur l'hôte, pour désactiver le
-mode précisément quand il est cassé. Dans un environnement sans Docker
-(sandbox d'agent, développement), invoquer la CLI directement :
+## Mode `host` (développement)
 
-```bash
-python3 tools/cli/__main__.py <commande>
-```
-
-Elle s'exécute sur l'hôte sans ré-exécution docker — les dépendances du
-mode `host` ci-dessous sont alors requises (ex. `jsonschema` pour
-`validate-context`).
-
-### Ancien mode `host` (historique, à éviter)
-
-L'ancien mode `host` exécute la CLI et les runners MCP en Python sur
-l'hôte. Il ne dispense de rien — le conteneur applicatif reste requis,
-donc Docker aussi — et **aucun cas d'installation nominale ne justifie
-Python sur l'hôte** : il ne subsiste que pour le développement de
-l'outil. Bascule : `./boilersuit runtime host` (`runtime container`
-pour revenir au nominal).
+Le mode `host` exécute la CLI et les runners MCP en Python sur l'hôte —
+c'est le mode de développement (interactions plus rapides, débogage).
+Bascule : `./boilersuit runtime host` (`runtime container` pour revenir
+au nominal). Le code exécuté est strictement le même dans les deux modes
+(le checkout est monté aux mêmes chemins absolus dans l'image).
 
 Prérequis Python :
 
 | Outil | Rôle | Installation (Ubuntu) | Vérification |
 |---|---|---|---|
 | Python 3.13+ et `venv` | runners MCP | `sudo add-apt-repository ppa:deadsnakes/ppa && sudo apt install python3.13 python3.13-venv` | `python3.13 --version` |
-| `jsonschema` (Python) | validation des settings du projet (`validate-context`) | `python3 -m pip install --user 'jsonschema[format]'` | `python3 -c "import jsonschema"` |
 
 Venvs, une fois **par checkout** (y compris les worktrees de test) :
 
@@ -49,7 +30,6 @@ Venvs, une fois **par checkout** (y compris les worktrees de test) :
 python3.13 -m venv project-runner/.venv
 project-runner/.venv/bin/pip install -e ./project-runner
 
-# module host-runner activé seulement :
 python3.13 -m venv host-runner/.venv
 host-runner/.venv/bin/pip install -e ./host-runner
 ```
@@ -71,72 +51,69 @@ sur l'hôte avec un `python3` minimal (bibliothèque standard seule) —
 elle doit pouvoir désactiver le mode container quand il est cassé, elle
 ne peut donc pas dépendre de l'image.
 
-### Dépendances épinglées des modules
+## Tests
 
-Chaque `modules/<nom>/image/install.sh` épingle sa dépendance (version +
-SHA256, ou commit git) : toute mise à jour change ces valeurs, rebâtit
-l'image (`./boilersuit build <projet>`) et passe par un commit.
+Les tests sont en `unittest` (bibliothèque standard), sans Docker :
 
-| Module | Épinglage | Contenu installé dans l'image |
-|---|---|---|
-| `mail-mini` | `COMMIT` (git) | `imap-mini-mcp`, compilé (`npm ci`, `npm run build`) dans `/opt/mailmini` |
-| `mail-imap` | `VERSION` + `SHA256` | `imap-draft-mcp`, binaire statique |
-| `github` | `VERSION` + `SHA256` | `github-mcp-server` (empreinte = fichier checksums de la release) |
-| `gortex` | `GORTEX_VERSION` (+ checksums de la release) | graphe de code du dépôt |
-| `penpot`, `thunderbird`, `project-runner`, `host-runner` | — | rien : MCP distant, binaire monté depuis l'hôte, fragments et règles |
-| `skill-distiller` | tag SHA de l'image GHCR dans `compose.yaml` | rien dans notre image : sidecar autonome (`ghcr.io/s-lavielle/skill-distiller`) |
+```bash
+python3 -m unittest discover -s tools/tests -t tools
+```
 
-Le build arg `MODULES` du Dockerfile n'exécute les scripts que des
-modules **actifs** (`boilersuit build`) ; lancé à la main
-(`docker compose build`), le défaut est un ensemble historique qui ne
-couvre pas tous les modules. Détail : README « Modules — Image et
-Compose », knowledge `image-docker.md`.
+Un lot est livré avec la suite verte ; un test de non-régression
+accompagne chaque bug fix (il doit échouer sans le correctif).
 
-### Version d'OpenCode Server
+## Version d'OpenCode Server
 
-Fixée par `OPENCODE_VERSION` dans le `Dockerfile` (actuellement
-`2.3.2`) : l'incrémenter puis `build` + `restart` pour changer de
-version.
-
-Le binaire n'est plus téléchargé depuis npm : il est **bâti depuis les
-sources** (monorepo Bun, tag `v<version>`) pour appliquer le patch
-`patches/opencode-web-plugin-bridge.patch`, qui ouvre le chargement des
-plugins GUI (volets, slots, pills) à l'UI web — voir knowledge
-`plugin-gui.md`. Ce build est **découplé** : il vit dans l'image
-artefact `opencode-patched` (`Dockerfile.opencode`), construite à part :
+Le binaire OpenCode du conteneur vient de l'image **artefact**
+`opencode-patched:<version>` (`Dockerfile.opencode`) : sources d'OpenCode
+(tag `v<version>`), patch de l'UI web appliqué
+(`patches/opencode-web-plugin-bridge.patch`), build Bun.
 
 ```bash
 docker build -f Dockerfile.opencode --build-arg OPENCODE_VERSION=2.3.2 \
   -t opencode-patched:2.3.2 .
 ```
 
-Construite **une fois** (et reconstruite seulement quand `OPENCODE_VERSION`
-ou le patch changent, taguer alors la nouvelle version de l'artefact) :
-le `Dockerfile` du projet se contente d'`FROM opencode-patched:<version>`
-— les rebuilds courants de l'image d'une instance ne touchent plus aux
-sources d'opencode. Les étapes de `Dockerfile.opencode` étant identiques
-à l'ancien stage interne, le cache Docker du daemon rend la première
-construction quasi immédiate sur un hôte qui a déjà bâti l'image.
+Pour monter de version :
 
-À chaque montée de version, revalider le patch sur le nouveau tag dans un
-checkout vierge
-(`git apply --check patches/opencode-web-plugin-bridge.patch`) ; s'il ne
-s'applique plus, le rebaser sur `packages/app/src/runtime/` (fichiers
-`platform/web.ts` et `plugin/web-bridge.ts`).
+1. incrémenter `ARG OPENCODE_VERSION` dans `Dockerfile` et le tag de
+   l'artefact ensemble ;
+2. revalider le patch sur le nouveau tag (`git apply --check`) ;
+3. rebâtir l'artefact ci-dessus, puis
+   `./boilersuit build <projet> && ./boilersuit restart <projet>`.
 
-### Tests
+Le rebuild courant de l'image du projet ne rebâtit pas les sources
+d'OpenCode : la couche artefact est mise en cache par Docker.
 
-```bash
-python3 -m unittest discover -s tools -p 'test_*.py'
-```
+## Image d'outillage
 
-Bibliothèque standard, aucun outillage supplémentaire — exécutable
-aussi bien dans l'image d'outillage que sur l'hôte.
+`Dockerfile.outillage` porte uniquement l'environnement d'exécution
+(Python 3.13, docker-cli + Compose, git/ssh, `mcp[cli]`) : le code reste
+monté depuis le checkout. La reconstruire après tout changement de
+dépendance : `./boilersuit outillage build`. La contrainte `mcp[cli]`
+doit rester en phase avec `project-runner/pyproject.toml` (test
+dédié).
 
-### Pour aller plus loin
+## Structure du code
 
-- [README](README.md) — référence technique (architecture, commandes,
-  modules, sécurité) ;
-- `docs/developpeur/` — guides de contribution ;
-- `agent/knowledge/project/` — knowledge du projet (architecture,
-  errata, choix de conception).
+- `boilersuit` — lanceur bash : relais hôtes (urlrelay, hostrelay),
+  choix du mode d'exécution, `exec` de la CLI Python ;
+- `tools/` — la CLI `boilersuit` (`cli/`), noyau commun (`common/`),
+  frontière Docker unique (`compose/`), instances (`instance/`), runners
+  (`runner/`) ;
+- `project-runner/` — runner-app (serveur MCP `run`, socket Unix, proxy
+  Node monté dans le conteneur OpenCode) ;
+- `host-runner/` — runner-host (serveur MCP `host_list`/`host_run`,
+  catalogue `host-commands.yaml`, alias de confiance `boilersuit.*`) ;
+- `config/` — templates copiés dans chaque instance (`AGENTS.md`,
+  `opencode.jsonc`) ;
+- `plugins/` — plugins OpenCode installés dans chaque instance par
+  `boilersuit sync` ;
+- `compose.d/`, `config.d/hooks/post-sync` — coutures d'extension
+  (absentes par défaut, voir README).
+
+## Pour aller plus loin
+
+La cartographie détaillée des paquets vit dans
+`agent/knowledge/project/` (architecture d'exécution, outillage,
+host-runner…).

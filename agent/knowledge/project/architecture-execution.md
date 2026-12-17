@@ -15,8 +15,8 @@ Trois contextes d'exécution : le **conteneur OpenCode** (où vit
 l'agent), le **conteneur `app`** (la stack du projet géré) et
 l'**hôte** (CLI `boilersuit` et runner MCP) — qui, en **mode
 container**, devient l'image d'outillage (même montage, mêmes chemins ;
-voir `architecture-outillage.md`, « Deux modes d'exécution »). Les opérations
-git sur les worktrees doivent voir les chemins hôte : elles
+voir INSTALL-dev.md, « Mode `host` (développement) »). Les opérations
+git doivent voir les chemins hôte : elles
 s'exécutent côté hôte, jamais depuis `app`.
 
 ## En détail

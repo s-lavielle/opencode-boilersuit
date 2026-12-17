@@ -63,4 +63,3 @@ officielle ([Modèles](https://opencode.ai/docs/models),
 - Une liste de modèles déconseillés sont des faits publics sur le
   projet : ils relèvent des settings, jamais d'un secret (règle
   settings).
-- Le mécanisme des fragments de schéma : `settings-projet.md`.

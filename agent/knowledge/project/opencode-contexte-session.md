@@ -8,7 +8,7 @@
 >
 > Ici, « contexte » désigne le contexte de **session** : les paramètres
 > du projet sont les **settings** (ancien nom « contexte projet »,
-> abandonné le 2026-11-25 — voir `settings-projet.md`).
+> abandonné le 2026-11-25).
 
 ## En bref
 
