@@ -6,8 +6,8 @@ lien d'appairage pour proposer de l'ouvrir, sans perdre l'affichage live.
 """
 
 import io
+import re
 import sys
-import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
@@ -113,43 +113,24 @@ class ExecOpencodeStreamTest(unittest.TestCase):
         self.assertIn("no docker", output)
 
 
-class OpencodeArtifactName(unittest.TestCase):
-    """Artefact du binaire OpenCode : la version vient du Dockerfile du projet.
+class ImageOfficielleTest(unittest.TestCase):
+    """Le binaire OpenCode vient de l'image officielle, sans build sur mesure.
 
-    Source unique : le défaut `ARG OPENCODE_VERSION` alimente la ligne
-    `FROM opencode-patched:<version>` — c'est ce nom que `boilersuit build`
-    doit retrouver dans le daemon avant de lancer compose.
+    Non-régression : le socle ne construit plus d'artefact patché
+    (`Dockerfile.opencode` a été retiré) — le Dockerfile du projet doit
+    rester un multi-stage vers `ghcr.io/anomalyco/opencode`, tag 2.x nommé
+    explicitement (le tag `latest` du registre reste sur OpenCode 1).
     """
 
-    def _name(self, dockerfile: str):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            (root / "Dockerfile").write_text(dockerfile)
-            with mock.patch.object(compose_client, "REPO_ROOT", root):
-                return compose_client.opencode_artifact_name()
+    def test_dockerfile_reference_le_registre_officiel(self):
+        dockerfile = (Path(__file__).resolve().parents[2] / "Dockerfile").read_text()
+        self.assertIn("FROM ghcr.io/anomalyco/opencode:${OPENCODE_VERSION}", dockerfile)
+        self.assertNotIn("opencode-patched", dockerfile)
 
-    def test_lit_le_defaut_arg(self):
-        # L'ARG n'est pas en première ligne : la lecture doit être multiline.
-        name = self._name("FROM oven/bun\nARG OPENCODE_VERSION=9.9.9\nFROM opencode-patched:${OPENCODE_VERSION} AS x\n")
-        self.assertEqual(name, "opencode-patched:9.9.9")
-
-    def test_sans_arg(self):
-        self.assertIsNone(self._name("FROM debian:bookworm-slim\n"))
-
-    def test_dockerfile_reel_reference_artefact(self):
-        # Le Dockerfile du projet référence bien l'artefact : le garde-fou
-        # de `boilersuit build` y trouve son nom.
-        name = compose_client.opencode_artifact_name()
-        self.assertIsNotNone(name)
-        self.assertTrue(name.startswith("opencode-patched:"))
-
-    def test_absent_du_daemon(self):
-        with mock.patch.object(compose_client, "opencode_artifact_name", return_value="opencode-patched:9.9.9"):
-            with mock.patch.object(compose_client.subprocess, "run") as run:
-                run.return_value.returncode = 1
-                self.assertEqual(compose_client.missing_opencode_artifact(), "opencode-patched:9.9.9")
-                run.return_value.returncode = 0
-                self.assertIsNone(compose_client.missing_opencode_artifact())
+    def test_version_explicite(self):
+        dockerfile = (Path(__file__).resolve().parents[2] / "Dockerfile").read_text()
+        version = re.search(r"^ARG OPENCODE_VERSION=(\S+)", dockerfile, re.MULTILINE).group(1)
+        self.assertRegex(version, r"^2\.\d+\.\d+$")
 
 
 if __name__ == "__main__":

@@ -1,19 +1,17 @@
 # Contexte de build Docker — liste blanche.
 #
-# Le `Dockerfile` (image d'une instance) ne copie rien du contexte (le
-# binaire OpenCode vient de l'image artefact `opencode-patched`) et
-# `Dockerfile.outillage` ne copie rien non plus. Seul `Dockerfile.opencode`
-# (construit à part) applique `patches/`. Tout le reste du dépôt est donc
-# inutile au build — en particulier `opencode-home/` (données des instances,
-# plusieurs Go, sockets Unix et stores sqlite) et `tmp/` : sans exclusion,
-# chaque build archive ces données pour rien, met des minutes à expédier le
-# contexte au démon et échoue sur les sockets (« archive/tar: sockets not
-# supported ») ainsi que sur les sqlite modifiés pendant la lecture.
+# Aucun Dockerfile ne copie rien du contexte : le binaire OpenCode vient
+# de l'image officielle `ghcr.io/anomalyco/opencode` (multi-stage) et
+# `Dockerfile.outillage` ne copie rien non plus. Tout le dépôt est donc
+# inutile au build — en particulier `opencode-home/` (données des
+# instances, plusieurs Go, sockets Unix et stores sqlite) et `tmp/` :
+# sans exclusion, chaque build archive ces données pour rien, met des
+# minutes à expédier le contexte au démon et échoue sur les sockets
+# (« archive/tar: sockets not supported ») ainsi que sur les sqlite
+# modifiés pendant la lecture.
 #
 # Approche liste blanche : seul ce qu'un Dockerfile copie entre dans le
 # contexte. Si un Dockerfile vient à copier autre chose, l'ajouter ici.
 *
-!patches
-!patches/**
 !Dockerfile
 !Dockerfile.outillage

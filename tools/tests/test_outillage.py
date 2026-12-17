@@ -93,15 +93,15 @@ class ContexteBuildTest(unittest.TestCase):
             for ligne in dockerignore.splitlines()
             if ligne.strip() and not ligne.strip().startswith("#")
         }
-        # Tout exclure, puis réinclure uniquement ce que les Dockerfiles
-        # copient (`patches/` pour la construction de l'artefact OpenCode).
+        # Tout exclure, puis réinclure uniquement les Dockerfiles : aucun
+        # d'eux ne copie rien du contexte (OpenCode vient du registre
+        # officiel en multi-stage).
         self.assertIn("*", lignes)
-        self.assertIn("!patches", lignes)
-        self.assertIn("!patches/**", lignes)
         self.assertIn("!Dockerfile", lignes)
         self.assertIn("!Dockerfile.outillage", lignes)
-        # Le socle ne copie plus de catalogue dans les images.
+        # Le socle ne copie ni catalogue, ni patch dans les images.
         self.assertNotIn("!modules", lignes)
+        self.assertNotIn("!patches", lignes)
 
     def test_les_copys_des_dockerfiles_sont_couverts(self):
         """Tout ce que les Dockerfiles copient entre dans la liste blanche.
@@ -117,7 +117,7 @@ class ContexteBuildTest(unittest.TestCase):
             for ligne in dockerignore.splitlines()
             if ligne.strip().startswith("!")
         ]
-        for chemin in (REPO_ROOT / "Dockerfile", REPO_ROOT / "Dockerfile.opencode", OUTILLAGE_DOCKERFILE):
+        for chemin in (REPO_ROOT / "Dockerfile", OUTILLAGE_DOCKERFILE):
             for ligne in chemin.read_text(encoding="utf-8").splitlines():
                 mots = ligne.split()
                 if not mots or mots[0] not in ("COPY", "ADD"):

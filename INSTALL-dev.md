@@ -64,26 +64,22 @@ accompagne chaque bug fix (il doit échouer sans le correctif).
 
 ## Version d'OpenCode Server
 
-Le binaire OpenCode du conteneur vient de l'image **artefact**
-`opencode-patched:<version>` (`Dockerfile.opencode`) : sources d'OpenCode
-(tag `v<version>`), patch de l'UI web appliqué
-(`patches/opencode-web-plugin-bridge.patch`), build Bun.
-
-```bash
-docker build -f Dockerfile.opencode --build-arg OPENCODE_VERSION=2.3.2 \
-  -t opencode-patched:2.3.2 .
-```
+Le binaire OpenCode du conteneur vient de l'**image officielle**
+`ghcr.io/anomalyco/opencode:<version>` (multi-stage : le binaire est
+copié dans l'image du projet). Le socle ne construit rien et n'applique
+aucun patch : OpenCode est consommé tel quel.
 
 Pour monter de version :
 
-1. incrémenter `ARG OPENCODE_VERSION` dans `Dockerfile` et le tag de
-   l'artefact ensemble ;
-2. revalider le patch sur le nouveau tag (`git apply --check`) ;
-3. rebâtir l'artefact ci-dessus, puis
-   `./boilersuit build <projet> && ./boilersuit restart <projet>`.
+1. incrémenter `ARG OPENCODE_VERSION` dans `Dockerfile` (toujours un tag
+   **2.x** nommé explicitement — le tag `latest` du registre reste sur
+   OpenCode 1) ;
+2. `./boilersuit build <projet> && ./boilersuit restart <projet>` —
+   Docker tire la nouvelle image du registre.
 
-Le rebuild courant de l'image du projet ne rebâtit pas les sources
-d'OpenCode : la couche artefact est mise en cache par Docker.
+Le versionnage est donc d'une ligne ; la seule contrainte est l'accord
+avec le client OpenCode Desktop (un décalage affiche un avertissement de
+version à la connexion).
 
 ## Image d'outillage
 
@@ -107,13 +103,11 @@ dédié).
   catalogue `host-commands.yaml`, alias de confiance `boilersuit.*`) ;
 - `config/` — templates copiés dans chaque instance (`AGENTS.md`,
   `opencode.jsonc`) ;
-- `plugins/` — plugins OpenCode installés dans chaque instance par
-  `boilersuit sync` ;
 - `compose.d/`, `config.d/hooks/post-sync` — coutures d'extension
   (absentes par défaut, voir README).
 
 ## Pour aller plus loin
 
 La cartographie détaillée des paquets vit dans
-`agent/knowledge/project/` (architecture d'exécution, outillage,
+`agent/knowledge/project/` (architecture d'exécution,
 host-runner…).

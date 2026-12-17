@@ -1,25 +1,20 @@
 # ===========================================================================
-# Binaire OpenCode : artefact pré-construit et patché
+# Binaire OpenCode : image officielle
 # ===========================================================================
-# Le binaire vient de l'image `opencode-patched` (Dockerfile.opencode),
-# construite à part : elle seule bâtit opencode depuis les sources avec le
-# patch de l'UI web (volets de plugins dans l'UI web, voir knowledge
-# `plugin-gui.md`). Les rebuilds courants de cette image ne touchent donc
-# plus aux sources d'opencode — ni à la durée de build qui va avec.
+# Le binaire vient de l'image officielle `ghcr.io/anomalyco/opencode`
+# (publiée à chaque release, multi-arch) : le socle ne construit rien,
+# n'applique aucun patch — il consomme OpenCode tel quel. La version est
+# le défaut `ARG OPENCODE_VERSION` ci-dessous (toujours nommer un tag 2.x :
+# le tag `latest` du registre reste sur OpenCode 1).
 #
-# Prérequis (une fois, puis à chaque changement de version ou de patch) :
-#   docker build -f Dockerfile.opencode --build-arg OPENCODE_VERSION=<v> \
-#     -t opencode-patched:<v> .
-#
-# La version reste pilotée par OPENCODE_VERSION (tag git `v<version>`,
-# porté par le tag de l'artefact) : incrémenter les deux ensemble, puis
-# `build` + `restart` pour changer de version — et revalider le patch sur
-# le nouveau tag (`git apply --check`).
+# Monter de version : incrémenter OPENCODE_VERSION (et le tag de l'image
+# artefact s'il est pré-tiré), puis `build` + `restart` — voir
+# INSTALL-dev « Version d'OpenCode Server ».
 # ===========================================================================
 
 ARG OPENCODE_VERSION=2.3.2
 
-FROM opencode-patched:${OPENCODE_VERSION} AS opencode-src
+FROM ghcr.io/anomalyco/opencode:${OPENCODE_VERSION} AS opencode-src
 
 # ---------------------------------------------------------------------------
 # Image finale
@@ -58,10 +53,11 @@ RUN apt-get update \
 # ---------------------------------------------------------------------------
 # OpenCode (cœur)
 # ---------------------------------------------------------------------------
-# Le binaire vient de l'artefact `opencode-patched` (voir ci-dessus).
+# Le binaire vient de l'image officielle `ghcr.io/anomalyco/opencode`
+# (voir ci-dessus) : `/usr/local/bin/opencode`.
 # ---------------------------------------------------------------------------
 
-COPY --from=opencode-src /out/opencode /usr/local/bin/opencode
+COPY --from=opencode-src /usr/local/bin/opencode /usr/local/bin/opencode
 RUN opencode --version
 
 # ---------------------------------------------------------------------------

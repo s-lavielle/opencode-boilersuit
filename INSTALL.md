@@ -108,15 +108,12 @@ dans l'image d'outillage (Python 3.13, docker-cli + Compose, git) —
 aux mêmes chemins absolus : les deux modes d'exécution exécutent
 strictement le même code.
 
-Deux images se construisent :
+Une image se construit ; l'image du conteneur OpenCode, elle, tire le
+binaire officiel (`ghcr.io/anomalyco/opencode`) automatiquement au
+premier build :
 
 ```bash
-# 1. L'artefact OpenCode (binaire compilé + patch de l'UI web) — une fois
-#    par version d'OpenCode (voir INSTALL-dev.md « Version d'OpenCode ») :
-docker build -f Dockerfile.opencode --build-arg OPENCODE_VERSION=2.3.2 \
-  -t opencode-patched:2.3.2 .
-
-# 2. L'image d'outillage — puis le mode nominal :
+# L'image d'outillage — puis le mode nominal :
 ./boilersuit outillage build
 ./boilersuit runtime container
 ```
@@ -238,8 +235,7 @@ Résultat attendu pour `status` :
 cd ~/opencode-boilersuit
 git pull
 
-# Reconfigurer une instance existante (AGENTS.md, plugins cœur —
-# jamais opencode.jsonc)
+# Reconfigurer une instance existante (AGENTS.md — jamais opencode.jsonc)
 ./boilersuit sync /chemin/absolu/du/projet
 
 # Après modification du Dockerfile ou mise à jour d'OpenCode
@@ -282,7 +278,6 @@ l'instance sont perdues.
 | `permission denied` sur le socket Docker | utilisateur hors du groupe `docker` | ajouter au groupe, re-login |
 | `docker est introuvable : impossible d'utiliser le mode container` | Docker absent de l'environnement d'exécution | installer Docker, ou `./boilersuit runtime host` (dev uniquement) |
 | `Image d'outillage absente (opencode-outillage:latest)` | image non construite | `./boilersuit outillage build` (§ 2.2) |
-| `Image artefact absente : opencode-patched:…` | artefact OpenCode non construit | `docker build -f Dockerfile.opencode …` (§ 2.2) |
 | `Démarrage du runner MCP…` puis échec | mode `host` : venv absent ou Python < 3.13 (venvs : [INSTALL-dev.md](INSTALL-dev.md)) | § 2.2 |
 | port déjà attribué inattendu | réservation conservée dans `opencode-home/.ports` | normal : `forget` libère le port |
 

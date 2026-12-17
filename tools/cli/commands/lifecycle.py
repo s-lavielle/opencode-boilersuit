@@ -15,7 +15,6 @@ from compose.client import (
     Compose,
     compose_for,
     container_identity,
-    missing_opencode_artifact,
 )
 from instance.envfile import write_env
 from instance.home import init_project_home
@@ -208,18 +207,6 @@ def cmd_build(project_dir: Path) -> int:
     # interpoler les variables de compose.yaml (volumes, environnement).
     inst = write_env(project_dir)
     template_check_branch()
-
-    # Garde-fou : le binaire OpenCode vient de l'image artefact
-    # (Dockerfile.opencode, construite à part) — absente, compose
-    # échouerait sur un FROM introuvable, sans explication.
-    missing = missing_opencode_artifact()
-    if missing:
-        version = missing.split(":", 1)[1]
-        error(f"Image artefact absente : {missing}")
-        info("Le binaire OpenCode (patché pour l'UI web) se construit à part, une fois :")
-        info(f"  docker build -f Dockerfile.opencode --build-arg OPENCODE_VERSION={version} -t {missing} .")
-        info("Détail et reconstructions : INSTALL-dev « Version d'OpenCode Server ».")
-        return 1
 
     info("Reconstruction de l'image Docker OpenCode...")
 

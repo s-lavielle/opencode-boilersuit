@@ -142,4 +142,4 @@ comportement du socle.
 ## Développement
 
 Voir [INSTALL-dev.md](INSTALL-dev.md) — environnement de dev, tests,
-montée de version d'OpenCode, patch de l'UI web.
+montée de version d'OpenCode.

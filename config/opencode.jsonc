@@ -93,26 +93,5 @@
         "codemode": false
       }
     }
-  },
-
-  // Plugins cœur du socle (plugins/ du dépôt, installés dans l'instance
-  // par `boilersuit sync`). Seul session-info porte des options : le
-  // vocabulaire d'affichage de son volet.
-  "plugins": [
-    {
-      "package": "./plugins/session-info",
-      "options": {
-        "sections": ["session", "git", "ticket", "blocage", "autres"],
-        "labels": {
-          "session": "Session",
-          "git": "Git",
-          "ticket": "Tickets",
-          "blocage": "Blocages",
-          "autres": "Autres"
-        }
-      }
-    },
-    "./plugins/session-status-to-title",
-    "./plugins/session-tabs"
-  ]
+  }
 }

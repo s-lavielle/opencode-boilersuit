@@ -1,5 +1,0 @@
-# Chaîne de build de la partie GUI du plugin `session-info`.
-# Le bundle construit (`../gui-experimental.cjs`) est versionné — pas ses
-# dépendances, ni la sortie intermédiaire de Vite.
-node_modules/
-dist/

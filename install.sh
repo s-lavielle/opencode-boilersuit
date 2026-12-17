@@ -72,30 +72,11 @@ chmod 600 "$CONFIG_DIR"/*.env 2>/dev/null || true
 # ---------------------------------------------------------------------------
 step "3/4 — Images Docker"
 # ---------------------------------------------------------------------------
-# L'artefact OpenCode (binaire compilé + patch de l'UI web) se construit
-# à part, une fois par version — il peut être long (clone des sources,
-# build Bun).
-version="$(sed -n 's/^ARG OPENCODE_VERSION=//p' Dockerfile | head -1)"
-version="${version:-2.3.2}"
-artifact="opencode-patched:$version"
-if docker image inspect "$artifact" >/dev/null 2>&1; then
-  ok "$artifact (artefact OpenCode)"
-else
-  warn "Image artefact absente : $artifact"
-  printf '  Construire maintenant ? [O/n] '
-  read -r answer || answer=n
-  if [ "${answer:-n}" != "n" ] && [ "${answer:-n}" != "N" ]; then
-    docker build -f Dockerfile.opencode \
-      --build-arg OPENCODE_VERSION="$version" -t "$artifact" .
-  else
-    warn "Reporté — commande à lancer avant tout démarrage :"
-    warn "  docker build -f Dockerfile.opencode --build-arg OPENCODE_VERSION=$version -t $artifact ."
-  fi
-fi
-
-# Image d'outillage : exécute la CLI `boilersuit` et les runners MCP.
+# L'image d'outillage exécute la CLI `boilersuit` et les runners MCP.
 # Elle se construit en mode `host` — la préférence container n'est
-# enregistrée qu'après (voir l'étape suivante).
+# enregistrée qu'après (voir l'étape suivante). L'image du conteneur
+# OpenCode, elle, se construit au premier `boilersuit build|start` et tire
+# le binaire officiel depuis le registre public.
 ./boilersuit outillage build
 ok "opencode-outillage:latest (image d'outillage)"
 

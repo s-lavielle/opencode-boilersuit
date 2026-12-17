@@ -2,7 +2,6 @@
 
 `sync_common_config` est appelé par `sync`, `start` et `restart` :
 - copie le template AGENTS.md dans l'instance ;
-- installe les plugins cœur (`plugins/`) dans l'instance ;
 - exécute le hook `config.d/hooks/post-sync` s'il existe (couture
   d'extension : un outil externe y branche sa génération de config).
 
@@ -22,7 +21,6 @@ from common.gitinfo import template_check_branch
 from common.paths import CONFIG_TEMPLATE_DIR, POST_SYNC_HOOK, REPO_ROOT
 from instance.envfile import write_env
 from instance.identity import Instance
-from instance.plugins import install as install_plugins
 
 
 def run_post_sync_hook(instance: Instance) -> None:
@@ -57,9 +55,6 @@ def sync_common_config(instance: Instance) -> None:
     template_check_branch()
 
     shutil.copyfile(CONFIG_TEMPLATE_DIR / "AGENTS.md", config_dir / "AGENTS.md")
-
-    # Plugins cœur : copie propre dans l'instance, orphelins purgés.
-    install_plugins(config_dir)
 
     # Couture d'extension : un outil externe peut générer sa config ici.
     run_post_sync_hook(instance)
