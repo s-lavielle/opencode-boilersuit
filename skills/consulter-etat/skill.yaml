@@ -1,6 +1,0 @@
-# Métadonnées du skill — voir skills/maj-knowledge/skill.yaml pour la description.
-id: consulter-etat
-default: true
-depends:
-  modules:
-    - project-runner

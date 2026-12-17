@@ -1,7 +1,9 @@
 # Contexte de build Docker — liste blanche.
 #
-# Le `Dockerfile` (image d'une instance) ne fait qu'un `COPY modules/ …`
-# et `Dockerfile.outillage` ne copie rien. Tout le reste du dépôt est donc
+# Le `Dockerfile` (image d'une instance) ne copie rien du contexte (le
+# binaire OpenCode vient de l'image artefact `opencode-patched`) et
+# `Dockerfile.outillage` ne copie rien non plus. Seul `Dockerfile.opencode`
+# (construit à part) applique `patches/`. Tout le reste du dépôt est donc
 # inutile au build — en particulier `opencode-home/` (données des instances,
 # plusieurs Go, sockets Unix et stores sqlite) et `tmp/` : sans exclusion,
 # chaque build archive ces données pour rien, met des minutes à expédier le
@@ -10,11 +12,7 @@
 #
 # Approche liste blanche : seul ce qu'un Dockerfile copie entre dans le
 # contexte. Si un Dockerfile vient à copier autre chose, l'ajouter ici.
-# `patches/` : patch d'OpenCode appliqué au build de l'image (voir
-# Dockerfile, stage opencode-build).
 *
-!modules
-!modules/**
 !patches
 !patches/**
 !Dockerfile

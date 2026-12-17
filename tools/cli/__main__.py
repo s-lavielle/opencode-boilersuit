@@ -4,8 +4,6 @@
 C'est la commande de référence (ex-`opencode-project-py`) : l'ancien
 script bash `./opencode-project`, déprécié, a été supprimé — il
 partageait les mêmes fichiers d'état (`.env.d/`, `opencode-home/`, …).
-Les commandes d'assets (règles, skills, modules, fragments) vivent ici,
-famille `asset`.
 """
 
 from __future__ import annotations

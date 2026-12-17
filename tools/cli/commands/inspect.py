@@ -2,21 +2,17 @@
 
 from __future__ import annotations
 
-import io
 import subprocess
 import sys
-from contextlib import redirect_stdout
 from pathlib import Path
 
 from common.console import error, info, success, warn
 from common.gitinfo import template_source
 from common.paths import ENV_DIR, RUNNER_SRC_DIR
 from common.render import render_listing, use_color
-from common.sources import asset_flags
 from compose.client import BASE_COMPOSE_FILE, Compose, compose_for
-from instance.settings import show_settings_state, sync_agent_settings
 from instance.envfile import read_env_file, write_env
-from runner.health import _http_ok, check_modules, mcp_list_output
+from runner.health import _http_ok, check_mcp, mcp_list_output
 from runner.lifecycle import (
     host_runner_container_name,
     runner_container_name,
@@ -45,10 +41,6 @@ def cmd_status(project_dir: Path) -> int:
     _banner_status()
     print(f"Projet : {project_dir}")
     print(f"Template : {template_source()}")
-    print()
-
-    show_settings_state(inst)
-    sync_agent_settings(inst)
     print()
 
     compose = compose_for(inst)
@@ -82,24 +74,6 @@ def cmd_status(project_dir: Path) -> int:
     print("========================================")
     print()
 
-    print("Modules actifs :")
-    from assets.cli import main as asset_main
-
-    buffer = io.StringIO()
-    try:
-        with redirect_stdout(buffer):
-            asset_main([
-                "list",
-                "--type", "module",
-                *asset_flags(),
-                "--config-dir", str(inst.config_dir),
-            ])
-    except SystemExit:
-        pass
-    for line in buffer.getvalue().splitlines():
-        print(f"  {line}")
-    print()
-
     output = mcp_list_output(compose)
     print(output, end="")
     return 0
@@ -116,35 +90,11 @@ def _show_app_state(project_dir: Path) -> None:
         warn(line)
 
 
-def _runner_label(running: bool, expected: bool | None) -> tuple[str, str | None]:
-    """(libellé, clé de couleur) d'un runner : en marche, arrêté, ou non attendu.
-
-    `expected` : le module est actif sur l'instance (None = inconnu, repli
-    sur l'affichage historique « ARRÊTÉ »). Un runner dont le module est
-    inactif affiche « — » plutôt qu'un faux « ARRÊTÉ ».
-    """
+def _runner_label(running: bool) -> tuple[str, str | None]:
+    """(libellé, clé de couleur) d'un runner du socle : en marche ou arrêté."""
     if running:
         return "EN MARCHE", "vert"
-    if expected is False:
-        return "—", None
     return "ARRÊTÉ", "rouge"
-
-
-def _active_modules(home: Path) -> set[str] | None:
-    """Modules actifs de l'instance (best-effort : None si inconnable).
-
-    Jamais bloquant : `list` reste une lecture rapide, même si le
-    catalogue des modules ne se charge pas.
-    """
-    try:
-        from common.sources import family_sources
-        from module_config import effective_active, load_modules
-
-        return set(effective_active(
-            home / ".config" / "opencode",
-            load_modules(family_sources("modules"))))
-    except Exception:  # noqa: BLE001
-        return None
 
 
 def cmd_list() -> int:
@@ -185,19 +135,14 @@ def cmd_list() -> int:
 
         # Les runners tournent sur deux backends : pid (hôte) ou conteneur
         # `opencode-runner-<id>` / `opencode-host-runner-<id>` (mode
-        # container, sans pid file). Un runner dont le module est inactif
-        # n'est pas attendu : « — » plutôt qu'un faux « ARRÊTÉ ».
-        active = _active_modules(home)
-
+        # container, sans pid file).
         runner_status = _runner_label(
             runner_running(home / "project-runner.pid",
-                           runner_container_name(env_file.stem)),
-            None if active is None else "project-runner" in active)
+                           runner_container_name(env_file.stem)))
 
         host_status = _runner_label(
             runner_running(home / "host-runner.pid",
-                           host_runner_container_name(env_file.stem)),
-            None if active is None else "host-runner" in active)
+                           host_runner_container_name(env_file.stem)))
 
         if container_running and _http_ok(f"http://127.0.0.1:{port}", timeout=1):
             server_status = ("ACTIF", "vert")
@@ -217,44 +162,6 @@ def cmd_list() -> int:
     info(f"{count} projet(s) enregistré(s).")
     print()
     return 0
-
-
-def check_agents_rules(inst) -> int:
-    """Vérifie que les règles actives sont chargées une seule fois.
-
-    Le canal est le champ `instructions` du opencode.jsonc, chargé par
-    OpenCode : chaque entrée locale doit résoudre vers un fichier
-    présent. L'ancienne région `loaded-rules` du AGENTS.md ne doit plus
-    subsister — elle rechargeait les mêmes textes (double injection,
-    assemblage supprimé le 2026-11-28). Retourne le nombre de problèmes.
-    """
-    from module_config.agents_md import (
-        BEGIN,
-        END,
-        LEGACY_BEGINS,
-        read_instructions,
-        resolve_local,
-    )
-
-    agents = inst.config_dir / "AGENTS.md"
-    text = agents.read_text() if agents.is_file() else ""
-    problems = 0
-    if any(marker in text for marker in (BEGIN, END, *LEGACY_BEGINS)):
-        error("AGENTS.md : région `loaded-rules` résiduelle — les règles "
-              "seraient chargées deux fois (`boilersuit sync` corrige).")
-        problems += 1
-    for entry in read_instructions(inst.config_dir):
-        path = resolve_local(inst.config_dir, entry)
-        if path is None:
-            error(f"Entrée `instructions` non résolue : {entry}")
-            problems += 1
-            continue
-        if not path.is_file():
-            error(f"Règle `instructions` absente : {entry}")
-            problems += 1
-    if problems == 0:
-        success("Règles actives chargées via `instructions`.")
-    return problems
 
 
 def cmd_diagnose(project_dir: Path) -> int:
@@ -337,7 +244,7 @@ def cmd_diagnose(project_dir: Path) -> int:
         warn("Conteneur arrêté : impossible de vérifier HOME.")
     print()
 
-    print("=== Modules actifs ===")
+    print("=== Serveurs MCP ===")
     print()
     if compose.service_running():
         print("--- État MCP (auth + connexion) ---")
@@ -345,49 +252,8 @@ def cmd_diagnose(project_dir: Path) -> int:
         print(output, end="")
         print()
 
-    # Prérequis déclarés, serveurs attendus, checks spécifiques par module
-    # (modules/<nom>/check.sh, exécuté dans le conteneur).
-    problems += check_modules(inst, compose)
-
-    print()
-    print("=== Skills actifs ===")
-    print()
-
-    # Informationnel : un skill dont une dépendance n'est pas satisfaite
-    # est signalé, mais ne fait pas échouer le diagnostic.
-    from assets.cli import main as asset_main
-
-    try:
-        asset_main([
-            "check",
-            "--type", "skill",
-            *asset_flags(),
-            "--config-dir", str(inst.config_dir),
-        ])
-    except (SystemExit, Exception):  # noqa: BLE001
-        pass
-
-    print()
-    print("=== Règles actives ===")
-    print()
-
-    # Informationnel, comme pour les skills.
-    try:
-        asset_main([
-            "check",
-            "--type", "rule",
-            *asset_flags(),
-            "--config-dir", str(inst.config_dir),
-        ])
-    except (SystemExit, Exception):  # noqa: BLE001
-        pass
-
-    print()
-    print("=== Règles chargées (AGENTS.md) ===")
-    print()
-    # Anti-régression #51341 : OpenCode v2 ne charge pas le champ
-    # `instructions` ; les règles doivent être assemblées dans le AGENTS.md.
-    problems += check_agents_rules(inst)
+    # Serveurs attendus du socle (les deux runners) : connexion, auth.
+    problems += check_mcp(inst, compose)
 
     print()
     print("========================================")

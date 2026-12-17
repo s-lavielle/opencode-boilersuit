@@ -17,15 +17,53 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "host-runner" / "src"))
 
-import builtin  # noqa: E402
 import catalog  # noqa: E402
 import hostrun  # noqa: E402
 
 
 class BuildArgvTest(unittest.TestCase):
+    """Formes d'alias testées via des fixtures locales.
+
+    Les alias embarqués du socle sont réduits (list, git.push, web.open) ;
+    les formes vérifiées ici (paramètre optionnel omis, expansion de flag,
+    paramètre réservé) sont celles de n'importe quel alias de catalogue —
+    elles sont donc construites ici, sans dépendre du contenu de builtin.
+    """
+
     def setUp(self):
-        self.add = builtin.BUILTIN["boilersuit.worktree.add"]
-        self.release = builtin.BUILTIN["boilersuit.worktree.release"]
+        self.add = catalog.build_alias(
+            "test.add",
+            {
+                "description": "d",
+                "argv": ["/bin/echo", "{project}", "{branch}", "{dir}", "{base}"],
+                "params": {
+                    "project": {"description": "p", "required": True, "pattern": "^/.*"},
+                    "branch": {"description": "b", "required": True,
+                               "pattern": "^[A-Za-z0-9._][A-Za-z0-9._/-]*$"},
+                    "dir": {"description": "d", "required": False,
+                            "pattern": "^[A-Za-z0-9._-]+$"},
+                    "base": {"description": "p", "required": False,
+                             "pattern": "^[A-Za-z0-9._][A-Za-z0-9._/-]*$",
+                             "flag": "--base"},
+                },
+            },
+            internal=("project",),
+            check_binary=False,
+        )
+        self.release = catalog.build_alias(
+            "test.release",
+            {
+                "description": "d",
+                "argv": ["/bin/echo", "{project}", "{token}"],
+                "params": {
+                    "project": {"description": "p", "required": True, "pattern": "^/.*"},
+                    "token": {"description": "t", "required": True,
+                              "pattern": "^[0-9a-f]{32}$", "flag": "--token"},
+                },
+            },
+            internal=("project",),
+            check_binary=False,
+        )
         self.internal = {"project": "/home/p/projet"}
 
     def test_arguments_fixes_et_valeur_unique(self):

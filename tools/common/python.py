@@ -1,4 +1,4 @@
-"""Choix de l'interpréteur Python pour les sous-processus (webtest, outils).
+"""Choix de l'interpréteur Python pour les sous-processus (runners, outils).
 
 Même politique que le `context_python` historique : le venv du runner
 (project-runner/.venv, Python 3.13) est préféré, `python3` sert de repli.

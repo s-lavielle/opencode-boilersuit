@@ -1,8 +1,9 @@
 """Fichier d'environnement d'instance (`.env.d/<id>.env`).
 
 Le fichier est réécrit intégralement à chaque `write_env` (le bash le
-faisait déjà) mais le `OPENCODE_PASSWORD` existant est TOUJOURS conservé :
-il est relu avant réécriture. Le contenu n'est jamais exécuté (`source`),
+faisait déjà) mais deux clés existantes sont TOUJOURS préservées : le
+`OPENCODE_PASSWORD` et la surcharge du conteneur applicatif
+(`APP_SERVICE` / `APP_USER`). Le contenu n'est jamais exécuté (`source`),
 uniquement analysé ligne par ligne.
 """
 
@@ -12,7 +13,7 @@ import os
 import secrets
 from pathlib import Path
 
-from common.paths import ENV_DIR, HOME_BASE, SKILL_DISTILLER_PORT_OFFSET
+from common.paths import ENV_DIR, HOME_BASE
 from instance import ports as ports_mod
 from instance.home import write_service_config
 from instance.identity import Instance, make_instance
@@ -21,46 +22,14 @@ OPENCODE_PASSWORD_KEY = "OPENCODE_PASSWORD"
 
 # Conteneur applicatif du projet : service Compose exécuté par le runner
 # (`project-runner`) et utilisateur d'exécution des commandes. Convention
-# par défaut `app` / `app` ; les settings du projet (`app_container.service`
-# / `app_container.user`) peuvent la dépasser pour une stack qui nomme
-# autrement son service. Propagés vers `.env.d/<id>.env` (clés
-# APP_SERVICE / APP_USER) pour que le runner les lise sans YAML.
+# par défaut `app` / `app` ; un projet dont la stack nomme autrement son
+# service (ou son utilisateur) surcharge les clés APP_SERVICE / APP_USER
+# de `.env.d/<id>.env` (préservées à la réécriture).
 DEFAULT_APP_SERVICE = "app"
 DEFAULT_APP_USER = "app"
 
-
-def _app_container_settings(instance: Instance) -> tuple[str, str]:
-    """(service, utilisateur) du conteneur applicatif déclarés dans les settings.
-
-    Lit le settings de l'instance, avec repli sur son miroir
-    `<projet>/agent/settings/`. Valeurs absentes ou settings illisible :
-    défauts `app` / `app`, jamais bloquant — la propagation doit toujours
-    produire des clés lisibles par le runner.
-    """
-    candidates = (
-        instance.settings_file,
-        instance.project_dir / "agent" / "settings" / "project-settings.yaml",
-    )
-
-    for candidate in candidates:
-        if not candidate.is_file():
-            continue
-
-        try:
-            from project_settings.yaml import load_yaml_file
-
-            data = load_yaml_file(candidate) or {}
-        except Exception:  # noqa: BLE001 — settings illisible : défauts
-            break
-
-        node = data.get("app_container")
-
-        if isinstance(node, dict):
-            service = str(node.get("service") or "").strip() or DEFAULT_APP_SERVICE
-            user = str(node.get("user") or "").strip() or DEFAULT_APP_USER
-            return service, user
-
-    return DEFAULT_APP_SERVICE, DEFAULT_APP_USER
+# Clés préservées à la réécriture (jamais écrasées si déjà présentes).
+PRESERVED_KEYS = ("APP_SERVICE", "APP_USER")
 
 
 def generate_password() -> str:
@@ -80,9 +49,9 @@ def read_env_file(path: Path) -> dict[str, str]:
     return values
 
 
-def _existing_password(env_file: Path) -> str | None:
-    password = read_env_file(env_file).get(OPENCODE_PASSWORD_KEY)
-    return password if password else None
+def _existing(env_file: Path, key: str) -> str | None:
+    value = read_env_file(env_file).get(key)
+    return value if value else None
 
 
 def write_env(project_dir: Path) -> Instance:
@@ -100,7 +69,11 @@ def write_env(project_dir: Path) -> Instance:
     head = make_instance(project_dir, port=port)
     head.home.mkdir(parents=True, exist_ok=True)
 
-    password = _existing_password(head.env_file) or generate_password()
+    existing = read_env_file(head.env_file)
+    password = existing.get(OPENCODE_PASSWORD_KEY) or generate_password()
+    app_service = existing.get("APP_SERVICE") or DEFAULT_APP_SERVICE
+    app_user = existing.get("APP_USER") or DEFAULT_APP_USER
+
     inst = Instance(
         project_dir=head.project_dir,
         name=head.name,
@@ -108,8 +81,6 @@ def write_env(project_dir: Path) -> Instance:
         port=head.port,
         password=password,
     )
-
-    app_service, app_user = _app_container_settings(inst)
 
     content = (
         f"UID={os.getuid()}\n"
@@ -121,7 +92,6 @@ def write_env(project_dir: Path) -> Instance:
         f"HOST_RUNNER_SOCKET={inst.host_runner_socket}\n"
         f"APP_SERVICE={app_service}\n"
         f"APP_USER={app_user}\n"
-        f"SKILL_DISTILLER_MCP_PORT={inst.port + SKILL_DISTILLER_PORT_OFFSET}\n"
         f"OPENCODE_PASSWORD={inst.password}\n"
     )
     inst.env_file.write_text(content, encoding="utf-8")

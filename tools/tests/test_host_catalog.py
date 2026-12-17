@@ -48,7 +48,6 @@ class ParseCatalogTest(unittest.TestCase):
         self.assertEqual(sorted(aliases), ["journal-service", "purger"])
         alias = aliases["journal-service"]
         self.assertEqual(alias.timeout, 30)
-        self.assertFalse(alias.requires_lock)
         self.assertEqual(alias.params["service"].enum, ("apache2", "postgresql"))
         self.assertEqual(alias.params["lignes"].default, "100")
 
@@ -221,16 +220,9 @@ class BuiltinTest(unittest.TestCase):
                 url.validate(refused)
 
     def test_tiers_exposes(self):
-        # Lecture, worktrees et ouverture de page : exposés.
+        # Lecture, livraison et ouverture de page : exposés.
         for name in (
             "boilersuit.list",
-            "boilersuit.validate-context",
-            "boilersuit.asset.list",
-            "boilersuit.worktree.list",
-            "boilersuit.worktree.status",
-            "boilersuit.worktree.add",
-            "boilersuit.worktree.reserve",
-            "boilersuit.worktree.force",
             "boilersuit.git.push",
             "boilersuit.web.open",
         ):

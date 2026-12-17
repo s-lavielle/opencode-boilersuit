@@ -200,45 +200,17 @@ class RestartRunnerRecycleTest(unittest.TestCase):
                 return result
             return _call
 
-        with mock.patch.object(lifecycle, "write_env", return_value=mock.Mock()):
-            with mock.patch.object(lifecycle, "sync_common_config"):
-                with mock.patch.object(lifecycle, "init_project_settings"):
-                    with mock.patch.object(lifecycle, "show_settings_state"):
-                        with mock.patch.object(lifecycle, "sync_agent_settings"):
-                            with mock.patch.object(
-                                lifecycle, "compose_for",
-                                return_value=fake_compose,
-                            ):
-                                with mock.patch.object(
-                                    lifecycle, "active_module_names",
-                                    return_value={"project-runner", "host-runner"},
-                                ):
-                                    with mock.patch.object(
-                                        lifecycle, "stop_runner",
-                                        record("stop_runner"),
-                                    ):
-                                        with mock.patch.object(
-                                            lifecycle, "stop_host_runner",
-                                            record("stop_host_runner"),
-                                        ):
-                                            with mock.patch.object(
-                                                lifecycle, "start_runner",
-                                                record("start_runner"),
-                                            ):
-                                                with mock.patch.object(
-                                                    lifecycle, "start_host_runner",
-                                                    record("start_host_runner"),
-                                                ):
-                                                    with mock.patch.object(
-                                                        lifecycle, "wait_for_server",
-                                                        return_value=True,
-                                                    ):
-                                                        with mock.patch.object(
-                                                            lifecycle, "check_modules",
-                                                            return_value=False,
-                                                        ):
-                                                            with redirect_stdout(io.StringIO()):
-                                                                result = lifecycle.cmd_restart(Path("/projet"))
+        with mock.patch.object(lifecycle, "write_env", return_value=mock.Mock()), \
+                mock.patch.object(lifecycle, "sync_common_config"), \
+                mock.patch.object(lifecycle, "compose_for", return_value=fake_compose), \
+                mock.patch.object(lifecycle, "stop_runner", record("stop_runner")), \
+                mock.patch.object(lifecycle, "stop_host_runner", record("stop_host_runner")), \
+                mock.patch.object(lifecycle, "start_runner", record("start_runner")), \
+                mock.patch.object(lifecycle, "start_host_runner", record("start_host_runner")), \
+                mock.patch.object(lifecycle, "wait_for_server", return_value=True), \
+                mock.patch.object(lifecycle, "check_mcp", return_value=0), \
+                redirect_stdout(io.StringIO()):
+            result = lifecycle.cmd_restart(Path("/projet"))
         return result, calls
 
     def test_ordre_arret_runners_service_puis_demarrage(self):

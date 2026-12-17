@@ -1,8 +1,0 @@
-# Métadonnées du skill — voir skills/maj-knowledge/skill.yaml pour la description.
-id: demarrer-session-developpement
-default: true
-depends:
-  modules:
-    - project-runner
-  settings:
-    - git-branches

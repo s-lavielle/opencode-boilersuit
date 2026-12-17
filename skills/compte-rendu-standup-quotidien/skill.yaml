@@ -1,6 +1,0 @@
-# Métadonnées du skill — voir skills/maj-knowledge/skill.yaml pour la description.
-id: compte-rendu-standup-quotidien
-default: false
-depends:
-  modules:
-    - gitlab

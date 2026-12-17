@@ -1,26 +1,16 @@
 """Plugins cœur du dépôt (`plugins/<nom>/`) et leur installation.
 
-Un plugin cœur est expédié avec le dépôt et installé sur **toute**
-instance (socle) : il n'y a ni manifeste ni activation par projet.
-Contraste avec les **plugins de modules** (`modules/<nom>/module.yaml`,
-champ `plugins`), qui suivent l'activation de leur module.
+Le socle en porte trois, installés dans chaque instance par `sync` :
 
-- `targets()` : chemins relatifs au config-dir inscrits dans le tableau
-  `plugins` du `opencode.jsonc` (écrit par `module_config.model.generate`,
-  seul écrivain de la région) ;
-- `install(config_dir)` : copie propre de `plugins/<nom>/` vers
-  `<config-dir>/plugins/<nom>/` (copie propre : les fichiers retirés du
-  plugin disparaissent aussi de l'instance) — et **purge des orphelins** :
-  tout répertoire de `<config-dir>/plugins/` absent du catalogue est
-  retiré et signalé.
+- `session-info` — volet « Informations de session » ;
+- `session-tabs` — onglets de sessions ;
+- `session-status-to-title` — statut de session dans le titre.
 
-Ordre : `install` puis génération des données reste la bonne pratique,
-mais les artefacts générés (`GENERATED`) survivent aux recopies —
-régénérer la config (ex. `asset generate`) n'efface plus les données
-d'un autre outillage.
-
-Placement dans la pile d'imports : ce paquet n'importe que `common` —
-chacun peut l'importer.
+Le tableau `plugins` du `opencode.jsonc` de l'instance les référence
+(écrit statiquement dans le template `config/opencode.jsonc`) ; ce
+module copie les fichiers et purge les orphelins. Un outil
+d'extension (couture `config.d/hooks/post-sync`) peut compléter cette
+liste s'il apporte ses propres plugins.
 """
 
 from __future__ import annotations
@@ -30,17 +20,18 @@ import tempfile
 from pathlib import Path
 
 from common.console import info
-from common.paths import PLUGINS_DIR
+from common.paths import REPO_ROOT
 
+PLUGINS_DIR = REPO_ROOT / "plugins"
 SUBDIR = "plugins"
 
-# Artefacts générés (profile generate) : préservés par la copie propre.
-# Ils appartiennent à la génération de données, pas au code du plugin.
+# Artefacts générés par un outil d'extension : préservés par la copie
+# propre (ils appartiennent à la génération de données, pas au plugin).
 GENERATED = ("data.json", "data")
 
-# Exclus de la copie d'installation : sources de build et dépendances
-# JS de la partie GUI des plugins (`gui-src/` construit le bundle
-# `gui-experimental.cjs`, copié lui comme le reste du plugin).
+# Exclus de la copie : sources de build et dépendances JS de la partie
+# GUI (`gui-src/` construit le bundle `gui-experimental.cjs`, copié lui
+# comme le reste du plugin).
 COPY_IGNORE = ("gui-src", "node_modules")
 
 
@@ -52,21 +43,9 @@ def core_plugin_names(plugins_dir: Path | None = None) -> list[str]:
     return sorted(p.name for p in base.iterdir() if p.is_dir())
 
 
-def targets(plugins_dir: Path | None = None) -> list[str]:
-    """Chemins relatifs au config-dir pour le tableau `plugins`."""
-    return [f"./{SUBDIR}/{name}" for name in core_plugin_names(plugins_dir)]
-
-
 # Vocabulaire d'affichage du volet « Informations de session » (plugin
 # `session-info`, agnostique) : sections ordonnées et libellés déclarés
-# ici, côté instance. La nature des données (clés, états) vit dans les
-# règles (`rules/info-session.md`), pas dans le plugin.
-#
-# Deux niveaux (règle `info-session.md`) : les sections prioritaires
-# (session, git, ticket, blocage) portent l'état structuré de la
-# session ; `autres`, en bout de volet, reçoit le journal et le
-# secondaire. L'ordre compte : `autres` reste la dernière, jamais une
-# section après elle.
+# ici, côté instance.
 SESSION_INFO_SECTIONS = [
     "session", "git", "ticket", "blocage", "autres",
 ]
@@ -107,19 +86,14 @@ def plugin_entries(plugins_dir: Path | None = None) -> list:
 def install(config_dir: Path, plugins_dir: Path | None = None) -> list[str]:
     """Copie les plugins cœur dans l'instance ; renvoie les noms installés.
 
-    Copie propre (rmtree + copytree), comme pour les plugins de modules :
-    les fichiers retirés du plugin disparaissent de l'instance. Les
-    artefacts générés (`data.json`, `data/`) sont mis à l'abri puis
-    restaurés : régénérer la config ne doit jamais effacer les données
-    d'un autre outillage.
-
-    Les répertoires `<config-dir>/plugins/` **absents du catalogue sont
-    purgés** et signalés (constat 2026-12-15) : la V2 auto-découvre tout
-    ce répertoire, la liste `opencode.jsonc` ne filtre rien — un orphelin
-    (ex. l'ancien `ticket-question`, laissé par un renommage) y reste
-    chargé et se bat avec le plugin courant. Conséquence : ce répertoire
-    est **géré** ; un plugin personnel y déposé disparaît à la synchro
-    (signalé) — il doit vivre dans le catalogue du dépôt.
+    Copie propre (rmtree + copytree) : les fichiers retirés du plugin
+    disparaissent de l'instance. Les artefacts générés (`data.json`,
+    `data/`) sont mis à l'abri puis restaurés. Les répertoires
+    `<config-dir>/plugins/` **absents du catalogue sont purgés** et
+    signalés : OpenCode auto-découvre tout ce répertoire, un orphelin y
+    reste chargé et se bat avec le plugin courant. Conséquence : ce
+    répertoire est **géré** ; un plugin personnel y déposé disparaît à
+    la synchro (signalé) — il doit vivre dans `plugins/` du dépôt.
     """
     base = PLUGINS_DIR if plugins_dir is None else plugins_dir
     dest_root = Path(config_dir) / SUBDIR

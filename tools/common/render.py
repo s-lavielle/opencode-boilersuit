@@ -2,7 +2,7 @@
 
 Générique : en-tête, alignement, retours à la ligne maîtrisés, couleurs.
 Les libellés et les colonnes appartiennent aux commandes
-(`assets/cli.py`, `profile_config/cli.py`, `cli/commands/inspect.py`…).
+(`cli/commands/inspect.py`…).
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ FALLBACK_WIDTH = 120
 MIN_COL = 12
 
 # Un mot plus long que cela n'est pas gardé entier (un chemin, un nom
-# d'asset long) : la colonne se resserre et le mot est cassé à son tour.
+# de projet long) : la colonne se resserre et le mot est cassé à son tour.
 WORD_MAX = 24
 
 # Dernier recours, quand même les libellés ne tiennent pas : la colonne
@@ -61,7 +61,7 @@ def _wrap(text: str, width: int) -> list[str]:
 def _squeeze(widths: list[int], floors: list[int], budget: int) -> bool:
     """Resserre `widths` à la proportionnelle du jeu de chaque colonne.
 
-    Une colonne très large — la liste des assets chargés — encaisse
+    Une colonne très large — un chemin de projet — encaisse
     l'essentiel du resserrage ; les colonnes déjà à leur plancher ne
     bougent pas. Retourne False si les planchers dépassent encore le
     budget (alors le tableau dépassera, ou un palier inférieur tentera).

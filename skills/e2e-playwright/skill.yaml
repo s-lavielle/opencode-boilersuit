@@ -1,9 +1,0 @@
-# Métadonnées du skill — voir skills/maj-knowledge/skill.yaml pour la description.
-id: e2e-playwright
-default: false
-depends:
-  modules:
-    - playwright
-  settings:
-    - tests-e2e
-    - environments

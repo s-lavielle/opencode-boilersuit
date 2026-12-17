@@ -16,12 +16,10 @@
 #   Docker monté à l'exécution — ce socket n'est jamais accessible au
 #   conteneur OpenCode, le runner reste la frontière ;
 # - git, openssh-client, bash, coreutils, curl, iproute2 : outils appelés
-#   par la CLI et le runner (worktrees, sondage du serveur, ports).
+#   par la CLI et le runner (sondage du serveur, ports, relais).
 #
 # Les dépendances Python sont celles des composants exécutés :
-# - `mcp[cli]` (project-runner/host-runner pyproject.toml) — garder en phase ;
-# - `jsonschema[format]` (validation du contexte projet, IDEA-010) —
-#   même contrat que le mode classique (INSTALL.md).
+# - `mcp[cli]` (project-runner/host-runner pyproject.toml) — garder en phase.
 FROM python:3.13-slim
 
 RUN apt-get update \
@@ -46,7 +44,7 @@ RUN apt-get update \
        docker-compose-plugin \
     && rm -rf /var/lib/apt/lists/*
 
-RUN pip install --no-cache-dir "mcp[cli]>=1,<2" "jsonschema[format]"
+RUN pip install --no-cache-dir "mcp[cli]>=1,<2"
 
 # Marque l'exécution dans l'image : le lanceur s'en sert pour éviter la
 # récursion `docker run` (voir boilersuit et common/runtime.py).

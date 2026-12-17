@@ -1,7 +1,7 @@
 """Commande `hostcheck` : validation du catalogue `host-commands.yaml`.
 
 Contrôle administrateur du catalogue d'alias de commandes hôtes du projet
-(module host-runner) : même validation que le chargement côté serveur
+(host-runner) : même validation que le chargement côté serveur
 (structure, validateurs de paramètres, binaires, noms réservés) — un
 catalogue invalide est refusé en totalité par host_run, mieux vaut le
 savoir avant.
@@ -41,7 +41,6 @@ def cmd_hostcheck(project_dir: Path) -> int:
 
     for name in sorted(aliases):
         alias = aliases[name]
-        lock = " — verrou de test exigé" if alias.requires_lock else ""
-        info(f"  {name} — {alias.description}{lock}")
+        info(f"  {name} — {alias.description}")
 
     return 0

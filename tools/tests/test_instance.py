@@ -7,11 +7,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import instance.settings as settings_mod  # noqa: E402
 import instance.identity as identity  # noqa: E402
 import instance.ports as ports_mod  # noqa: E402
 import instance.envfile as envfile_mod  # noqa: E402
-import common.paths as paths_mod  # noqa: E402
 
 
 class IdentityTest(unittest.TestCase):
@@ -89,12 +87,14 @@ class EnvFileTest(unittest.TestCase):
 
 
 class AppContainerEnvTest(unittest.TestCase):
-    """Propagation du conteneur applicatif vers `.env.d` (APP_SERVICE/APP_USER).
+    """Surcharge du conteneur applicatif dans `.env.d` (APP_SERVICE/APP_USER).
 
-    Pourquoi : les runners n'ont pas PyYAML — le réglage `app_container`
-    des settings leur est transporté par le fichier d'environnement,
+    Pourquoi : les runners n'ont pas PyYAML — la surcharge du service
+    applicatif leur est transportée par le fichier d'environnement,
     régénéré à chaque commande CLI. Ces tests verrouillent la chaîne
-    settings → write_env → clés lues par project-runner/src/appstate.py.
+    write_env → clés lues par project-runner/src/appstate.py : défauts
+    `app`/`app`, et préservation des clés à la réécriture (une surcharge
+    saisie dans `.env.d/<id>.env` ne doit pas disparaître).
     """
 
     def setUp(self):
@@ -116,37 +116,12 @@ class AppContainerEnvTest(unittest.TestCase):
         self.instance = identity.make_instance(self.project, port=4096)
         self.instance.config_dir.mkdir(parents=True)
 
-    def _settings(self, text):
-        (self.instance.config_dir / "project-settings.yaml").write_text(
-            text, encoding="utf-8")
-
-    def test_reglages_lus_du_settings(self):
-        self._settings(
-            'app_container:\n  service: "skill-distiller"\n  user: "1000"\n')
-        self.assertEqual(
-            envfile_mod._app_container_settings(self.instance),
-            ("skill-distiller", "1000"))
-
-    def test_repli_sur_le_miroir_agent(self):
-        agent = self.project / "agent" / "settings"
-        agent.mkdir(parents=True)
-        (agent / "project-settings.yaml").write_text(
-            'app_container:\n  service: "web"\n', encoding="utf-8")
-        self.assertEqual(
-            envfile_mod._app_container_settings(self.instance), ("web", "app"))
-
-    def test_defauts_sans_reglage(self):
-        self._settings('project:\n  name: "x"\n')
-        self.assertEqual(
-            envfile_mod._app_container_settings(self.instance), ("app", "app"))
-
-    def test_write_env_propage_les_cles(self):
-        self._settings(
-            'app_container:\n  service: "skill-distiller"\n  user: "1000"\n')
-        inst = envfile_mod.write_env(self.project)
-        values = envfile_mod.read_env_file(inst.env_file)
-        self.assertEqual(values["APP_SERVICE"], "skill-distiller")
-        self.assertEqual(values["APP_USER"], "1000")
+    def _rewrite_with(self, key, value):
+        """Écrit `key=value` dans le fichier d'env existant (saisie manuelle)."""
+        values = envfile_mod.read_env_file(self.instance.env_file)
+        values[key] = value
+        self.instance.env_file.write_text(
+            "".join(f"{k}={v}\n" for k, v in values.items()), encoding="utf-8")
 
     def test_write_env_ecrit_les_defauts(self):
         inst = envfile_mod.write_env(self.project)
@@ -154,75 +129,29 @@ class AppContainerEnvTest(unittest.TestCase):
         self.assertEqual(values["APP_SERVICE"], "app")
         self.assertEqual(values["APP_USER"], "app")
 
-
-class SkillDistillerPortEnvTest(unittest.TestCase):
-    """Clé de port du sidecar skill-distiller dans `.env.d` (2026-11-27).
-
-    Pourquoi : le module skill-distiller publie son sidecar MCP sur
-    127.0.0.1 ; le port doit être unique par instance (deux instances
-    avec le module actif ne doivent pas collisionner) et connu de
-    l'instance elle-même (interpolation `{env:…}` du mcp.jsonc). Le
-    fichier d'env, réécrit à chaque commande, est le seul endroit où
-    cette valeur dérivée peut vivre — une valeur ajoutée à la main y
-    serait effacée. Test de non-régression : la clé disparaissant du
-    fichier, le sidecar démarre sur un port absent de la config et le
-    MCP reste injoignable.
-    """
-
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.tmp.cleanup)
-        self.addCleanup(setattr, identity, "HOME_BASE", identity.HOME_BASE)
-        self.addCleanup(setattr, identity, "ENV_DIR", identity.ENV_DIR)
-        self.addCleanup(setattr, envfile_mod, "ENV_DIR", envfile_mod.ENV_DIR)
-        self.addCleanup(setattr, envfile_mod, "HOME_BASE", envfile_mod.HOME_BASE)
-        self.addCleanup(setattr, ports_mod, "PORTS_FILE", ports_mod.PORTS_FILE)
-        base = Path(self.tmp.name)
-        identity.HOME_BASE = base / "homes"
-        identity.ENV_DIR = base / "env.d"
-        envfile_mod.HOME_BASE = base / "homes"
-        envfile_mod.ENV_DIR = base / "env.d"
-        ports_mod.PORTS_FILE = base / "homes" / ".ports"
-        self.project = base / "projet"
-        self.project.mkdir()
-
-    def test_cle_derivee_du_port_d_instance(self):
+    def test_write_env_preserve_la_surcharge(self):
+        self.instance = envfile_mod.write_env(self.project)
+        self._rewrite_with("APP_SERVICE", "web")
+        self._rewrite_with("APP_USER", "1000")
         inst = envfile_mod.write_env(self.project)
         values = envfile_mod.read_env_file(inst.env_file)
-        self.assertEqual(
-            values["SKILL_DISTILLER_MCP_PORT"],
-            str(inst.port + paths_mod.SKILL_DISTILLER_PORT_OFFSET))
+        self.assertEqual(values["APP_SERVICE"], "web")
+        self.assertEqual(values["APP_USER"], "1000")
 
+    def test_write_env_preserve_le_mot_de_passe(self):
+        self.instance = envfile_mod.write_env(self.project)
+        password = self.instance.password
+        self.assertTrue(password)
+        inst = envfile_mod.write_env(self.project)
+        values = envfile_mod.read_env_file(inst.env_file)
+        self.assertEqual(values["OPENCODE_PASSWORD"], password)
 
-class ValidateContextReportTest(unittest.TestCase):
-    """validate_settings_report : le code du validateur est rendu tel quel.
-
-    Non-régression : un `SystemExit(message)` plantait l'appelant dans
-    `int(exc.code)` — même défaut que l'adaptateur des commandes
-    (`run_shim`), rencontré une seconde fois dans la session et durci
-    plutôt que noté (règle frictions.md : promotion après récidive).
-    """
-
-    def setUp(self):
-        self.instance = identity.make_instance(Path("/home/alice/projet"), port=4096)
-        self.addCleanup(setattr, settings_mod, "settings_main", settings_mod.settings_main)
-
-    def report(self, code):
-        def fake_main(argv):
-            raise SystemExit(code)
-
-        settings_mod.settings_main = fake_main
-        return settings_mod.validate_settings_report(self.instance)
-
-    def test_code_entier_rendu_tel_quel(self):
-        self.assertEqual(self.report(0), 0)
-        self.assertEqual(self.report(2), 2)
-
-    def test_sans_code_rend_zero(self):
-        self.assertEqual(self.report(None), 0)
-
-    def test_message_rend_erreur_sans_crash(self):
-        self.assertEqual(self.report("usage : validateur"), 3)
+    def test_pas_de_cle_skill_distiller(self):
+        # Le socle ne porte pas de sidecar skill-distiller : la clé de
+        # port dérivée ne doit plus être écrite (test de non-régression).
+        inst = envfile_mod.write_env(self.project)
+        values = envfile_mod.read_env_file(inst.env_file)
+        self.assertNotIn("SKILL_DISTILLER_MCP_PORT", values)
 
 
 if __name__ == "__main__":

@@ -1,16 +1,16 @@
 """État du conteneur applicatif (service `app`) de la stack Docker du projet.
 
-Source unique partagée par le runner (server.py, webtest.py) et la CLI
-boilersuit (start, status, diagnose). Le conteneur applicatif est le mode
-nominal ; son absence ne bloque jamais rien : le poste fonctionne alors
-en mode dégradé (git, fichiers, verrou d'essai) sans exécution dans `app`.
+Source unique partagée par le runner (server.py) et la CLI boilersuit
+(start, status, diagnose). Le conteneur applicatif est le mode nominal ;
+son absence ne bloque jamais rien : le poste fonctionne alors en mode
+dégradé (git, fichiers) sans exécution dans `app`.
 
 Par convention le service Compose s'appelle `app` et les commandes
 s'exécutent avec l'utilisateur `app` (`docker exec -u app`). Un projet dont
 la stack nomme autrement son service (ou son utilisateur d'exécution) le
-déclare dans ses settings (`app_container.service` / `app_container.user`) :
-la valeur est propagée dans `.env.d/<id>.env` par `write_env` (clés
-`APP_SERVICE` / `APP_USER`) et lue ici via `projects.project_env`.
+déclare dans `.env.d/<id>.env` (clés `APP_SERVICE` / `APP_USER`, préservées
+à la réécriture par `write_env`) ; la valeur est lue ici via
+`projects.project_env`.
 """
 
 from __future__ import annotations
@@ -46,8 +46,8 @@ COMPOSE_FILES = (
 DEFAULT_SERVICE = "app"
 DEFAULT_USER = "app"
 
-# Clés de `.env.d/<id>.env` alimentées par `write_env` depuis les settings
-# du projet (`app_container.service` / `app_container.user`).
+# Clés de `.env.d/<id>.env` préservées à la réécriture par `write_env`
+# (surcharge du conteneur applicatif, voir le docstring ci-dessus).
 ENV_SERVICE = "APP_SERVICE"
 ENV_USER = "APP_USER"
 
@@ -178,7 +178,7 @@ def degraded_message(state: str, detail: str = "", service: str = DEFAULT_SERVIC
     return (
         f"Le conteneur applicatif ({service}) n'est pas exécutable — état : {describe(state, detail)}.\n"
         "Commande non exécutée. Mode dégradé : la session reste utilisable "
-        "(git, fichiers, verrou d'essai webtest) mais aucune exécution dans le conteneur.\n"
+        "(git, fichiers) mais aucune exécution dans le conteneur.\n"
         "Pour revenir au mode nominal, demandez à l'utilisateur de démarrer la stack : "
         f"docker compose up -d {service} (il l'exécute lui-même ; ne modifiez jamais les "
         "fichiers de la stack Docker du projet)."

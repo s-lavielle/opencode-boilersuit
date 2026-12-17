@@ -1,5 +1,0 @@
-# Métadonnées du fragment de schéma des settings du projet.
-# Voir settings/project/fragment.yaml pour la description des champs.
-id: git-base
-description: Dépôt GitLab du projet (repository.gitlab)
-default: false

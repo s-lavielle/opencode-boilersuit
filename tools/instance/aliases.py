@@ -11,8 +11,9 @@ réécrit intégralement par `alias add` / `alias remove` (un commentaire ajout�
 à la main n'y survit pas).
 
 Le format est volontairement minimal — un mapping `nom: "chemin"`, une entrée
-par ligne, `#` pour les commentaires — lu par le parseur YAML sous-ensemble
-de `project_settings.yaml`, écrit avec les mêmes conventions de guillemets.
+par ligne, `#` pour les commentaires — lu par le parseur YAML
+sous-ensemble de `common/yaml.py`, écrit avec les mêmes conventions de
+guillemets.
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ from pathlib import Path
 
 from common.errors import CommandError
 from common.paths import ALIASES_FILE
-from project_settings.yaml import YamlError, load_yaml_file
+from common.yaml import YamlError, load_yaml_file
 
 # Noms simples : pas de `/` (ressemblerait à un chemin), pas de `-` initial
 # (ressemblerait à une option).

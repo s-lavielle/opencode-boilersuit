@@ -1,5 +1,0 @@
-# Métadonnées du fragment de schéma des settings du projet.
-# Voir settings/project/fragment.yaml pour la description des champs.
-id: git-branches
-description: Branches de travail du projet (conventions.default_branch, conventions.main_branches)
-default: false

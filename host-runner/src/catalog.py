@@ -14,7 +14,6 @@ d'exécution partielle) :
 - un placeholder apparaît au moins une fois dans `argv` et tout paramètre
   déclaré y apparaît (sinon il ne serait jamais reconduit) ;
 - `flag: --option` fait passer la valeur en option (`--option <valeur>`) ;
-- `requires_lock: true` exige le jeton du verrou de test (webtest) ;
 - `timeout` est borné (1..600 s, défaut 60) ;
 - le binaire (`argv[0]`) doit être un chemin absolu existant ou un nom
   résolu dans le PATH (contrôlé au chargement du fichier) ;
@@ -23,7 +22,7 @@ d'exécution partielle) :
 
 Les paramètres marqués `internal` (builtin.py : `{project}`) sont remplis
 par le serveur depuis la racine enregistrée du projet — jamais par l'agent.
-Le parseur YAML est celui de `tools/project_settings/yaml.py` (sous-ensemble,
+Le parseur YAML est celui de `tools/common/yaml.py` (sous-ensemble,
 source unique) : les placeholders doivent être entre guillemets.
 """
 
@@ -40,7 +39,7 @@ TOOLS_DIR = REPO_ROOT / "tools"
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
-from project_settings.yaml import YamlError, parse_yaml  # noqa: E402
+from common.yaml import YamlError, parse_yaml  # noqa: E402
 
 CATALOG_FILENAME = "host-commands.yaml"
 
@@ -53,7 +52,7 @@ TIMEOUT_MIN = 1
 TIMEOUT_MAX = 600
 TIMEOUT_DEFAULT = 60
 
-ALIAS_KEYS = {"description", "argv", "params", "requires_lock", "timeout"}
+ALIAS_KEYS = {"description", "argv", "params", "timeout"}
 PARAM_KEYS = {"description", "required", "default", "enum", "pattern", "flag"}
 TOP_KEYS = {"version", "commands"}
 
@@ -93,7 +92,6 @@ class Alias:
     description: str
     argv: tuple[str, ...]
     params: dict[str, Param]
-    requires_lock: bool
     timeout: int
 
     @property
@@ -271,8 +269,6 @@ def build_alias(
                 f"{where} : paramètre {param_name!r} déclaré mais absent de argv"
             )
 
-    raw_lock = _as_bool(spec.get("requires_lock"), where)
-
     timeout_raw = spec.get("timeout")
     # Le parseur YAML sous-ensemble rend les scalaires en texte.
     if isinstance(timeout_raw, bool):
@@ -295,7 +291,6 @@ def build_alias(
         description=description.strip(),
         argv=argv,
         params=params,
-        requires_lock=raw_lock,
         timeout=timeout,
     )
 

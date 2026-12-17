@@ -48,17 +48,16 @@ class CommandeOutillageTest(unittest.TestCase):
 
 
 class DependancesTest(unittest.TestCase):
-    def test_dockerfile_installe_jsonschema(self):
-        """L'image porte `jsonschema[format]`, comme le mode classique.
+    def test_dockerfile_ne_porte_pas_jsonschema(self):
+        """L'image ne porte pas `jsonschema` — le socle n'a pas de settings projet.
 
-        IDEA-010 : la validation des settings du projet (`validate-context`)
-        dépend de `jsonschema`. Le mode container doit offrir les mêmes
-        capacités que l'hôte ; la contrainte exacte vit du côté de la
-        validation des settings du projet (INSTALL.md, schema.py), le test
-        vérifie que l'image ne l'a pas perdue.
+        La validation des settings par fragments (et sa dépendance
+        `jsonschema[format]`) ont quitté le socle : l'image d'outillage
+        n'installe que `mcp[cli]`, les runners s'en satisfont. Test de
+        non-régression contre un retour de dépendance orpheline.
         """
         dockerfile = OUTILLAGE_DOCKERFILE.read_text(encoding="utf-8")
-        self.assertIn("jsonschema[format]", dockerfile)
+        self.assertNotIn("jsonschema", dockerfile)
 
     def test_dockerfile_et_pyproject_en_phase(self):
         """La contrainte `mcp[cli]` du Dockerfile suit project-runner/pyproject.toml.
@@ -84,7 +83,7 @@ class ContexteBuildTest(unittest.TestCase):
         2026-11-25 : sans `.dockerignore`, `boilersuit start` archivait la
         racine du dépôt entière — `opencode-home/` (~5 Go, sockets Unix et
         stores sqlite) et `tmp/` (~4 Go) — pour un Dockerfile qui ne copie
-        que `modules/` : minutes d'archivage, « archive/tar: sockets not
+        rien du contexte : minutes d'archivage, « archive/tar: sockets not
         supported », sqlite « read/write on closed pipe ». Le test garde la
         liste blanche en place.
         """
@@ -94,14 +93,15 @@ class ContexteBuildTest(unittest.TestCase):
             for ligne in dockerignore.splitlines()
             if ligne.strip() and not ligne.strip().startswith("#")
         }
-        # Tout exclure, puis réinclure uniquement ce que les Dockerfiles copient.
+        # Tout exclure, puis réinclure uniquement ce que les Dockerfiles
+        # copient (`patches/` pour la construction de l'artefact OpenCode).
         self.assertIn("*", lignes)
-        self.assertIn("!modules", lignes)
-        self.assertIn("!modules/**", lignes)
         self.assertIn("!patches", lignes)
         self.assertIn("!patches/**", lignes)
         self.assertIn("!Dockerfile", lignes)
         self.assertIn("!Dockerfile.outillage", lignes)
+        # Le socle ne copie plus de catalogue dans les images.
+        self.assertNotIn("!modules", lignes)
 
     def test_les_copys_des_dockerfiles_sont_couverts(self):
         """Tout ce que les Dockerfiles copient entre dans la liste blanche.

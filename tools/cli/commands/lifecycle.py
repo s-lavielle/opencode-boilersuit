@@ -13,20 +13,14 @@ from common.paths import PROG, RUNNER_SRC_DIR
 from common.prompt import ask
 from compose.client import (
     Compose,
-    active_module_names,
     compose_for,
     container_identity,
     missing_opencode_artifact,
 )
-from instance.settings import (
-    init_project_settings,
-    show_settings_state,
-    sync_agent_settings,
-)
 from instance.envfile import write_env
 from instance.home import init_project_home
 from instance.ports import forget_project
-from runner.health import check_modules, wait_for_server
+from runner.health import check_mcp, wait_for_server
 from runner.lifecycle import start_host_runner, start_runner, stop_host_runner, stop_runner
 
 from cli.commands.sync import sync_common_config
@@ -63,7 +57,7 @@ def _confirm_app_degraded(project_dir: Path) -> bool:
     """Signale l'absence du conteneur applicatif et demande s'il faut continuer.
 
     Le mode nominal attend le conteneur `app` en marche ; sans lui, le
-    poste reste utilisable en mode dégradé (git, fichiers, verrou d'essai),
+    poste reste utilisable en mode dégradé (git, fichiers),
     mais les exécutions dans `app` sont indisponibles. Jamais bloquant
     hors interaction : sans TTY, simple avertissement et continuation
     (common.prompt.ask retourne None).
@@ -92,25 +86,14 @@ def cmd_start(project_dir: Path) -> int:
 
     inst = write_env(project_dir)
     sync_common_config(inst)
-    init_project_settings(inst)
 
-    # L'état du contexte est informatif : il n'interrompt jamais
-    # le démarrage d'OpenCode.
-    print()
-    show_settings_state(inst)
-    sync_agent_settings(inst)
-    print()
+    # Les deux runners du socle : leurs sockets doivent exister avant le
+    # montage Compose.
+    if not start_runner(inst):
+        return 1
 
-    # Le runner n'existe que si son module est actif.
-    if "project-runner" in active_module_names(inst):
-        if not start_runner(inst):
-            return 1
-
-    # Idem pour le host-runner (alias de commandes hôtes) : son socket doit
-    # exister avant le montage Compose.
-    if "host-runner" in active_module_names(inst):
-        if not start_host_runner(inst):
-            return 1
+    if not start_host_runner(inst):
+        return 1
 
     compose = compose_for(inst)
     if compose.service_running():
@@ -129,8 +112,8 @@ def cmd_start(project_dir: Path) -> int:
 
     # L'état des MCP n'interrompt jamais le démarrage : OpenCode est
     # utilisable même si un MCP est indisponible.
-    if check_modules(inst, compose):
-        warn("OpenCode est démarré, mais certains modules ne sont pas opérationnels.")
+    if check_mcp(inst, compose):
+        warn("OpenCode est démarré, mais certains serveurs MCP ne sont pas opérationnels.")
 
     print()
     success("OpenCode est prêt.")
@@ -150,7 +133,8 @@ def cmd_stop(project_dir: Path) -> int:
         info("Arrêt du conteneur OpenCode...")
     else:
         info("Le conteneur est déjà arrêté.")
-    # stop_all couvre opencode et les sidecars de modules : un sidecar ne
+    # stop_all couvre opencode et les sidecars des drop-ins compose.d : un
+    # sidecar ne
     # doit jamais survivre au stop — il garderait son port d'instance.
     result = compose.stop_all()
     if result.returncode != 0:
@@ -165,12 +149,6 @@ def cmd_stop(project_dir: Path) -> int:
 def cmd_restart(project_dir: Path) -> int:
     inst = write_env(project_dir)
     sync_common_config(inst)
-    init_project_settings(inst)
-
-    print()
-    show_settings_state(inst)
-    sync_agent_settings(inst)
-    print()
 
     compose = compose_for(inst)
     if not compose.service_exists():
@@ -201,15 +179,13 @@ def cmd_restart(project_dir: Path) -> int:
     if result.returncode != 0:
         return result.returncode
 
-    # Le runner n'existe que si son module est actif (comme dans start :
-    # le socket doit exister avant le montage Compose).
-    if "project-runner" in active_module_names(inst):
-        if not start_runner(inst):
-            return 1
+    # Les deux runners du socle, comme dans start : leurs sockets doivent
+    # exister avant le montage Compose.
+    if not start_runner(inst):
+        return 1
 
-    if "host-runner" in active_module_names(inst):
-        if not start_host_runner(inst):
-            return 1
+    if not start_host_runner(inst):
+        return 1
 
     result = compose.up()
     if result.returncode != 0:
@@ -218,8 +194,8 @@ def cmd_restart(project_dir: Path) -> int:
     if not wait_for_server(inst, compose):
         return 1
 
-    if check_modules(inst, compose):
-        warn("OpenCode est démarré, mais certains modules ne sont pas opérationnels.")
+    if check_mcp(inst, compose):
+        warn("OpenCode est démarré, mais certains serveurs MCP ne sont pas opérationnels.")
 
     print()
     success("OpenCode est prêt.")
@@ -232,8 +208,6 @@ def cmd_build(project_dir: Path) -> int:
     # interpoler les variables de compose.yaml (volumes, environnement).
     inst = write_env(project_dir)
     template_check_branch()
-
-    modules_list = " ".join(active_module_names(inst))
 
     # Garde-fou : le binaire OpenCode vient de l'image artefact
     # (Dockerfile.opencode, construite à part) — absente, compose
@@ -248,9 +222,8 @@ def cmd_build(project_dir: Path) -> int:
         return 1
 
     info("Reconstruction de l'image Docker OpenCode...")
-    info(f"Modules installés : {modules_list or '<aucun>'}")
 
-    result = compose_for(inst).build(modules_list)
+    result = compose_for(inst).build()
     if result.returncode != 0:
         return result.returncode
 

@@ -1,10 +1,13 @@
-"""Parseur YAML sous-ensemble (code déplacé de tools/project_settings.py).
+"""Parseur YAML sous-ensemble — source unique du socle.
 
 Sous-ensemble : mappings, séquences (en bloc `- item`), scalaires chaînes,
 et **séquences en ligne `[a, "b", c]`** (sans imbrication) — ces dernières
-servent notamment aux catalogues `host-commands.yaml` du module host-runner.
+servent notamment aux catalogues `host-commands.yaml` du host-runner.
 Les mappings en ligne `{...}`, ancres, alias et blocs `|`/`>` restent
 non pris en charge.
+
+Consommateurs : `instance/aliases.py` (registre d'alias de projets) et
+`host-runner/src/catalog.py` (catalogue d'alias de commandes hôtes).
 """
 
 # ============================================================

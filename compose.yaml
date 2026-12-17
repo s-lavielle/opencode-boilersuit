@@ -1,13 +1,13 @@
-# Configuration Compose de base (cœur) — tout ce qui ne dépend d'aucun
-# module activable.
+# Configuration Compose de base du socle — tout ce qui est natif.
 #
-# Les parties propres aux modules vivent dans modules/<nom>/compose.yaml
-# et sont fusionnées par `boilersuit` :
+# Le socle porte un service `opencode` et les montages de ses deux
+# runners (proxys MCP vers les sockets Unix). Les fragments Compose de la
+# couture d'extension `compose.d/*.yaml` sont fusionnés par `boilersuit`
+# s'ils existent :
 #
-#   docker compose -f compose.yaml \
-#     -f modules/gitlab/compose.yaml -f modules/playwright/compose.yaml …
+#   docker compose -f compose.yaml -f compose.d/<fragment>.yaml …
 #
-# La fusion Compose préserve cette base (validé en Phase 0, H3).
+# La fusion Compose préserve cette base.
 services:
   opencode:
     build:
@@ -25,7 +25,6 @@ services:
 
     # Clés et jetons « cœur » (providers de modèles) : ces fichiers vivent
     # sur l'hôte, JAMAIS dans un fichier versionné (voir README).
-    # Les jetons propres aux modules vivent dans leurs fragments compose.
     env_file:
       - path: ${HOME}/.config/opencode/ovh-ai-endpoints.env
       - path: ${HOME}/.config/opencode/mimo-token-plan.env
@@ -46,5 +45,18 @@ services:
 
       # Données/configuration propres à cette instance
       - ${OPENCODE_HOME}:/tmp/opencode-home
+
+      # --- Runners du socle (proxys MCP vers les sockets Unix) ---
+      # Le proxy Node tourne dans le conteneur OpenCode et relaie les
+      # échanges MCP vers les runners Python (sur l'hôte ou dans l'image
+      # d'outillage). Les sockets sont créés par `boilersuit start` avant
+      # le montage ; leur chemin hôte est propre à chaque instance
+      # (RUNNER_SOCKET / HOST_RUNNER_SOCKET dans .env.d/<id>.env).
+      - ./project-runner/src/proxy.js:/opt/opencode-project-runner/proxy.js:ro
+      - ${RUNNER_SOCKET}:/tmp/opencode-project-runner.sock
+      # Même proxy, chemin propre au host-runner (pas de dépendance à
+      # l'ordre de fusion des fragments).
+      - ./project-runner/src/proxy.js:/opt/opencode-host-runner/proxy.js:ro
+      - ${HOST_RUNNER_SOCKET}:/tmp/opencode-host-runner.sock
 
     working_dir: ${OPENCODE_PROJECT}

@@ -19,21 +19,15 @@ TOOLS_DIR = Path(__file__).resolve().parents[1]
 REPO_ROOT = TOOLS_DIR.parent
 
 # Fournisseurs de données du dépôt (jamais importés comme modules Python).
-MODULES_DIR = REPO_ROOT / "modules"
-SKILLS_DIR = REPO_ROOT / "skills"
-RULES_DIR = REPO_ROOT / "rules"
-SETTINGS_DIR = REPO_ROOT / "settings"
-PLUGINS_DIR = REPO_ROOT / "plugins"
 CONFIG_TEMPLATE_DIR = REPO_ROOT / "config"
 
-# Sources de catalogue (voir common/sources.py) : racines dont la mise en
-# page reprend celle du dépôt (rules/, skills/). `generique` = le dépôt
-# lui-même ; `entreprise/` = la couche entreprise, transverse. Un nom de
-# asset est unique entre les sources.
-SOURCES = (
-    ("generique", REPO_ROOT),
-    ("entreprise", REPO_ROOT / "entreprise"),
-)
+# Coutures d'extension du socle (absentes par défaut) :
+# - `compose.d/*.yaml` : fragments Compose fusionnés au compose de base ;
+# - `config.d/hooks/post-sync` : script exécuté par `sync` après la copie
+#   des templates — un outil externe y branche sa génération de config.
+COMPOSE_DROPIN_DIR = REPO_ROOT / "compose.d"
+CONFIG_DROPIN_DIR = REPO_ROOT / "config.d"
+POST_SYNC_HOOK = CONFIG_DROPIN_DIR / "hooks" / "post-sync"
 
 # État des instances.
 ENV_DIR = REPO_ROOT / ".env.d"
@@ -63,8 +57,4 @@ OUTILLAGE_IMAGE = "opencode-outillage:latest"
 SERVICE = "opencode"
 BASE_PORT = 4096
 SERVICE_PORT_OFFSET = 10000
-# Port du sidecar MCP du module skill-distiller : unique par instance
-# comme service_port, publié en boucle locale uniquement. Écrit dans
-# `.env.d/<id>.env` (SKILL_DISTILLER_MCP_PORT) — voir instance/envfile.py.
-SKILL_DISTILLER_PORT_OFFSET = 20000
 TEMPLATE_BRANCH = "main"

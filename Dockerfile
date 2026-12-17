@@ -36,7 +36,7 @@ ARG OPENCODE_VERSION=2.3.2
 # - git : nécessaire pour les opérations Git d'OpenCode
 # - bash : utilisé par certains scripts/outils
 # - openssh-client : accès aux dépôts Git via SSH
-# - Node.js 20 : exécution des MCP Node (dont le proxy project-runner)
+# - Node.js 20 : exécution des MCP Node (le proxy des runners du socle)
 #
 # Debian Bookworm fournit une version de Node.js trop ancienne pour les
 # prérequis actuels des MCP. On utilise donc le dépôt officiel NodeSource
@@ -63,34 +63,6 @@ RUN apt-get update \
 
 COPY --from=opencode-src /out/opencode /usr/local/bin/opencode
 RUN opencode --version
-
-# ---------------------------------------------------------------------------
-# Modules (fonctionnalités activables)
-# ---------------------------------------------------------------------------
-# Chaque module de modules/ peut porter un script image/install.sh, exécuté
-# ici en root. L'ensemble des modules à installer est passé par le build
-# arg MODULES (voir `boilersuit asset enable` / `build`) :
-# ne construire que les modules actifs garde l'image minimale et le cache
-# Docker efficace (la couche cœur ci-dessus n'est jamais rebâtie).
-#
-# Par défaut (build à la main), l'ensemble historique ci-dessus est
-# installé ; `boilersuit build` ne passe que les modules actifs.
-# ---------------------------------------------------------------------------
-
-ARG MODULES="gitlab mail-mini mail-imap playwright project-runner"
-
-COPY modules/ /tmp/modules/
-
-RUN echo "modules: ${MODULES}" > /opt/opencode-modules.list \
-    && for m in ${MODULES}; do \
-         if [ -f "/tmp/modules/${m}/image/install.sh" ]; then \
-           echo "== module ${m}"; \
-           sh "/tmp/modules/${m}/image/install.sh" || exit 1; \
-         else \
-           echo "== module ${m} (sans install.sh, ignoré)"; \
-         fi; \
-       done \
-    && rm -rf /tmp/modules
 
 # ---------------------------------------------------------------------------
 # Stub xdg-open (cœur)

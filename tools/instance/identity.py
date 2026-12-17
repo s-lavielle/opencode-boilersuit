@@ -72,14 +72,6 @@ class Instance:
         """Port du service managé OpenCode v2 (OPENCODE_PORT + 10000)."""
         return self.port + SERVICE_PORT_OFFSET
 
-    @property
-    def settings_file(self) -> Path:
-        return self.config_dir / "project-settings.yaml"
-
-    @property
-    def settings_status_file(self) -> Path:
-        return self.config_dir / "project-settings.status"
-
 
 def make_instance(project_dir: Path, port: int, password: str = "") -> Instance:
     project_dir = Path(project_dir).resolve()

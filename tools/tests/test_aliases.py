@@ -178,7 +178,7 @@ class ParserTest(BaseTest):
 
     def test_projet_inconnu_liste_les_alias(self):
         add_alias("mp", self.project, self.registry)
-        self.assertEqual(self.parser.main(["validate-settings", "inconnu"]), 1)
+        self.assertEqual(self.parser.main(["status", "inconnu"]), 1)
 
 
 if __name__ == "__main__":
