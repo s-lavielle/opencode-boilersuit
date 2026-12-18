@@ -74,7 +74,7 @@ def cmd_status(project_dir: Path) -> int:
     print("========================================")
     print()
 
-    output = mcp_list_output(compose)
+    output = mcp_list_output(compose, inst)
     print(output, end="")
     return 0
 
@@ -248,7 +248,7 @@ def cmd_diagnose(project_dir: Path) -> int:
     print()
     if compose.service_running():
         print("--- État MCP (auth + connexion) ---")
-        output = mcp_list_output(compose)
+        output = mcp_list_output(compose, inst)
         print(output, end="")
         print()
 

@@ -62,9 +62,21 @@ def wait_for_server(instance: Instance, compose: Compose) -> bool:
 # MCP
 # ============================================================
 
-def mcp_list_output(compose: Compose) -> str:
-    """Sortie de `opencode mcp list` (stdout+stderr, jamais bloquant)."""
-    result = compose.exec_opencode("mcp", "list", capture_output=True, text=True)
+def mcp_list_output(compose: Compose, instance: Instance) -> str:
+    """Sortie de `opencode mcp list` (stdout+stderr, jamais bloquant).
+
+    Interrogé **via `--server` sur le serveur réel** de l'instance
+    (authentifié par `OPENCODE_PASSWORD`, présent dans l'env du
+    conteneur). Le chemin par défaut de la CLI — le **service managé**
+    (`opencode serve --service`, démon séparé) — est sujet à une fenêtre
+    de démarrage (« No MCP servers configured » tant que les serveurs ne
+    sont pas enregistrés) et aux conflits de port entre instances : des
+    sorties muettes ou erronées, sans aucun nom de serveur. Le serveur
+    `serve`, lui, porte l'état réel des MCP de l'instance.
+    """
+    result = compose.exec_opencode(
+        "--server", f"http://127.0.0.1:{instance.port}", "mcp", "list",
+        capture_output=True, text=True)
     return (result.stdout or "") + (result.stderr or "")
 
 
@@ -142,12 +154,12 @@ def check_modules(instance: Instance, compose: Compose) -> int:
             success("Aucun module actif : rien à vérifier.")
         return problems
 
-    # Au démarrage, le service répond en HTTP avant d'avoir connecté les
-    # MCP (~1 à 5 s) : un `mcp list` précoce renvoie "No MCP servers
+    # Au démarrage du serveur, les MCP s'enregistrent en asynchrone
+    # (~1 à 5 s) : un `mcp list` précoce renvoie "No MCP servers
     # configured". On patiente que les serveurs apparaissent.
     out = ""
     for _ in range(MCP_WAIT_ATTEMPTS):
-        out = mcp_list_output(compose)
+        out = mcp_list_output(compose, instance)
         if out and "no mcp servers configured" not in out.lower():
             break
         time.sleep(1)
@@ -163,7 +175,7 @@ def check_modules(instance: Instance, compose: Compose) -> int:
         line = ""
         fresh = out
         for attempt in range(MCP_GRACE_ATTEMPTS):
-            fresh = mcp_list_output(compose)
+            fresh = mcp_list_output(compose, instance)
             line = mcp_status_line(fresh, name)
             if mcp_connected(line) or mcp_needs_auth(line):
                 break
@@ -177,6 +189,10 @@ def check_modules(instance: Instance, compose: Compose) -> int:
         elif not re.search(name, fresh, re.IGNORECASE):
             error(f"Le serveur MCP '{name}' est absent de la configuration chargée.")
             info(f"Régénérez la config : {PROG} asset generate {instance.project_dir}")
+            # La sortie brute dit POURQUOI (config non lue, erreur de la
+            # CLI, réponse muette) — ne jamais la masquer.
+            info("État MCP :")
+            print("\n".join(f"    {ln}" for ln in fresh.splitlines()))
             problems = 1
         elif mcp_needs_auth(line):
             error(f"MCP {name} en attente d'authentification.")
