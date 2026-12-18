@@ -79,7 +79,7 @@ Composition mesurée du préfixe, message `instructions` de
 |---|---:|---:|
 | Contextes de profil (20 entrées) | 53 321 | ~16 200 |
 | — dont corps des skills (7) | 20 538 | ~6 000 |
-| — dont module project-runner (`worktrees.md`) | 9 828 | ~2 900 |
+| — dont module boilersuit/project-runner (`worktrees.md`) | 9 828 | ~2 900 |
 | Catalogue Code Mode (schémas différés via `search`) | 3 606 | ~1 060 |
 | Présentations MCP (guides condensés) | 1 637 | ~480 |
 

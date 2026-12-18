@@ -10,7 +10,7 @@
 L'image d'une instance (`Dockerfile`, base Debian Bookworm Slim) embarque
 OpenCode Server et **les dépendances logicielles des modules actifs** :
 MCP, binaires et outils s'y installent au **build** via
-`modules/<nom>/image/install.sh`, jamais à la main sur l'hôte. Seuls des
+`modules/<auteur>/<bibliotheque>/image/install.sh`, jamais à la main sur l'hôte. Seuls des
 **prérequis environnement** restent côté hôte : jetons et fichiers
 d'identifiants, session X11, OpenCode Desktop, et Thunderbird pour le
 module optionnel (binaire monté depuis l'hôte).
@@ -90,16 +90,16 @@ voir `errata.md`) :
 - **dans un sidecar** (service Compose dédié, image épinglée
   indépendante) : la façade MCP de `skill-distiller` — image GHCR
   `ghcr.io/s-lavielle/skill-distiller`, tag SHA épinglé dans
-  `modules/skill-distiller/compose.yaml`, projet cible monté en `/work`,
+  `modules/s-lavielle/skill-distiller/compose.yaml`, projet cible monté en `/work`,
   endpoint en boucle locale sur le port d'instance (2026-11-27). Rien à
   builder dans notre image pour ce module ;
 - **sur l'hôte** : Docker + Compose, git/curl/iproute2, session X11,
   OpenCode Desktop, fichiers `~/.config/opencode/*.env` ; pour le seul
-  module `thunderbird`, le binaire `~/thunderbird-mcp/` et
+  module `mareurs/thunderbird-mcp`, le binaire `~/thunderbird-mcp/` et
   `~/.thunderbird-mcp-auth` (montés en lecture seule) ;
 - **Python de l'hôte** (3.13+, venvs, `jsonschema`) : uniquement le
   **mode classique** ; le mode container s'en passe — voir
   `architecture-outillage.md`, « Deux modes d'exécution ».
 
 Détail des installations : `INSTALL-dev.md` (dépendances épinglées) et
-la documentation de chaque module (`modules/<nom>/README.md`).
+la documentation de chaque module (`modules/<auteur>/<bibliotheque>/README.md`).

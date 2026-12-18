@@ -1,11 +1,11 @@
 # Modules de forge (gitlab, github)
 
-> Première rédaction : 2026-11-20 (création du module github).
-> Concerne `modules/gitlab/`, `modules/github/`, les fragments
+> Première rédaction : 2026-11-20 (création du module github/github-mcp-server).
+> Concerne `modules/zereight/mcp-gitlab/`, `modules/github/github-mcp-server/`, les fragments
 > `git-base`/`github-base`/`git-tags`, et le plugin `session-status-to-title`.
 
 Les projets gérés sont hébergés sur une forge : GitLab ou GitHub. Les
-**modules de forge** (`modules/gitlab/`, `modules/github/`) donnent à la
+**modules de forge** (`modules/zereight/mcp-gitlab/`, `modules/github/github-mcp-server/`) donnent à la
 session les tickets, discussions et revues de la forge du projet. Ils
 sont **conçus symétriques** : mêmes pièces, même déroulé de session,
 vocabulaire adapté (ticket/issue, MR/PR).
@@ -44,7 +44,7 @@ vocabulaire adapté (ticket/issue, MR/PR).
   MCP tiers (`@zereight/mcp-gitlab`) — il n'y a pas d'officiel équivalent
   côté GitLab auto-hébergé.
 - **Périmètre complet** (`--toolsets all`) : validé explicitement pour
-  le module github ; restreindre les toolsets allégerait le contexte de
+  le module github/github-mcp-server ; restreindre les toolsets allégerait le contexte de
   session au prix d'outils manquants.
 - **Binaire épinglé au build** (pattern `mail-imap`) : version et
   empreinte SHA256 (celle du fichier de checksums de la release) dans
@@ -79,7 +79,7 @@ question ; les deux règles doivent rester alignées.
 
 ## Installation et usage
 
-Procédure complète : `modules/gitlab/README.md` et
-`modules/github/README.md` —
+Procédure complète : `modules/zereight/mcp-gitlab/README.md` et
+`modules/github/github-mcp-server/README.md` —
 activation avec `--cascade`, déclaration du dépôt, jeton, build,
 diagnostic, mise à jour, GitHub Enterprise. Ne pas dupliquer ici.

@@ -154,7 +154,7 @@ l'instance réelle de refonte-stgs (2026-11-11).
   `boilersuit sync` (signale les en attente à chaque synchro).
 - **Un skill non invocable en session** est souvent un skill non
   installé pour cause de dépendance non satisfaite (ex. les skills de
-  conduite de session attendant `module project-runner`) — et non un
+  conduite de session attendant `module boilersuit/project-runner`) — et non un
   problème de profil : voir `profils-session.md`, « Contexte chargé vs
   skills disponibles ».
 - **Pré-check de démarrage** : `start` et `restart` signalent les

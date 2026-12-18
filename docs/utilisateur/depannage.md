@@ -53,7 +53,7 @@ modules de leur `README.md` : ici, les cas du quotidien.
   d'exécution) : [INSTALL.md](../../INSTALL.md) § Dépannages ;
   développement de l'outil : [INSTALL-dev.md](../../INSTALL-dev.md).
 - **Un module précis** (MCP, identifiants, prérequis) :
-  `modules/<nom>/README.md`.
+  `modules/<auteur>/<bibliotheque>/README.md`.
 - **Les leçons d'incidents passés** : `agent/knowledge/project/errata.md`
   du projet concerné — et le diagnostic détaillé,
   `agent/knowledge/project/diagnostic.md`.

@@ -130,5 +130,5 @@ on se demande « qui occupe la branche ? ».
 - Le cycle de vie d'une session : [session-de-travail.md](session-de-travail.md).
 - Commandes complètes des worktrees : [README.md](../../README.md) §
   Worktrees et essais verrouillés.
-- Conduite détaillée et garde-fous : `modules/project-runner/rules/worktrees.md`
+- Conduite détaillée et garde-fous : `modules/boilersuit/project-runner/rules/worktrees.md`
   et le skill `worktrees-modele`.

@@ -73,7 +73,7 @@ manque.
 **Pourquoi.** Le schéma monolithique liait tout le monde à tout :
 `repository.gitlab.url` était exigé même sans outillage GitLab, et une
 section lue par un asset précis (`tickets.labels` par la règle du
-module gitlab) vivait dans le même bloc que l'identité du projet. Le
+module zereight/mcp-gitlab) vivait dans le même bloc que l'identité du projet. Le
 découpage en fragments relie chaque bout de contexte aux assets qui
 l'exploitent, et rend la présence obligatoire **conditionnelle à
 l'outillage réel**.
@@ -108,7 +108,7 @@ fermeture, retraits explicites dans la fermeture ; socle listé pour
 lisibilité) et est généré systématiquement à l'ajout du projet, socle
 seul. **Sans manifeste, l'état suit les actifs** (piège « tous actifs »
 réglé le 2026-11-23 : refonte-stgs se voyait réclamer
-`repository.github.url` sans module github). Les dépendances suivent le
+`repository.github.url` sans module github/github-mcp-server). Les dépendances suivent le
 moteur commun (`tools/deps/`) : **consommateur → fragment**
 (`depends.settings` dans `module.yaml`/`skill.yaml`/frontmatter) et
 **fragment → fragment** ; elles sont **souples** : tirées par dérivation,

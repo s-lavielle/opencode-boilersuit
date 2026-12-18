@@ -8,14 +8,14 @@ que l'outil fonctionne — prérequis, secrets, puis le détail de chaque
 Les **éléments optionnels** (modules mail, forge, Thunderbird, gortex,
 penpot, playwright…) s'activent et se désactivent à la demande après
 l'installation : chacun est documenté dans son dépôt
-(`modules/<nom>/README.md`). Le fonctionnement détaillé (architecture,
+(`modules/<auteur>/<bibliotheque>/README.md`). Le fonctionnement détaillé (architecture,
 commandes, sécurité) : [README](README.md).
 
 Prérequis sur l'hôte :
 
 | Composant | Version vérifiée | Obligatoire |
 |---|---|---|
-| Linux (avec bureau graphique si module `playwright`) | Ubuntu 22.04 | oui |
+| Linux (avec bureau graphique si module `microsoft/playwright-mcp`) | Ubuntu 22.04 | oui |
 | Docker Engine + plugin Compose v2 | Docker 29.7.2 / Compose 5.5.0 | oui |
 | Git, curl, bash, coreutils, iproute2 (`ss`) | — | oui |
 | OpenCode Desktop | — | oui (client graphique) |
@@ -25,7 +25,7 @@ Prérequis sur l'hôte :
 > **automatiquement dans l'image Docker au build**, quand le module est
 > actif : aucune action, aucun prérequis sur l'hôte (sauf Thunderbird,
 > posé sur l'hôte, et X11 pour `playwright`). Identifiants, activation
-> et vérification : `modules/<nom>/README.md`.
+> et vérification : `modules/<auteur>/<bibliotheque>/README.md`.
 
 > **Développement de l'outil** (Python, venvs, ancien mode `host`) :
 > voir [INSTALL-dev.md](INSTALL-dev.md) — hors parcours d'installation.
@@ -40,7 +40,7 @@ Prérequis sur l'hôte :
 4. Démarrer un premier projet : ./boilersuit start <projet>
 5. Connecter OpenCode Desktop : ./boilersuit pair <projet>
 6. Vérifier : ./boilersuit diagnose <projet>
-7. (Au besoin) Activer les éléments optionnels : modules/<nom>/README.md
+7. (Au besoin) Activer les éléments optionnels : modules/<auteur>/<bibliotheque>/README.md
 ```
 
 > L'**image d'outillage** est un conteneur qui exécute les scripts de
@@ -113,7 +113,7 @@ modèle par défaut (`model`) doit rester défini sur un fournisseur
 configuré.
 
 Les jetons des **éléments optionnels** (GitLab, GitHub, IMAP, Penpot…)
-se créent lors de l'activation de chaque module — `modules/<nom>/README.md`.
+se créent lors de l'activation de chaque module — `modules/<auteur>/<bibliotheque>/README.md`.
 Ils sont déclarés dans les fragments Compose des modules
 (`required: false`) et n'injectés que pour les modules actifs.
 
@@ -186,7 +186,7 @@ projet :
 ```
 
 Chaque module porte **sa propre documentation** :
-`modules/<nom>/README.md` — ce qu'il fait, ses prérequis (X11 pour
+`modules/<auteur>/<bibliotheque>/README.md` — ce qu'il fait, ses prérequis (X11 pour
 `playwright`, Thunderbird côté hôte…), ses identifiants
 (`~/.config/opencode/*.env`), sa vérification (`diagnose`, `check.sh`),
 sa désactivation. Les MCP et binaires des modules s'installent
@@ -351,7 +351,7 @@ l'instance sont perdues.
 | port déjà attribué inattendu | réservation conservée dans `opencode-home/.ports` | normal : `forget` libère le port |
 
 Les dépannages des **éléments optionnels** (MCP `disconnected`,
-identifiants absents, X11…) : `modules/<nom>/README.md`.
+identifiants absents, X11…) : `modules/<auteur>/<bibliotheque>/README.md`.
 
 Commandes Docker de diagnostic manuel (avec le bon environnement) :
 

@@ -49,7 +49,7 @@ Venvs, une fois **par checkout** (y compris les worktrees de test) :
 python3.13 -m venv project-runner/.venv
 project-runner/.venv/bin/pip install -e ./project-runner
 
-# module host-runner activé seulement :
+# module boilersuit/host-runner activé seulement :
 python3.13 -m venv host-runner/.venv
 host-runner/.venv/bin/pip install -e ./host-runner
 ```
@@ -73,7 +73,7 @@ ne peut donc pas dépendre de l'image.
 
 ### Dépendances épinglées des modules
 
-Chaque `modules/<nom>/image/install.sh` épingle sa dépendance (version +
+Chaque `modules/<auteur>/<bibliotheque>/image/install.sh` épingle sa dépendance (version +
 SHA256, ou commit git) : toute mise à jour change ces valeurs, rebâtit
 l'image (`./boilersuit build <projet>`) et passe par un commit.
 

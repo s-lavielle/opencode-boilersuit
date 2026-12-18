@@ -1,11 +1,11 @@
 # Configuration Compose de base (cœur) — tout ce qui ne dépend d'aucun
 # module activable.
 #
-# Les parties propres aux modules vivent dans modules/<nom>/compose.yaml
+# Les parties propres aux modules vivent dans modules/<auteur>/<bibliotheque>/compose.yaml
 # et sont fusionnées par `boilersuit` :
 #
 #   docker compose -f compose.yaml \
-#     -f modules/gitlab/compose.yaml -f modules/playwright/compose.yaml …
+#     -f modules/zereight/mcp-gitlab/compose.yaml -f modules/microsoft/playwright-mcp/compose.yaml …
 #
 # La fusion Compose préserve cette base (validé en Phase 0, H3).
 services:

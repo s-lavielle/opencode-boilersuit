@@ -42,7 +42,7 @@ change — la note « retour arrière prévu » était restée lettre morte.
 
 ## `worktree close` refuse la suppression auto sur ce dépôt (doc-gap)
 
-**Constaté** : 2026-11-27 (session module skill-distiller), **deux fois**
+**Constaté** : 2026-11-27 (session module s-lavielle/skill-distiller), **deux fois**
 — un par lot livré (`feature/module-skill-distiller`,
 `feature/module-skill-distiller-service`). Récidive à chaque lot livré
 du dépôt depuis (constaté les 2026-12-01, 2026-12-02 et 2026-12-12,
@@ -163,7 +163,7 @@ il vit » — proposition, à ratifier avant d'en faire un principe.
 
 La doc d'installation décrivait des mécanismes **remplacés** sans que le
 fond des procédures change : env files et montages localisés dans
-`compose.yaml` (désormais fragments `modules/<nom>/compose.yaml`), blocs
+`compose.yaml` (désormais fragments `modules/<auteur>/<bibliotheque>/compose.yaml`), blocs
 MCP édités à la main dans `config/opencode.jsonc` (région générée `//
 BEGIN modules`, pilotée par `boilersuit asset enable|disable`), ancien
 script bash mentionné (supprimé), ouverture de lien par un alias
@@ -280,7 +280,7 @@ demande ~24 Go. Les garde-fous du wrapper (`GORTEX_MAX_FILE_SIZE`
 moyens (données, médias, dumps).
 
 **Atténuation** (mécanismes du wrapper, voir
-`modules/gortex/image/install.sh`) : exclusions projet
+`modules/zzet/gortex/image/install.sh`) : exclusions projet
 `gortex config exclude add` à la racine du projet (ex. dumps SQL,
 uploads) ; seuils ajustables `GORTEX_MAX_FILE_SIZE` et
 `GORTEX_MEMLIMIT`. Session dédiée à venir ; si le point revient →
@@ -326,7 +326,7 @@ revient → en faire un check.
 ## MCP mail : appels d'outils qui échouent après le premier appel
 
 **Constaté** : 2026-11-19 → 2026-11-20 (instances refonte-stgs puis
-opencode-boilersuit, module `mail-imap` puis `mail-mini`).
+opencode-boilersuit, module `zedong-peng/imap-draft-mcp` puis `mail-mini`).
 
 L'appel d'un outil mail depuis `execute` renvoie
 `Unable to execute <serveur>_<outil>` **sans aucun détail**. Patron
