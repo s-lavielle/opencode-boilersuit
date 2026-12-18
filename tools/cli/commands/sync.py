@@ -28,6 +28,7 @@ from common.gitinfo import template_check_branch
 from common.paths import CONFIG_TEMPLATE_DIR, POST_SYNC_HOOK, REPO_ROOT
 from common.sources import asset_flags
 from instance.envfile import write_env
+from instance.home import init_project_home
 from instance.identity import Instance
 
 
@@ -69,6 +70,15 @@ def run_post_sync_hook(instance: Instance) -> None:
 def sync_common_config(instance: Instance) -> None:
     config_dir = instance.config_dir
     template_check_branch()
+
+    # Le template d'instance d'ABORD (idempotent) : la génération des
+    # régions a besoin du `opencode.jsonc` pour y écrire. Sans cet ordre,
+    # un premier `start` d'instance neuve lançait la génération avant la
+    # copie du template — « instance non initialisée : rien à régénérer »
+    # — puis copiait un template à la région `mcp` vide : le serveur
+    # démarrait sans aucun MCP (« No MCP servers configured », constaté
+    # le 2026-12-18 sur un test réel).
+    init_project_home(instance)
 
     shutil.copyfile(CONFIG_TEMPLATE_DIR / "AGENTS.md", config_dir / "AGENTS.md")
 
