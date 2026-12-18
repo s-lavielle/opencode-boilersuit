@@ -417,6 +417,43 @@ plugins:
         self.assertEqual(text.count("plugin-exemple"), 1)
 
 
+class SyncOrphelinsTest(unittest.TestCase):
+    """Copies orphelines de modules : retirées à la synchro.
+
+    Non-régression (migration de la topologie modules/, 2026-12-18) :
+    les anciens répertoires plats (`modules/gitlab/`…) restaient dans la
+    config de l'instance après le renommage — inertes (les entrées
+    `instructions` sont régénérées) mais trompeurs pour qui lit la
+    config. Voir `sync_rules._prune_orphans`.
+    """
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        root = Path(self.tmp.name)
+        self.modules_dir = root / "modules"
+        mod = self.modules_dir / "t" / "plug"
+        (mod / "rules").mkdir(parents=True)
+        (mod / "module.yaml").write_text("id: t/plug\nrules:\n  - rules/usage.md\n")
+        (mod / "rules" / "usage.md").write_text("# usage\n")
+        self.config_dir = root / "config"
+        self.config_dir.mkdir()
+
+    def test_orphelins_retires_actif_conserve(self):
+        base = self.config_dir / "modules"
+        # Reste de l'ancienne topologie à plat, module retiré du
+        # catalogue, répertoire d'auteur devenu vide.
+        (base / "gitlab" / "rules").mkdir(parents=True)
+        (base / "t" / "old").mkdir(parents=True)
+        (base / "vide").mkdir(parents=True)
+        mods = mc.load_modules(self.modules_dir)
+        mc.sync_rules(self.config_dir, mods, ["t/plug"])
+        self.assertTrue((base / "t" / "plug" / "rules" / "usage.md").is_file())
+        self.assertFalse((base / "gitlab").exists())
+        self.assertFalse((base / "t" / "old").exists())
+        self.assertFalse((base / "vide").exists())
+
+
 class ModuleNommageTest(unittest.TestCase):
     """Nommage auteur/bibliotheque : nom = chemin, `id:` doit le suivre.
 
