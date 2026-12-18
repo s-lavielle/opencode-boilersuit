@@ -7,7 +7,7 @@
 > (erreurs avalées — bugs amont opencode #60102 et #63555), corrigés en
 > 2.3.2. La voie par défaut est le module `florianbuetow/imap-mini-mcp`.
 
-MCP `mail-imap` : projet open source (licence MIT)
+MCP `zedong-peng/imap-draft-mcp` : projet open source (licence MIT)
 [`zedong-peng/imap-draft-mcp`](https://github.com/zedong-peng/imap-draft-mcp),
 un binaire statique qui parle directement au serveur IMAP du
 fournisseur. Il expose trois outils (`search`, `read`, `draft`) et ne

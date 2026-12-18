@@ -28,7 +28,7 @@ l'agent, pas au compte rendu.
 Croiser systématiquement plusieurs sources, et signaler ce qui reste
 inaccessible :
 
-- **GitLab** (MCP gitlab) : tickets et MR mis à jour dans la fenêtre
+- **GitLab** (MCP zereight/mcp-gitlab) : tickets et MR mis à jour dans la fenêtre
   (livraisons, fermetures, tickets en cours, en recette / « To test »),
   releases/tags récents, milestone en cours. Lire les discussions des tickets
   clés pour retrouver les retours client et les questions ouvertes.

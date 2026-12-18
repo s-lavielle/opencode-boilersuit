@@ -53,7 +53,7 @@ Quatre familles :
 
 | Famille | Définition | Exemples |
 |---|---|---|
-| **Module** | Un service et tout ce qui l'accompagne : outils MCP, consignes, installation (souvent un coût infrastructure — rebuild, restart). | `gitlab`, `github`, `project-runner`, `playwright`, `mail-mini` |
+| **Module** | Un service et tout ce qui l'accompagne : outils MCP, consignes, installation (souvent un coût infrastructure — rebuild, restart). | `zereight/mcp-gitlab`, `github/github-mcp-server`, `boilersuit/project-runner`, `microsoft/playwright-mcp`, `florianbuetow/imap-mini-mcp` |
 | **Skill** | Une procédure que l'agent suit à la demande. | `demarrer-session-developpement`, `ouvrir-fenetre`, `sauve-context`, `fin-session` |
 | **Règle** | Une consigne permanente de travail, chargée dans le contexte de l'agent. | `commits`, `pilotage-session`, `style-doc` |
 | **Fragment de settings** | Un bout du schéma de validation des settings du projet : il décrit une partie du `project-settings.yaml` (le dépôt GitLab, les branches, les personnes…) et n'est validé que s'il est activé. | `git-base`, `people`, `exchange-dir` |

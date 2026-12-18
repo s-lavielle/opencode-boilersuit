@@ -17,7 +17,7 @@
   // Le MCP agit sur la page en cours de focus dans Penpot : la maquette
   // doit être ouverte et son plugin connecté (Fichier → MCP Server →
   // Connecter), voir rules/session-penpot.md.
-  "penpot": {
+  "penpot/penpot": {
     "type": "remote",
     "url": "https://design.penpot.app/mcp/stream?userToken={env:PENPOT_MCP_KEY}",
     "oauth": false

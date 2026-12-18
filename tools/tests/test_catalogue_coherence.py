@@ -68,5 +68,27 @@ class DependsConnusTest(unittest.TestCase):
             "inclusions orphelines dans profiles.yaml :\n" + "\n".join(suspects))
 
 
+class ServeursMcpTest(unittest.TestCase):
+    """Homogénéité : chaque serveur MCP porte le nom de son module.
+
+    Non-régression (alignement des serveurs, 2026-12-18) : les serveurs
+    MCP utilisaient des noms historiques (`gitlab`, `mail-imap`, `mailmini`)
+    sans lien avec l'identité des modules — trois identités par module. Le
+    nom du serveur est le préfixe des outils en session : il suit
+    l'identité `auteur/bibliotheque`.
+    """
+
+    def test_cle_serveur_egale_nom_du_module(self):
+        suspects = []
+        for name, mod in load_modules(family_sources("modules")).items():
+            for server in mod.servers:
+                if server != name:
+                    suspects.append(f"module {name} → serveur {server}")
+        self.assertEqual(
+            suspects, [],
+            "serveurs MCP sans l'identité du module (auteur/bibliotheque) :\n"
+            + "\n".join(suspects))
+
+
 if __name__ == "__main__":
     unittest.main()

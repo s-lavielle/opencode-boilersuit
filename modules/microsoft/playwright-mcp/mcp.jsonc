@@ -9,7 +9,7 @@
   //
   // codemode:false : expose les tools directement (comportement v1)
   // plutôt que groupés via Code Mode.
-  "playwright": {
+  "microsoft/playwright-mcp": {
     "type": "local",
     "command": [
       "playwright-mcp",

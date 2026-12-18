@@ -4,7 +4,7 @@
   //
   // L'authentification passe par ~/.thunderbird-mcp-auth (monté lui
   // aussi par le fragment compose).
-  "thunderbird": {
+  "mareurs/thunderbird-mcp": {
     "type": "local",
     "command": [
       "/opt/thunderbird-mcp/thunderbird-mcp-linux-x86_64"

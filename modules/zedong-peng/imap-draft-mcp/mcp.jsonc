@@ -12,7 +12,7 @@
   // ~/.config/opencode/zedong-peng.imap-mcp.env monté par le fragment compose
   // (forme adresse:mot-de-passe[:hôte-imap[:port]]).
   // Ne jamais les écrire dans ce fichier : il est versionné.
-  "mail-imap": {
+  "zedong-peng/imap-draft-mcp": {
     "type": "local",
     "command": [
       "/usr/local/bin/imap-draft-mcp"

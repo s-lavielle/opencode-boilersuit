@@ -19,7 +19,7 @@
   // (ou la variable GITHUB_HOST) à la commande ci-dessous.
   //
   // Le binaire est installé dans l'image par image/install.sh.
-  "github": {
+  "github/github-mcp-server": {
     "type": "local",
     "command": [
       "github-mcp-server",

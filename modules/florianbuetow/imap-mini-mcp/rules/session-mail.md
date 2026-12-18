@@ -1,6 +1,6 @@
 # Travail avec les emails — module florianbuetow/imap-mini-mcp
 
-Le MCP `mailmini` (imap-mini-mcp) donne accès à la boîte mail : recherche,
+Le MCP `florianbuetow/imap-mini-mcp` donne accès à la boîte mail : recherche,
 lecture (pièces jointes téléchargeables), organisation (dossiers, labels,
 étoiles, marquage) et brouillons. Il ne sait **ni envoyer ni supprimer** :
 ces outils n'existent pas.

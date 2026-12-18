@@ -271,7 +271,7 @@ parseur gérer la virgule finale).
 refonte-stgs) — indépendant du mode d'exécution (les MCP tournent dans
 le conteneur OpenCode dans les deux modes).
 
-Le MCP `gortex` s'arrête (`failed: Connection closed: MCP server
+Le MCP `zzet/gortex` s'arrête (`failed: Connection closed: MCP server
 process exited`, ou `Request timed out`) sur les dépôts très
 volumineux : indexation de ~34 000 fichiers / ~9,9 Go avec un budget
 mémoire borné (~3 Go, `GOMEMLIMIT`) alors qu'un « large direct parse »

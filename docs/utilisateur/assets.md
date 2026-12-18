@@ -23,7 +23,7 @@ mécanisme, dans [activation-assets.md](../developpeur/activation-assets.md).
 
 | Famille | Ce que c'est | Exemples |
 |---|---|---|
-| **Module** | Un service et tout ce qui l'accompagne : outils MCP, consignes, installation | `gitlab`, `project-runner`, `playwright` |
+| **Module** | Un service et tout ce qui l'accompagne : outils MCP, consignes, installation | `zereight/mcp-gitlab`, `boilersuit/project-runner`, `microsoft/playwright-mcp` |
 | **Skill** | Une procédure que l'agent suit à la demande | `demarrer-session`, `ouvrir-fenetre` |
 | **Règle** | Une consigne permanente de travail, toujours chargée | `commits`, `pilotage-session` |
 | **Fragment de settings** | Un bout du schéma des settings du projet | `git-base`, `people` |

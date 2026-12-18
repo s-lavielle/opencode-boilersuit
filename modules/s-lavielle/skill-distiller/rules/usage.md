@@ -1,6 +1,6 @@
 # Choix de l'outil — module s-lavielle/skill-distiller
 
-Le MCP `skill-distiller` sert la **synthèse de skills auditable** :
+Le MCP `s-lavielle/skill-distiller` sert la **synthèse de skills auditable** :
 créer un skill maîtrisé à partir de sources (skills existants,
 documentations, articles) — sans jamais les copier — et le faire évoluer
 quand ses sources bougent. Le workflow 5 étapes (validé par l'utilisateur

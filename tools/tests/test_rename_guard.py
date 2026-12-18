@@ -108,6 +108,34 @@ LEGACY_TOKENS = (
     "`mailmini-mcp.env`",
     "`penpot-mcp.env`",
     "`skill-distiller-mcp.env`",
+    # Alignement des serveurs MCP (2026-12-18) : le serveur porte
+    # l'identité du module (auteur/bibliotheque). Les formes nues
+    # « MCP github » et « MCP penpot » ne sont PAS des jetons : elles
+    # sont préfixes des noms nouveaux (« MCP github/github-mcp-server »).
+    "MCP `gitlab`",
+    "MCP `github`",
+    "MCP `mail-imap`",
+    "MCP `mailmini`",
+    "MCP `playwright`",
+    "MCP `penpot`",
+    "MCP `gortex`",
+    "MCP `thunderbird`",
+    "MCP `skill-distiller`",
+    "MCP `project-runner`",
+    "MCP `host-runner`",
+    "MCP gitlab",
+    "MCP mailmini",
+    "MCP mail-imap",
+    "MCP project-runner",
+    "MCP skill-distiller",
+    "MCP host-runner",
+    "MCP playwright",
+    "MCP gortex",
+    "MCP thunderbird",
+    "`project-runner.webtest`",
+    "`project-runner.run`",
+    "`mail-imap.draft`",
+    "`host-runner.host_run`",
 )
 
 # Fichiers qui manipulent légitimement les anciens noms : migration,

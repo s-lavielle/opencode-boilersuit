@@ -12,7 +12,7 @@
 
 | Module | Produit | Rôle |
 |---|---|---|
-| `mail-mini` (MCP `mailmini`) | `imap-mini-mcp` (Node) | **voie courante** : recherche, lecture avec pièces jointes, organisation (dossiers, labels, étoiles), brouillons |
+| `mail-mini` (MCP `florianbuetow/imap-mini-mcp`) | `imap-mini-mcp` (Node) | **voie courante** : recherche, lecture avec pièces jointes, organisation (dossiers, labels, étoiles), brouillons |
 | `mail-imap` | `imap-draft-mcp` (Go) | conservé pour **retest après montée d'OpenCode** — fait le 2026-11-21 : fonctionnel (voir `errata.md`) |
 | `thunderbird` | Thunderbird MCP | optionnel ; couvre en plus contacts et calendriers, mais exige Thunderbird ouvert sur l'hôte |
 

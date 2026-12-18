@@ -32,7 +32,7 @@ Pour la période demandée (par défaut : la veille) :
   (settings `repository.gitlab.*`). Un sujet d'un autre projet ne s'y
   rattache pas (règle périmètre de session).
 
-### 2. Collecte GitLab (MCP `gitlab`)
+### 2. Collecte GitLab (MCP `zereight/mcp-gitlab`)
 
 - `list_commits` sur la période, auteur = l'utilisateur ;
 - `list_merge_requests` (tous états) mis à jour sur la période : retenir
@@ -42,7 +42,7 @@ Pour la période demandée (par défaut : la veille) :
 - conserver pour chaque ticket son **titre exact** et son `web_url` (utiles
   pour les références) — jamais les reformuler de mémoire.
 
-### 3. Collecte des mails (MCP `mail-imap`)
+### 3. Collecte des mails (MCP `zedong-peng/imap-draft-mcp`)
 
 - `search` sur la période dans `INBOX` et dans le dossier `Sent` (les dates
   peuvent être en UTC : ramener à l'heure locale avant de trancher le jour) ;
@@ -114,5 +114,5 @@ Toute référence à un ticket est un lien vers l'issue dans la forge
 
 - Produire la synthèse dans la réponse, prête à être présentée au stand-up.
 - Proposer ensuite un format de diffusion si utile : mail de point
-  d'avancement (brouillon `mail-imap.draft`, jamais d'envoi automatique)
+  d'avancement (brouillon `zedong-peng/imap-draft-mcp.draft`, jamais d'envoi automatique)
   ou note GitLab sur le ticket concerné.

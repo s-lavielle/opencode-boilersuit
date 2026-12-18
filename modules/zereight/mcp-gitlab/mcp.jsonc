@@ -11,7 +11,7 @@
   // il est versionné.
   //
   // Le binaire est installé dans l'image par image/install.sh.
-  "gitlab": {
+  "zereight/mcp-gitlab": {
     "type": "local",
     "command": [
       "zereight-mcp-gitlab"

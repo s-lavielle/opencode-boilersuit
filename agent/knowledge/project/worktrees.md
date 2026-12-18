@@ -88,7 +88,7 @@ hors fenêtre et hors exception déclarée (livraison, demande explicite).
 - **`git worktree prune` n'est pas `worktree prune`** : la commande git
   nettoie les métadonnées des worktrees déjà disparus ; notre
   `worktree prune` supprime les worktrees de lots livrés.
-- **`project-runner.webtest` ne déclenche pas la purge** : le MCP du
+- **`boilersuit/project-runner.webtest` ne déclenche pas la purge** : le MCP du
   runner ne couvre que les actions de verrou. C'est aujourd'hui le seul
   canal depuis une session de projet géré — voir
   `architecture-execution.md`.

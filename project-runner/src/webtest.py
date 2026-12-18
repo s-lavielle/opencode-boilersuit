@@ -22,7 +22,7 @@ Deux mécanismes d'activation, sélectionnés par `mode=` dans
   `.worktrees/.webroot-backup/` et remplacé par un lien vers le worktree.
   Nécessite un docroot complet dans le worktree (fichiers trackés).
 
-Usage CLI (utilisé par boilersuit et le MCP project-runner) :
+Usage CLI (utilisé par boilersuit et le MCP boilersuit/project-runner) :
 
     webtest.py reserve  <repo> --owner LABEL
     webtest.py activate <repo> <worktree> --token T

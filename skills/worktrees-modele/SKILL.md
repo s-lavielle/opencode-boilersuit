@@ -59,7 +59,7 @@ la suppression a lieu au prochain moment d'action, via `worktree close
 <repo> <nom>`, `worktree prune <repo>`, et automatiquement après
 `worktree add` et `worktree release`. `worktree list` et `worktree
 status` **signalent** les lots livrés sans rien supprimer (lecture
-seule). Le MCP `project-runner.webtest` ne balaye pas : `worktree prune`
+seule). Le MCP `boilersuit/project-runner.webtest` ne balaye pas : `worktree prune`
 ou le prochain `worktree add` comblent.
 
 Garde-fous :

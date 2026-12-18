@@ -91,7 +91,7 @@ le chemin du serveur MCP est un argument), `tools/project_settings/yaml.py`
 - **Jetons** : les actions à jeton `boilersuit.worktree.*` délèguent la
   validation au `webtest.py` de la CLI (référence unique) ; les alias
   projet `requires_lock` exigent le jeton passé à `host_run`, comme
-  `project-runner.run`.
+  `boilersuit/project-runner.run`.
 - **Audit** : chaque exécution (alias, paramètres, code de sortie) est
   journalisée sur stderr, qui atterrit dans le log de l'instance
   (`opencode-home/<instance>/host-runner.log`).
@@ -131,7 +131,7 @@ le chemin du serveur MCP est un argument), `tools/project_settings/yaml.py`
   part de l'image d'outillage, où `ssh` refuse de démarrer faute
   d'entrée passwd : seul le relais hôte (`git.push`, voir « Pourquoi ces
   choix ») pousse avec l'identité SSH de l'utilisateur.
-- **`project-runner.webtest` est conservé** pour compatibilité ; les
+- **`boilersuit/project-runner.webtest` est conservé** pour compatibilité ; les
   skills existants ne sont pas migrés.
 - **Installation** : venv propre par runner (`INSTALL-dev.md`, ancien
   mode `host`) —

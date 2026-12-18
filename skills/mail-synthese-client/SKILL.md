@@ -3,7 +3,7 @@ name: mail-synthese-client
 description: Produit un mail de synthèse des points à valider par le client
 ---
 
-À l'aide du MCP gitlab, recherche toutes les issues ouvertes du projet courant ayant un des labels suivants : "To test", "Evolution".
+À l'aide du MCP zereight/mcp-gitlab, recherche toutes les issues ouvertes du projet courant ayant un des labels suivants : "To test", "Evolution".
 
 Pour chaque issue, récupère : iid, titre, labels, milestone, et génère un lien direct vers l'issue (format : https://gitlab.makina-corpus.net/stgs/refonte-stgs/-/work_items/{iid}).
 

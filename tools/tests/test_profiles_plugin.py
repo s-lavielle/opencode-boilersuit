@@ -67,66 +67,66 @@ SCENARIO = r"""
 const assert = require("assert");
 
 // --- stripServerInstructions : masquage des serveurs hors profil.
-const text = `<mcp_instructions>\n<server name="github">\nGUIDE GITHUB\n</server>\n<server name="mail-imap">\nGUIDE MAIL\n</server>\n</mcp_instructions>\n`;
-const masked = stripServerInstructions(text, ["github"]);
+const text = `<mcp_instructions>\n<server name="github/github-mcp-server">\nGUIDE GITHUB\n</server>\n<server name="zedong-peng/imap-draft-mcp">\nGUIDE MAIL\n</server>\n</mcp_instructions>\n`;
+const masked = stripServerInstructions(text, ["github/github-mcp-server"]);
 assert(!masked.includes("GUIDE GITHUB"), "section masquée retirée");
 assert(masked.includes("GUIDE MAIL"), "autre serveur conservé");
 assert(masked.includes("<mcp_instructions>"), "bloc conservé tant qu'un serveur reste");
-const allMasked = stripServerInstructions(text, ["github", "mail-imap"]);
+const allMasked = stripServerInstructions(text, ["github/github-mcp-server", "zedong-peng/imap-draft-mcp"]);
 assert(!allMasked.includes("<mcp_instructions>"), "bloc vide retiré quand plus aucun serveur");
 assert.strictEqual(stripServerInstructions(text, []), text, "rien masqué = inchangé");
 
 // --- replaceServerInstructions : guide condensé, hors profil aussi.
-const replaced = replaceServerInstructions(text, { github: "COURT" });
-assert(replaced.includes("<server name=\"github\">\nCOURT\n</server>"), "guide remplacé");
+const replaced = replaceServerInstructions(text, { "github/github-mcp-server": "COURT" });
+assert(replaced.includes("<server name=\"github/github-mcp-server\">\nCOURT\n</server>"), "guide remplacé");
 assert(replaced.includes("GUIDE MAIL"), "serveur sans guide conservé");
 assert(!replaced.includes("GUIDE GITHUB"), "guide long parti");
-const both = replaceServerInstructions(masked, { github: "COURT" });
+const both = replaceServerInstructions(masked, { "github/github-mcp-server": "COURT" });
 assert(!both.includes("COURT"), "un serveur masqué n'est pas remplacé mais retiré");
 assert(both.includes("GUIDE MAIL"), "le reste survit au deux passes");
 
 // --- guide vide (convention guide-mcp.md frontmatter seul) : la
 // présentation du serveur est supprimée — jamais de règles dans une
 // définition.
-const dropped = replaceServerInstructions(text, { github: "" });
+const dropped = replaceServerInstructions(text, { "github/github-mcp-server": "" });
 assert(!dropped.includes("GUIDE GITHUB"), "guide vide = présentation supprimée");
 assert(dropped.includes("GUIDE MAIL"), "autre serveur conservé");
-const droppedAll = replaceServerInstructions(text, { github: "", "mail-imap": "" });
+const droppedAll = replaceServerInstructions(text, { "github/github-mcp-server": "", "zedong-peng/imap-draft-mcp": "" });
 assert(!droppedAll.includes("<mcp_instructions>"), "bloc entier retiré quand tout est supprimé");
 assert.strictEqual(droppedAll.trim(), "", "plus rien ne reste");
 
 // --- stripToolBlocks : blocs du catalogue Code Mode.
 const catalog = [
-  "- github (91 tools, 2 shown):",
-  "  - tools.github.a({",
+  "- github/github-mcp-server (91 tools, 2 shown):",
+  "  - tools[\"github/github-mcp-server\"].a({",
   "  }): Promise<unknown>",
-  "- mail-imap (3 tools, 2 shown):",
-  "  - tools.mail.a({",
+  "- zedong-peng/imap-draft-mcp (3 tools, 2 shown):",
+  "  - tools[\"zedong-peng/imap-draft-mcp\"].a({",
   "  }): Promise<unknown>",
   "",
   "suite du prompt",
 ].join("\n");
-const stripped = stripToolBlocks(catalog, ["github"]);
-assert(!stripped.includes("tools.github.a"), "bloc d'outils masqué retiré");
-assert(stripped.includes("tools.mail.a"), "bloc d'outils conservé");
-assert(stripped.includes("- mail-imap (3 tools"), "en-tête conservé");
+const stripped = stripToolBlocks(catalog, ["github/github-mcp-server"]);
+assert(!stripped.includes("tools[\"github/github-mcp-server\"].a"), "bloc d'outils masqué retiré");
+assert(stripped.includes("tools[\"zedong-peng/imap-draft-mcp\"].a"), "bloc d'outils conservé");
+assert(stripped.includes("- zedong-peng/imap-draft-mcp (3 tools"), "en-tête conservé");
 assert(stripped.includes("suite du prompt"), "fin de prompt conservée");
 
 // --- sessionRules : permissions de session des serveurs hors profil.
 const rules = sessionRules(
-  { servers: { github: "github", "mail-imap": "mail-imap" } },
-  { closure: [{ kind: "module", name: "github" }] },
+  { servers: { "github/github-mcp-server": "github/github-mcp-server", "zedong-peng/imap-draft-mcp": "zedong-peng/imap-draft-mcp" } },
+  { closure: [{ kind: "module", name: "github/github-mcp-server" }] },
 );
 assert.deepStrictEqual(
   rules.map((r) => r.action + ":" + r.resource).sort(),
   [
-    "mail-imap_*:*",
-    "opencode_list_mcp_resources:mail-imap",
-    "opencode_read_mcp_resource:mail-imap:*",
+    "opencode_list_mcp_resources:zedong-peng/imap-draft-mcp",
+    "opencode_read_mcp_resource:zedong-peng/imap-draft-mcp:*",
+    "zedong-peng/imap-draft-mcp_*:*",
   ],
   "hors profil : outils et resources refusés, rien pour le module du profil",
 );
-const rulesTout = sessionRules({ servers: { github: "github" } }, undefined);
+const rulesTout = sessionRules({ servers: { "github/github-mcp-server": "github/github-mcp-server" } }, undefined);
 assert.deepStrictEqual(
   rulesTout.map((r) => r.effect),
   ["deny", "deny", "deny"],
@@ -173,11 +173,11 @@ assert.strictEqual(defaultProfile({ profiles: {} }), null, "sans profil");
 
 // --- maskFor : serveurs des modules absents de la fermeture.
 const data2 = {
-  servers: { github: "github", "mail-imap": "mail-imap", runner: "runner" },
+  servers: { "github/github-mcp-server": "github/github-mcp-server", "zedong-peng/imap-draft-mcp": "zedong-peng/imap-draft-mcp", "boilersuit/project-runner": "boilersuit/project-runner" },
 };
-const mask = maskFor(data2, { closure: [{ kind: "module", name: "runner" }] });
-assert.deepStrictEqual(mask.sort(), ["github", "mail-imap"], "modules hors profil masqués");
-assert.deepStrictEqual(maskFor(data2, { closure: [] }).sort(), ["github", "mail-imap", "runner"], "profil sans module = tout masqué");
+const mask = maskFor(data2, { closure: [{ kind: "module", name: "boilersuit/project-runner" }] });
+assert.deepStrictEqual(mask.sort(), ["github/github-mcp-server", "zedong-peng/imap-draft-mcp"], "modules hors profil masqués");
+assert.deepStrictEqual(maskFor(data2, { closure: [] }).sort(), ["boilersuit/project-runner", "github/github-mcp-server", "zedong-peng/imap-draft-mcp"], "profil sans module = tout masqué");
 
 console.log("smoke plugin profiles : OK");
 """

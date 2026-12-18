@@ -11,7 +11,7 @@
   // instance et défini par RUNNER_SOCKET dans l'environnement Compose.
   //
   // codemode:false : expose le tool "run" directement (comportement v1).
-  "project-runner": {
+  "boilersuit/project-runner": {
     "type": "local",
     "command": [
       "node",

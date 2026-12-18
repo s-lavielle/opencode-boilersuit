@@ -1,6 +1,6 @@
 # Travail de distillation — module s-lavielle/skill-distiller
 
-Le MCP `skill-distiller` produit des skills par **distillation de
+Le MCP `s-lavielle/skill-distiller` produit des skills par **distillation de
 sources** : on lit une source comme une inspiration, on en extrait la
 substance, on arbitre entre les sources, on ajoute ses propres règles, et
 on rédige un skill nouveau et autonome. Le sous-titre du produit est son
