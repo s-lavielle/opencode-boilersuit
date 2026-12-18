@@ -75,7 +75,8 @@ exactes sont dans le [glossaire](../concepts.md).
 4. [`lots-et-fenetres.md`](lots-et-fenetres.md) — travailler en lots :
    worktrees, verrou d'essai, fenêtres.
 5. [`assets.md`](assets.md) — équiper un projet : activer / désactiver
-   règles, modules, skills, profils.
+   règles, modules, skills, profils. Le détail des modules :
+   [`modules.md`](modules.md).
 6. [`settings-projet.md`](settings-projet.md) — renseigner les settings
    du projet.
 7. [`depannage.md`](depannage.md) — quand ça ne va pas.
@@ -94,6 +95,8 @@ Disponibles :
   worktrees, verrou d'essai, fenêtres de travail.
 - [`assets.md`](assets.md) — activer / désactiver règles, modules,
   skills ; profils de session.
+- [`modules.md`](modules.md) — ce qu'est un module (MCP, logiciel
+  embarqué, montage) et ce que fait son activation.
 - [`settings-projet.md`](settings-projet.md) — saisir et valider les
   settings du projet.
 - [`depannage.md`](depannage.md) — cas courants (l'installation reste

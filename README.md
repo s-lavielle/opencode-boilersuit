@@ -543,6 +543,9 @@ que les fragments `compose.yaml` des modules actifs
 
 ## Ajouter un module
 
+Guide complet (anatomie, embarquement du logiciel du MCP, montage
+Compose) : [docs/developpeur/modules.md](docs/developpeur/modules.md).
+
 1. Créer `modules/<auteur>/<bibliotheque>/` (s'inspirer d'un module existant) ;
 2. Renseigner `module.yaml` (dont `id: <auteur>/<bibliotheque>`) et
    `mcp.jsonc`, et au besoin `compose.yaml`, `image/install.sh`,
