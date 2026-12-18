@@ -17,6 +17,10 @@
 > et redéploiement, travail en commun — tout le cycle du projet et
 > toutes les personnes qui collaborent, pratiques de l'entreprise,
 > outils normaux, cadre mixte IA / non-IA —, cadre de travail).
+> Mise à jour : 2026-12-18 — ajout des guides `utilisateur/modules.md`
+> et `developpeur/modules.md` (documentation de la partie modules :
+> ce qu'un module embarque — MCP, partie logicielle, montage dans le
+> conteneur — et anatomie d'un module pour ses auteurs).
 
 ## En bref
 
@@ -45,14 +49,19 @@ docs/
 │   ├── lots-et-fenetres.md  lots, worktrees, verrou, fenêtres
 │   ├── assets.md       activer/désactiver règles, modules, skills ;
 │   │                   profils de session
+│   ├── modules.md      ce qu'est un module (MCP, logiciel embarqué,
+│   │                   montage) et ce que fait son activation
 │   ├── settings-projet.md  saisir et valider les settings
 │   └── depannage.md    cas courants
 └── developpeur/        guides pour contribuer à l'outil
     ├── README.md       sommaire
     ├── skill-repositories.md  le registre des repositories de skills
                         connus (découverte, futur import)
-    └── activation-assets.md  le filtrage et l'activation des assets
+    ├── activation-assets.md  le filtrage et l'activation des assets
                         (manifestes, socle, dépendances, profils)
+    └── modules.md      développer un module : anatomie du paquet,
+                        embarquement du logiciel du MCP, montage
+                        Compose, checklist
 ```
 
 ### Deux publics, deux entrées (décision, 2026-11-24)
@@ -129,6 +138,10 @@ Les 6 guides `utilisateur/` (2026-12-03) — arborescence étendue le même
 jour (validation utilisateur : guides séparés pour projets,
 lots/fenêtres et settings, plutôt que tout dans les 3 guides annoncés),
 puis rédaction complète en une session.
+Les guides `modules` (2026-12-18) — `utilisateur/modules.md` et
+`developpeur/modules.md`, nés d'une demande explicite : la partie
+modules n'était décrite que dans le README (référence), sans dire ce
+qu'un module est ni comment son logiciel entre dans le conteneur.
 
 Reste à écrire :
 
