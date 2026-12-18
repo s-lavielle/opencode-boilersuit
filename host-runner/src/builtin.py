@@ -41,7 +41,7 @@ NAME_PATTERN = r"^[A-Za-z0-9._-]+$"                    # nom de worktree
 REMOTE_PATTERN = r"^[A-Za-z0-9._][A-Za-z0-9._-]*$"
 OWNER_PATTERN = r"^[A-Za-z0-9._@-]{1,64}$"             # label de session
 TOKEN_PATTERN = r"^[0-9a-f]{32}$"                      # jeton webtest
-ASSET_PATTERN = r"^[a-z0-9][a-z0-9._-]*$"              # nom d'asset
+ASSET_PATTERN = r"^[a-z0-9][a-z0-9._-]*(/[a-z0-9][a-z0-9._-]*)*$"  # nom d'asset (auteur/bibliotheque pour les modules)
 
 ASSET_TYPES = ("rule", "skill", "module", "settings", "all")
 

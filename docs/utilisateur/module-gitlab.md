@@ -1,8 +1,8 @@
 # Module gitlab — le jeton d'accès
 
 > Public : **utilisateurs** d'opencode-boilersuit dont le projet active
-> le module gitlab (tickets, MR, discussions). Référence technique du
-> module : [modules/gitlab/README.md](../../modules/gitlab/README.md).
+> le module zereight/mcp-gitlab (tickets, MR, discussions). Référence technique du
+> module : [modules/zereight/mcp-gitlab/README.md](../../modules/zereight/mcp-gitlab/README.md).
 
 Le module parle à la forge GitLab **en votre nom**, avec un jeton
 d'accès personnel (PAT) : c'est lui qui autorise la lecture et la
@@ -55,11 +55,11 @@ registres…) ne servent pas.
 ## Poser le jeton sur le poste
 
 Dans le compte qui lance opencode-boilersuit, créez le fichier
-`~/.config/opencode/gitlab-mcp.env` :
+`~/.config/opencode/zereight.gitlab-mcp.env` :
 
 ```bash
-printf 'MCP_GITLAB_TOKEN=%s\n' 'glpat-…' > ~/.config/opencode/gitlab-mcp.env
-chmod 600 ~/.config/opencode/gitlab-mcp.env
+printf 'MCP_GITLAB_TOKEN=%s\n' 'glpat-…' > ~/.config/opencode/zereight.gitlab-mcp.env
+chmod 600 ~/.config/opencode/zereight.gitlab-mcp.env
 ```
 
 ⚠️ Fichier secret : ne le versionnez pas, n'en affichez pas le contenu.
@@ -85,12 +85,12 @@ La ligne attendue : `[OK] Vérifications spécifiques (gitlab) : OK`.
 Un jeton expire (365 jours par défaut) ou peut être révoqué. Le
 renouvellement est une **nouvelle création** : reprenez la procédure
 ci-dessus, remplacez la valeur dans
-`~/.config/opencode/gitlab-mcp.env`, puis redémarrez le projet.
+`~/.config/opencode/zereight.gitlab-mcp.env`, puis redémarrez le projet.
 
 ## Dépannage
 
 | Message du diagnostic | Cause | Correctif |
 |---|---|---|
-| `PROBLEME variable MCP_GITLAB_TOKEN absente du conteneur` | fichier `gitlab-mcp.env` absent, ou conteneur non recréé depuis son écriture | vérifier le chemin du fichier, puis `restart` (à défaut `stop` puis `start`) |
+| `PROBLEME variable MCP_GITLAB_TOKEN absente du conteneur` | fichier `zereight.gitlab-mcp.env` absent, ou conteneur non recréé depuis son écriture | vérifier le chemin du fichier, puis `restart` (à défaut `stop` puis `start`) |
 | `PROBLEME jeton GitLab refusé par l'API (HTTP 401)` | jeton expiré, révoqué ou mal copié | vérifier la valeur (ni espace, ni ancienne ligne `MCP_GITLAB_TOKEN` en double), sinon renouveler |
 | `MCP gitlab connecté` mais appels en échec | la connexion du MCP n'authentifie pas le jeton | c'est le diagnostic qui le teste : suivre les lignes ci-dessus |

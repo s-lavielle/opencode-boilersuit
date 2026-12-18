@@ -20,7 +20,7 @@ Ordre : `plugin_config.install` (copie propre) **puis** `sync_data` —
 la copie efface le répertoire cible, y compris un `data.json` antérieur.
 Le contenu des dispositifs n'est pas copié ici : le plugin lit les
 copies d'instance déjà maintenues (`rules/`, `skills/`,
-`modules/<nom>/rules/`).
+`modules/<auteur>/<bibliotheque>/rules/`).
 """
 
 from __future__ import annotations

@@ -2,7 +2,7 @@
 
 Un plugin cœur est expédié avec le dépôt et installé sur **toute**
 instance (socle) : il n'y a ni manifeste ni activation par projet.
-Contraste avec les **plugins de modules** (`modules/<nom>/module.yaml`,
+Contraste avec les **plugins de modules** (`modules/<auteur>/<bibliotheque>/module.yaml`,
 champ `plugins`), qui suivent l'activation de leur module.
 
 - `targets()` : chemins relatifs au config-dir inscrits dans le tableau

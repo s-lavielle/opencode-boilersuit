@@ -2,7 +2,7 @@
 
 > Première rédaction : 2026-11-17. Concerne le skill `e2e-playwright`,
 > le fragment de contexte `tests-e2e` et la règle
-> `modules/playwright/rules/usage.md`.
+> `modules/microsoft/playwright-mcp/rules/usage.md`.
 
 ## En bref
 
@@ -21,7 +21,7 @@ cible.
 
 - **Reproductibilité** : version de `@playwright/test` épinglée +
   `package-lock.json`, même chemin d'exécution partout (agent : conteneur
-  OpenCode via le module playwright ; humain ; CI), zéro dépendance à
+  OpenCode via le module microsoft/playwright-mcp ; humain ; CI), zéro dépendance à
   OpenCode au moment du rejeu.
 - **Hors dépôt principal par défaut** (« pas forcément dans le dépôt ») :
   `tests.e2e.location` vaut `separate-repo` (défaut) ou `in-repo`. Le
@@ -44,7 +44,7 @@ cible.
 - skill `e2e-playwright` : procédure agent + `template/` de harnais ;
 - fragment `settings/tests-e2e/` : section `tests.e2e`, **optionnelle**
   (aucune présence exigée — le harnais applique ses défauts sans section) ;
-- règle `modules/playwright/rules/usage.md` : « vérification à rejouer »
+- règle `modules/microsoft/playwright-mcp/rules/usage.md` : « vérification à rejouer »
   renvoie au harnais.
 
 ### Points d'ancrage agent

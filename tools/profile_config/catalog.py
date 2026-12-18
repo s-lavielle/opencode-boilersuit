@@ -70,7 +70,7 @@ class Profile:
                 for key, names in self.includes.items() for name in names}
 
     def fmt_includes(self) -> list[str]:
-        """Étiquettes lisibles : « module project-runner », « compétence forge »…"""
+        """Étiquettes lisibles : « module boilersuit/project-runner », « compétence forge »…"""
         return [fmt((KEYS[key], name))
                 for key, names in self.includes.items() for name in names] \
             + [f"compétence {c}" for c in self.capability_includes]

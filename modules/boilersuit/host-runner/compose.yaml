@@ -1,0 +1,12 @@
+# Fragment Compose du module boilersuit/host-runner.
+services:
+  opencode:
+    volumes:
+      # Proxy MCP (même fichier que project-runner, chemin propre au module)
+      # utilisé par OpenCode pour joindre le host-runner exécuté sur l'hôte
+      # via un socket Unix monté dans le conteneur.
+      - ./project-runner/src/proxy.js:/opt/opencode-host-runner/proxy.js:ro
+
+      # Socket Unix du host-runner de l'instance (HOST_RUNNER_SOCKET dans
+      # le fichier d'environnement de l'instance).
+      - ${HOST_RUNNER_SOCKET}:/tmp/opencode-host-runner.sock

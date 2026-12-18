@@ -257,7 +257,7 @@ class DerivationTest(unittest.TestCase):
                 "properties": {"repository": {"type": ["object", "null"]}}})
             modules_dir = base / "modules"
             modules_dir.mkdir()
-            make_module(modules_dir, "github", default=False,
+            make_module(modules_dir, "t/github", default=False,
                         settings=("github-base",))
             skills_dir = base / "skills"
             skills_dir.mkdir()
@@ -275,7 +275,7 @@ class DerivationTest(unittest.TestCase):
             self.assertNotIn("github-base", snap.wanted["settings"])
 
             # Activation du module : le fragment suit, sans être figé.
-            report = apply_enable(snap, {("module", "github")}, cascade=True)
+            report = apply_enable(snap, {("module", "t/github")}, cascade=True)
             self.assertIn("github-base", report["new_wanted"]["settings"])
             self.assertEqual(read_manifest(config_dir), ([], []))
 
@@ -285,5 +285,5 @@ class DerivationTest(unittest.TestCase):
                                   [("generique", skills_dir)],
                                   [("generique", rules_dir)],
                                   [("generique", settings_dir)])
-            report2 = apply_disable(snap2, {("module", "github")}, cascade=True)
+            report2 = apply_disable(snap2, {("module", "t/github")}, cascade=True)
             self.assertNotIn("github-base", report2["new_wanted"]["settings"])

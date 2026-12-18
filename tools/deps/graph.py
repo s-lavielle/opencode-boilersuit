@@ -49,7 +49,7 @@ def fmt(node: Node) -> str:
 
 
 def fmt_depends(depends: dict[str, list[str]]) -> list[str]:
-    """Étiquettes des dépendances d'un asset : « module gitlab »…"""
+    """Étiquettes des dépendances d'un asset : « module zereight/mcp-gitlab »…"""
     return [fmt((KEYS[key], name)) for key, names in depends.items() for name in names]
 
 
@@ -252,7 +252,7 @@ def graph_with_leaves(
 
     Une dépendance vers un type externe absent des actifs reste
     « inconnue » : non satisfaite, avec la même étiquette
-    (« module gitlab ») qu'une dépendance connue mais inactive.
+    (« module zereight/mcp-gitlab ») qu'une dépendance connue mais inactive.
     """
     all_devices = dict(devices)
     for kind, names in actives.items():

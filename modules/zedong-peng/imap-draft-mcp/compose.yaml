@@ -1,0 +1,9 @@
+# Fragment Compose du module zedong-peng/imap-draft-mcp.
+services:
+  opencode:
+    env_file:
+      # Identifiants IMAP (EMAIL_CREDENTIALS) pour imap-draft-mcp.
+      # `required: false` laisse les commandes de consultation
+      # (status, list…) fonctionner même sans ce fichier.
+      - path: ${HOME}/.config/opencode/zedong-peng.imap-mcp.env
+        required: false

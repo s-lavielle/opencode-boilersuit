@@ -15,7 +15,7 @@ La configuration intègre deux serveurs MCP :
 * **GitLab MCP** (tiers `@zereight/mcp-gitlab`) avec authentification par jeton d'accès GitLab (PAT) ;
 * **mailmini MCP** (`imap-mini-mcp`) permettant à OpenCode de lire les emails, les classer et en préparer des brouillons — l'envoi reste toujours humain.
 
-Le module `mail-imap` (`imap-draft-mcp`) reste en place pour retest après
+Le module `zedong-peng/imap-draft-mcp` (`imap-draft-mcp`) reste en place pour retest après
 la montée de version d'OpenCode (§ « MCP mail-imap »).
 
 Le **Thunderbird MCP** (accès aux emails, contacts et calendriers *via* Thunderbird) reste disponible en module optionnel.
@@ -41,10 +41,10 @@ Environnement utilisé :
 * Docker Compose 5.5.0
 * OpenCode Desktop
 * OpenCode Server 2.3.2
-* imap-mini-mcp (commit 950d7327, module `mail-mini`)
-* imap-draft-mcp 0.2.0 (module `mail-imap`, en retest)
-* Thunderbird 140.7.1 ESR (module `thunderbird`, optionnel)
-* Thunderbird MCP 0.1.1 (module `thunderbird`, optionnel)
+* imap-mini-mcp (commit 950d7327, module `florianbuetow/imap-mini-mcp`)
+* imap-draft-mcp 0.2.0 (module `zedong-peng/imap-draft-mcp`, en retest)
+* Thunderbird 140.7.1 ESR (module `mareurs/thunderbird-mcp`, optionnel)
+* Thunderbird MCP 0.1.1 (module `mareurs/thunderbird-mcp`, optionnel)
 
 ---
 
@@ -82,9 +82,9 @@ Environnement utilisé :
 
 Chaque projet possède sa propre instance OpenCode.
 
-> Le module `thunderbird` (optionnel) ajoute la chaîne Thunderbird MCP :
+> Le module `mareurs/thunderbird-mcp` (optionnel) ajoute la chaîne Thunderbird MCP :
 > OpenCode → binaire → extension Thunderbird (HTTP 127.0.0.1:45678) →
-> Thunderbird. Voir [modules/thunderbird/README.md](modules/thunderbird/README.md).
+> Thunderbird. Voir [modules/mareurs/thunderbird-mcp/README.md](modules/mareurs/thunderbird-mcp/README.md).
 
 Par exemple :
 
@@ -376,9 +376,9 @@ l'instance mais absents du catalogue (règles personnelles) ne sont
 **jamais** modifiés.
 
 Les règles propres à un module vivent avec lui
-(`modules/<nom>/rules/`) et sont chargées en même temps que son MCP — par
-exemple `modules/gitlab/rules/session-gitlab.md` ou
-`modules/project-runner/rules/worktrees.md`.
+(`modules/<auteur>/<bibliotheque>/rules/`) et sont chargées en même temps que son MCP — par
+exemple `modules/zereight/mcp-gitlab/rules/session-gitlab.md` ou
+`modules/boilersuit/project-runner/rules/worktrees.md`.
 
 Les règles sont chargées en complément du noyau par le champ
 `instructions` du `opencode.jsonc` de chaque instance, entre marqueurs :
@@ -431,25 +431,40 @@ répertoire autonome de `modules/`, activé ou non **par projet**. Un
 module non activé n'existe pas pour l'instance : ni processus MCP, ni
 outil, ni règle.
 
+Le nommage suit l'**amont du MCP** embarqué : un module vit dans
+`modules/<auteur>/<bibliotheque>/` (ex. `modules/zereight/mcp-gitlab/`).
+Le chemin relatif `auteur/bibliotheque` est le **nom du module** — son
+identifiant dans `profiles.yaml`, `asset enable`, les manifestes et les
+chemins d'instance — et doit matcher le champ `id:` du `module.yaml`.
+
 ```text
 modules/
-├── gitlab/
-│   ├── module.yaml      métadonnées (description, dépendances, prérequis)
-│   ├── mcp.jsonc        définition(s) du/des serveur(s) MCP
-│   ├── compose.yaml     fragment Compose (jetons, montages, seccomp…)
-│   ├── image/install.sh installation dans l'image Docker (optionnel)
-│   ├── check.sh         vérifications spécifiques du diagnostic (optionnel)
-│   ├── rules/           règles chargées avec le module
-│   └── plugin/          plugins OpenCode chargés avec le module (optionnel)
-├── github/              image : binaire officiel vérifié téléchargé au build
-├── thunderbird/         sans image (binaire monté depuis l'hôte, optionnel)
-├── mail-imap/           image : binaire téléchargé et vérifié au build (jamais d'envoi)
-├── mail-mini/           image : imap-mini-mcp compilé au build (jamais d'envoi)
-├── penpot/              sans image (MCP distant officiel, clé MCP)
-├── playwright/          image + fragment X11/seccomp
-├── skill-distiller/     sans image (sidecar image GHCR épinglée, port d'instance)
-├── project-runner/      fragment socket + règles worktrees
-└── host-runner/         fragment socket + règles d'usage (alias hôtes)
+└── zereight/              un répertoire d'auteur par amont
+    └── mcp-gitlab/        un module = <auteur>/<bibliotheque>
+        ├── module.yaml      métadonnées (id, description, dépendances, prérequis)
+        ├── mcp.jsonc        définition(s) du/des serveur(s) MCP
+        ├── compose.yaml     fragment Compose (jetons, montages, seccomp…)
+        ├── image/install.sh installation dans l'image Docker (optionnel)
+        ├── check.sh         vérifications spécifiques du diagnostic (optionnel)
+        ├── rules/           règles chargées avec le module
+        └── plugin/          plugins OpenCode chargés avec le module (optionnel)
+```
+
+Catalogue actuel :
+
+```text
+modules/
+├── zereight/mcp-gitlab/          image : npm @zereight/mcp-gitlab vérifié au build
+├── github/github-mcp-server/     image : binaire officiel vérifié téléchargé au build
+├── mareurs/thunderbird-mcp/      sans image (binaire monté depuis l'hôte, optionnel)
+├── zedong-peng/imap-draft-mcp/   image : binaire téléchargé et vérifié au build (jamais d'envoi)
+├── florianbuetow/imap-mini-mcp/  image : imap-mini-mcp compilé au build (jamais d'envoi)
+├── penpot/penpot/                sans image (MCP distant officiel, clé MCP)
+├── microsoft/playwright-mcp/     image + fragment X11/seccomp
+├── s-lavielle/skill-distiller/   sans image (sidecar image GHCR épinglée, port d'instance)
+├── boilersuit/project-runner/    fragment socket + règles worktrees
+├── boilersuit/host-runner/       fragment socket + règles d'usage (alias hôtes)
+└── zzet/gortex/                  image : binaire vérifié téléchargé au build
 ```
 
 ## Commandes
@@ -466,13 +481,13 @@ modules/
 Pour un module, la note résume ce que son activation implique :
 
 ```text
-MODULE          ÉTAT     APRÈS ACTIVATION                  DESCRIPTION
---------------  -------  -------------------------------  -----------------------------
-gitlab          actif    rebuild image, restart, prérequis  Tickets, issues, MR et disc…
-mail-imap       inactif  rebuild image, restart, prérequis  Emails (lecture, recherche, brou…
-mail-mini       inactif  rebuild image, restart, prérequis  Emails (lecture, recherche, brouill…
-gortex          inactif  rebuild image, restart             Graphe de connaissance du d…
-thunderbird     inactif  restart, prérequis                 Emails (lecture, recherche…
+MODULE                          ÉTAT     APRÈS ACTIVATION                  DESCRIPTION
+------------------------------  -------  -------------------------------  -----------------------------
+zereight/mcp-gitlab             actif    rebuild image, restart, prérequis  Tickets, issues, MR et disc…
+zedong-peng/imap-draft-mcp      inactif  rebuild image, restart, prérequis  Emails (lecture, recherche, brou…
+florianbuetow/imap-mini-mcp     inactif  rebuild image, restart, prérequis  Emails (lecture, recherche, brouill…
+zzet/gortex                     inactif  rebuild image, restart             Graphe de connaissance du d…
+mareurs/thunderbird-mcp         inactif  restart, prérequis                 Emails (lecture, recherche…
 ```
 
 - `rebuild image` : le module s'installe dans l'image (`image/install.sh`)
@@ -490,8 +505,8 @@ L'activation met à jour, dans la copie de l'instance :
 - le bloc `mcp` du `opencode.jsonc` (régénéré entre marqueurs), y compris
   les entrées `plugins` des modules qui en portent ;
 - les entrées `instructions` des règles du module ;
-- la copie des règles dans `modules/<nom>/rules/` et des plugins dans
-  `modules/<nom>/plugin/` du répertoire de configuration ;
+- la copie des règles dans `modules/<auteur>/<bibliotheque>/rules/` et des plugins dans
+  `modules/<auteur>/<bibliotheque>/plugin/` du répertoire de configuration ;
 - le manifeste `modules.yaml` (source de vérité de l'activation).
 
 Sémantique `--cascade` (identique pour les quatre familles d'assets,
@@ -507,9 +522,9 @@ vers les skills et les règles). Les prérequis déclarés (`requires` dans
 instances existantes l'attrapent à la synchro), et `asset disable` le
 **refuse** — y compris « par ricochet » via un `--cascade` — sauf
 `--force` explicite. Ce socle porte les modules indispensables au
-fonctionnement de boilersuit : `project-runner` (commandes dans le
-conteneur applicatif, worktrees, verrou de test) et `host-runner` (alias
-de commandes hôtes). Les autres familles gardent leur sémantique
+fonctionnement de boilersuit : `boilersuit/project-runner` (commandes
+dans le conteneur applicatif, worktrees, verrou de test) et
+`boilersuit/host-runner` (alias de commandes hôtes). Les autres familles gardent leur sémantique
 habituelle : leur socle est désactivable explicitement.
 
 ## Image et Compose
@@ -524,18 +539,19 @@ un changement d'activation, un rebuild est nécessaire.
 `build` ne construit que les modules actifs (build arg `MODULES`), ce qui
 garde l'image minimale et le cache Docker efficace. `compose` n'applique
 que les fragments `compose.yaml` des modules actifs
-(`docker compose -f compose.yaml -f modules/<nom>/compose.yaml …`).
+(`docker compose -f compose.yaml -f modules/<auteur>/<bibliotheque>/compose.yaml …`).
 
 ## Ajouter un module
 
-1. Créer `modules/<nom>/` (s'inspirer d'un module existant) ;
-2. Renseigner `module.yaml` et `mcp.jsonc`, et au besoin `compose.yaml`,
-   `image/install.sh`, `check.sh`, `rules/`, `plugin/` ;
-3. `./boilersuit asset enable <projet> <nom>`.
+1. Créer `modules/<auteur>/<bibliotheque>/` (s'inspirer d'un module existant) ;
+2. Renseigner `module.yaml` (dont `id: <auteur>/<bibliotheque>`) et
+   `mcp.jsonc`, et au besoin `compose.yaml`, `image/install.sh`,
+   `check.sh`, `rules/`, `plugin/` ;
+3. `./boilersuit asset enable <projet> <auteur>/<bibliotheque>`.
 
 ## Host-runner : commandes hôtes pré-déclarées
 
-Le module `host-runner` (code : `host-runner/`) donne accès à l'**hôte**
+Le module `boilersuit/host-runner` (code : `host-runner/`) donne accès à l'**hôte**
 depuis la session — là où `project-runner.run` ne vise que le conteneur
 applicatif. Contrainte absolue : l'agent n'exécute **jamais** de ligne de
 commande libre sur l'hôte. Il invoque des **alias nommés** par
@@ -588,7 +604,7 @@ hors format sont refusées **avant** exécution.
 Vérification du catalogue : `./boilersuit hostcheck <projet>` (0 = valide
 ou absent, 1 = invalide). Chaque exécution est journalisée (alias,
 paramètres, code de sortie) dans `opencode-home/<instance>/host-runner.log`.
-Les règles d'usage de l'agent sont dans `modules/host-runner/rules/usage.md`.
+Les règles d'usage de l'agent sont dans `modules/boilersuit/host-runner/rules/usage.md`.
 
 En **mode container**, les alias s'exécutent dans l'image d'outillage, où
 `ssh` refuse de démarrer (aucune entrée passwd pour l'uid) : un push git
@@ -885,7 +901,7 @@ installé sur toute instance, sans activation) :
 
 Le plugin installé ne dépend ni du checkout opencode-boilersuit ni de la
 CLI : il lit le contenu dans les copies d'instance déjà maintenues
-(`rules/`, `skills/`, `modules/<nom>/rules/`). Sûr en mode container.
+(`rules/`, `skills/`, `modules/<auteur>/<bibliotheque>/rules/`). Sûr en mode container.
 
 ## En session
 
@@ -1087,7 +1103,7 @@ Le fichier `compose.yaml` définit une instance OpenCode générique (cœur).
 Les paramètres spécifiques au projet sont injectés par `.env`. Les parties
 propres aux modules (jeton GitLab, clé Penpot, identifiants IMAP,
 montages Thunderbird, X11/seccomp Playwright, socket du runner) vivent dans
-`modules/<nom>/compose.yaml` et
+`modules/<auteur>/<bibliotheque>/compose.yaml` et
 sont fusionnées automatiquement selon les modules actifs de l'instance.
 
 Principaux éléments :
@@ -1138,13 +1154,13 @@ dans le `HOME` de l'instance par `boilersuit asset enable|disable`
 (voir [Skills](#skills-fonctionnalités-activables)). OpenCode les découvre
 dans le répertoire `skills/` de sa configuration.
 
-Le binaire `imap-draft-mcp` (module `mail-imap`) est installé dans l'image au
-build par `modules/mail-imap/image/install.sh` (téléchargement vérifié par
+Le binaire `imap-draft-mcp` (module `zedong-peng/imap-draft-mcp`) est installé dans l'image au
+build par `modules/zedong-peng/imap-draft-mcp/image/install.sh` (téléchargement vérifié par
 SHA256 épinglé). Ses identifiants IMAP sont fournis par un fichier
 `env_file` non versionné :
 
 ```text
-${HOME}/.config/opencode/imap-mcp.env
+${HOME}/.config/opencode/zedong-peng.imap-mcp.env
 ```
 
 Le Thunderbird MCP (module optionnel) monte en lecture seule son binaire et
@@ -1171,7 +1187,7 @@ lecture (pièces jointes téléchargeables), organisation (dossiers, labels,
 étoiles) et brouillons. Il ne sait **ni envoyer ni supprimer** — l'envoi
 reste humain, depuis le client mail de l'utilisateur.
 
-Il est fourni par le module `mail-mini` (`modules/mail-mini/`) via
+Il est fourni par le module `florianbuetow/imap-mini-mcp` (`modules/florianbuetow/imap-mini-mcp/`) via
 [`imap-mini-mcp`](https://github.com/florianbuetow/imap-mini-mcp)
 (licence MIT) : installé et compilé dans l'image au build par
 `image/install.sh` du module (commit épinglé — le SHA sert d'empreinte
@@ -1187,7 +1203,7 @@ Le binaire est installé dans l'image sous :
 Les identifiants IMAP sont fournis par le fichier d'environnement :
 
 ```text
-~/.config/opencode/mailmini-mcp.env
+~/.config/opencode/florianbuetow.mailmini-mcp.env
 ```
 
 (`IMAP_HOST`, `IMAP_USER`, `IMAP_PASS` — mot de passe d'application de
@@ -1195,7 +1211,7 @@ préférence). Ce fichier contient un secret et ne doit jamais être
 versionné. Ne jamais afficher son contenu avec `cat` ou une commande
 équivalente.
 
-Procédure détaillée : [modules/mail-mini/README.md](modules/mail-mini/README.md).
+Procédure détaillée : [modules/florianbuetow/imap-mini-mcp/README.md](modules/florianbuetow/imap-mini-mcp/README.md).
 
 ---
 
@@ -1211,7 +1227,7 @@ préparation de brouillons. Il ne sait **ni envoyer ni supprimer** — le
 binaire ne contient aucun code SMTP : l'envoi reste humain, depuis le
 client mail de l'utilisateur.
 
-Il est fourni par le module `mail-imap` (`modules/mail-imap/`) via le
+Il est fourni par le module `zedong-peng/imap-draft-mcp` (`modules/zedong-peng/imap-draft-mcp/`) via le
 binaire [`imap-draft-mcp`](https://github.com/zedong-peng/imap-draft-mcp)
 (licence MIT) : téléchargé et vérifié (SHA256 épinglé) dans l'image au
 build par `image/install.sh` du module. Voir
@@ -1238,13 +1254,13 @@ Le binaire est installé dans l'image sous :
 ```
 
 La version et l'empreinte SHA256 sont épinglées dans
-`modules/mail-imap/image/install.sh` : une mise à jour s'y fait en une
+`modules/zedong-peng/imap-draft-mcp/image/install.sh` : une mise à jour s'y fait en une
 ligne, puis `build` — tout est tracé dans Git.
 
 Les identifiants IMAP sont fournis par le fichier d'environnement :
 
 ```text
-~/.config/opencode/imap-mcp.env
+~/.config/opencode/zedong-peng.imap-mcp.env
 ```
 
 contenant la variable `EMAIL_CREDENTIALS`
@@ -1253,7 +1269,7 @@ préférence). Ce fichier contient un secret et ne doit jamais être
 versionné. Ne jamais afficher son contenu avec `cat` ou une commande
 équivalente.
 
-Procédure détaillée : [modules/mail-imap/README.md](modules/mail-imap/README.md).
+Procédure détaillée : [modules/zedong-peng/imap-draft-mcp/README.md](modules/zedong-peng/imap-draft-mcp/README.md).
 
 ---
 
@@ -1261,7 +1277,7 @@ Procédure détaillée : [modules/mail-imap/README.md](modules/mail-imap/README.
 
 Le Thunderbird MCP permet à OpenCode d'accéder à Thunderbird via un serveur MCP local.
 
-Il est fourni par le module `thunderbird` (`modules/thunderbird/`) : le
+Il est fourni par le module `mareurs/thunderbird-mcp` (`modules/mareurs/thunderbird-mcp/`) : le
 binaire et l'authentification vivent sur l'hôte et sont montés par le
 fragment Compose du module. Voir
 [Modules](#modules-fonctionnalités-activables) pour l'activation.
@@ -1320,7 +1336,7 @@ L'extension MCP Server doit être installée et active dans Thunderbird.
 Source : [`mareurs/thunderbird-mcp`](https://github.com/mareurs/thunderbird-mcp)
 (licence MIT) — la [release v0.1.1](https://github.com/mareurs/thunderbird-mcp/releases/tag/v0.1.1)
 contient `mcp-server.xpi` (extension) et `thunderbird-mcp-linux-x86_64`
-(binaire). Procédure détaillée : [modules/thunderbird/README.md](modules/thunderbird/README.md).
+(binaire). Procédure détaillée : [modules/mareurs/thunderbird-mcp/README.md](modules/mareurs/thunderbird-mcp/README.md).
 
 Le binaire doit être disponible :
 
@@ -1544,7 +1560,7 @@ selectour
 ```
 
 Le jeton d'accès GitLab est partagé entre les projets : il est lu dans le
-fichier hôte `~/.config/opencode/gitlab-mcp.env`, commun à toutes les instances.
+fichier hôte `~/.config/opencode/zereight.gitlab-mcp.env`, commun à toutes les instances.
 
 ---
 
@@ -1820,7 +1836,7 @@ manuel via `worktree remove`. Le lot suivant démarre dans un nouveau
 worktree. La suppression est balayée de façon opportuniste (`worktree
 close`, `worktree prune`, et après `worktree add` / `worktree release`) ;
 `worktree list` et `worktree status` signalent les lots livrés sans les
-supprimer. Voir `modules/project-runner/rules/worktrees.md` pour les
+supprimer. Voir `modules/boilersuit/project-runner/rules/worktrees.md` pour les
 garde-fous.
 
 ## Branche de travail : déclaration et contrôle
@@ -1850,7 +1866,7 @@ La branche de travail ne se devine pas : elle se déclare.
   pas un lieu de travail : le travail de la session se fait dans le
   worktree créé pour le lot ; les exceptions (livraison, demande
   explicite de l'utilisateur) se déclarent, motivées — voir
-  `modules/project-runner/rules/worktrees.md`.
+  `modules/boilersuit/project-runner/rules/worktrees.md`.
 - Un tag ou un commit comme branche de travail sert de base aux worktrees
   (`worktree add --base <ref>`) ; la libération y retourne en HEAD détaché.
 - **Changer de branche de travail en cours de session = fermer la fenêtre
@@ -1934,7 +1950,7 @@ suivant démarre dans un nouveau worktree.
   et opérations git restent libres.
 - Les agents utilisent les tools MCP `project-runner.webtest` et
   `project-runner.run` (flags `requires_lock` / `token`) — voir
-  `modules/project-runner/rules/worktrees.md`.
+  `modules/boilersuit/project-runner/rules/worktrees.md`.
 - `restore` puis `release` sont systématiques en fin d'essai (fin de
   travail ou demande de l'utilisateur) : la branche de travail est rendue
   libre et propre pour les autres sessions.
@@ -2447,14 +2463,14 @@ jour des dépendances épinglées : [INSTALL-dev.md](INSTALL-dev.md).
 Le MCP GitLab est fourni par le serveur tiers
 [`@zereight/mcp-gitlab`](https://www.npmjs.com/package/@zereight/mcp-gitlab),
 plus complet que le MCP natif de GitLab. Il est packagé dans le module
-`gitlab` (`modules/gitlab/`) — voir
+`gitlab` (`modules/zereight/mcp-gitlab/`) — voir
 [Modules](#modules-fonctionnalités-activables) pour l'activation.
 
 Il parle directement à l'API REST v4 avec un PAT (scope `api`)
 et expose de nombreux outils : merge requests et diffs, jobs et logs de
 pipelines, issues, wiki, releases, GraphQL…
 
-Le binaire est installé dans l'image Docker par `modules/gitlab/image/install.sh` :
+Le binaire est installé dans l'image Docker par `modules/zereight/mcp-gitlab/image/install.sh` :
 
 ```dockerfile
 RUN npm install -g @zereight/mcp-gitlab
@@ -2492,7 +2508,7 @@ Sur GitLab : avatar → Edit profile → Access tokens → Add new token.
 Le jeton n'est affiché qu'une seule fois. Le stocker dans :
 
 ```text
-~/.config/opencode/gitlab-mcp.env
+~/.config/opencode/zereight.gitlab-mcp.env
 ```
 
 sous la forme :
@@ -2504,7 +2520,7 @@ MCP_GITLAB_TOKEN=glpat-xxxxxxxxxxxx
 puis :
 
 ```bash
-chmod 600 ~/.config/opencode/gitlab-mcp.env
+chmod 600 ~/.config/opencode/zereight.gitlab-mcp.env
 ```
 
 Ce fichier est hors versioning. Il est injecté dans le conteneur par
@@ -2513,7 +2529,7 @@ Ce fichier est hors versioning. Il est injecté dans le conteneur par
 Vérifier un jeton sans démarrer la stack :
 
 ```bash
-source ~/.config/opencode/gitlab-mcp.env
+source ~/.config/opencode/zereight.gitlab-mcp.env
 curl -s -o /dev/null -w '%{http_code}\n' \
   https://gitlab.makina-corpus.net/api/v4/user \
   -H "Authorization: Bearer $MCP_GITLAB_TOKEN"
@@ -2549,8 +2565,8 @@ Le `restart` recrée le conteneur avec le nouveau jeton.
 # Penpot MCP
 
 Le MCP Penpot est le **serveur distant officiel** de Penpot, hébergé par
-l'instance (`design.penpot.app`). Il est packagé dans le module `penpot`
-(`modules/penpot/`) — voir
+l'instance (`design.penpot.app`). Il est packagé dans le module `penpot/penpot`
+(`modules/penpot/penpot/`) — voir
 [Modules](#modules-fonctionnalités-activables) pour l'activation.
 
 Il permet à l'agent de lire **et de modifier** les maquettes (outils
@@ -2582,7 +2598,7 @@ Dans Penpot : Votre compte → Intégrations → MCP Server.
 La clé seule se stocke dans :
 
 ```text
-~/.config/opencode/penpot-mcp.env
+~/.config/opencode/penpot.penpot-mcp.env
 ```
 
 sous la forme :
@@ -2594,7 +2610,7 @@ PENPOT_MCP_KEY=xxxxxxxxxxxx
 puis :
 
 ```bash
-chmod 600 ~/.config/opencode/penpot-mcp.env
+chmod 600 ~/.config/opencode/penpot.penpot-mcp.env
 ```
 
 Ce fichier est hors versioning. Il est injecté dans le conteneur par
@@ -2663,7 +2679,7 @@ Les identifiants IMAP sont fournis par :
 
 ```yaml
 env_file:
-  - path: ${HOME}/.config/opencode/mailmini-mcp.env
+  - path: ${HOME}/.config/opencode/florianbuetow.mailmini-mcp.env
     required: false
 ```
 
@@ -2697,7 +2713,7 @@ Les identifiants IMAP sont fournis par :
 
 ```yaml
 env_file:
-  - path: ${HOME}/.config/opencode/imap-mcp.env
+  - path: ${HOME}/.config/opencode/zedong-peng.imap-mcp.env
     required: false
 ```
 
@@ -2767,9 +2783,9 @@ est un secret d'authentification et doit rester strictement privé.
 Les fichiers de jetons situés sur l'hôte sont également sensibles :
 
 ```text
-~/.config/opencode/gitlab-mcp.env
-~/.config/opencode/mailmini-mcp.env
-~/.config/opencode/imap-mcp.env
+~/.config/opencode/zereight.gitlab-mcp.env
+~/.config/opencode/florianbuetow.mailmini-mcp.env
+~/.config/opencode/zedong-peng.imap-mcp.env
 ~/.config/opencode/mimo-token-plan.env
 ```
 
@@ -2860,8 +2876,8 @@ est également situé en dehors du dépôt.
 Même règle pour les fichiers d'identifiants des modules mail :
 
 ```text
-~/.config/opencode/mailmini-mcp.env
-~/.config/opencode/imap-mcp.env
+~/.config/opencode/florianbuetow.mailmini-mcp.env
+~/.config/opencode/zedong-peng.imap-mcp.env
 ```
 
 ---
@@ -2943,31 +2959,31 @@ Base de l'image Docker :
 Debian Bookworm Slim
 ```
 
-imap-mini-mcp (module `mail-mini`) :
+imap-mini-mcp (module `florianbuetow/imap-mini-mcp`) :
 
 ```text
 commit 950d7327
 ```
 
-imap-draft-mcp (module `mail-imap`, en retest) :
+imap-draft-mcp (module `zedong-peng/imap-draft-mcp`, en retest) :
 
 ```text
 0.2.0
 ```
 
-github-mcp-server (module `github`) :
+github-mcp-server (module `github/github-mcp-server`) :
 
 ```text
 2.2.0
 ```
 
-Thunderbird (module `thunderbird`, optionnel) :
+Thunderbird (module `mareurs/thunderbird-mcp`, optionnel) :
 
 ```text
 140.7.1 ESR
 ```
 
-Thunderbird MCP (module `thunderbird`, optionnel) :
+Thunderbird MCP (module `mareurs/thunderbird-mcp`, optionnel) :
 
 ```text
 0.1.1

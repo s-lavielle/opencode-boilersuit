@@ -11,7 +11,7 @@ def check_requires(mod: Module, home: Path) -> list[str]:
     """Détails des prérequis manquants (« fichier hôte manquant — ~/x »).
 
     Le nom du module n'est pas inclus : l'appelant fournit le libellé
-    complet (« module gitlab : … »).
+    complet (« module zereight/mcp-gitlab : … »).
     """
     details = []
     for f in mod.requires_files:

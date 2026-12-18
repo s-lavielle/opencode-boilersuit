@@ -145,7 +145,7 @@ class CallHostRunTest(unittest.TestCase):
     def test_socket_absent(self):
         with self.assertRaises(HostCallError) as ctx:
             self._call()
-        self.assertIn("module host-runner", str(ctx.exception))
+        self.assertIn("module boilersuit/host-runner", str(ctx.exception))
 
     def test_sans_reponse(self):
         server = FakeMcpServer(self.socket_path, silent=True)

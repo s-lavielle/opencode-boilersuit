@@ -1,0 +1,25 @@
+{
+  // imap-mini-mcp — serveur MCP Node installé dans l'image au build par
+  // modules/florianbuetow/imap-mini-mcp/image/install.sh (commit épinglé, build tsc).
+  //
+  // Outils : recherche, lecture (pièces jointes), dossiers, labels,
+  // étoiles, marquage, déplacements, brouillons (créer, répondre,
+  // mettre à jour). AUCUN outil d'envoi ni de suppression : l'agent
+  // prépare des brouillons, l'envoi reste humain (rules/session-mail.md).
+  //
+  // Nom de serveur sans trait d'union : les noms d'outils MCP hyphenés
+  // sont sujets à des bugs de normalisation upstream (opencode #27396,
+  // #63555, PR #63881) — le tiret n'apporte rien, autant l'éviter.
+  //
+  // Identifiants fournis par la variable IMAP_HOST / IMAP_USER /
+  // IMAP_PASS, injectées par le fichier hôte
+  // ~/.config/opencode/florianbuetow.mailmini-mcp.env monté par le fragment compose.
+  // Ne jamais les écrire dans ce fichier : il est versionné.
+  "mailmini": {
+    "type": "local",
+    "command": [
+      "node",
+      "/opt/mailmini/dist/index.js"
+    ]
+  }
+}

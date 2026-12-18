@@ -9,7 +9,7 @@
 // `profile_activate` charge les dispositifs du profil en entrées
 // d'instructions par session (clé `profil-<type>-<nom>`) :
 // - règle    -> `data/rules/<nom>.md` (charge générée) ;
-// - module   -> `data/modules/<nom>/*.md` ;
+// - module   -> `data/modules/<auteur>/<bibliotheque>/*.md` ;
 // - skill    -> corps **seulement en repli** (skill absent de
 //               l'instance) ; installé dans `<config-dir>/skills/`, le
 //               skill est en chargement paresseux : sa description est

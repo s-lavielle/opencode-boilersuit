@@ -63,7 +63,7 @@ OUTILLAGE_IMAGE = "opencode-outillage:latest"
 SERVICE = "opencode"
 BASE_PORT = 4096
 SERVICE_PORT_OFFSET = 10000
-# Port du sidecar MCP du module skill-distiller : unique par instance
+# Port du sidecar MCP du module s-lavielle/skill-distiller : unique par instance
 # comme service_port, publié en boucle locale uniquement. Écrit dans
 # `.env.d/<id>.env` (SKILL_DISTILLER_MCP_PORT) — voir instance/envfile.py.
 SKILL_DISTILLER_PORT_OFFSET = 20000

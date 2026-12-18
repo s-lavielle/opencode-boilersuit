@@ -1,0 +1,11 @@
+# Métadonnées du module — voir modules/zereight/mcp-gitlab/module.yaml pour la description.
+id: boilersuit/host-runner
+description: Alias de commandes hôtes pré-déclarées pour l'agent (validées, exécutées sans shell sur l'hôte)
+default: true
+requires:
+  binaries:
+    - node
+compose: compose.yaml
+mcp: mcp.jsonc
+rules:
+  - rules/usage.md

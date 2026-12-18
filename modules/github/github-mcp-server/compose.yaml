@@ -1,0 +1,10 @@
+# Fragment Compose du module github/github-mcp-server — fusionné par `boilersuit`
+# (docker compose -f compose.yaml -f modules/github/github-mcp-server/compose.yaml).
+services:
+  opencode:
+    env_file:
+      # Jeton GitHub (PAT) pour le MCP GitHub.
+      # `required: false` laisse les commandes de consultation
+      # (status, list…) fonctionner même sans ce fichier.
+      - path: ${HOME}/.config/opencode/github.github-mcp.env
+        required: false

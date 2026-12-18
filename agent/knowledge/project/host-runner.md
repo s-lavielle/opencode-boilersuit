@@ -5,8 +5,8 @@
 > Mise à jour : 2026-12-03 — fiabilisation du relais hôte (démon unique,
 > réclamation atomique, jeton hôte). 2026-12-01 — relais hôte de commandes (git-push).
 > Concerne `host-runner/`,
-> `modules/host-runner/`, commande `hostcheck`. Procédures d'usage dans
-> `modules/host-runner/rules/usage.md`, format du catalogue dans le
+> `modules/boilersuit/host-runner/`, commande `hostcheck`. Procédures d'usage dans
+> `modules/boilersuit/host-runner/rules/usage.md`, format du catalogue dans le
 > README § « Host-runner : commandes hôtes pré-déclarées ».
 
 ## En bref
@@ -29,7 +29,7 @@ IDEA-014 et IDEA-015 du CHANGELOG.
 | `host-runner/src/builtin.py` | tier embarqué `boilersuit.*` (trois tiers, non modifiable par le projet) |
 | `host-runner/src/hostrun.py` | construction d'argv, exécution sans shell, journal d'audit |
 | `host-runner/src/server.py` | serveur MCP `host_list` / `host_run` (FastMCP) |
-| `modules/host-runner/` | MCP, fragment Compose (socket dédié), règles d'usage de l'agent |
+| `modules/boilersuit/host-runner/` | MCP, fragment Compose (socket dédié), règles d'usage de l'agent |
 | `tools/` | hooks de cycle de vie (un relais socket par instance et par runner), commande `hostcheck` |
 | `tools/hostrelay.py`, `tools/hostrelayd.sh` | relais hôte de commandes : client (mode container) et démon exécutant l'argv validé sur l'hôte — canal à jeton, réponse portant la sortie |
 

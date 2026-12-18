@@ -308,10 +308,10 @@ def _guard_socle_modules(args, snap) -> None:
     Les autres familles gardent leur sémantique actuelle — leur socle
     reste désactivable explicitement.
 
-    Pourquoi : project-runner et host-runner sont indispensables au
-    fonctionnement de boilersuit (commandes dans le conteneur applicatif,
-    alias hôtes, worktrees) : leur absence silencieuse casse les
-    procédures de session en cours de route.
+    Pourquoi : boilersuit/project-runner et boilersuit/host-runner sont
+    indispensables au fonctionnement de boilersuit (commandes dans le
+    conteneur applicatif, alias hôtes, worktrees) : leur absence silencieuse
+    casse les procédures de session en cours de route.
     """
     from deps.graph import DepError
     from deps.plan import plan_disable

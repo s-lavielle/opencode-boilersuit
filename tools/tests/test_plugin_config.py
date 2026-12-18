@@ -197,14 +197,14 @@ class RegionTest(PluginDirCase):
 
     def test_coeur_puis_plugins_de_modules(self):
         self.make_plugin("profiles")
-        mod = self.root / "modules" / "plug"
+        mod = self.root / "modules" / "t" / "plug"
         (mod / "plugin" / "plugin-exemple").mkdir(parents=True)
         (mod / "module.yaml").write_text(
-            "id: plug\ndescription: d\nplugins:\n  - plugin/plugin-exemple\n")
+            "id: t/plug\ndescription: d\nplugins:\n  - plugin/plugin-exemple\n")
         (mod / "mcp.jsonc").write_text('{"test": {"type": "local", "command": ["true"]}}')
-        text = self.generate(mc.load_modules(self.root / "modules"), ["plug"])
+        text = self.generate(mc.load_modules(self.root / "modules"), ["t/plug"])
         i_core = text.index("./plugins/profiles")
-        i_mod = text.index("./modules/plug/plugin/plugin-exemple")
+        i_mod = text.index("./modules/t/plug/plugin/plugin-exemple")
         self.assertLess(i_core, i_mod)
 
     def test_idempotent(self):

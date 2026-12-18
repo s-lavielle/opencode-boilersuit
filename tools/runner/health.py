@@ -3,7 +3,7 @@
 État des MCP donné par `opencode mcp list` DANS le conteneur ; les
 vérifications sont pilotées par les modules actifs de l'instance :
 prérequis déclarés (module.yaml), serveurs attendus, puis checks
-spécifiques (modules/<nom>/check.sh exécuté dans le conteneur).
+spécifiques (modules/<auteur>/<bibliotheque>/check.sh exécuté dans le conteneur).
 """
 
 from __future__ import annotations

@@ -3,8 +3,8 @@
 // Plugin CŒUR (plugins/ du dépôt) : installé sur toute instance, il ne se
 // réveille que si les settings du projet déclare une forge (repository.gitlab /
 // repository.github) et que son MCP est actif. Il complète les règles
-// modules/gitlab/rules/session-gitlab.md et
-// modules/github/rules/session-github.md (chargées via AGENTS.md) par un
+// modules/zereight/mcp-gitlab/rules/session-gitlab.md et
+// modules/github/github-mcp-server/rules/session-github.md (chargées via AGENTS.md) par un
 // rappel MÉCANIQUE au premier tour de session :
 //
 // - au premier prompt de l'utilisateur, si son message ne contient ni numéro

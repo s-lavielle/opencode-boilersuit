@@ -38,7 +38,7 @@ docs/
 ├── utilisateur/        guides pour utiliser l'outil
 │   ├── README.md       sommaire : philosophie de l'outil, parcours de
 │   │                   lecture, état des guides
-│   ├── module-gitlab.md  le jeton d'accès du module gitlab
+│   ├── module-gitlab.md  le jeton d'accès du module zereight/mcp-gitlab
 │   ├── session-de-travail.md  le cycle de vie d'une session (profil,
 │   │                   ticket, branche, commits, fin de session)
 │   ├── projets.md      piloter ses projets et ses instances
@@ -73,7 +73,7 @@ l'entrée de l'autre public quand le lecteur pourrait en avoir besoin.
 | `README.md` | Référence technique détaillée (architecture, commandes, MCP, configuration). |
 | `INSTALL.md` | Installation du **socle** pas à pas : prérequis hôtes, jetons des fournisseurs, mode nominal, démarrage, vérifications, dépannages socle. Rien sur les modules. |
 | `INSTALL-dev.md` | Développement de l'outil et maintien : ancien mode `host` (Python, venvs), sandboxes sans Docker, dépendances épinglées des modules. |
-| `modules/<nom>/README.md` | Documentation de chaque **élément optionnel** : ce qu'il fait, activation, prérequis, identifiants, vérification, dépannage, désactivation. |
+| `modules/<auteur>/<bibliotheque>/README.md` | Documentation de chaque **élément optionnel** : ce qu'il fait, activation, prérequis, identifiants, vérification, dépannage, désactivation. |
 | `docs/` | Documentation utilisateur et contributeur ; digère progressivement le README en renvoyant vers lui pour le détail. |
 
 ### Conventions
@@ -82,7 +82,7 @@ l'entrée de l'autre public quand le lecteur pourrait en avoir besoin.
   **socle** est le minimum pour que l'outil fonctionne ; tout ce qui
   s'active ou se désactive à la demande est un **élément optionnel**
   (les modules), relevant de la **configuration** — documenté dans
-  l'élément lui-même (`modules/<nom>/README.md`), jamais dans
+  l'élément lui-même (`modules/<auteur>/<bibliotheque>/README.md`), jamais dans
   l'installation.
 - **Deux INSTALL distinctes** (décision, 2026-11-24) : `INSTALL.md` ne
   contient que le socle ; le volet développement (Python, venvs,

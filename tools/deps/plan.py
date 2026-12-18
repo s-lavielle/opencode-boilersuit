@@ -127,7 +127,7 @@ def resolvable(
     `wanted` : noms voulus du type ; `actives` : ensembles actifs des
     autres types. Les dépendances de même type sont résolues en point
     fixe (ordre topologique) ; une cause est l'étiquette de la
-    dépendance non satisfaite (« module gitlab », « skill socle »).
+    dépendance non satisfaite (« module zereight/mcp-gitlab », « skill socle »).
     """
     nodes = {(kind, name) for name in wanted}
     ok: set[Node] = set()

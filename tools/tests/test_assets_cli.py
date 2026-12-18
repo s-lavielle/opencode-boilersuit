@@ -156,11 +156,11 @@ class SocleModuleDisableTest(unittest.TestCase):
             (root / family).mkdir()
         self.config_dir = root / "config"
         self.config_dir.mkdir()
-        make_module(root / "modules", "socle-runner", default=True)
-        make_module(root / "modules", "optionnel", default=False)
+        make_module(root / "modules", "t/socle-runner", default=True)
+        make_module(root / "modules", "t/optionnel", default=False)
         make_settings_fragment(root / "settings", "base",
                               {"properties": {"base": {}}}, default=False)
-        make_module(root / "modules", "socle-dep", default=True,
+        make_module(root / "modules", "t/socle-dep", default=True,
                     settings=("base",))
         self.root = root
 
@@ -180,18 +180,18 @@ class SocleModuleDisableTest(unittest.TestCase):
     def test_disable_socle_refuse(self):
         with self.assertRaises(SystemExit) as ctx:
             asset_cli.cmd_disable(
-                self.args("socle-runner", type="module"), self.snap())
+                self.args("t/socle-runner", type="module"), self.snap())
         self.assertIn("socle", str(ctx.exception))
 
     def test_disable_socle_force(self):
         payload = asset_cli.cmd_disable(
-            self.args("socle-runner", type="module", force=True), self.snap())
-        self.assertNotIn("socle-runner", payload["active"]["module"])
+            self.args("t/socle-runner", type="module", force=True), self.snap())
+        self.assertNotIn("t/socle-runner", payload["active"]["module"])
 
     def test_disable_optionnel_sans_force(self):
         payload = asset_cli.cmd_disable(
-            self.args("optionnel", type="module"), self.snap())
-        self.assertNotIn("optionnel", payload["active"]["module"])
+            self.args("t/optionnel", type="module"), self.snap())
+        self.assertNotIn("t/optionnel", payload["active"]["module"])
 
     def test_desactivation_fragment_laisse_vivre_ses_consommateurs(self):
         """Un --cascade n'emporte jamais les consommateurs d'un fragment.
@@ -201,11 +201,11 @@ class SocleModuleDisableTest(unittest.TestCase):
         de socle comme consommateur — il survit. C'est le cas refonte-
         stgs : gitlab tire git-base, sans que le fragment soit figé.
         """
-        asset_cli.cmd_enable(self.args("socle-dep", "base"), self.snap())
+        asset_cli.cmd_enable(self.args("t/socle-dep", "base"), self.snap())
         payload = asset_cli.cmd_disable(
             self.args("base", type="settings", cascade=True), self.snap())
         self.assertNotIn("base", payload["active"]["settings"])
-        self.assertIn("socle-dep", self.snap().wanted["module"])
+        self.assertIn("t/socle-dep", self.snap().wanted["module"])
 
     def test_ricochet_module_socle_refuse(self):
         """Le garde-fou vaut toujours pour les ricochets module -> module.
@@ -214,11 +214,11 @@ class SocleModuleDisableTest(unittest.TestCase):
         qui emporterait un module de socle par une arête module reste
         refusé (project-runner et host-runner sont indispensables).
         """
-        make_module(self.root / "modules", "socle-dep-2", default=True,
-                    modules=("optionnel",))
+        make_module(self.root / "modules", "t/socle-dep-2", default=True,
+                    modules=("t/optionnel",))
         with self.assertRaises(SystemExit) as ctx:
             asset_cli.cmd_disable(
-                self.args("optionnel", type="module", cascade=True), self.snap())
+                self.args("t/optionnel", type="module", cascade=True), self.snap())
         self.assertIn("socle", str(ctx.exception))
 
 

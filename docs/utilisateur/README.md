@@ -99,7 +99,7 @@ Disponibles :
 - [`depannage.md`](depannage.md) — cas courants (l'installation reste
   dans [INSTALL.md](../../INSTALL.md)).
 - [`module-gitlab.md`](module-gitlab.md) — créer, poser et renouveler le
-  jeton d'accès GitLab du module `gitlab`.
+  jeton d'accès GitLab du module `zereight/mcp-gitlab`.
 
 Pour le détail technique d'une commande, la référence reste
 [README.md](../../README.md).

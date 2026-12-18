@@ -145,7 +145,7 @@ Référence : `rules/repertoire-agent.md`, `rules/frictions.md`,
 
 Référence : [README.md](../README.md) § Worktrees et essais verrouillés,
 `agent/knowledge/project/worktrees.md`,
-`modules/project-runner/rules/worktrees.md`.
+`modules/boilersuit/project-runner/rules/worktrees.md`.
 
 ---
 

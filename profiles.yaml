@@ -72,10 +72,10 @@ profiles:
       - opencode_read_mcp_resource
     includes:
       modules:
-        - project-runner
-        - host-runner
-        - gitlab
-        - github
+        - boilersuit/project-runner
+        - boilersuit/host-runner
+        - zereight/mcp-gitlab
+        - github/github-mcp-server
       skills:
         - demarrer-session-developpement
         - ouvrir-fenetre
@@ -109,8 +109,8 @@ profiles:
       - worktree_*
     includes:
       modules:
-        - gitlab
-        - github
+        - zereight/mcp-gitlab
+        - github/github-mcp-server
       rules:
         - perimetre-projet
   gestion-agent:
@@ -126,7 +126,7 @@ profiles:
       - worktree_*
     includes:
       modules:
-        - skill-distiller
+        - s-lavielle/skill-distiller
       skills:
         - generer-profils
         - audit-description-profile
@@ -175,7 +175,7 @@ profiles:
       - worktree_*
     includes:
       modules:
-        - gitlab
+        - zereight/mcp-gitlab
       skills:
         - revue-code
       rules:

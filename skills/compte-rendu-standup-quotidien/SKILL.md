@@ -51,7 +51,7 @@ Pour la période demandée (par défaut : la veille) :
   mentions du projet, numéros de tickets, sujets métier ;
 - le reste (spam, outillage interne, agenda, personnel) : signalé en une
   ligne « hors projet », jamais détaillé.
-- Si le module `mail-imap` n'est pas chargé : le dire et proposer un
+- Si le module `zedong-peng/imap-draft-mcp` n'est pas chargé : le dire et proposer un
   changement de profil (ex. `developpement`) ; à défaut, s'appuyer sur les
   échanges déjà tracés dans GitLab.
 

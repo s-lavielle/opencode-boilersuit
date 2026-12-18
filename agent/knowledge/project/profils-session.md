@@ -147,9 +147,9 @@ config ne les efface plus.
   **« contenu introuvable »** — formulation trompeuse : le contenu
   existe dans le dépôt, c'est sa **livraison** qui manque. Deux causes
   observées le 2026-11-26 (activation du profil `developpement`) :
-  - `module gitlab` : ni socle ni activé dans l'instance (manifeste
+  - `module zereight/mcp-gitlab` : ni socle ni activé dans l'instance (manifeste
     `modules.yaml`) → non livré ;
-  - `module project-runner` : signalé alors que sa charge contenait ses
+  - `module boilersuit/project-runner` : signalé alors que sa charge contenait ses
     fichiers — **cause non résolue**. Hypothèse non confirmée : charge
     en cours de régénération par une session voisine (`data/` effacée
     puis réécrite par `_write_payload`).

@@ -24,7 +24,7 @@ from deps.apply import load_snapshot  # noqa: E402
 from module_config.regions import BEGIN_MCP, LEGACY_BEGINS, region_begin  # noqa: E402
 
 MODULE_ALPHA = """\
-id: alpha
+id: t/alpha
 description: Module alpha de test
 image: image/install.sh
 compose: compose.yaml
@@ -34,13 +34,13 @@ requires:
 """
 
 MODULE_SOCLE = """\
-id: gamma
+id: t/gamma
 description: Module de socle de test
 default: true
 """
 
 MODULE_BETA = """\
-id: beta
+id: t/beta
 description: Module beta de test
 """
 
@@ -194,14 +194,14 @@ class CmdListTest(unittest.TestCase):
         for family in ("rules", "skills", "settings"):
             (root / family).mkdir()
 
-        alpha = self.modules_dir / "alpha"
+        alpha = self.modules_dir / "t" / "alpha"
         (alpha / "image").mkdir(parents=True)
         (alpha / "module.yaml").write_text(MODULE_ALPHA)
         (alpha / "image" / "install.sh").write_text("#!/bin/sh\n")
         (alpha / "compose.yaml").write_text("services: {}\n")
 
-        beta = self.modules_dir / "beta"
-        beta.mkdir()
+        beta = self.modules_dir / "t" / "beta"
+        beta.mkdir(parents=True)
         (beta / "module.yaml").write_text(MODULE_BETA)
 
     def tearDown(self):
@@ -226,7 +226,7 @@ class CmdListTest(unittest.TestCase):
             self.root / "skills", self.root / "rules", self.root / "settings")
 
     def test_tableau_avec_projet(self):
-        mc.write_manifest(self.config_dir, mc.load_modules(self.modules_dir), {"alpha"})
+        mc.write_manifest(self.config_dir, mc.load_modules(self.modules_dir), {"t/alpha"})
         payload = asset_cli.cmd_list(self.list_args(), self.snap())
         lines = payload["lines"]
         self.assertEqual(
@@ -239,7 +239,7 @@ class CmdListTest(unittest.TestCase):
         self.assertIn("rebuild image, restart, prérequis", lines[2])
         self.assertIn("beta", lines[3])
         self.assertIn("inactif", lines[3])
-        self.assertEqual(lines[-1], "Modules actifs : alpha")
+        self.assertEqual(lines[-1], "Modules actifs : t/alpha")
         self.assertNotIn("\x1b", "\n".join(lines))
 
     def test_sans_projet(self):
@@ -257,18 +257,18 @@ class CmdListTest(unittest.TestCase):
         self.assertIn("[état inféré du opencode.jsonc]", payload["lines"][-1])
 
     def test_payload_json_structure(self):
-        mc.write_manifest(self.config_dir, mc.load_modules(self.modules_dir), {"alpha"})
+        mc.write_manifest(self.config_dir, mc.load_modules(self.modules_dir), {"t/alpha"})
         payload = asset_cli.cmd_list(self.list_args(), self.snap())
         self.assertEqual(sorted(payload), ["active", "explicit", "lines", "rows"])
         self.assertEqual(payload["rows"][0],
-                         {"name": "alpha", "kind": "module", "source": "generique",
+                         {"name": "t/alpha", "kind": "module", "source": "generique",
                           "state": "actif", "nature": "optionnel",
                           "depends": {"modules": [], "skills": [], "rules": [],
                                       "settings": []},
                           "notes": "rebuild image, restart, prérequis",
                           "description": "Module alpha de test"})
         self.assertEqual(payload["rows"][1],
-                         {"name": "beta", "kind": "module", "source": "generique",
+                         {"name": "t/beta", "kind": "module", "source": "generique",
                           "state": "inactif", "nature": "optionnel",
                           "depends": {"modules": [], "skills": [], "rules": [],
                                       "settings": []},
@@ -301,10 +301,10 @@ class ManifestSocleTest(unittest.TestCase):
         self.config_dir.mkdir()
         self.modules_dir = root / "modules"
         self.modules_dir.mkdir()
-        (self.modules_dir / "alpha").mkdir()
-        (self.modules_dir / "alpha" / "module.yaml").write_text(MODULE_ALPHA)
-        (self.modules_dir / "gamma").mkdir()
-        (self.modules_dir / "gamma" / "module.yaml").write_text(MODULE_SOCLE)
+        (self.modules_dir / "t" / "alpha").mkdir(parents=True)
+        (self.modules_dir / "t" / "alpha" / "module.yaml").write_text(MODULE_ALPHA)
+        (self.modules_dir / "t" / "gamma").mkdir(parents=True)
+        (self.modules_dir / "t" / "gamma" / "module.yaml").write_text(MODULE_SOCLE)
 
     def tearDown(self):
         self._tmp.cleanup()
@@ -316,42 +316,42 @@ class ManifestSocleTest(unittest.TestCase):
         # L'inférence (opencode.jsonc absent) ne donne rien — le socle
         # rejoint quand même l'état : activé en permanence.
         self.assertEqual(mc.effective_active(self.config_dir, self.modules()),
-                         ["gamma"])
+                         ["t/gamma"])
 
     def test_socle_avec_manifeste(self):
         # L'état voulu contient toujours le socle (sauf `--force`) : écrire
         # l'état courant ne le retire pas. Écrire un état SANS le socle le
         # marque `disabled` (équivalent de `--force`) — voir le test suivant.
-        mc.write_manifest(self.config_dir, self.modules(), {"alpha", "gamma"})
+        mc.write_manifest(self.config_dir, self.modules(), {"t/alpha", "t/gamma"})
         self.assertEqual(mc.effective_active(self.config_dir, self.modules()),
-                         ["alpha", "gamma"])
+                         ["t/alpha", "t/gamma"])
 
     def test_format_historique_active(self):
         # Migration : l'ancien manifeste plat `active:` est lu comme `enabled`.
         (self.config_dir / mc.MANIFEST).write_text(
-            "# Modules actifs pour cette instance.\nactive:\n  - alpha\n")
+            "# Modules actifs pour cette instance.\nactive:\n  - t/alpha\n")
         self.assertEqual(mc.effective_active(self.config_dir, self.modules()),
-                         ["alpha", "gamma"])
+                         ["t/alpha", "t/gamma"])
 
     def test_force_disable_socle_stable(self):
         # Équivalent de `disable --force` : le socle retiré va dans
         # `disabled` et n'en revient pas aux écritures suivantes.
-        mc.write_manifest(self.config_dir, self.modules(), {"alpha", "gamma"})
-        mc.write_manifest(self.config_dir, self.modules(), {"alpha"})
+        mc.write_manifest(self.config_dir, self.modules(), {"t/alpha", "t/gamma"})
+        mc.write_manifest(self.config_dir, self.modules(), {"t/alpha"})
         self.assertEqual(mc.effective_active(self.config_dir, self.modules()),
-                         ["alpha"])
+                         ["t/alpha"])
         _, disabled = mc.read_manifest(self.config_dir)
-        self.assertEqual(disabled, ["gamma"])
-        mc.write_manifest(self.config_dir, self.modules(), {"alpha"})
+        self.assertEqual(disabled, ["t/gamma"])
+        mc.write_manifest(self.config_dir, self.modules(), {"t/alpha"})
         self.assertEqual(mc.effective_active(self.config_dir, self.modules()),
-                         ["alpha"])
+                         ["t/alpha"])
 
 
 class PluginsTest(unittest.TestCase):
     """Génération des entrées `plugins` et copie des plugins de modules."""
 
     MODULE_PLUG = """\
-id: plug
+id: t/plug
 description: Module avec plugin
 plugins:
   - plugin/plugin-exemple
@@ -362,7 +362,7 @@ plugins:
         self.addCleanup(self.tmp.cleanup)
         root = Path(self.tmp.name)
         self.modules_dir = root / "modules"
-        mod = self.modules_dir / "plug"
+        mod = self.modules_dir / "t" / "plug"
         (mod / "plugin" / "plugin-exemple").mkdir(parents=True)
         (mod / "module.yaml").write_text(self.MODULE_PLUG)
         (mod / "mcp.jsonc").write_text('{"test": {"type": "local", "command": ["true"]}}')
@@ -381,15 +381,15 @@ plugins:
         self.addCleanup(setattr, plugin_config, "PLUGINS_DIR", self._real_plugins_dir)
 
     def test_plugins_targets(self):
-        mod = mc.load_modules(self.modules_dir)["plug"]
-        self.assertEqual(mc.plugins_targets(mod), ["./modules/plug/plugin/plugin-exemple"])
+        mod = mc.load_modules(self.modules_dir)["t/plug"]
+        self.assertEqual(mc.plugins_targets(mod), ["./modules/t/plug/plugin/plugin-exemple"])
 
     def test_generate_insere_plugins(self):
         mod = mc.load_modules(self.modules_dir)
-        mc.generate(self.config_dir, mod, ["plug"])
+        mc.generate(self.config_dir, mod, ["t/plug"])
         text = (self.config_dir / "opencode.jsonc").read_text()
         self.assertIn('"plugins"', text)
-        self.assertIn("./modules/plug/plugin/plugin-exemple", text)
+        self.assertIn("./modules/t/plug/plugin/plugin-exemple", text)
         self.assertIn('"mcp"', text)
 
     def test_generate_sans_plugin(self):
@@ -398,23 +398,60 @@ plugins:
 
     def test_sync_rules_copie_plugin(self):
         mod = mc.load_modules(self.modules_dir)
-        mc.sync_rules(self.config_dir, mod, ["plug"])
-        copied = self.config_dir / "modules" / "plug" / "plugin" / "plugin-exemple" / "index.js"
+        mc.sync_rules(self.config_dir, mod, ["t/plug"])
+        copied = self.config_dir / "modules" / "t" / "plug" / "plugin" / "plugin-exemple" / "index.js"
         self.assertTrue(copied.is_file())
 
     def test_sync_rules_retire_plugin_module_inactif(self):
         mod = mc.load_modules(self.modules_dir)
-        mc.sync_rules(self.config_dir, mod, ["plug"])
+        mc.sync_rules(self.config_dir, mod, ["t/plug"])
         mc.sync_rules(self.config_dir, mod, [])
-        self.assertFalse((self.config_dir / "modules" / "plug").exists())
+        self.assertFalse((self.config_dir / "modules" / "t" / "plug").exists())
 
     def test_generate_est_idempotent(self):
         mod = mc.load_modules(self.modules_dir)
-        mc.generate(self.config_dir, mod, ["plug"])
-        mc.generate(self.config_dir, mod, ["plug"])
+        mc.generate(self.config_dir, mod, ["t/plug"])
+        mc.generate(self.config_dir, mod, ["t/plug"])
         text = (self.config_dir / "opencode.jsonc").read_text()
         self.assertEqual(text.count('"plugins"'), 1)
         self.assertEqual(text.count("plugin-exemple"), 1)
+
+
+class ModuleNommageTest(unittest.TestCase):
+    """Nommage auteur/bibliotheque : nom = chemin, `id:` doit le suivre.
+
+    Non-régression (refonte de la topologie, 2026-12-18) : un `id:` qui
+    diverge du chemin du répertoire laissait deux identités pour un même
+    module (manifestes et chemins d'instance d'un côté, métadonnées de
+    l'autre). La découverte est en profondeur 2 — un module à plat n'est
+    plus du tout découvert.
+    """
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.modules_dir = Path(self.tmp.name) / "modules"
+
+    def _write(self, rel: str, meta: str) -> Path:
+        d = self.modules_dir / rel
+        d.mkdir(parents=True)
+        (d / "module.yaml").write_text(meta)
+        return d
+
+    def test_nom_est_le_chemin_auteur_bibliotheque(self):
+        self._write("zereight/mcp-gitlab", "id: zereight/mcp-gitlab\n")
+        mods = mc.load_modules(self.modules_dir)
+        self.assertEqual(list(mods), ["zereight/mcp-gitlab"])
+
+    def test_id_divergent_refuse(self):
+        self._write("zereight/mcp-gitlab", "id: gitlab\n")
+        with self.assertRaises(ValueError) as ctx:
+            mc.load_modules(self.modules_dir)
+        self.assertIn("auteur/bibliotheque", str(ctx.exception))
+
+    def test_module_a_plat_non_decouvert(self):
+        self._write("gitlab", "id: gitlab\n")
+        self.assertEqual(mc.load_modules(self.modules_dir), {})
 
 
 class RegionBeginTest(unittest.TestCase):

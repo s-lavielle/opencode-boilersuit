@@ -22,9 +22,9 @@ catalogue `rules/` à la racine du dépôt, **activables par projet** :
 - `rules/fichiers-echange.md` — fichiers d'échange et de travail (répertoire d'échange daté)
 
 S'y ajoutent les règles des **modules activés** : chaque module
-(`modules/<nom>/` à la racine du dépôt) porte ses propres règles
-(ex. `modules/gitlab/rules/session-gitlab.md`,
-`modules/project-runner/rules/worktrees.md`). Elles ne sont **plus**
+(`modules/<auteur>/<bibliotheque>/` à la racine du dépôt) porte ses propres règles
+(ex. `modules/zereight/mcp-gitlab/rules/session-gitlab.md`,
+`modules/boilersuit/project-runner/rules/worktrees.md`). Elles ne sont **plus**
 assemblées ici : comme les règles de travail, elles sont chargées par
 les **profils de session** (voir README « Profils de session ») — la
 session ne porte que le contexte du profil choisi.

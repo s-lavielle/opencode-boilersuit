@@ -1,11 +1,13 @@
 """Modules, manifeste, règles et génération.
 
-Un module (modules/<nom>/) porte ses MCP, ses règles, son fragment
-Compose et son script d'installation image. La famille est la plus
-mécanique des assets : régions générées du opencode.jsonc, copies de
-règles/plugins, assemblage du AGENTS.md. Le modèle commun vit dans
-`assets.catalog` ; les mécaniques de config d'instance restent ici
-(jsonc, regions, agents_md).
+Un module (modules/<auteur>/<bibliotheque>/) porte ses MCP, ses règles,
+son fragment Compose et son script d'installation image. Le nommage
+suit l'amont du MCP (ex. `zereight/mcp-gitlab`) : le nom d'un module est
+son chemin relatif `auteur/bibliotheque`, qui doit matcher le champ
+`id:` de son module.yaml. La famille est la plus mécanique des assets :
+régions générées du opencode.jsonc, copies de règles/plugins, assemblage
+du AGENTS.md. Le modèle commun vit dans `assets.catalog` ; les
+mécaniques de config d'instance restent ici (jsonc, regions, agents_md).
 """
 
 from __future__ import annotations
@@ -42,6 +44,14 @@ class Module(Asset):
         super().__init__(root, name, source)
         self.dir = root / name
         meta = load_yaml_file(self.dir / "module.yaml") or {}
+        # Le nom (chemin `auteur/bibliotheque`) est l'identifiant du
+        # module partout (manifestes, chemins d'instance) : `id:` doit le
+        # suivre, sans quoi le module est mal nommé quelque part.
+        declared = str(meta.get("id") or "")
+        if declared and declared != name:
+            raise ValueError(
+                f"module {name} : id: {declared!r} ne suit pas le nommage "
+                f"auteur/bibliotheque (attendu: {name!r})")
         self.load_meta(meta, "module", self.dir / "module.yaml")
         self.rules = [str(r) for r in (meta.get("rules") or [])]
         self.image = str(meta.get("image") or "") or None
@@ -72,8 +82,9 @@ class Module(Asset):
 
 
 def _names(root: Path) -> list[str]:
-    return [d.name for d in root.iterdir()
-            if d.is_dir() and (d / "module.yaml").is_file()]
+    """Noms des modules : chemins relatifs `auteur/bibliotheque` (profondeur 2)."""
+    return sorted(d.relative_to(root).as_posix() for d in root.glob("*/*")
+                  if d.is_dir() and (d / "module.yaml").is_file())
 
 
 def load_modules(roots) -> dict[str, Module]:
@@ -170,6 +181,10 @@ def sync_rules(config_dir: Path, modules: dict[str, Module], active: list[str]) 
                     shutil.copy2(src, dest / p)
         elif dest.is_dir():
             shutil.rmtree(dest)
+            # Nommage auteur/bibliotheque : retirer aussi le répertoire
+            # d'auteur devenu vide, sinon l'instance garde des coquilles.
+            if dest.parent != base and not any(dest.parent.iterdir()):
+                dest.parent.rmdir()
 
 
 # --------------------------------------------------------------- état

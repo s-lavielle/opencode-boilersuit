@@ -6,7 +6,7 @@ description: Référence du modèle de worktrees — cycle de vie d'un worktree 
 # Modèle de worktrees — référence
 
 Conduite quotidienne (règle d'or, verrou, interdits) :
-`modules/project-runner/rules/worktrees.md`. Cette référence détaille le
+`modules/boilersuit/project-runner/rules/worktrees.md`. Cette référence détaille le
 modèle pour les **manœuvres** : cycle de vie des worktrees, branche de
 travail, outillage.
 

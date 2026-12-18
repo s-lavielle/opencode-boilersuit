@@ -1,0 +1,11 @@
+# Métadonnées du module — voir modules/zereight/mcp-gitlab/module.yaml pour la description.
+id: zzet/gortex
+description: Graphe de connaissance du dépôt (exploration, relations, blast radius) — MCP gortex
+depends:
+requires:
+  binaries:
+    - gortex
+image: image/install.sh
+mcp: mcp.jsonc
+rules:
+  - rules/usage.md

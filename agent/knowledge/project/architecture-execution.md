@@ -1,7 +1,7 @@
 # Architecture d'exécution : où s'exécutent les commandes
 
 > Première rédaction : 2026-11-12. Concerne le montage des instances
-> (`compose.yaml`), le module `project-runner` et l'usage de la CLI.
+> (`compose.yaml`), le module `boilersuit/project-runner` et l'usage de la CLI.
 > Mise à jour : 2026-11-18 — emplacement et déplacement du checkout.
 > Mise à jour : 2026-11-20 — commandes Compose hôte-seulement.
 > Mise à jour : 2026-11-26 — détection du conteneur applicatif, mode dégradé.
@@ -50,7 +50,7 @@ Comportement d'un déplacement du checkout (constaté 2026-11-18) :
   après le déplacement, les chemins se régénèrent seuls — pas de `sync`
   particulier requis. Le fichier porte aussi des **clés dérivées du port
   d'instance** : `OPENCODE_PORT` (base), `SKILL_DISTILLER_MCP_PORT`
-  (port + 20000, sidecar du module skill-distiller, 2026-11-27) — sur le
+  (port + 20000, sidecar du module s-lavielle/skill-distiller, 2026-11-27) — sur le
   modèle de `service_port` (port + 10000). Une valeur ajoutée à la main
   dans ce fichier serait effacée à la réécriture : y passer par
   `write_env` uniquement ;
@@ -89,7 +89,7 @@ modules** :
   `knowledge/project/host-runner.md`.
 
 Le socket du runner est monté comme **fichier** dans le conteneur OpenCode
-(`modules/project-runner/compose.yaml`) : un conteneur en marche garde
+(`modules/boilersuit/project-runner/compose.yaml`) : un conteneur en marche garde
 l'ancien inode quand le socket est recréé, et les proxies MCP perdent leur
 backend. `restart` doit donc recycler les runners **puis** redémarrer
 réellement le service (arrêt puis `up`, jamais `up` seul qui est
@@ -167,11 +167,11 @@ isolation est à conserver :
 - un runner global partagé ne deviendrait pertinent que si le modèle
   actuel devenait insuffisant — ce n'est pas le cas (état 2026-11).
 
-### Navigateur dans le conteneur (module `playwright`)
+### Navigateur dans le conteneur (module `microsoft/playwright-mcp`)
 
 Chromium tourne dans le conteneur OpenCode et affiche ses fenêtres sur le
 bureau de l'hôte. Trois détails à connaître, documentés dans le module
-(`modules/playwright/`, source faisant foi) :
+(`modules/microsoft/playwright-mcp/`, source faisant foi) :
 
 - **`--browser=chromium`** (config MCP) : Playwright MCP cherche Chrome
   par défaut (`/opt/google/chrome/chrome`) ; l'image embarque le

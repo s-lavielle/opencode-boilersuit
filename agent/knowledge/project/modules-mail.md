@@ -1,9 +1,9 @@
 # Modules mail (mail-mini, mail-imap, thunderbird)
 
-> Première rédaction : 2026-11-20 (création du module `mail-mini`,
+> Première rédaction : 2026-11-20 (création du module `florianbuetow/imap-mini-mcp`,
 > retest de `mail-imap` en attente de la montée d'OpenCode).
-> Concerne `modules/mail-mini/`, `modules/mail-imap/`,
-> `modules/thunderbird/` et les fichiers d'identifiants IMAP.
+> Concerne `modules/florianbuetow/imap-mini-mcp/`, `modules/zedong-peng/imap-draft-mcp/`,
+> `modules/mareurs/thunderbird-mcp/` et les fichiers d'identifiants IMAP.
 > Mise à jour : 2026-12-01 — instance `stgs` : `mail-imap` retenu,
 > `thunderbird` désactivé ; le profil `developpement` charge la
 > compétence `mailer`.
@@ -65,9 +65,9 @@ garder son fournisseur (`mail-imap` pour `stgs`) — modèle des compétences,
   mise à jour = deux valeurs changées dans `install.sh` + commit. Aucune
   installation manuelle sur l'hôte.
 - **Identifiants en fichiers hôtes** (jamais versionnés, jamais affichés) :
-  - `~/.config/opencode/mailmini-mcp.env` : `IMAP_HOST`, `IMAP_USER`,
+  - `~/.config/opencode/florianbuetow.mailmini-mcp.env` : `IMAP_HOST`, `IMAP_USER`,
     `IMAP_PASS` (mot de passe d'application de préférence) ;
-  - `~/.config/opencode/imap-mcp.env` : `EMAIL_CREDENTIALS`
+  - `~/.config/opencode/zedong-peng.imap-mcp.env` : `EMAIL_CREDENTIALS`
     (`adresse:mot-de-passe[:hôte[:port]]`) — les deux-points sont des
     séparateurs : **pas de deux-points dans le mot de passe** (écart
     constaté, symptôme : connexion qui « ne répond pas » alors que le
@@ -80,8 +80,8 @@ garder son fournisseur (`mail-imap` pour `stgs`) — modèle des compétences,
 
 ## Déploiement
 
-Procédure : `modules/mail-mini/README.md` (`mailmini`),
-`modules/mail-imap/README.md` (retest),
+Procédure : `modules/florianbuetow/imap-mini-mcp/README.md` (`mailmini`),
+`modules/zedong-peng/imap-draft-mcp/README.md` (retest),
 § 2.5 (thunderbird). Résumé : fichier d'identifiants hôte →
 `boilersuit asset enable <projet> mail-mini --type module` → `build` →
 `restart` → `diagnose` (le `check.sh` du module valide variables et
