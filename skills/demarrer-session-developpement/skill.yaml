@@ -3,6 +3,6 @@ id: demarrer-session-developpement
 default: true
 depends:
   modules:
-    - project-runner
+    - boilersuit/project-runner
   settings:
     - git-branches

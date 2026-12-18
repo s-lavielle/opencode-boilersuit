@@ -3,4 +3,4 @@ id: compte-rendu-standup-quotidien
 default: false
 depends:
   modules:
-    - gitlab
+    - zereight/mcp-gitlab

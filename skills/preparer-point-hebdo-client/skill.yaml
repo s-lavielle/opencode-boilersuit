@@ -3,4 +3,4 @@ id: preparer-point-hebdo-client
 default: false
 depends:
   modules:
-    - gitlab
+    - zereight/mcp-gitlab

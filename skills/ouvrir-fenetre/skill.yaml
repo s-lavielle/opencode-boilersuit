@@ -3,4 +3,4 @@ id: ouvrir-fenetre
 default: true
 depends:
   modules:
-    - project-runner
+    - boilersuit/project-runner
