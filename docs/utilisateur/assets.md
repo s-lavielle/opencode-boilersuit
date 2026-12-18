@@ -23,7 +23,7 @@ mécanisme, dans [activation-assets.md](../developpeur/activation-assets.md).
 
 | Famille | Ce que c'est | Exemples |
 |---|---|---|
-| **Module** | Un service et tout ce qui l'accompagne : outils MCP, consignes, installation | `zereight/mcp-gitlab`, `boilersuit/project-runner`, `microsoft/playwright-mcp` |
+| **Module** | Un service et tout ce qui l'accompagne : outils MCP, consignes, installation — détail : [modules.md](modules.md) | `zereight/mcp-gitlab`, `boilersuit/project-runner`, `microsoft/playwright-mcp` |
 | **Skill** | Une procédure que l'agent suit à la demande | `demarrer-session`, `ouvrir-fenetre` |
 | **Règle** | Une consigne permanente de travail, toujours chargée | `commits`, `pilotage-session` |
 | **Fragment de settings** | Un bout du schéma des settings du projet | `git-base`, `people` |
@@ -107,6 +107,8 @@ projet.
 
 ## Pour aller plus loin
 
+- Les modules : [modules.md](modules.md) — ce qu'un module embarque
+  (MCP, logiciel, montage) et ce que fait son activation.
 - Les settings : [settings-projet.md](settings-projet.md).
 - Le mécanisme d'activation : [../developpeur/activation-assets.md](../developpeur/activation-assets.md).
 - Commandes complètes : [README.md](../../README.md) § Règles, § Modules,
