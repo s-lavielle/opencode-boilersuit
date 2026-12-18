@@ -21,6 +21,17 @@ REPO_ROOT = TOOLS_DIR.parent
 # Fournisseurs de données du dépôt (jamais importés comme modules Python).
 CONFIG_TEMPLATE_DIR = REPO_ROOT / "config"
 
+# Catalogue de modules (topologie auteur/bibliotheque) et plugins cœur.
+MODULES_DIR = REPO_ROOT / "modules"
+PLUGINS_DIR = REPO_ROOT / "plugins"
+
+# Sources de catalogue (voir common/sources.py) : `generique` = le dépôt
+# lui-même. La source `entreprise` (couche transverse) vit dans
+# l'outillage complémentaire.
+SOURCES = (
+    ("generique", REPO_ROOT),
+)
+
 # Coutures d'extension du socle (absentes par défaut) :
 # - `compose.d/*.yaml` : fragments Compose fusionnés au compose de base ;
 # - `config.d/hooks/post-sync` : script exécuté par `sync` après la copie
@@ -57,4 +68,9 @@ OUTILLAGE_IMAGE = "opencode-outillage:latest"
 SERVICE = "opencode"
 BASE_PORT = 4096
 SERVICE_PORT_OFFSET = 10000
+# Port du sidecar MCP du module s-lavielle/skill-distiller : unique par
+# instance comme service_port, publié en boucle locale uniquement. Écrit
+# dans `.env.d/<id>.env` (SKILL_DISTILLER_MCP_PORT) — voir
+# instance/envfile.py.
+SKILL_DISTILLER_PORT_OFFSET = 20000
 TEMPLATE_BRANCH = "main"

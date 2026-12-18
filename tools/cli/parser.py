@@ -15,18 +15,19 @@ import sys
 from pathlib import Path
 from typing import NoReturn
 
-from common.console import error
+from common.console import error, info
 from common.errors import CommandError, SilentExit
 from common.paths import PROG, RUNNER_SRC_DIR
 
 KNOWN_COMMANDS = {
     "start", "stop", "restart", "status", "diagnose", "sync", "forget",
     "list", "hostcheck", "pair", "build", "outillage", "runtime",
-    "open-url", "alias", "git-push", "opencode",
+    "open-url", "alias", "git-push", "opencode", "asset", "capability",
 }
 
 # Ces commandes gèrent elles-mêmes leurs arguments (pas de <projet> obligatoire).
-SELF_ARGV_COMMANDS = {"list", "outillage", "runtime", "open-url", "alias"}
+SELF_ARGV_COMMANDS = {"list", "outillage", "runtime", "open-url", "alias",
+                      "asset", "capability"}
 
 
 def usage() -> NoReturn:
@@ -58,6 +59,25 @@ Commandes:
                     (git-push <projet> <branche> [<remote>]) — pousse sur
                     l'hôte, avec l'identité SSH de l'utilisateur (relais
                     hôte en mode container)
+
+Modules (MCP, sidecars, installations image — topologie auteur/bibliotheque) :
+  asset list [<projet>] [--type T]       État des modules (T : module, all)
+  asset info <nom> [--type T]            Détail d'un module
+  asset enable <projet> <nom>...         Active (--cascade : + dépendances)
+  asset disable <projet> <nom>...        Désactive (--cascade : + dépendants,
+                                         --force : module de socle)
+  asset generate <projet> [--type T]     Régénère la config de l'instance
+  asset check [<projet>] [--type T]      Diagnostic (état, en attente, prérequis)
+  asset active [<projet>] [--type T]     Noms actifs, un par ligne (scripts)
+  asset servers [<projet>]               Serveurs MCP des modules actifs
+  asset refresh-rules <projet>           Resynchronise les règles des modules
+
+Compétences (catégories fonctionnelles des modules) :
+  capability list [<projet>]    Dictionnaire, modules fournisseurs et
+                                fournisseur actif. Deux modules couvrant la
+                                même compétence sont des alternatives :
+                                l'activation d'un second propose une
+                                substitution motivée
 
 Image d'outillage (mode container) :
   outillage build                   Construit l'image d'exécution du mode
@@ -133,6 +153,16 @@ def main(argv: list[str] | None = None) -> int:
         else:
             project_dir = None
 
+        # Pré-check de démarrage (start/restart uniquement) : signale les
+        # dépendances de modules non satisfaites avant d'agir — continuer /
+        # interrompre / détails. Voir cli/precheck.py.
+        if command in ("start", "restart"):
+            from cli.precheck import confirm_dependencies
+
+            if not confirm_dependencies(project_dir):
+                info("Commande interrompue.")
+                return 1
+
         if command == "start":
             from cli.commands.lifecycle import cmd_start
 
@@ -189,6 +219,14 @@ def main(argv: list[str] | None = None) -> int:
             from cli.commands.gitpush import cmd_gitpush
 
             return cmd_gitpush(project_dir, rest[1:])
+        if command == "asset":
+            from cli.commands.assets import cmd_asset
+
+            return cmd_asset(rest)
+        if command == "capability":
+            from cli.commands.capability import cmd_capability
+
+            return cmd_capability(rest)
         if command == "outillage":
             from cli.commands.outillage import cmd_outillage
 

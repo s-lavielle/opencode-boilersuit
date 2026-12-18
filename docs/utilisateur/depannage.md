@@ -29,6 +29,8 @@ Dépannages : ici, les cas du quotidien.
 
 | Symptôme | Cause probable | Remède |
 |---|---|---|
+| Un module reste « en attente » | dépendance non satisfaite | `boilersuit asset check <projet>` détaille les causes ; `enable --cascade` les tire |
+| Un module activé n'apparaît pas dans la session | config non régénérée ou instance non redémarrée | `boilersuit asset generate <projet>` puis `restart` ; `build` si le module installe dans l'image |
 | « docker est introuvable » ou « image d'outillage absente » | mode container sans Docker ou sans image | `runtime status` ; construire l'image ou repasser sur le mode hôte ([README](../../README.md) § Modes d'exécution) |
 | MCP `project-runner` ou `host-runner` absent de la configuration | `opencode.jsonc` de l'instance incomplet ou périmé | vérifier le fichier cité par le diagnostic ; à défaut, `forget` puis `start` recréent l'instance |
 | MCP affiché `connected` mais outil absent dans la session | connexion ≠ visibilité : les outils se chargent à l'ouverture de session | reprendre la session ; si persistant, tester le MCP directement |

@@ -2,25 +2,41 @@
 
 `sync_common_config` est appelé par `sync`, `start` et `restart` :
 - copie le template AGENTS.md dans l'instance ;
+- resynchronise les modules actifs depuis le catalogue (`asset generate
+  --type module` : régions générées du `opencode.jsonc` — serveurs MCP,
+  plugins, règles de modules dans `instructions` —, copies
+  règles/plugins, installation des plugins cœur) ;
 - exécute le hook `config.d/hooks/post-sync` s'il existe (couture
   d'extension : un outil externe y branche sa génération de config).
 
-Jamais touché : `opencode.jsonc` local (initialisé une fois par
-`init_project_home`), `service.json`.
+Jamais touché : `opencode.jsonc` local hors régions générées,
+`service.json`.
 """
 
 from __future__ import annotations
 
+import io
 import os
 import shutil
 import subprocess
+from contextlib import redirect_stdout
 from pathlib import Path
 
+from assets.cli import main as asset_main
 from common.console import info, success
 from common.gitinfo import template_check_branch
 from common.paths import CONFIG_TEMPLATE_DIR, POST_SYNC_HOOK, REPO_ROOT
+from common.sources import asset_flags
 from instance.envfile import write_env
 from instance.identity import Instance
+
+
+def _run_bested_effort(func, argv: list[str]) -> None:
+    """Équivalent du `... || true` bash (sortie visible, jamais bloquant)."""
+    try:
+        func(argv)
+    except (SystemExit, Exception):  # noqa: BLE001 — jamais bloquant
+        pass
 
 
 def run_post_sync_hook(instance: Instance) -> None:
@@ -55,6 +71,15 @@ def sync_common_config(instance: Instance) -> None:
     template_check_branch()
 
     shutil.copyfile(CONFIG_TEMPLATE_DIR / "AGENTS.md", config_dir / "AGENTS.md")
+
+    # Modules : région mcp+plugins, région `module-rules` du champ
+    # `instructions`, copies règles/plugins des modules actifs, plugins
+    # cœur installés, orphelins purgés.
+    _run_bested_effort(asset_main, [
+        "generate", "--type", "module",
+        *asset_flags(),
+        "--config-dir", str(config_dir),
+    ])
 
     # Couture d'extension : un outil externe peut générer sa config ici.
     run_post_sync_hook(instance)

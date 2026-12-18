@@ -1,0 +1,32 @@
+# Fragment Compose du module microsoft/playwright-mcp (X11 + seccomp).
+services:
+  opencode:
+    environment:
+      # Navigateurs Playwright installés par image/install.sh.
+      PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+
+      # X11 : permet aux applications graphiques du conteneur
+      # (notamment Chromium) d'afficher leur fenêtre sur le bureau Ubuntu.
+      DISPLAY: ${DISPLAY}
+
+      # Chemin du fichier d'authentification X11 vu depuis le conteneur.
+      XAUTHORITY: /tmp/.Xauthority
+
+    volumes:
+      # Fichier d'authentification X11.
+      # Monté en lecture seule : le conteneur peut s'authentifier
+      # auprès du serveur graphique sans pouvoir modifier le fichier.
+      - ${XAUTHORITY}:/tmp/.Xauthority:ro
+
+      # Socket X11 de l'hôte.
+      # C'est le canal permettant à Chromium dans Docker
+      # de communiquer avec le serveur graphique Ubuntu.
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+
+    # Profil seccomp personnalisé pour Chromium / Playwright.
+    #
+    # Le profil Docker par défaut bloque la création de user namespaces
+    # lorsque le processus ne possède pas CAP_SYS_ADMIN.
+    # Chromium utilise ces namespaces pour son sandbox Linux.
+    security_opt:
+      - seccomp=./seccomp-playwright.json

@@ -16,6 +16,7 @@ from pathlib import Path
 
 from common.paths import (
     COMPOSE_DROPIN_DIR,
+    MODULES_DIR,
     OUTILLAGE_DOCKERFILE,
     OUTILLAGE_IMAGE,
     REPO_ROOT,
@@ -24,6 +25,39 @@ from common.paths import (
 from instance.identity import Instance
 
 BASE_COMPOSE_FILE = REPO_ROOT / "compose.yaml"
+
+
+def module_catalog() -> dict:
+    """Catalogue modules du dépôt (toutes sources). Jamais bloquant."""
+    from common.sources import family_sources
+    from module_config import load_modules
+
+    return load_modules(family_sources("modules"))
+
+
+def active_module_names(instance: Instance) -> list[str]:
+    """Modules actifs de l'instance (manifeste, sinon inférés du opencode.jsonc)."""
+    try:
+        from module_config import effective_active
+
+        return list(effective_active(instance.config_dir, module_catalog()))
+    except Exception:  # noqa: BLE001 — jamais bloquant pour docker
+        return []
+
+
+def module_compose_files(instance: Instance) -> list[Path]:
+    """Fragments Compose (`modules/<id>/compose.yaml`) des modules actifs."""
+    try:
+        modules = module_catalog()
+    except Exception:  # noqa: BLE001 — jamais bloquant pour docker
+        modules = {}
+    files: list[Path] = []
+    for name in active_module_names(instance):
+        mod = modules.get(name)
+        fragment = mod.compose_file if mod else MODULES_DIR / name / "compose.yaml"
+        if fragment and fragment.is_file():
+            files.append(fragment)
+    return files
 
 
 def compose_dropin_files() -> list[Path]:
@@ -98,8 +132,8 @@ class Compose:
     def down(self) -> subprocess.CompletedProcess:
         return self.run("down")
 
-    def build(self) -> subprocess.CompletedProcess:
-        return self.run("build", SERVICE)
+    def build(self, modules_arg: str = "") -> subprocess.CompletedProcess:
+        return self.run("build", "--build-arg", f"MODULES={modules_arg}", SERVICE)
 
     def logs_tail(self, tail: int = 50) -> subprocess.CompletedProcess:
         return self.run("logs", f"--tail={tail}", SERVICE, capture_output=True, text=True)
@@ -147,11 +181,12 @@ class Compose:
 
 
 def compose_for(instance: Instance) -> Compose:
-    """Client Compose de l'instance (compose de base + drop-ins compose.d)."""
+    """Client Compose de l'instance (base + fragments des modules actifs + drop-ins)."""
     return Compose(
         env_file=instance.env_file,
         project_name=instance.compose_project,
-        files=[BASE_COMPOSE_FILE, *compose_dropin_files()],
+        files=[BASE_COMPOSE_FILE, *module_compose_files(instance),
+               *compose_dropin_files()],
     )
 
 

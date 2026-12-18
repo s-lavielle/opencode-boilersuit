@@ -223,6 +223,8 @@ class BuiltinTest(unittest.TestCase):
         # Lecture, livraison et ouverture de page : exposés.
         for name in (
             "boilersuit.list",
+            "boilersuit.asset.list",
+            "boilersuit.asset.info",
             "boilersuit.git.push",
             "boilersuit.web.open",
         ):

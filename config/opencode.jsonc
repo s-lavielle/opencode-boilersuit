@@ -12,6 +12,26 @@
     }
   },
 
+  // Règles chargées en complément de AGENTS.md. Deux sources, activables
+  // par projet (catalogues du dépôt) :
+  // - le noyau commun, un thème par fichier dans rules/ — région générée
+  //   par `boilersuit asset enable|disable|generate` ;
+  // - les règles des modules activés — région générée par
+  //   la même commande (famille module).
+  //
+  // Chaque instance possède une copie locale de ce fichier : c'est là
+  // qu'elle n'active que les règles applicables au projet concerné.
+  //
+  // Les chemins passent par ~/ (résolu depuis $HOME, propre à chaque
+  // instance) : un chemin relatif serait résolu depuis le workspace du
+  // projet, pas depuis le répertoire de configuration.
+  "instructions": [
+    // BEGIN rules — généré par `boilersuit asset` (ne pas éditer)
+    // END rules
+    // BEGIN module-rules — généré par `boilersuit asset` (ne pas éditer)
+    // END module-rules
+  ],
+
   "providers": {
     "ovhcloud": {
       "settings": {
@@ -63,35 +83,9 @@
     }
   },
 
-  // Serveurs MCP du socle, câblés nativement : les deux runners.
-  //
-  // Le proxy Node tourne dans le conteneur OpenCode et relaie les
-  // échanges MCP vers les runners Python (sur l'hôte ou dans l'image
-  // d'outillage, selon le mode d'exécution), via les sockets Unix
-  // montés par compose.yaml (RUNNER_SOCKET / HOST_RUNNER_SOCKET).
-  //
-  // codemode:false : expose les tools directement (run, host_list,
-  // host_run) — pas de mode code.
+  // BEGIN modules — généré par `boilersuit asset` (ne pas éditer)
   "mcp": {
-    "servers": {
-      "project-runner": {
-        "type": "local",
-        "command": [
-          "node",
-          "/opt/opencode-project-runner/proxy.js",
-          "/tmp/opencode-project-runner.sock"
-        ],
-        "codemode": false
-      },
-      "host-runner": {
-        "type": "local",
-        "command": [
-          "node",
-          "/opt/opencode-host-runner/proxy.js",
-          "/tmp/opencode-host-runner.sock"
-        ],
-        "codemode": false
-      }
-    }
-  }
+    "servers": {}
+  },
+  // END modules
 }

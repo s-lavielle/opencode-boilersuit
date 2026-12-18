@@ -203,12 +203,15 @@ class RestartRunnerRecycleTest(unittest.TestCase):
         with mock.patch.object(lifecycle, "write_env", return_value=mock.Mock()), \
                 mock.patch.object(lifecycle, "sync_common_config"), \
                 mock.patch.object(lifecycle, "compose_for", return_value=fake_compose), \
+                mock.patch.object(lifecycle, "active_module_names",
+                                  return_value={"boilersuit/project-runner",
+                                                "boilersuit/host-runner"}), \
                 mock.patch.object(lifecycle, "stop_runner", record("stop_runner")), \
                 mock.patch.object(lifecycle, "stop_host_runner", record("stop_host_runner")), \
                 mock.patch.object(lifecycle, "start_runner", record("start_runner")), \
                 mock.patch.object(lifecycle, "start_host_runner", record("start_host_runner")), \
                 mock.patch.object(lifecycle, "wait_for_server", return_value=True), \
-                mock.patch.object(lifecycle, "check_mcp", return_value=0), \
+                mock.patch.object(lifecycle, "check_modules", return_value=0), \
                 redirect_stdout(io.StringIO()):
             result = lifecycle.cmd_restart(Path("/projet"))
         return result, calls

@@ -12,7 +12,7 @@ from common.paths import ENV_DIR, RUNNER_SRC_DIR
 from common.render import render_listing, use_color
 from compose.client import BASE_COMPOSE_FILE, Compose, compose_for
 from instance.envfile import read_env_file, write_env
-from runner.health import _http_ok, check_mcp, mcp_list_output
+from runner.health import _http_ok, check_modules, mcp_list_output
 from runner.lifecycle import (
     host_runner_container_name,
     runner_container_name,
@@ -244,7 +244,7 @@ def cmd_diagnose(project_dir: Path) -> int:
         warn("Conteneur arrêté : impossible de vérifier HOME.")
     print()
 
-    print("=== Serveurs MCP ===")
+    print("=== Modules actifs et serveurs MCP ===")
     print()
     if compose.service_running():
         print("--- État MCP (auth + connexion) ---")
@@ -252,8 +252,9 @@ def cmd_diagnose(project_dir: Path) -> int:
         print(output, end="")
         print()
 
-    # Serveurs attendus du socle (les deux runners) : connexion, auth.
-    problems += check_mcp(inst, compose)
+    # Prérequis déclarés, serveurs attendus, checks spécifiques par module
+    # (modules/<id>/check.sh, exécuté dans le conteneur).
+    problems += check_modules(inst, compose)
 
     print()
     print("========================================")

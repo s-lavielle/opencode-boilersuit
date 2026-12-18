@@ -34,16 +34,21 @@ d'autre mécanisme.
 
 - **le conteneur principal OpenCode** — un par projet, port HTTP dédié,
   HOME dédié (`opencode-home/<instance>/`), projet monté exclusivement ;
-- **runner-app** (`project-runner/`) — serveur MCP qui exécute des
-  commandes dans le **conteneur applicatif** du projet (service `app`)
+- **le système de modules** — des fonctionnalités activables projet par
+  projet (MCP, sidecars, installations image, règles de session) en
+  topologie `auteur/bibliotheque` (ex. `zereight/mcp-gitlab`) ;
+- **runner-app** (`boilersuit/project-runner`) — serveur MCP qui exécute
+  des commandes dans le **conteneur applicatif** du projet (service `app`)
   via son outil `run` ;
-- **runner-host** (`host-runner/`) — serveur MCP d'**alias de commandes
-  hôtes pré-déclarés** (catalogue `host-commands.yaml` du projet + famille
-  de confiance `boilersuit.*`) — jamais de shell libre sur l'hôte ;
+- **runner-host** (`boilersuit/host-runner`) — serveur MCP d'**alias de
+  commandes hôtes pré-déclarés** (catalogue `host-commands.yaml` du
+  projet + famille de confiance `boilersuit.*`) — jamais de shell libre
+  sur l'hôte ;
 - **le conteneur python autonome** (`Dockerfile.outillage`) — image
   d'exécution de la CLI `boilersuit` et des runners (mode `container`) ;
 - **la base des commandes** — `boilersuit` pour piloter tout cela :
-  cycle de vie des instances, diagnostic, relais git/URL, appairage.
+  cycle de vie des instances, modules, diagnostic, relais git/URL,
+  appairage.
 
 ## Installation
 
@@ -79,13 +84,50 @@ dépannage.
 | `hostcheck` | valide le catalogue `host-commands.yaml` du projet |
 | `sync` | resynchronise la configuration commune de l'instance |
 | `forget` | supprime une instance (jamais le projet source) |
+| `asset` | gestion des modules : `list`, `info`, `enable`, `disable`, `generate`, `check`, `active`, `servers`, `refresh-rules` |
+| `capability` | dictionnaire des compétences fournies par les modules |
 | `outillage build` | construit l'image d'outillage (mode container) |
 | `runtime [host\|container\|status]` | mode d'exécution du checkout |
 | `alias list\|add\|remove` | alias de projets (noms courts pour les chemins) |
 
+## Modules
+
+Les fonctionnalités sont des **modules** activables projet par projet, en
+topologie **`auteur/bibliotheque`** : le nom d'un module est son chemin
+(`modules/<auteur>/<bibliotheque>/`, ex. `zereight/mcp-gitlab`), qui dit
+d'où vient le MCP embarqué. Un module porte, selon les cas : un ou
+plusieurs serveurs MCP (`mcp.jsonc`), un fragment Compose (`compose.yaml`,
+sidecars), un script d'installation image (`image/install.sh`), des règles
+de session (`rules/`), un diagnostic (`check.sh`).
+
+```bash
+./boilersuit asset list <projet>                      # état des modules
+./boilersuit asset enable <projet> zereight/mcp-gitlab   # --cascade : + dépendances
+./boilersuit build <projet> && ./boilersuit restart <projet>   # si image/compose
+./boilersuit asset disable <projet> zereight/mcp-gitlab
+```
+
+- les modules de **socle** (`default: true`, les deux runners) sont
+  actifs d'office ; leur désactivation est refusée sauf `--force` ;
+- leurs **règles de session** sont livrées dans le champ `instructions`
+  du `opencode.jsonc` de l'instance, leurs copies vivent dans le `HOME`
+  de l'instance ;
+- les **prérequis** (variables, fichiers hôtes déclarés par le module)
+  sont vérifiés au `diagnose` et signalés à l'activation — les binaires
+  déclarés s'installent dans l'image au build ;
+- `boilersuit asset enable` dit ce que l'activation implique (rebuild
+  image, restart, prérequis) ; après un changement de modules,
+  `build` puis `restart` appliquent ;
+- les **compétences** (`capability list`, ex. `forge`, `mailer`) :
+  deux modules couvrant la même compétence sont des alternatives —
+  l'activation d'un second propose une substitution motivée.
+
 ## Les runners
 
-### project-runner — le conteneur applicatif
+Les deux runners sont eux-mêmes des modules de socle
+(`boilersuit/project-runner`, `boilersuit/host-runner`).
+
+### boilersuit/project-runner — le conteneur applicatif
 
 L'outil `run` exécute une commande dans le conteneur applicatif du projet
 (service Compose `app`, utilisateur `app` par défaut — surcharge possible
@@ -97,7 +139,7 @@ stack Docker du projet, que l'agent ne modifie jamais. Sans lui, la
 session bascule en **mode dégradé** (git, fichiers) et le signale —
 exécutions dans `app` indisponibles.
 
-### host-runner — les alias hôtes
+### boilersuit/host-runner — les alias hôtes
 
 L'agent n'exécute jamais de commande libre sur l'hôte : il invoque des
 alias nommés (`host_list` / `host_run`), en fournissant uniquement des
@@ -132,8 +174,9 @@ instances.
 Le socle est autonome, mais deux points d'accroche permettent à un
 outillage externe de le compléter sans le modifier :
 
-- **`compose.d/*.yaml`** — fragments Compose fusionnés au compose de base
-  (sidecars, services additionnels) ;
+- **`compose.d/*.yaml`** — fragments Compose fusionnés au compose de
+  base, **en plus** des fragments des modules actifs (sidecars,
+  services additionnels) ;
 - **`config.d/hooks/post-sync`** — script exécuté par `boilersuit sync`
   avec l'identité de l'instance en environnement
   (`OPENCODE_PROJECT`, `OPENCODE_HOME`, `OPENCODE_PORT`,

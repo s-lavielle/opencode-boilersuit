@@ -64,23 +64,25 @@ accompagne chaque bug fix (il doit échouer sans le correctif).
 
 ## Version d'OpenCode Server
 
-Le binaire OpenCode du conteneur vient de l'**image officielle**
-`ghcr.io/anomalyco/opencode:<version>`, prise telle quelle comme
-**base** du conteneur (Alpine). Le socle ne construit rien et n'applique
-aucun patch : OpenCode est consommé tel quel, le socle n'y ajoute que
-git, node et les relais.
+Le binaire OpenCode du conteneur vient des **releases officielles**
+(GitHub `anomalyco/opencode`) : le Dockerfile télécharge l'archive
+**glibc** `opencode-linux-<arch>.tar.gz` et vérifie son **empreinte
+sha256** avant installation. Aucune compilation, aucun patch — le socle
+consomme OpenCode tel quel, sur une base Debian (habitat des scripts
+`image/install.sh` des modules).
 
 Pour monter de version :
 
-1. incrémenter `ARG OPENCODE_VERSION` dans `Dockerfile` (toujours un tag
-   **2.x** nommé explicitement — le tag `latest` du registre reste sur
-   OpenCode 1) ;
-2. `./boilersuit build <projet> && ./boilersuit restart <projet>` —
-   Docker tire la nouvelle image du registre.
+1. incrémenter `ARG OPENCODE_VERSION` (tag de release, sans le `v`) **et**
+   `ARG OPENCODE_SHA256` (empreinte de l'archive, visible dans les
+   assets de la release) — ensemble, jamais l'un sans l'autre ;
+2. changer `ARG OPENCODE_ARCH` si besoin (`x64` par défaut, `arm64`,
+   `x64-baseline` pour les CPU sans AVX2) et son empreinte avec ;
+3. `./boilersuit build <projet> && ./boilersuit restart <projet>`.
 
-Le versionnage est donc d'une ligne ; la seule contrainte est l'accord
-avec le client OpenCode Desktop (un décalage affiche un avertissement de
-version à la connexion).
+La seule contrainte fonctionnelle est l'accord avec le client OpenCode
+Desktop (un décalage affiche un avertissement de version à la
+connexion).
 
 ## Image d'outillage
 
@@ -97,7 +99,9 @@ dédié).
   choix du mode d'exécution, `exec` de la CLI Python ;
 - `tools/` — la CLI `boilersuit` (`cli/`), noyau commun (`common/`),
   frontière Docker unique (`compose/`), instances (`instance/`), runners
-  (`runner/`) ;
+  (`runner/`), moteur de modules (`assets/`, `module_config/`, `deps/`) ;
+- `modules/` — catalogue des modules (`auteur/bibliotheque`) : MCP,
+  fragments Compose, installations image, règles ;
 - `project-runner/` — runner-app (serveur MCP `run`, socket Unix, proxy
   Node monté dans le conteneur OpenCode) ;
 - `host-runner/` — runner-host (serveur MCP `host_list`/`host_run`,

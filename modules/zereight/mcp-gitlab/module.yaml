@@ -1,0 +1,39 @@
+# Métadonnées du module — consommées par `boilersuit asset`.
+#
+# default    : `true` = socle — activé d'office sur toute instance, et
+#             `asset disable` le refuse sauf `--force` (modules
+#             indispensables au fonctionnement de boilersuit).
+# depends   : dépendances entre assets (vocabulaire unifié de
+#             tools/deps : modules, skills, rules). Sans `--cascade`,
+#             `asset enable` refuse si une dépendance manque.
+# requires  : prérequis vérifiés à l'activation et par `diagnose`
+#             (niveau avertissement : l'absence est signalée, pas bloquante).
+# image     : script d'installation dans l'image Docker (exécuté en root
+#             pendant le build, uniquement si le module est actif).
+# compose   : fragment de configuration Compose fusionné à l'exécution
+#             (`docker compose -f compose.yaml -f <fragment>`).
+# mcp       : définition(s) du/des serveur(s) MCP du module.
+# rules     : règles d'instructions chargées avec le module.
+# plugins   : plugins OpenCode (répertoires) chargés avec le module.
+id: zereight/mcp-gitlab
+description: Tickets, issues, MR et discussions GitLab (MCP tiers @zereight/mcp-gitlab)
+capabilities:
+  - forge
+depends:
+  settings:
+    - git-base
+    - git-tags
+    - people-git-user
+requires:
+  env:
+    - MCP_GITLAB_TOKEN
+  host_files:
+    - ~/.config/opencode/zereight.gitlab-mcp.env
+  binaries:
+    - zereight-mcp-gitlab
+image: image/install.sh
+compose: compose.yaml
+mcp: mcp.jsonc
+rules:
+  - rules/usage.md
+  - rules/session-gitlab.md

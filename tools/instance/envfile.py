@@ -13,7 +13,7 @@ import os
 import secrets
 from pathlib import Path
 
-from common.paths import ENV_DIR, HOME_BASE
+from common.paths import ENV_DIR, HOME_BASE, SKILL_DISTILLER_PORT_OFFSET
 from instance import ports as ports_mod
 from instance.home import write_service_config
 from instance.identity import Instance, make_instance
@@ -92,6 +92,7 @@ def write_env(project_dir: Path) -> Instance:
         f"HOST_RUNNER_SOCKET={inst.host_runner_socket}\n"
         f"APP_SERVICE={app_service}\n"
         f"APP_USER={app_user}\n"
+        f"SKILL_DISTILLER_MCP_PORT={inst.port + SKILL_DISTILLER_PORT_OFFSET}\n"
         f"OPENCODE_PASSWORD={inst.password}\n"
     )
     inst.env_file.write_text(content, encoding="utf-8")

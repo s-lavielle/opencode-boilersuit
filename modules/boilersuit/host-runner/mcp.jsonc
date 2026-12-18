@@ -1,0 +1,25 @@
+{
+  // Host-runner MCP : exécution d'alias de commandes hôtes pré-déclarées
+  // (jamais de ligne de commande libre sur l'hôte).
+  //
+  // Deux sources d'alias : la famille de confiance boilersuit.* et le
+  // catalogue host-commands.yaml à la racine du projet. Le serveur
+  // (host-runner/src/server.py) tourne sur l'hôte ou dans l'image
+  // d'outillage et valide chaque valeur de paramètre avant exécution.
+  //
+  // Le proxy Node tourne dans le conteneur OpenCode et relaie les
+  // échanges MCP via un socket Unix dédié (le même proxy que
+  // project-runner, chemin propre au module pour ne pas dépendre de
+  // l'ordre de fusion des fragments Compose).
+  //
+  // codemode:false : expose les tools host_list / host_run directement.
+  "boilersuit/host-runner": {
+    "type": "local",
+    "command": [
+      "node",
+      "/opt/opencode-host-runner/proxy.js",
+      "/tmp/opencode-host-runner.sock"
+    ],
+    "codemode": false
+  }
+}

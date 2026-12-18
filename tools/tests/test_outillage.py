@@ -93,15 +93,13 @@ class ContexteBuildTest(unittest.TestCase):
             for ligne in dockerignore.splitlines()
             if ligne.strip() and not ligne.strip().startswith("#")
         }
-        # Tout exclure, puis réinclure uniquement les Dockerfiles : aucun
-        # d'eux ne copie rien du contexte (OpenCode vient du registre
-        # officiel en multi-stage).
+        # Tout exclure, puis réinclure `modules/` (scripts image des
+        # modules) et les Dockerfiles.
         self.assertIn("*", lignes)
+        self.assertIn("!modules", lignes)
+        self.assertIn("!modules/**", lignes)
         self.assertIn("!Dockerfile", lignes)
         self.assertIn("!Dockerfile.outillage", lignes)
-        # Le socle ne copie ni catalogue, ni patch dans les images.
-        self.assertNotIn("!modules", lignes)
-        self.assertNotIn("!patches", lignes)
 
     def test_les_copys_des_dockerfiles_sont_couverts(self):
         """Tout ce que les Dockerfiles copient entre dans la liste blanche.

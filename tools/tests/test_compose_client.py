@@ -114,31 +114,40 @@ class ExecOpencodeStreamTest(unittest.TestCase):
 
 
 class ImageOfficielleTest(unittest.TestCase):
-    """Le binaire OpenCode vient de l'image officielle, sans build sur mesure.
+    """Le binaire OpenCode vient des releases officielles, épinglées.
 
-    Non-régression : le socle ne construit plus d'artefact patché
-    (`Dockerfile.opencode` a été retiré) et **prend l'image officielle
-    comme base** — la copier dans une autre distribution échouait au
-    lancement (binaire musl d'Alpine sur Debian glibc : « not found »).
-    Deux contrats à tenir : le registre officiel avec un tag 2.x nommé
-    explicitement (le tag `latest` du registre reste sur OpenCode 1), et
-    la commande du conteneur qui ne doit PAS répéter `opencode` —
-    l'ENTRYPOINT de l'image officielle l'est déjà.
+    Non-régression : le socle ne construit pas OpenCode et n'applique
+    aucun patch — le binaire **glibc** officiel est téléchargé (version +
+    empreinte sha256 épinglées) dans une image Debian, habitat des
+    scripts `image/install.sh` des modules. Contrats : release officielle
+    (aucune compilation, aucune image tier), empreinte vérifiée avant
+    installation, commande du conteneur sans double entrypoint
+    (l'ENTRYPOINT est `opencode`).
     """
 
-    def test_dockerfile_reference_le_registre_officiel(self):
-        dockerfile = (Path(__file__).resolve().parents[2] / "Dockerfile").read_text()
-        self.assertIn("FROM ghcr.io/anomalyco/opencode:${OPENCODE_VERSION}", dockerfile)
+    def _dockerfile(self) -> str:
+        return (Path(__file__).resolve().parents[2] / "Dockerfile").read_text()
+
+    def test_telecharge_la_release_officielle(self):
+        dockerfile = self._dockerfile()
+        self.assertIn(
+            "github.com/anomalyco/opencode/releases/download/v${OPENCODE_VERSION}",
+            dockerfile)
+        self.assertIn("sha256sum -c", dockerfile)
         self.assertNotIn("opencode-patched", dockerfile)
 
-    def test_version_explicite(self):
-        dockerfile = (Path(__file__).resolve().parents[2] / "Dockerfile").read_text()
-        version = re.search(r"^ARG OPENCODE_VERSION=(\S+)", dockerfile, re.MULTILINE).group(1)
+    def test_version_et_empreinte_epinglees(self):
+        dockerfile = self._dockerfile()
+        version = re.search(r"^ARG OPENCODE_VERSION=(\S+)", dockerfile,
+                            re.MULTILINE).group(1)
         self.assertRegex(version, r"^2\.\d+\.\d+$")
+        digest = re.search(r"^ARG OPENCODE_SHA256=(\S+)", dockerfile,
+                           re.MULTILINE).group(1)
+        self.assertRegex(digest, r"^[0-9a-f]{64}$")
 
     def test_commande_sans_double_entrypoint(self):
-        # ENTRYPOINT = `opencode` (image officielle) : `command:` ne porte
-        # que les arguments, sinon le conteneur reçoit
+        # ENTRYPOINT = `opencode` (Dockerfile) : `command:` ne porte que
+        # les arguments, sinon le conteneur reçoit
         # `opencode opencode serve …` et redémarre en boucle.
         compose = (Path(__file__).resolve().parents[2] / "compose.yaml").read_text()
         block = re.search(r"command:\n((?:\s+- .+\n)+)", compose).group(1)

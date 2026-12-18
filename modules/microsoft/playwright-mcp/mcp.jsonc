@@ -1,0 +1,20 @@
+{
+  // Playwright MCP :
+  // pilote le navigateur Chromium installé dans l'image Docker.
+  //
+  // Playwright MCP utilise "chrome" par défaut, ce qui recherche une
+  // installation de Google Chrome dans /opt/google/chrome/chrome.
+  // Notre image contient le Chromium distribué par Playwright à la place :
+  // on force donc explicitement le navigateur "chromium".
+  //
+  // codemode:false : expose les tools directement (comportement v1)
+  // plutôt que groupés via Code Mode.
+  "microsoft/playwright-mcp": {
+    "type": "local",
+    "command": [
+      "playwright-mcp",
+      "--browser=chromium"
+    ],
+    "codemode": false
+  }
+}

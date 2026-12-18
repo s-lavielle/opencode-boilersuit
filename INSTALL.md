@@ -108,9 +108,9 @@ dans l'image d'outillage (Python 3.13, docker-cli + Compose, git) —
 aux mêmes chemins absolus : les deux modes d'exécution exécutent
 strictement le même code.
 
-Une image se construit ; le conteneur OpenCode, lui, part de l'image
-officielle `ghcr.io/anomalyco/opencode` (tirée automatiquement au
-premier build) :
+Une image se construit ; le conteneur OpenCode, lui, tire le binaire
+officiel d'OpenCode (empreinte vérifiée) et installe les **modules actifs**
+(`image/install.sh`) au build :
 
 ```bash
 # L'image d'outillage — puis le mode nominal :
@@ -278,6 +278,8 @@ l'instance sont perdues.
 | `permission denied` sur le socket Docker | utilisateur hors du groupe `docker` | ajouter au groupe, re-login |
 | `docker est introuvable : impossible d'utiliser le mode container` | Docker absent de l'environnement d'exécution | installer Docker, ou `./boilersuit runtime host` (dev uniquement) |
 | `Image d'outillage absente (opencode-outillage:latest)` | image non construite | `./boilersuit outillage build` (§ 2.2) |
+| Un module reste « en attente » | dépendance non satisfaite | `boilersuit asset check <projet>` détaille les causes ; `enable --cascade` les tire |
+| Un module activé n'apparaît pas | config non régénérée ou instance non redémarrée | `boilersuit asset generate <projet>` puis `restart` ; `build` si le module installe dans l'image |
 | `Démarrage du runner MCP…` puis échec | mode `host` : venv absent ou Python < 3.13 (venvs : [INSTALL-dev.md](INSTALL-dev.md)) | § 2.2 |
 | port déjà attribué inattendu | réservation conservée dans `opencode-home/.ports` | normal : `forget` libère le port |
 

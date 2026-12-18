@@ -1,0 +1,10 @@
+# Fragment Compose du module penpot/penpot — fusionné par `boilersuit`
+# (docker compose -f compose.yaml -f modules/penpot/penpot/compose.yaml).
+services:
+  opencode:
+    env_file:
+      # Clé MCP Penpot pour le MCP distant officiel.
+      # `required: false` laisse les commandes de consultation
+      # (status, list…) fonctionner même sans ce fichier.
+      - path: ${HOME}/.config/opencode/penpot.penpot-mcp.env
+        required: false

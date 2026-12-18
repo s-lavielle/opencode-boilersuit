@@ -1,0 +1,14 @@
+# Métadonnées du module — voir modules/zereight/mcp-gitlab/module.yaml pour la description.
+id: mareurs/thunderbird-mcp
+description: Emails (lecture, recherche, envoi) via le Thunderbird MCP (binaire hébergé sur l'hôte)
+capabilities:
+  - mailer
+depends:
+requires:
+  host_files:
+    - ~/thunderbird-mcp
+    - ~/.thunderbird-mcp-auth
+compose: compose.yaml
+mcp: mcp.jsonc
+rules:
+  - rules/usage.md

@@ -146,12 +146,15 @@ class AppContainerEnvTest(unittest.TestCase):
         values = envfile_mod.read_env_file(inst.env_file)
         self.assertEqual(values["OPENCODE_PASSWORD"], password)
 
-    def test_pas_de_cle_skill_distiller(self):
-        # Le socle ne porte pas de sidecar skill-distiller : la clé de
-        # port dérivée ne doit plus être écrite (test de non-régression).
+    def test_cle_skill_distiller_derivee(self):
+        # Le module s-lavielle/skill-distiller publie son sidecar sur un
+        # port dérivé du port d'instance : la clé doit être écrite (les
+        # fragments Compose et l'interpolation {env:…} du mcp.jsonc la
+        # consomment).
         inst = envfile_mod.write_env(self.project)
         values = envfile_mod.read_env_file(inst.env_file)
-        self.assertNotIn("SKILL_DISTILLER_MCP_PORT", values)
+        self.assertEqual(values["SKILL_DISTILLER_MCP_PORT"],
+                         str(inst.port + 20000))
 
 
 if __name__ == "__main__":

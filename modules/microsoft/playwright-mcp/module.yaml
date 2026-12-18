@@ -1,0 +1,14 @@
+# Métadonnées du module — voir modules/zereight/mcp-gitlab/module.yaml pour la description.
+id: microsoft/playwright-mcp
+description: Navigation web, tests d'interface et screenshots (Playwright MCP + Chromium)
+capabilities:
+  - browser
+depends:
+requires:
+  binaries:
+    - playwright-mcp
+image: image/install.sh
+compose: compose.yaml
+mcp: mcp.jsonc
+rules:
+  - rules/usage.md

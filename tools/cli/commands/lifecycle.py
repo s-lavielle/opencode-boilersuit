@@ -13,13 +13,14 @@ from common.paths import PROG, RUNNER_SRC_DIR
 from common.prompt import ask
 from compose.client import (
     Compose,
+    active_module_names,
     compose_for,
     container_identity,
 )
 from instance.envfile import write_env
 from instance.home import init_project_home
 from instance.ports import forget_project
-from runner.health import check_mcp, wait_for_server
+from runner.health import check_modules, wait_for_server
 from runner.lifecycle import start_host_runner, start_runner, stop_host_runner, stop_runner
 
 from cli.commands.sync import sync_common_config
@@ -32,6 +33,12 @@ if str(RUNNER_SRC_DIR) not in sys.path:
     sys.path.insert(0, str(RUNNER_SRC_DIR))
 
 import appstate  # noqa: E402
+
+
+# Modules socle portant les runners : leur cycle de vie suit l'activation
+# du module (disable refusé sauf --force).
+RUNNER_MODULE = "boilersuit/project-runner"
+HOST_RUNNER_MODULE = "boilersuit/host-runner"
 
 
 def _warn_if_foreign_container(compose: Compose, inst) -> None:
@@ -86,13 +93,15 @@ def cmd_start(project_dir: Path) -> int:
     inst = write_env(project_dir)
     sync_common_config(inst)
 
-    # Les deux runners du socle : leurs sockets doivent exister avant le
-    # montage Compose.
-    if not start_runner(inst):
-        return 1
+    # Les runners ne démarrent que si leur module est actif ; leurs
+    # sockets doivent exister avant le montage Compose.
+    if RUNNER_MODULE in active_module_names(inst):
+        if not start_runner(inst):
+            return 1
 
-    if not start_host_runner(inst):
-        return 1
+    if HOST_RUNNER_MODULE in active_module_names(inst):
+        if not start_host_runner(inst):
+            return 1
 
     compose = compose_for(inst)
     if compose.service_running():
@@ -111,8 +120,8 @@ def cmd_start(project_dir: Path) -> int:
 
     # L'état des MCP n'interrompt jamais le démarrage : OpenCode est
     # utilisable même si un MCP est indisponible.
-    if check_mcp(inst, compose):
-        warn("OpenCode est démarré, mais certains serveurs MCP ne sont pas opérationnels.")
+    if check_modules(inst, compose):
+        warn("OpenCode est démarré, mais certains modules ne sont pas opérationnels.")
 
     print()
     success("OpenCode est prêt.")
@@ -178,13 +187,15 @@ def cmd_restart(project_dir: Path) -> int:
     if result.returncode != 0:
         return result.returncode
 
-    # Les deux runners du socle, comme dans start : leurs sockets doivent
-    # exister avant le montage Compose.
-    if not start_runner(inst):
-        return 1
+    # Les runners, comme dans start : ils ne vivent que si leur module est
+    # actif, et leurs sockets doivent exister avant le montage Compose.
+    if RUNNER_MODULE in active_module_names(inst):
+        if not start_runner(inst):
+            return 1
 
-    if not start_host_runner(inst):
-        return 1
+    if HOST_RUNNER_MODULE in active_module_names(inst):
+        if not start_host_runner(inst):
+            return 1
 
     result = compose.up()
     if result.returncode != 0:
@@ -193,8 +204,8 @@ def cmd_restart(project_dir: Path) -> int:
     if not wait_for_server(inst, compose):
         return 1
 
-    if check_mcp(inst, compose):
-        warn("OpenCode est démarré, mais certains serveurs MCP ne sont pas opérationnels.")
+    if check_modules(inst, compose):
+        warn("OpenCode est démarré, mais certains modules ne sont pas opérationnels.")
 
     print()
     success("OpenCode est prêt.")
@@ -208,9 +219,12 @@ def cmd_build(project_dir: Path) -> int:
     inst = write_env(project_dir)
     template_check_branch()
 
-    info("Reconstruction de l'image Docker OpenCode...")
+    modules_list = " ".join(active_module_names(inst))
 
-    result = compose_for(inst).build()
+    info("Reconstruction de l'image Docker OpenCode...")
+    info(f"Modules installés : {modules_list or '<aucun>'}")
+
+    result = compose_for(inst).build(modules_list)
     if result.returncode != 0:
         return result.returncode
 
