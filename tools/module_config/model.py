@@ -157,7 +157,15 @@ def plugins_targets(mod: Module) -> list[str]:
 
 
 def sync_rules(config_dir: Path, modules: dict[str, Module], active: list[str]) -> None:
-    """Copie règles et plugins des modules actifs, retire ceux des inactifs."""
+    """Copie règles et plugins des modules actifs, retire ceux des inactifs.
+
+    Retire aussi les copies orphelines : un répertoire de
+    `config_dir/modules/` qui ne correspond à aucun module du catalogue
+    est un reste de migration (ancienne topologie à plat, module retiré
+    du catalogue) — plus référencé par rien (les entrées `instructions`
+    sont régénérées), mais laissé en place il encombre la config de
+    l'instance et trompe sa lecture.
+    """
     base = config_dir / "modules"
     wanted = set(active)
     for name, mod in modules.items():
@@ -185,6 +193,38 @@ def sync_rules(config_dir: Path, modules: dict[str, Module], active: list[str]) 
             # d'auteur devenu vide, sinon l'instance garde des coquilles.
             if dest.parent != base and not any(dest.parent.iterdir()):
                 dest.parent.rmdir()
+    _prune_orphans(base, modules)
+
+
+def _prune_orphans(base: Path, modules: dict[str, Module]) -> None:
+    """Retire les répertoires de modules absents du catalogue (fonds de tiroir).
+
+    Balayage du nommage (`auteur/bibliotheque`) : hors des chemins portés
+    par le catalogue, tout répertoire est retiré, et les répertoires
+    d'auteur devenus vides avec. Un chemin qui est un module du catalogue
+    n'est jamais descendu : son contenu (`rules/`, `plugin/`) est géré par
+    la boucle principale de `sync_rules`.
+    """
+    if not base.is_dir():
+        return
+    names = {tuple(name.split("/")) for name in modules}
+    segments = {parts[:i] for parts in names for i in range(1, len(parts))}
+
+    def walk(dirpath: Path, prefix: tuple[str, ...]) -> None:
+        for child in sorted(dirpath.iterdir()):
+            if not child.is_dir():
+                continue
+            sub = prefix + (child.name,)
+            if sub in names:
+                continue
+            if sub in segments:
+                walk(child, sub)
+            else:
+                shutil.rmtree(child)
+        if prefix and not any(dirpath.iterdir()):
+            dirpath.rmdir()
+
+    walk(base, ())
 
 
 # --------------------------------------------------------------- état
