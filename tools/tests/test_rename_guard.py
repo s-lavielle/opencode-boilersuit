@@ -35,7 +35,7 @@ TOOLS_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS_DIR))
 
 # Racines balayées : code, gabarits, docs.
-SCAN_ROOTS = ("tools", "host-runner", "config",
+SCAN_ROOTS = ("tools", "host-runner", "config", "docs",
               "README.md", "INSTALL.md", "INSTALL-dev.md", ".gitignore")
 SKIP_DIRS = ("__pycache__", ".venv", "node_modules", ".git")
 

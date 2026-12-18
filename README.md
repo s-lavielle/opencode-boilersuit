@@ -56,6 +56,9 @@ cd ~/opencode-boilersuit
 ./install.sh
 ```
 
+Guides d'usage : [docs/](docs/) — piloter ses projets et ses sessions,
+dépannage.
+
 ## Commandes
 
 ```text
