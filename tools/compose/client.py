@@ -68,7 +68,7 @@ def active_module_names(instance: Instance) -> list[str]:
 
 
 def module_compose_files(instance: Instance) -> list[Path]:
-    """Fragments Compose (`modules/<nom>/compose.yaml`) des modules actifs."""
+    """Fragments Compose (`modules/<auteur>/<bibliotheque>/compose.yaml`) des modules actifs."""
     try:
         modules = module_catalog()
     except Exception:  # noqa: BLE001 — jamais bloquant pour docker

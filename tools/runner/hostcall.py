@@ -58,7 +58,7 @@ def call_host_run(
 
     if not path.exists():
         raise HostCallError(
-            f"socket host-runner absent ({path}) : module host-runner inactif "
+            f"socket host-runner absent ({path}) : module boilersuit/host-runner inactif "
             "ou non démarré"
         )
 

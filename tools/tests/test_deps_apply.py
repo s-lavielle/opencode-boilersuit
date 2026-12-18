@@ -18,7 +18,7 @@ from deps.graph import DepError  # noqa: E402
 
 
 MODULE_YAML = """\
-id: m
+id: t/m
 description: Module de test
 depends:
 requires:
@@ -40,7 +40,7 @@ id: s1
 default: true
 depends:
   modules:
-    - m
+    - t/m
 """
 
 RULE_MD = """\
@@ -81,11 +81,11 @@ class ApplyTest(unittest.TestCase):
         self.skills_dir = root / "skills"
         self.rules_dir = root / "rules"
         self.config_dir = root / "config"
-        for d in (self.modules_dir / "m", self.skills_dir / "s1",
+        for d in (self.modules_dir / "t" / "m", self.skills_dir / "s1",
                   self.rules_dir, self.config_dir):
             d.mkdir(parents=True)
-        (self.modules_dir / "m" / "module.yaml").write_text(MODULE_YAML)
-        (self.modules_dir / "m" / "mcp.jsonc").write_text(MCP_JSONC)
+        (self.modules_dir / "t" / "m" / "module.yaml").write_text(MODULE_YAML)
+        (self.modules_dir / "t" / "m" / "mcp.jsonc").write_text(MCP_JSONC)
         (self.skills_dir / "s1" / "SKILL.md").write_text(SKILL_MD)
         (self.skills_dir / "s1" / "skill.yaml").write_text(SKILL_YAML)
         (self.rules_dir / "r1.md").write_text(RULE_MD)
@@ -100,8 +100,8 @@ class ApplyTest(unittest.TestCase):
 
     def test_enable_cascade_tire_module_et_skill(self):
         report = apply_enable(self.snap(), {("rule", "r1")}, cascade=True)
-        self.assertEqual(report["pulled"], {("module", "m"), ("skill", "s1")})
-        self.assertIn("m", (self.config_dir / "modules.yaml").read_text())
+        self.assertEqual(report["pulled"], {("module", "t/m"), ("skill", "s1")})
+        self.assertIn("- t/m", (self.config_dir / "modules.yaml").read_text())
         self.assertTrue((self.config_dir / "skills" / "s1" / "SKILL.md").is_file())
         # Règle copiée SANS frontmatter.
         copie = (self.config_dir / "rules" / "r1.md").read_text()
@@ -118,7 +118,7 @@ class ApplyTest(unittest.TestCase):
     def test_disable_cascade_desactive_les_dependants(self):
         snap = self.snap()
         apply_enable(snap, {("rule", "r1")}, cascade=True)
-        report = apply_disable(self.snap(), {("module", "m")}, cascade=True)
+        report = apply_disable(self.snap(), {("module", "t/m")}, cascade=True)
         self.assertEqual(report["removed"], {("skill", "s1"), ("rule", "r1")})
         self.assertFalse((self.config_dir / "skills" / "s1").exists())
         self.assertFalse((self.config_dir / "rules" / "r1.md").exists())

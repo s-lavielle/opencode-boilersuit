@@ -211,7 +211,7 @@ class RestartRunnerRecycleTest(unittest.TestCase):
                             ):
                                 with mock.patch.object(
                                     lifecycle, "active_module_names",
-                                    return_value={"project-runner", "host-runner"},
+                                    return_value={"boilersuit/project-runner", "boilersuit/host-runner"},
                                 ):
                                     with mock.patch.object(
                                         lifecycle, "stop_runner",

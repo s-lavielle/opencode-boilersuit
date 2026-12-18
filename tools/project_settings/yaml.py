@@ -2,7 +2,7 @@
 
 Sous-ensemble : mappings, séquences (en bloc `- item`), scalaires chaînes,
 et **séquences en ligne `[a, "b", c]`** (sans imbrication) — ces dernières
-servent notamment aux catalogues `host-commands.yaml` du module host-runner.
+servent notamment aux catalogues `host-commands.yaml` du module boilersuit/host-runner.
 Les mappings en ligne `{...}`, ancres, alias et blocs `|`/`>` restent
 non pris en charge.
 """

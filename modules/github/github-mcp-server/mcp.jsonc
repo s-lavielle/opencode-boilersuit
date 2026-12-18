@@ -1,0 +1,34 @@
+{
+  // MCP GitHub — via le GitHub MCP Server officiel (github/github-mcp-server).
+  //
+  // Il parle directement aux API REST et GraphQL avec un PAT et expose
+  // l'ensemble de la forge : issues, pull requests, dépôts, actions,
+  // code scanning, notifications, projects, gists, discussions…
+  //
+  // `--toolsets all` active tous les groupes d'outils : le périmètre du
+  // module est volontairement complet (choix validé). Restreindre avec
+  // `--toolsets repos,issues,…` allégerait le contexte de session au prix
+  // d'outils manquants.
+  //
+  // Le jeton est fourni au conteneur par le fichier hôte
+  // ~/.config/opencode/github.github-mcp.env (variable MCP_GITHUB_TOKEN,
+  // voir compose.yaml du module). Ne jamais l'écrire dans ce fichier :
+  // il est versionné.
+  //
+  // GitHub Enterprise Server / ghe.com : ajouter `--gh-host <url>`
+  // (ou la variable GITHUB_HOST) à la commande ci-dessous.
+  //
+  // Le binaire est installé dans l'image par image/install.sh.
+  "github": {
+    "type": "local",
+    "command": [
+      "github-mcp-server",
+      "stdio",
+      "--toolsets",
+      "all"
+    ],
+    "environment": {
+      "GITHUB_PERSONAL_ACCESS_TOKEN": "{env:MCP_GITHUB_TOKEN}"
+    }
+  }
+}

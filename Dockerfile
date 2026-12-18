@@ -77,7 +77,7 @@ RUN opencode --version
 # installé ; `boilersuit build` ne passe que les modules actifs.
 # ---------------------------------------------------------------------------
 
-ARG MODULES="gitlab mail-mini mail-imap playwright project-runner"
+ARG MODULES="zereight/mcp-gitlab florianbuetow/imap-mini-mcp zedong-peng/imap-draft-mcp microsoft/playwright-mcp boilersuit/project-runner"
 
 COPY modules/ /tmp/modules/
 

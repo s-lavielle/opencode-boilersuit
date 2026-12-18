@@ -1,0 +1,10 @@
+# Fragment Compose du module zereight/mcp-gitlab — fusionné par `boilersuit`
+# (docker compose -f compose.yaml -f modules/zereight/mcp-gitlab/compose.yaml).
+services:
+  opencode:
+    env_file:
+      # Jeton GitLab (PAT) pour le MCP GitLab.
+      # `required: false` laisse les commandes de consultation
+      # (status, list…) fonctionner même sans ce fichier.
+      - path: ${HOME}/.config/opencode/zereight.gitlab-mcp.env
+        required: false

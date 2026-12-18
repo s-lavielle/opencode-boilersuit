@@ -1,0 +1,21 @@
+{
+  // imap-draft-mcp — binaire statique installé dans l'image au build par
+  // modules/zedong-peng/imap-draft-mcp/image/install.sh (version et SHA256 épinglés).
+  //
+  // Trois outils : search, read, draft. AUCUN outil d'envoi ni de
+  // suppression, et aucun code SMTP dans le binaire : l'agent prépare
+  // des brouillons, l'envoi reste humain (règle du module,
+  // rules/session-mail.md).
+  //
+  // Les identifiants IMAP sont fournis par la variable
+  // EMAIL_CREDENTIALS, injectée par le fichier hôte
+  // ~/.config/opencode/zedong-peng.imap-mcp.env monté par le fragment compose
+  // (forme adresse:mot-de-passe[:hôte-imap[:port]]).
+  // Ne jamais les écrire dans ce fichier : il est versionné.
+  "mail-imap": {
+    "type": "local",
+    "command": [
+      "/usr/local/bin/imap-draft-mcp"
+    ]
+  }
+}

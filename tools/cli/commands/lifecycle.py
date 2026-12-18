@@ -102,13 +102,13 @@ def cmd_start(project_dir: Path) -> int:
     print()
 
     # Le runner n'existe que si son module est actif.
-    if "project-runner" in active_module_names(inst):
+    if "boilersuit/project-runner" in active_module_names(inst):
         if not start_runner(inst):
             return 1
 
     # Idem pour le host-runner (alias de commandes hôtes) : son socket doit
     # exister avant le montage Compose.
-    if "host-runner" in active_module_names(inst):
+    if "boilersuit/host-runner" in active_module_names(inst):
         if not start_host_runner(inst):
             return 1
 
@@ -203,11 +203,11 @@ def cmd_restart(project_dir: Path) -> int:
 
     # Le runner n'existe que si son module est actif (comme dans start :
     # le socket doit exister avant le montage Compose).
-    if "project-runner" in active_module_names(inst):
+    if "boilersuit/project-runner" in active_module_names(inst):
         if not start_runner(inst):
             return 1
 
-    if "host-runner" in active_module_names(inst):
+    if "boilersuit/host-runner" in active_module_names(inst):
         if not start_host_runner(inst):
             return 1
 

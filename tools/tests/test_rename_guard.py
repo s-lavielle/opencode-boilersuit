@@ -59,6 +59,55 @@ LEGACY_TOKENS = (
     # d'ouverture + titre) est devenu `session-status-to-title` (titre,
     # marqueurs d'état, ouverture) — son périmètre avait débordé du nom.
     "ticket-question",
+    # Renommage 2026-12-18 : topologie des modules en auteur/bibliotheque
+    # (`modules/zereight/mcp-gitlab/`) — les anciens chemins à plat ne
+    # peuvent désigner que la topologie abandonnée. Les noms nus
+    # (`gitlab`, `mail-imap`…) ne sont PAS des jetons : ils nomment
+    # encore les serveurs MCP et les produits.
+    "modules/gitlab/",
+    "modules/gortex/",
+    "modules/host-runner/",
+    "modules/mail-imap/",
+    "modules/mail-mini/",
+    "modules/playwright/",
+    "modules/project-runner/",
+    "modules/skill-distiller/",
+    "modules/thunderbird/",
+    # `modules/github/` et `modules/penpot/` restent des préfixes valides
+    # (l'auteur porte le nom du projet) : ce sont les segments de fin qui
+    # trahissent l'ancienne topologie.
+    "modules/github/module.yaml",
+    "modules/github/mcp.jsonc",
+    "modules/github/compose.yaml",
+    "modules/github/check.sh",
+    "modules/github/rules",
+    "modules/github/plugin",
+    "modules/github/image",
+    "modules/github/README",
+    "modules/penpot/module.yaml",
+    "modules/penpot/mcp.jsonc",
+    "modules/penpot/compose.yaml",
+    "modules/penpot/check.sh",
+    "modules/penpot/rules",
+    "modules/penpot/plugin",
+    "modules/penpot/image",
+    "modules/penpot/README",
+    # Même renommage pour les fichiers d'identifiants hôte
+    # (`<auteur>.<service>.env`) : jetons en forme « chemin » et en forme
+    # « entre backticks » — les noms nus sont des sous-chaînes des noms
+    # nouveaux (`github.github-mcp.env`) et ne se balayent pas tels quels.
+    "opencode/github-mcp.env",
+    "opencode/gitlab-mcp.env",
+    "opencode/imap-mcp.env",
+    "opencode/mailmini-mcp.env",
+    "opencode/penpot-mcp.env",
+    "opencode/skill-distiller-mcp.env",
+    "`github-mcp.env`",
+    "`gitlab-mcp.env`",
+    "`imap-mcp.env`",
+    "`mailmini-mcp.env`",
+    "`penpot-mcp.env`",
+    "`skill-distiller-mcp.env`",
 )
 
 # Fichiers qui manipulent légitimement les anciens noms : migration,

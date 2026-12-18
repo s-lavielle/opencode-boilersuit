@@ -61,7 +61,7 @@ Commandes:
                     incomplet) — `validate-context` reste accepté une version
                     (alias déprécié)
   hostcheck         Valide le catalogue host-commands.yaml du projet (alias
-                    de commandes hôtes pré-déclarées, module host-runner)
+                    de commandes hôtes pré-déclarées, module boilersuit/host-runner)
   git-push          Publie une branche vers le dépôt distant du projet
                     (git-push <projet> <branche> [<remote>]) — pousse sur
                     l'hôte, avec l'identité SSH de l'utilisateur (relais

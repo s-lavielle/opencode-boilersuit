@@ -1,0 +1,13 @@
+# Métadonnées du module — voir modules/zereight/mcp-gitlab/module.yaml pour la description.
+id: s-lavielle/skill-distiller
+description: Synthèse de skills auditable par distillation de sources (CLI skill-distiller + façade MCP)
+requires:
+  env:
+    - SKILL_DISTILLER_MCP_TOKEN
+  host_files:
+    - ~/.config/opencode/s-lavielle.skill-distiller-mcp.env
+compose: compose.yaml
+mcp: mcp.jsonc
+rules:
+  - rules/usage.md
+  - rules/session-distillation.md

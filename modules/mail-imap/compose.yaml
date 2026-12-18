@@ -1,9 +1,0 @@
-# Fragment Compose du module mail-imap.
-services:
-  opencode:
-    env_file:
-      # Identifiants IMAP (EMAIL_CREDENTIALS) pour imap-draft-mcp.
-      # `required: false` laisse les commandes de consultation
-      # (status, list…) fonctionner même sans ce fichier.
-      - path: ${HOME}/.config/opencode/imap-mcp.env
-        required: false

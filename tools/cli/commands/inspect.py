@@ -192,12 +192,12 @@ def cmd_list() -> int:
         runner_status = _runner_label(
             runner_running(home / "project-runner.pid",
                            runner_container_name(env_file.stem)),
-            None if active is None else "project-runner" in active)
+            None if active is None else "boilersuit/project-runner" in active)
 
         host_status = _runner_label(
             runner_running(home / "host-runner.pid",
                            host_runner_container_name(env_file.stem)),
-            None if active is None else "host-runner" in active)
+            None if active is None else "boilersuit/host-runner" in active)
 
         if container_running and _http_ok(f"http://127.0.0.1:{port}", timeout=1):
             server_status = ("ACTIF", "vert")
@@ -346,7 +346,7 @@ def cmd_diagnose(project_dir: Path) -> int:
         print()
 
     # Prérequis déclarés, serveurs attendus, checks spécifiques par module
-    # (modules/<nom>/check.sh, exécuté dans le conteneur).
+    # (modules/<auteur>/<bibliotheque>/check.sh, exécuté dans le conteneur).
     problems += check_modules(inst, compose)
 
     print()

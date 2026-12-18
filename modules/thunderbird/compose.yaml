@@ -1,9 +1,0 @@
-# Fragment Compose du module thunderbird.
-services:
-  opencode:
-    volumes:
-      # Thunderbird MCP (binaire hébergé sur l'hôte)
-      - ${HOME}/thunderbird-mcp:/opt/thunderbird-mcp:ro
-
-      # Thunderbird MCP : authentification
-      - ${HOME}/.thunderbird-mcp-auth:/tmp/opencode-home/.thunderbird-mcp-auth:ro

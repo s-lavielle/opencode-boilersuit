@@ -1,0 +1,11 @@
+# Fragment Compose du module boilersuit/project-runner.
+services:
+  opencode:
+    volumes:
+      # Proxy MCP utilisé par OpenCode pour joindre le runner projet
+      # exécuté sur l'hôte via un socket Unix monté dans le conteneur.
+      - ./project-runner/src/proxy.js:/opt/opencode-project-runner/proxy.js:ro
+
+      # Socket Unix permettant au proxy MCP du conteneur de communiquer
+      # avec le runner projet (sur l'hôte ou dans l'image d'outillage).
+      - ${RUNNER_SOCKET}:/tmp/opencode-project-runner.sock

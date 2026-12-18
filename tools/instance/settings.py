@@ -158,7 +158,7 @@ def _reset_legacy_manifest(config_dir: Path, legacy: Path) -> None:
     `asset enable|disable` la liste complète des actifs : ces entrées
     reflétaient la mécanique, pas des choix délibérés — figer le contenu
     reproduirait l'exigence de données hors cible (repository.github.url
-    sans module github). Seuls les retraits explicites (`disabled`) sont
+    sans module github/github-mcp-server). Seuls les retraits explicites (`disabled`) sont
     conservés ; les entrées retirées sont listées dans le rapport, à
     re-expliciter via `boilersuit asset enable <projet> <fragment>
     --type settings`.
