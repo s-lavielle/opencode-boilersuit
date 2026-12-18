@@ -65,6 +65,25 @@ def strip_types(src: str) -> str:
 
 SCENARIO = r"""
 const assert = require("assert");
+const ENTRY_PREFIX = "profil-";
+
+// --- entryKey : clé d'entrée conforme au pattern exigé par l'API
+// (^[a-z0-9][a-z0-9._-]*$, HTTP 400 sinon). Ce test protège de l'incident
+// STGS 2026-12-18 : les identifiants modules auteur/bibliotheque
+// (boilersuit/host-runner) produisaient une clé avec `/`, refusée en 400
+// par la route des entrées d'instructions.
+const KEY_PATTERN = /^[a-z0-9][a-z0-9._-]*$/;
+assert.strictEqual(entryKey("rule", "commits"), "profil-rule-commits", "nom conforme : lisible, inchangé");
+assert.strictEqual(entryKey("module", "github"), "profil-module-github", "nom court : inchangé");
+const slashed = entryKey("module", "boilersuit/host-runner");
+assert.strictEqual(slashed, entryKey("module", "boilersuit/host-runner"), "stable : même nom = même clé");
+assert(KEY_PATTERN.test(slashed), "clé normalisée conforme : " + slashed);
+assert(!slashed.includes("/"), "plus de slash dans la clé");
+assert.notStrictEqual(slashed, entryKey("module", "boilersuit-host-runner"), "pas de collision : noms distincts, clés distinctes");
+assert.notStrictEqual(entryKey("rule", "Commits"), entryKey("rule", "commits"), "pas de collision sur la casse non plus");
+assert(KEY_PATTERN.test(entryKey("module", "zereight/mcp-gitlab")), "autre identifiant auteur/bibliotheque");
+assert(KEY_PATTERN.test(entryKey("rule", "Cloture-Session")), "majuscules normalisées");
+assert(KEY_PATTERN.test(entryKey("module", "boilersuit/host-runner")), "identifiant du module en cause dans l'incident");
 
 // --- stripServerInstructions : masquage des serveurs hors profil.
 const text = `<mcp_instructions>\n<server name="github/github-mcp-server">\nGUIDE GITHUB\n</server>\n<server name="zedong-peng/imap-draft-mcp">\nGUIDE MAIL\n</server>\n</mcp_instructions>\n`;
@@ -192,6 +211,7 @@ class ProfilesPluginSmokeTest(unittest.TestCase):
         functions = "\n\n".join(
             extract_function(src, name)
             for name in (
+                "entryKey",
                 "stripToolBlocks",
                 "stripServerInstructions",
                 "replaceServerInstructions",

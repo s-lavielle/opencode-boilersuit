@@ -115,6 +115,32 @@ const entriesPath = (sessionID: string, key?: string) =>
   `/api/experimental/session/${sessionID}/instructions/entries` +
   (key ? `/${encodeURIComponent(key)}` : "")
 
+// Clé d'entrée d'instructions, conforme au pattern exigé par l'API
+// (^[a-z0-9][a-z0-9._-]*$ — sinon HTTP 400 InvalidRequestError). Les
+// identifiants d'assets portent pourtant des `/` (modules
+// auteur/bibliotheque, ex. boilersuit/host-runner) et parfois des
+// majuscules : la clé est normalisée. Quand la normalisation modifie le
+// nom, un court suffixe dérivé du nom d'origine évite les collisions
+// (boilersuit/host-runner ≠ boilersuit-host-runner). Pourquoi : incident
+// STGS 2026-12-18 — l'activation d'un profil tombait en HTTP 400 sur la
+// règle du module boilersuit/host-runner, sans rapport fiable de ce qui
+// était chargé.
+function entryKey(kind: string, name: string): string {
+  const norm = name.toLowerCase().replace(/[^a-z0-9._-]+/g, "-")
+  let suffix = ""
+  if (norm !== name) {
+    // FNV-1a 32 bits, réduit à 4 hex — assez pour distinguer les rares
+    // noms qui retomberaient sur la même clé normalisée.
+    let h = 0x811c9dc5
+    for (let i = 0; i < name.length; i++) {
+      h ^= name.charCodeAt(i)
+      h = (h + ((h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24))) >>> 0
+    }
+    suffix = "-" + h.toString(16).padStart(8, "0").slice(0, 4)
+  }
+  return `${ENTRY_PREFIX}${kind}-${norm}${suffix}`
+}
+
 async function safeRead(file: string): Promise<string | null> {
   try {
     return await readFile(file, "utf-8")
@@ -328,6 +354,7 @@ export default Plugin.define({
       const fallbackLabels: string[] = []
       const bundled: string[] = []
       const skipped: string[] = []
+      const failed: string[] = []
       for (const item of profile.closure) {
         const label = `${item.kind} ${item.name}`
         if (item.kind === "rule" && (data.bundle ?? []).includes(item.name)) {
@@ -354,19 +381,41 @@ export default Plugin.define({
           if (item.kind !== "context") skipped.push(label)
           continue
         }
-        const key = `${ENTRY_PREFIX}${item.kind}-${item.name}`
-        await apiCall("put", entriesPath(sessionID, key), { value: text })
+        const key = entryKey(item.kind, item.name)
+        try {
+          await apiCall("put", entriesPath(sessionID, key), { value: text })
+        } catch (exc) {
+          // Un asset qui échoue n'arrête pas les autres : le résumé
+          // rapporte l'échec — l'activation ne se déclare jamais « peut-être
+          // chargée » (incident STGS 2026-12-18, échec partiel non rapporté).
+          const detail = String((exc as any)?.stderr ?? (exc as any)?.message ?? exc)
+            .trim()
+            .replace(/\s+/g, " ")
+          failed.push(`${label} — ${detail.slice(0, 200)}`)
+          continue
+        }
         loaded.add(key)
         loadedLabels.push(label)
       }
 
       // Retrait des entrées du profil précédent (les suppressions sont
-      // annoncées par OpenCode en frontière de step).
-      const entries = (await apiCall("get", entriesPath(sessionID)))?.data ?? []
+      // annoncées par OpenCode en frontière de step). Ni la liste ni un
+      // retrait qui échoue ne sont bloquants : la prochaine activation
+      // les retente.
+      let entries: any[] = []
+      try {
+        entries = (await apiCall("get", entriesPath(sessionID)))?.data ?? []
+      } catch {
+        entries = []
+      }
       for (const entry of entries) {
         const key = String(entry.key)
         if (key.startsWith(ENTRY_PREFIX) && key !== ACTIVE_KEY && !loaded.has(key)) {
-          await apiCall("delete", entriesPath(sessionID, key))
+          try {
+            await apiCall("delete", entriesPath(sessionID, key))
+          } catch {
+            /* jamais bloquant */
+          }
         }
       }
       await apiCall("put", entriesPath(sessionID, ACTIVE_KEY), { value: name })
@@ -435,6 +484,8 @@ export default Plugin.define({
         ...(bundled.length
           ? [`Déjà en contexte (bundle) : ${bundled.join(", ")}`]
           : []),
+        ...(failed.length ? ["Échecs de chargement :"] : []),
+        ...failed.map((f) => `- ${f}`),
         ...(warnings.length ? ["Avertissements :"] : []),
         ...warnings.map((w) => `- ${w}`),
       ].join("\n")
