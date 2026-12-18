@@ -3,7 +3,7 @@ id: e2e-playwright
 default: false
 depends:
   modules:
-    - playwright
+    - microsoft/playwright-mcp
   settings:
     - tests-e2e
     - environments

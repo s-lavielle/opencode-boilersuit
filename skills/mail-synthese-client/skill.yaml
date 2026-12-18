@@ -3,4 +3,4 @@ id: mail-synthese-client
 default: false
 depends:
   modules:
-    - gitlab
+    - zereight/mcp-gitlab

@@ -3,4 +3,4 @@ id: worktrees-modele
 default: true
 depends:
   modules:
-    - project-runner
+    - boilersuit/project-runner

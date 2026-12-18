@@ -3,4 +3,4 @@ id: consulter-etat
 default: true
 depends:
   modules:
-    - project-runner
+    - boilersuit/project-runner

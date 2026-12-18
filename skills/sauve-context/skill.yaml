@@ -3,4 +3,4 @@ id: sauve-context
 default: true
 depends:
   modules:
-    - gitlab
+    - zereight/mcp-gitlab
