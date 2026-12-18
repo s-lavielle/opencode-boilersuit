@@ -1,6 +1,6 @@
-"""Serveur MCP host-runner — alias de commandes hôtes pré-déclarés.
+"""Serveur MCP boilersuit/host-runner — alias de commandes hôtes pré-déclarés.
 
-Contrairement à `project-runner.run` (ligne de commande libre dans le
+Contrairement à `boilersuit/project-runner.run` (ligne de commande libre dans le
 conteneur applicatif), l'agent n'exécute JAMAIS de commande libre sur
 l'hôte : il invoque des alias nommés — la famille de confiance
 `boilersuit.*` (builtin.py) et le catalogue `host-commands.yaml` du
@@ -104,7 +104,7 @@ def host_list(project_dir: str) -> str:
         _alias_block(project_aliases),
         "",
         "Aucune autre commande n'est exécutable sur l'hôte : passez par "
-        "project-runner.run pour le conteneur applicatif.",
+        "boilersuit/project-runner.run pour le conteneur applicatif.",
     ]
     return "\n".join(parts)
 
@@ -124,7 +124,7 @@ def host_run(
     sans shell, depuis la racine du projet.
 
     Passer token=... (jeton webtest) pour un alias qui exige le verrou de
-    test (requires_lock) : réservez via project-runner.webtest(reserve).
+    test (requires_lock) : réservez via boilersuit/project-runner.webtest(reserve).
     """
     root = projects_lib.resolve_project_root(project_dir)
 
@@ -150,7 +150,7 @@ def host_run(
 
     if alias.requires_lock and not webtest_lib.validate_token(Path(root), token):
         return (
-            "Verrou de test requis : réservez via project-runner.webtest(reserve) "
+            "Verrou de test requis : réservez via boilersuit/project-runner.webtest(reserve) "
             "et passez le jeton (token=...). Si un autre agent détient le verrou, "
             "attendez ou arrêtez-vous en signalant que c'est occupé."
         )

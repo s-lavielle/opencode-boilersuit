@@ -36,7 +36,7 @@ validées. Toute autre tentative est refusée.
   à déclarer) : c'est le relais hôte qu'il faut remettre en service —
   redémarrage depuis l'hôte (`boilersuit start`), action humaine.
 - Un alias `requires_lock` exige le jeton du verrou de test : réservez via
-  `project-runner.webtest(reserve)`, passez `token=...`, puis `restore` et
+  `boilersuit/project-runner.webtest(reserve)`, passez `token=...`, puis `restore` et
   `release` en fin de test (voir les règles worktrees de project-runner).
 - Le catalogue du projet (`host-commands.yaml` à sa racine) est édité par
   l'humain : ne jamais le modifier soi-même. Sa validation est
@@ -44,7 +44,7 @@ validées. Toute autre tentative est refusée.
 - En cas de refus, corriger les paramètres fournis — jamais contourner :
   un alias absent du catalogue ne devient pas exécutable par un autre moyen.
 - Pour les commandes **dans le conteneur applicatif**, utiliser
-  `project-runner.run` comme d'habitude : `host_run` ne sert qu'à l'hôte.
+  `boilersuit/project-runner.run` comme d'habitude : `host_run` ne sert qu'à l'hôte.
 
 Chaque exécution est journalisée (alias, paramètres, code de sortie) dans
 le journal de l'instance (`opencode-home/<instance>/host-runner.log`).

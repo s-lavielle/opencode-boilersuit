@@ -159,7 +159,7 @@ const PROVIDERS = {
   gitlab: {
     label: "GitLab",
     ruleName: "Contexte de session GitLab",
-    mcpName: "gitlab",
+    mcpName: "zereight/mcp-gitlab",
     fallbackTitle: "ticket GitLab",
     token: () =>
       process.env.MCP_GITLAB_TOKEN || process.env.GITLAB_PERSONAL_ACCESS_TOKEN,
@@ -193,7 +193,7 @@ const PROVIDERS = {
   github: {
     label: "GitHub",
     ruleName: "Contexte de session GitHub",
-    mcpName: "github",
+    mcpName: "github/github-mcp-server",
     fallbackTitle: "ticket GitHub",
     token: () =>
       process.env.MCP_GITHUB_TOKEN || process.env.GITHUB_PERSONAL_ACCESS_TOKEN,

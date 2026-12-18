@@ -93,4 +93,4 @@ ci-dessus, remplacez la valeur dans
 |---|---|---|
 | `PROBLEME variable MCP_GITLAB_TOKEN absente du conteneur` | fichier `zereight.gitlab-mcp.env` absent, ou conteneur non recréé depuis son écriture | vérifier le chemin du fichier, puis `restart` (à défaut `stop` puis `start`) |
 | `PROBLEME jeton GitLab refusé par l'API (HTTP 401)` | jeton expiré, révoqué ou mal copié | vérifier la valeur (ni espace, ni ancienne ligne `MCP_GITLAB_TOKEN` en double), sinon renouveler |
-| `MCP gitlab connecté` mais appels en échec | la connexion du MCP n'authentifie pas le jeton | c'est le diagnostic qui le teste : suivre les lignes ci-dessus |
+| `MCP zereight/mcp-gitlab connecté` mais appels en échec | la connexion du MCP n'authentifie pas le jeton | c'est le diagnostic qui le teste : suivre les lignes ci-dessus |

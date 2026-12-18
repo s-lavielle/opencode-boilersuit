@@ -1,6 +1,6 @@
 # Module `gortex` — graphe de connaissance du code
 
-Élément **optionnel** — activé/désactivé à la demande. MCP `gortex` :
+Élément **optionnel** — activé/désactivé à la demande. MCP `zzet/gortex` :
 projet open source [`zzet/gortex`](https://github.com/zzet/gortex), le
 graphe de connaissance du code du dépôt : il indexe le dépôt en graphe —
 exploration, relations entre symboles, blast radius (« si je change ça,

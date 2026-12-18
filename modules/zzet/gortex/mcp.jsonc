@@ -10,7 +10,7 @@
   //
   // codemode laissé par défaut : les 21 outils restent groupés dans le
   // catalogue Code Mode, l'empreinte de contexte reste limitée.
-  "gortex": {
+  "zzet/gortex": {
     "type": "local",
     "command": [
       "gortex-mcp-serve"

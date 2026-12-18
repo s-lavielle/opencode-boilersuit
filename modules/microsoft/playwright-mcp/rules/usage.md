@@ -1,8 +1,8 @@
 # Choix de l'outil — module microsoft/playwright-mcp
 
-- **Navigation web, tests d'interface, screenshots** → MCP `playwright`
+- **Navigation web, tests d'interface, screenshots** → MCP `microsoft/playwright-mcp`
 - **Vérification d'interface à rejouer** → tests Playwright (répétables) ;
-  exploration interactive de l'écran → MCP `playwright`. Les tests
+  exploration interactive de l'écran → MCP `microsoft/playwright-mcp`. Les tests
   rejouables se construisent avec le skill `e2e-playwright` (harnais
   `tests.e2e` des settings du projet) : ils se rejouent ensuite sans agent,
   sur un poste ou en CI.

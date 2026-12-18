@@ -101,7 +101,7 @@ reserve → rapatriement → travail, commits, tests → libération
 | Lectures, inspection : `ls`, `cat`, `git status/diff/log`, édition de fichiers (dans son worktree) | jamais |
 | **Tout travail dans la branche de travail** : édition, tests, `drush`, lint, build, `composer`/`npm run`, migrations, Playwright, navigateur | **obligatoire** |
 
-Pour les commandes passées par `project-runner.run`, déclarer la
+Pour les commandes passées par `boilersuit/project-runner.run`, déclarer la
 dépendance au code modifié : `run(command, project_dir, requires_lock=True,
 token=jeton)`. Sans ce flag, le runner n'enforce pas — mais la règle
 ci-dessus reste impérative. Les lectures et opérations git passent sans

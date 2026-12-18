@@ -32,7 +32,7 @@ Le conteneur OpenCode ne monte que :
 
 Le checkout d'opencode-boilersuit n'y est pas monté : la CLI
 `boilersuit` n'est donc **pas accessible** depuis une session
-de projet géré (elle y est remplacée par le MCP `project-runner` et par
+de projet géré (elle y est remplacée par le MCP `boilersuit/project-runner` et par
 `git` direct).
 
 ### Le checkout et son déplacement
@@ -209,5 +209,5 @@ bureau de l'hôte. Trois détails à connaître, documentés dans le module
 - **Jamais depuis `app`** : un `git worktree add` exécuté dans le
   conteneur applicatif écrit un `gitdir` invalide côté hôte.
 - La purge des lots livrés (voir le skill `worktrees-modele`) n'est
-  déclenchée ni par `project-runner.webtest` ni depuis les sessions
+  déclenchée ni par `boilersuit/project-runner.webtest` ni depuis les sessions
   gérées.

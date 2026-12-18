@@ -1,6 +1,6 @@
 # Travail avec les emails — module zedong-peng/imap-draft-mcp
 
-Le MCP `mail-imap` (imap-draft-mcp) donne accès à la boîte mail en
+Le MCP `zedong-peng/imap-draft-mcp` donne accès à la boîte mail en
 lecture et en brouillons. Il ne sait **ni envoyer ni supprimer** : le
 binaire ne contient aucun code SMTP, ces capacités n'existent pas.
 

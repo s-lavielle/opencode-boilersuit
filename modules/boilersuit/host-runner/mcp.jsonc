@@ -13,7 +13,7 @@
   // l'ordre de fusion des fragments Compose).
   //
   // codemode:false : expose les tools host_list / host_run directement.
-  "host-runner": {
+  "boilersuit/host-runner": {
     "type": "local",
     "command": [
       "node",

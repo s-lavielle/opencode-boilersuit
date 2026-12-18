@@ -16,7 +16,7 @@ La configuration intègre deux serveurs MCP :
 * **mailmini MCP** (`imap-mini-mcp`) permettant à OpenCode de lire les emails, les classer et en préparer des brouillons — l'envoi reste toujours humain.
 
 Le module `zedong-peng/imap-draft-mcp` (`imap-draft-mcp`) reste en place pour retest après
-la montée de version d'OpenCode (§ « MCP mail-imap »).
+la montée de version d'OpenCode (§ « MCP zedong-peng/imap-draft-mcp »).
 
 Le **Thunderbird MCP** (accès aux emails, contacts et calendriers *via* Thunderbird) reste disponible en module optionnel.
 
@@ -62,7 +62,7 @@ Environnement utilisé :
                  ▼                         │
         ┌───────────────────────┐          │
         │  opencode-boilersuit  │   imap-mini-mcp
-        │      instance 1       │   (MCP mailmini)
+        │      instance 1       │   (MCP florianbuetow/imap-mini-mcp)
         └───────────┬───────────┘          │
                     │                      │ stdio
                     ├── Projet A           │
@@ -552,7 +552,7 @@ que les fragments `compose.yaml` des modules actifs
 ## Host-runner : commandes hôtes pré-déclarées
 
 Le module `boilersuit/host-runner` (code : `host-runner/`) donne accès à l'**hôte**
-depuis la session — là où `project-runner.run` ne vise que le conteneur
+depuis la session — là où `boilersuit/project-runner.run` ne vise que le conteneur
 applicatif. Contrainte absolue : l'agent n'exécute **jamais** de ligne de
 commande libre sur l'hôte. Il invoque des **alias nommés** par
 `host_run(name, project_dir, params, token)`, en ne fournissant que des
@@ -1180,7 +1180,7 @@ security_opt:
 
 ---
 
-# MCP mailmini
+# MCP florianbuetow/imap-mini-mcp
 
 Le serveur `mailmini` est la voie par défaut pour les emails : recherche,
 lecture (pièces jointes téléchargeables), organisation (dossiers, labels,
@@ -1215,12 +1215,12 @@ Procédure détaillée : [modules/florianbuetow/imap-mini-mcp/README.md](modules
 
 ---
 
-# MCP mail-imap (en retest)
+# MCP zedong-peng/imap-draft-mcp (en retest)
 
 > Conservé en l'état pour retest après la montée de version d'OpenCode :
 > les appels d'outils échouent après le premier appel, l'erreur réelle
 > étant avalée (bugs amont opencode #60102 et #63555). La voie par défaut
-> est le MCP `mailmini` (voir ci-dessus).
+> est le MCP `florianbuetow/imap-mini-mcp` (voir ci-dessus).
 
 Le serveur `mail-imap` donne accès à la boîte mail : recherche, lecture et
 préparation de brouillons. Il ne sait **ni envoyer ni supprimer** — le
@@ -1667,7 +1667,7 @@ Elle vérifie notamment :
 * la présence du fichier de jeton GitLab ;
 * l'injection du jeton dans le conteneur ;
 * la connexion MCP GitLab ;
-* la présence des identifiants IMAP et la connexion au MCP mailmini.
+* la présence des identifiants IMAP et la connexion au MCP florianbuetow/imap-mini-mcp.
 
 Le conteneur applicatif arrêté est un simple avertissement (mode dégradé :
 le reste est utilisable), jamais un problème bloquant.
@@ -1948,8 +1948,8 @@ suivant démarre dans un nouveau worktree.
 - Toute commande qui exécute ou compile le code modifié (tests, drush,
   lint, build, migrations, Playwright) requiert le verrou ; les lectures
   et opérations git restent libres.
-- Les agents utilisent les tools MCP `project-runner.webtest` et
-  `project-runner.run` (flags `requires_lock` / `token`) — voir
+- Les agents utilisent les tools MCP `boilersuit/project-runner.webtest` et
+  `boilersuit/project-runner.run` (flags `requires_lock` / `token`) — voir
   `modules/boilersuit/project-runner/rules/worktrees.md`.
 - `restore` puis `release` sont systématiques en fin d'essai (fin de
   travail ou demande de l'utilisateur) : la branche de travail est rendue
@@ -2654,7 +2654,7 @@ Le `restart` recrée le conteneur avec la nouvelle clé.
 
 ---
 
-# MCP mailmini
+# MCP florianbuetow/imap-mini-mcp
 
 Le serveur `mailmini` est déclaré comme MCP local :
 
@@ -2689,7 +2689,7 @@ suppression : c'est structurel, pas une convention.
 
 ---
 
-# MCP mail-imap
+# MCP zedong-peng/imap-draft-mcp
 
 Le serveur `mail-imap` est déclaré comme MCP local :
 

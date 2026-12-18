@@ -1,6 +1,6 @@
 # Choix de l'outil — module zzet/gortex
 
-Le MCP `gortex` indexe le dépôt en graphe : une requête remplace plusieurs
+Le MCP `zzet/gortex` indexe le dépôt en graphe : une requête remplace plusieurs
 lectures de fichiers.
 
 - **Explorer / localiser du code** (où est X, que fait ce module, par où

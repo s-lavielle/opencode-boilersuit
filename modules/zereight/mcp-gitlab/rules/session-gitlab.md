@@ -12,7 +12,7 @@ Ne s'applique que si les deux conditions sont réunies :
 
 1. les settings du projet (`project-settings.yaml`) référence un dépôt GitLab
    (`repository.gitlab.url` renseigné) ;
-2. le MCP `gitlab` est disponible dans la session.
+2. le MCP `zereight/mcp-gitlab` est disponible dans la session.
 
 Sinon, ignorer cette règle : ne rien demander et continuer normalement
 la session.

@@ -5,7 +5,7 @@ description: GitHub Projects et requêtage — IDs de champs, filtres list_proje
 
 # GitHub Projects — pilotage et requêtage
 
-Fiche d'usage des outils **Projects** du MCP `github` et de la **syntaxe
+Fiche d'usage des outils **Projects** du MCP `github/github-mcp-server` et de la **syntaxe
 de requêtage** (Projects comme `search_*`). C'est le détail sorti du
 contexte courant : le guide condensé du module (`guide-mcp.md`) renvoie
 ici.

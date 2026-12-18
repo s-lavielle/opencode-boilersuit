@@ -1,6 +1,6 @@
 # Module `mail-mini` — emails (lecture, recherche, brouillons)
 
-Élément **optionnel** — activé/désactivé à la demande. MCP `mailmini` :
+Élément **optionnel** — activé/désactivé à la demande. MCP `florianbuetow/imap-mini-mcp` :
 projet open source (licence MIT)
 [`florianbuetow/imap-mini-mcp`](https://github.com/florianbuetow/imap-mini-mcp),
 un serveur Node qui parle directement au serveur IMAP du fournisseur.

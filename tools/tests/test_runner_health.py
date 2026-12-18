@@ -18,26 +18,26 @@ from runner.health import mcp_connected, mcp_needs_auth, mcp_status_line  # noqa
 
 class StatusLineTest(unittest.TestCase):
     OUTPUT = (
-        "    ○ gitlab          pending\n"
-        "    ✗ gortex          failed: Connection closed\n"
-        "    ✓ penpot          connected\n"
+        "    ○ zereight/mcp-gitlab          pending\n"
+        "    ✗ zzet/gortex          failed: Connection closed\n"
+        "    ✓ penpot/penpot          connected\n"
     )
 
     def test_extrait_la_ligne_du_serveur(self):
-        line = mcp_status_line(self.OUTPUT, "gortex")
+        line = mcp_status_line(self.OUTPUT, "zzet/gortex")
         self.assertIn("failed", line)
-        self.assertNotIn("penpot", line)
+        self.assertNotIn("penpot/penpot", line)
 
     def test_insensible_a_la_casse(self):
-        self.assertIn("connected", mcp_status_line(self.OUTPUT, "Penpot"))
+        self.assertIn("connected", mcp_status_line(self.OUTPUT, "PENPOT/PENPOT"))
 
 
 class ConnectedTest(unittest.TestCase):
     def test_connecte(self):
-        self.assertTrue(mcp_connected("    ✓ penpot          connected"))
+        self.assertTrue(mcp_connected("    ✓ penpot/penpot          connected"))
 
     def test_pending_pas_connecte(self):
-        self.assertFalse(mcp_connected("    ○ gitlab          pending"))
+        self.assertFalse(mcp_connected("    ○ zereight/mcp-gitlab          pending"))
 
     def test_deconnecte_ne_matche_pas_connected(self):
         # Le motif doit matcher "connected" comme mot entier, sinon
@@ -45,7 +45,7 @@ class ConnectedTest(unittest.TestCase):
         self.assertFalse(mcp_connected("    ✗ x               disconnected"))
 
     def test_echec_pas_connecte(self):
-        self.assertFalse(mcp_connected("    ✗ gortex          failed: boom"))
+        self.assertFalse(mcp_connected("    ✗ zzet/gortex          failed: boom"))
 
 
 class NeedsAuthTest(unittest.TestCase):
@@ -53,7 +53,7 @@ class NeedsAuthTest(unittest.TestCase):
         self.assertTrue(mcp_needs_auth("    ! x               needs authentication"))
 
     def test_autres_etats(self):
-        self.assertFalse(mcp_needs_auth("    ✓ penpot          connected"))
+        self.assertFalse(mcp_needs_auth("    ✓ penpot/penpot          connected"))
         self.assertFalse(mcp_needs_auth(""))
 
 

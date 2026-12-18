@@ -86,7 +86,8 @@ intervention (piège constaté deux fois ; l'explication est dans
 
 C'est une formule unique pour les cinq familles
 (`tools/assets/state.py`), à une garde près : un **module de socle**
-(ceux indispensables à l'outillage : `project-runner`, `host-runner`)
+(ceux indispensables à l'outillage : `boilersuit/project-runner`,
+`boilersuit/host-runner`)
 ne se désactive pas — `asset disable` le refuse, y compris « par
 ricochet » via `--cascade`, sauf `--force` explicite (la trace reste
 dans `disabled`, donc stable). Les autres familles se désactivent

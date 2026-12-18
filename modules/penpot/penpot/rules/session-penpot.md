@@ -1,6 +1,6 @@
 # Travail avec Penpot — module penpot/penpot
 
-Le MCP `penpot` est le serveur distant officiel de l'instance Penpot
+Le MCP `penpot/penpot` est le serveur distant officiel de l'instance Penpot
 (lecture et écriture des maquettes). Il agit **toujours sur la page en
 cours de focus dans l'onglet Penpot ouvert dans le navigateur de
 l'utilisateur** : rien n'est exploitable tant que le plugin de la

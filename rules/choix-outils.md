@@ -11,7 +11,7 @@ Utilise le bon outil dès le premier essai, sans essais infructueux :
   outils built-in (`bash`, lecture/écriture de fichiers)
 - **Recherche d'information web externe** → `webfetch` / `websearch`
 
-Le mapping des modules activés (MCP `gitlab`, `project-runner`,
+Le mapping des modules activés (MCP `zereight/mcp-gitlab`, `project-runner`,
 `playwright`, `mailmini`, `mail-imap`, `thunderbird`…) complète cette
 liste par leurs propres règles, chargées en même temps que le module.
 

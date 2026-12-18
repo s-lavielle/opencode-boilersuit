@@ -1,6 +1,6 @@
 # Module `penpot` — maquettes Penpot (lecture et écriture)
 
-Élément **optionnel** — activé/désactivé à la demande. MCP `penpot` :
+Élément **optionnel** — activé/désactivé à la demande. MCP `penpot/penpot` :
 accès aux **maquettes Penpot** en lecture et en écriture, via le MCP
 distant officiel de l'instance Penpot (`design.penpot.app`) — rien n'est
 installé dans l'image.

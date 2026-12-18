@@ -134,7 +134,7 @@ function stripToolBlocks(text: string, namespaces: string[]): string {
   let skipping = false
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
-    const m = line.match(/^- ([\w.-]+) \(\d+ tools/)
+    const m = line.match(/^- ([\w./-]+) \(\d+ tools/)
     if (m) {
       skipping = namespaces.includes(m[1])
       if (!skipping) out.push(line)
@@ -145,7 +145,7 @@ function stripToolBlocks(text: string, namespaces: string[]): string {
         // Fin de section si la suite n'est pas un nouveau bloc.
         let j = i + 1
         while (j < lines.length && !lines[j].trim()) j++
-        if (/^- [\w.-]+ \(\d+ tools/.test(lines[j] ?? "")) continue
+        if (/^- [\w./-]+ \(\d+ tools/.test(lines[j] ?? "")) continue
         skipping = false
       } else {
         continue
@@ -165,7 +165,7 @@ function stripToolBlocks(text: string, namespaces: string[]): string {
 function stripServerInstructions(text: string, namespaces: string[]): string {
   if (!text.includes("<server name=")) return text
   const cleaned = text.replace(
-    /[ \t]*<server name="([\w.-]+)">[\s\S]*?<\/server>\n?/g,
+    /[ \t]*<server name="([\w./-]+)">[\s\S]*?<\/server>\n?/g,
     (section, ns) => (namespaces.includes(ns) ? "" : section),
   )
   return cleaned.replace(/<mcp_instructions>\s*<\/mcp_instructions>\n?/g, "")
@@ -184,7 +184,7 @@ function replaceServerInstructions(
   if (!guidance || !Object.keys(guidance).length) return text
   if (!text.includes("<server name=")) return text
   const cleaned = text.replace(
-    /[ \t]*<server name="([\w.-]+)">[\s\S]*?<\/server>\n?/g,
+    /[ \t]*<server name="([\w./-]+)">[\s\S]*?<\/server>\n?/g,
     (section, ns) => {
       const repl = guidance[ns]
       if (repl == null) return section
@@ -560,7 +560,7 @@ export default Plugin.define({
         }
       }
       const guidance = data.guidance ?? {}
-      const isCatalog = (t: string) => /(^|\n)- [\w.-]+ \(\d+ tools/.test(t)
+      const isCatalog = (t: string) => /(^|\n)- [\w./-]+ \(\d+ tools/.test(t)
       const scrub = (text: string): string => {
         let out = text
         if (mask.length) {

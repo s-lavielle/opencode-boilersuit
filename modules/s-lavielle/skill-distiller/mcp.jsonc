@@ -25,7 +25,7 @@
   // source:<id>/…, cycle:<date>:…) — c'est skill-distiller qui range.
   // Le lot est la mémoire de l'outil : une session peut disparaître,
   // une autre reprend par skill_distiller_state.
-  "skill-distiller": {
+  "s-lavielle/skill-distiller": {
     "type": "remote",
     "url": "http://127.0.0.1:{env:SKILL_DISTILLER_MCP_PORT}/mcp",
     "headers": {

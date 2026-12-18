@@ -1,4 +1,4 @@
-# Guide MCP github (condensé)
+# Guide MCP github/github-mcp-server/github-mcp-server (condensé)
 
 > Règle de module : chargée **avec le profil qui porte `github`**. Elle
 > porte la conduite d'usage du MCP, retirée de la présentation du

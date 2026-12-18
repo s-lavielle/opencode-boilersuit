@@ -79,12 +79,12 @@ l'image (`./boilersuit build <projet>`) et passe par un commit.
 
 | Module | Épinglage | Contenu installé dans l'image |
 |---|---|---|
-| `mail-mini` | `COMMIT` (git) | `imap-mini-mcp`, compilé (`npm ci`, `npm run build`) dans `/opt/mailmini` |
-| `mail-imap` | `VERSION` + `SHA256` | `imap-draft-mcp`, binaire statique |
-| `github` | `VERSION` + `SHA256` | `github-mcp-server` (empreinte = fichier checksums de la release) |
-| `gortex` | `GORTEX_VERSION` (+ checksums de la release) | graphe de code du dépôt |
-| `penpot`, `thunderbird`, `project-runner`, `host-runner` | — | rien : MCP distant, binaire monté depuis l'hôte, fragments et règles |
-| `skill-distiller` | tag SHA de l'image GHCR dans `compose.yaml` | rien dans notre image : sidecar autonome (`ghcr.io/s-lavielle/skill-distiller`) |
+| `florianbuetow/imap-mini-mcp` | `COMMIT` (git) | `imap-mini-mcp`, compilé (`npm ci`, `npm run build`) dans `/opt/mailmini` |
+| `zedong-peng/imap-draft-mcp` | `VERSION` + `SHA256` | `imap-draft-mcp`, binaire statique |
+| `github/github-mcp-server` | `VERSION` + `SHA256` | `github-mcp-server` (empreinte = fichier checksums de la release) |
+| `zzet/gortex` | `GORTEX_VERSION` (+ checksums de la release) | graphe de code du dépôt |
+| `penpot/penpot`, `mareurs/thunderbird-mcp`, `boilersuit/project-runner`, `boilersuit/host-runner` | — | rien : MCP distant, binaire monté depuis l'hôte, fragments et règles |
+| `s-lavielle/skill-distiller` | tag SHA de l'image GHCR dans `compose.yaml` | rien dans notre image : sidecar autonome (`ghcr.io/s-lavielle/skill-distiller`) |
 
 Le build arg `MODULES` du Dockerfile n'exécute les scripts que des
 modules **actifs** (`boilersuit build`) ; lancé à la main
