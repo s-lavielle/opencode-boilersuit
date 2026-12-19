@@ -188,8 +188,8 @@ L'ouverture passe par `xdg-open` dans l'environnement de la commande
 seul l'hôte peut lancer un navigateur.
 
 Les sessions disposent de la même voie pour ouvrir une page au besoin :
-alias `boilersuit.web.open` (outil MCP `host_run`), qui exécute
-`boilersuit open-url <url>`.
+la commande relais `boilersuit.web.open` (outil MCP `host_run`, déclarée
+dans `host-runner/commands/open-url.yaml`, canal `url`).
 
 Si l'ouverture échoue (session SSH, pas de navigateur, démon inactif),
 les causes sont affichées et le lien reste disponible : le copier dans

@@ -51,6 +51,27 @@ class HostcheckCliTest(unittest.TestCase):
             )
             self.assertEqual(cmd_hostcheck(Path(tmp)), 1)
 
+    def test_canal_relais_inconnu(self):
+        """Un canal de relais inexistant est refusé avant que l'agent n'en souffre."""
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / catalog.CATALOG_FILENAME).write_text(
+                'version: 1\ncommands:\n  x:\n    description: d\n'
+                '    relay: fantome\n    argv: ["echo"]\n',
+                encoding="utf-8",
+            )
+            self.assertEqual(cmd_hostcheck(Path(tmp)), 1)
+
+    def test_retrait_dans_le_repertoire_projet(self):
+        """host-commands.d/ peut retirer une commande du socle — signalé."""
+        with tempfile.TemporaryDirectory() as tmp:
+            declared = Path(tmp) / catalog.PROJECT_COMMANDS_DIRNAME
+            declared.mkdir()
+            (declared / "off.yaml").write_text(
+                'version: 1\ncommands:\n  boilersuit.web.open:\n    disabled: true\n',
+                encoding="utf-8",
+            )
+            self.assertEqual(cmd_hostcheck(Path(tmp)), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

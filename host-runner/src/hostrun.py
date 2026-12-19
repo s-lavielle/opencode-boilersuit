@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Mapping
 
-from catalog import PLACEHOLDER_RE, Alias, CatalogError
+from catalog import PLACEHOLDER_RE, Alias, CatalogError, load_relay
 
 MAX_OUTPUT = 100_000
 
@@ -102,9 +102,19 @@ def run_alias(
     cwd: str | Path,
     internal: Mapping[str, str] | None = None,
 ) -> str:
-    """Valide, exécute (sans shell) et rapporte la sortie d'un alias."""
+    """Valide, exécute (sans shell) et rapporte la sortie d'un alias.
+
+    Un alias `relay: <canal>` est routé vers son canal de relais
+    (`host-runner/relays/<canal>.py`, ex. exécution sur l'hôte) plutôt
+    qu'exécuté localement — la forme de argv a été validée au chargement.
+    """
     argv = build_argv(alias, values, internal)
     started = time.monotonic()
+
+    if alias.relay is not None:
+        ok, detail = load_relay(alias.relay).request(argv, alias.timeout)
+        _audit(alias, values, 0 if ok else 1, time.monotonic() - started)
+        return detail if ok else f"Commande échouée :\n{detail}"
 
     try:
         result = subprocess.run(

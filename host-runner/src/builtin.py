@@ -1,23 +1,28 @@
 """Alias de confiance `boilersuit.*` (tier embarqué, non modifiable par le projet).
 
-Famille de confiance de la CLI `boilersuit`, en trois tiers :
+Famille de confiance de la CLI `boilersuit` — ici le socle **code**, les
+alias qui pilotent le lanceur `boilersuit` lui-même :
 
 - lecture (toujours autorisée) : `list`, `module list|info` ;
-- mutation bornée : la livraison (`git.push` : push d'une branche nommée
-  vers un remote nommé, exécuté sur l'hôte avec l'identité SSH de
-  l'utilisateur, tools/hostrelay.py) ;
-- effet visible borné : `web.open` — ouvre une URL http(s) dans le
-  navigateur par défaut de l'hôte (le lanceur relaie vers le démon
-  d'ouverture, tools/urlrelay.py), journaux oblige ;
 - jamais exposés : `start`, `restart`, `stop`, `forget`, `sync`, `build`,
   `module enable|disable|generate`, `outillage`, `runtime`, `mcp` — vie de
   l'instance et auto-modification de sa configuration, réservées à
   l'humain.
 
-Tous ces alias passent par le lanceur `boilersuit` (commande de
-référence : il gère lui-même le mode d'exécution host/container). Le
-paramètre interne `{project}` est rempli par le serveur avec la racine
-enregistrée du projet — l'agent ne le fournit jamais.
+Ces alias passent par le lanceur `boilersuit` (commande de référence : il
+gère lui-même le mode d'exécution host/container). Le paramètre interne
+`{project}` est rempli par le serveur avec la racine enregistrée du
+projet — l'agent ne le fournit jamais.
+
+Les **commandes relais** — la livraison (`boilersuit.git.push` :
+`git push` sur l'hôte, avec l'identité SSH de l'utilisateur,
+tools/hostrelay.py), l'ouverture d'URL (`boilersuit.web.open`,
+tools/urlrelay.py) et celles que l'utilisateur ajoute — ne sont pas du
+code : elles sont déclarées en YAML, socle livré dans
+`host-runner/commands/*.yaml`, ajouts du projet dans
+`host-commands.d/*.yaml`, canaux de relais dans `host-runner/relays/`
+(voir catalog.py et sources.py). Un fichier par commande : à ajouter ou
+retirer au besoin, sans toucher au code.
 """
 
 from __future__ import annotations
@@ -30,10 +35,6 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 LAUNCHER = str(REPO_ROOT / "boilersuit")
 
 # Validateurs (regexps ancrées, appliquées en fullmatch).
-REF_PATTERN = r"^[A-Za-z0-9._][A-Za-z0-9._/-]*$"       # branche ou réf git
-# Nom de remote : pas de tiret initial — sinon git reprendrait la valeur
-# comme option (`--all`, `--receive-pack=…`) au lieu d'un nom de remote.
-REMOTE_PATTERN = r"^[A-Za-z0-9._][A-Za-z0-9._-]*$"
 # Nom de module : identifiants `auteur/bibliotheque`.
 MODULE_PATTERN = r"^[a-z0-9][a-z0-9._/-]*$"
 
@@ -62,31 +63,6 @@ BUILTIN_SPECS: dict[str, dict] = {
         [LAUNCHER, "module", "info", "{name}"],
         {
             "name": {"description": "Nom du module (auteur/bibliotheque).", "required": True, "pattern": MODULE_PATTERN},
-        },
-    ),
-
-    # --- tier 2 : mutation bornée — la livraison ---
-    # Pousse sur l'hôte, avec l'identité SSH de l'utilisateur (relais
-    # hôte en mode container, voir tools/hostrelay.py). `branche` (et non
-    # `branch`) garde la signature de l'alias git-push des catalogues
-    # projets : même appel, seul le nom d'alias change.
-    "boilersuit.git.push": _spec(
-        "Publie <branche> vers <remote> sur le dépôt distant du projet.",
-        [LAUNCHER, "git-push", "{project}", "{branche}", "{remote}"],
-        {
-            **_PROJECT,
-            "branche": {"description": "Branche à publier.", "required": True, "pattern": REF_PATTERN},
-            "remote": {"description": "Nom du remote (défaut : origin).", "required": False, "pattern": REMOTE_PATTERN, "default": "origin"},
-        },
-        timeout=300,
-    ),
-
-    # --- tier 3 : effet visible borné (ouverture d'une page) ---
-    "boilersuit.web.open": _spec(
-        "Ouvre une URL http(s) dans le navigateur par défaut de l'hôte.",
-        [LAUNCHER, "open-url", "{url}"],
-        {
-            "url": {"description": "URL http(s) à ouvrir.", "required": True, "pattern": r"^https?://\S+$"},
         },
     ),
 }

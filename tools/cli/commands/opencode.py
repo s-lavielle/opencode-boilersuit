@@ -8,7 +8,7 @@ et authentification incluses) : depuis l'hôte, `boilersuit opencode
 
 Choix assumés :
 - passthrough large d'arguments — contrairement aux relais hôtes
-  (`git-push`), aucun argv n'est figé : la commande parle au conteneur de
+  (`git.push`), aucun argv n'est figé : la commande parle au conteneur de
   l'utilisateur lui-même, via `compose exec` qui reçoit une liste
   d'arguments (jamais de shell intermédiaire) ;
 - sortie streamée au fil de l'eau, stdin hérité (les commandes

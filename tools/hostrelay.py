@@ -3,14 +3,15 @@
 Pourquoi : en mode container, les alias s'exécutent dans l'image
 d'outillage, où `ssh` refuse de démarrer (aucune entrée passwd pour
 l'uid) et où l'identité de l'utilisateur (clés, agent) est hors de
-portée. La commande `boilersuit git-push` relaie donc son argv au démon
+portée. La commande relais `boilersuit.git.push` (canal `host`) relaie
+donc son argv au démon
 côté hôte (`tools/hostrelayd.sh`, démarré par le lanceur), qui
 l'exécute sans shell avec les droits de l'utilisateur — un push SSH est
 alors signé de son identité, comme depuis un terminal.
 
 Confiance : la validation est en amont, dans le serveur host-runner
-(alias et paramètres validés) et la commande CLI bornée (argv fixe, pas
-de paramètre libre). Le canal n'ajoute qu'un **jeton** — fichier 0600
+(alias et paramètres validés) et la commande déclarée bornée (argv fixe,
+pas de paramètre libre). Le canal n'ajoute qu'un **jeton** — fichier 0600
 hors des montages des conteneurs de session, créé par le démon sur
 l'hôte — vérifié par le démon : sans lui, la file partagée serait une
 porte d'exécution ouverte.
