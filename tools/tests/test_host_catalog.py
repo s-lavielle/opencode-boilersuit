@@ -1,10 +1,10 @@
-"""Tests de host-runner/src/catalog.py (catalogue host-commands.yaml).
+"""Tests de host-runner/src/catalog.py (catalogue de commandes hôtes).
 
 Le catalogue est la frontière de sécurité du host-runner : il décide de ce
 que l'agent peut exécuter sur l'hôte. Ces tests protègent les règles du
 format validé (placeholders = éléments entiers, enum/pattern obligatoire,
-binaires existants, noms réservés) : toute faille ici rendrait exécutable
-une commande ou une valeur non prévue.
+binaires existants, canaux de relais validés) : toute faille ici
+rendrait exécutable une commande ou une valeur non prévue.
 """
 
 import os
@@ -64,13 +64,73 @@ class ParseCatalogTest(unittest.TestCase):
                 )
 
     def test_nom_reserve(self):
-        """Un alias projet ne peut pas masquer un alias embarqué boilersuit.*."""
+        """La règle du préfixe `boilersuit.` se joue à la fusion des sources.
+
+        Elle n'est pas de la validation de format : voir test_host_sources
+        (un projet peut redéfinir ou retirer une commande du socle, pas en
+        créer une nouvelle).
+        """
+        aliases = catalog.parse_catalog(
+            'version: 1\ncommands:\n  boilersuit.list:\n'
+            '    description: d\n    argv: ["echo"]\n'
+        )
+        self.assertIn("boilersuit.list", aliases)
+
+    def test_retrait(self):
+        """`disabled: true` seul retire une commande (y compris du socle)."""
+        aliases = catalog.parse_catalog(
+            'version: 1\ncommands:\n  boilersuit.git.push:\n'
+            '    disabled: true\n'
+        )
+        self.assertIsNone(aliases["boilersuit.git.push"])
+
+    def test_retrait_malforme(self):
+        """Un retrait n'accompagne rien d'autre : sinon le sens est ambigu."""
+        for body in (
+            '    disabled: true\n    description: d\n',
+            '    disabled: false\n',
+        ):
+            with self.assertRaises(catalog.CatalogError):
+                catalog.parse_catalog(
+                    f'version: 1\ncommands:\n  x:\n{body}'
+                )
+
+    def test_relay_canal_inconnu_refuse(self):
+        """Un canal de relais doit exister (host-runner/relays/<canal>.py)."""
         with self.assertRaises(catalog.CatalogError):
             catalog.parse_catalog(
-                'version: 1\ncommands:\n  boilersuit.list:\n'
-                '    description: d\n    argv: ["echo"]\n',
-                reserved=tuple(builtin.BUILTIN),
+                'version: 1\ncommands:\n  x:\n    description: d\n'
+                '    relay: introuvable\n    argv: ["echo"]\n'
             )
+
+    def test_relay_url_impose_un_unique_placeholder(self):
+        """Le canal url ouvre une URL venue d'un paramètre validé, jamais un argv libre."""
+        base = (
+            'version: 1\ncommands:\n  x:\n    description: d\n'
+            '    relay: url\n'
+        )
+        with self.assertRaises(catalog.CatalogError):
+            catalog.parse_catalog(base + '    argv: ["https://x.test"]\n')
+        with self.assertRaises(catalog.CatalogError):
+            catalog.parse_catalog(
+                base + '    argv: ["{url}", "deux"]\n'
+                '    params:\n      url:\n        pattern: "^https?://"\n'
+            )
+        aliases = catalog.parse_catalog(
+            base + '    argv: ["{url}"]\n'
+            '    params:\n      url:\n        pattern: "^https?://"\n'
+        )
+        self.assertEqual(aliases["x"].relay, "url")
+
+    def test_parametre_interne(self):
+        """`internal: true` rend le paramètre rempli par le serveur (jamais l'agent)."""
+        aliases = catalog.parse_catalog(
+            'version: 1\ncommands:\n  x:\n    description: d\n'
+            '    argv: ["echo", "{project}"]\n'
+            '    params:\n      project:\n'
+            '        internal: true\n        pattern: "^/.*"\n'
+        )
+        self.assertTrue(aliases["x"].params["project"].internal)
 
     def test_placeholder_sans_parametre(self):
         with self.assertRaises(catalog.CatalogError):
@@ -161,10 +221,13 @@ class ParseCatalogTest(unittest.TestCase):
                 )
 
 
-class LoadCatalogTest(unittest.TestCase):
+class LoadCommandsTest(unittest.TestCase):
+    """Chargement des fichiers : absents tolérés, binaires contrôlés,
+    fusion de répertoire (les derniers fichiers l'emportent)."""
+
     def test_fichier_absent(self):
         with tempfile.TemporaryDirectory() as tmp:
-            self.assertEqual(catalog.load_catalog(Path(tmp)), {})
+            self.assertEqual(catalog.load_command_file(Path(tmp) / "absent.yaml"), {})
 
     def test_binaire_introuvable(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -175,7 +238,7 @@ class LoadCatalogTest(unittest.TestCase):
                 encoding="utf-8",
             )
             with self.assertRaises(catalog.CatalogError):
-                catalog.load_catalog(Path(tmp))
+                catalog.load_command_file(path)
 
     def test_binaire_valide(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -185,7 +248,43 @@ class LoadCatalogTest(unittest.TestCase):
                 '    argv: ["echo", "ok"]\n',
                 encoding="utf-8",
             )
-            self.assertEqual(list(catalog.load_catalog(Path(tmp))), ["x"])
+            self.assertEqual(list(catalog.load_command_file(path)), ["x"])
+
+    def test_repertoire_fusionne_et_trie(self):
+        """Un fichier par commande ; le dernier fichier (tri alphabétique) l'emporte."""
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            (directory / "a.yaml").write_text(
+                'version: 1\ncommands:\n  x:\n    description: "premier"\n'
+                '    argv: ["echo", "1"]\n',
+                encoding="utf-8",
+            )
+            (directory / "b.yaml").write_text(
+                'version: 1\ncommands:\n  x:\n    description: "second"\n'
+                '    argv: ["echo", "2"]\n',
+                encoding="utf-8",
+            )
+            aliases = catalog.load_command_dir(directory)
+            self.assertEqual(aliases["x"].description, "second")
+
+    def test_commandes_projet_fichier_puis_repertoire(self):
+        """host-commands.d/ l'emporte sur host-commands.yaml (le plus près du projet)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / catalog.CATALOG_FILENAME).write_text(
+                'version: 1\ncommands:\n  x:\n    description: "fichier"\n'
+                '    argv: ["echo", "1"]\n',
+                encoding="utf-8",
+            )
+            declared = root / catalog.PROJECT_COMMANDS_DIRNAME
+            declared.mkdir()
+            (declared / "x.yaml").write_text(
+                'version: 1\ncommands:\n  x:\n    description: "repertoire"\n'
+                '    argv: ["echo", "2"]\n',
+                encoding="utf-8",
+            )
+            aliases = catalog.load_project_commands(root)
+            self.assertEqual(aliases["x"].description, "repertoire")
 
 
 class BuiltinTest(unittest.TestCase):
@@ -206,45 +305,15 @@ class BuiltinTest(unittest.TestCase):
                     self.assertTrue(param.internal)
                     self.assertTrue(param.required)
 
-    def test_web_open_n_accepte_que_des_urls_http(self):
-        """Ouverture de page : http(s) seulement, refusée sinon avant exécution."""
-        alias = builtin.BUILTIN["boilersuit.web.open"]
-        url = alias.params["url"]
-
-        self.assertEqual(url.validate("https://exemple.test/x"), "https://exemple.test/x")
-        self.assertEqual(url.validate("http://127.0.0.1:4096/auth/connect/t"),
-                         "http://127.0.0.1:4096/auth/connect/t")
-
-        for refused in ("ftp://exemple.test", "https://x y", "file:///etc/passwd", ""):
-            with self.assertRaises(catalog.CatalogError):
-                url.validate(refused)
-
     def test_tiers_exposes(self):
-        # Lecture, livraison et ouverture de page : exposés.
+        # Socle code : lecture. Les commandes relais (git.push, web.open)
+        # sont déclarées en YAML — testées dans test_host_sources.
         for name in (
             "boilersuit.list",
             "boilersuit.module.list",
             "boilersuit.module.info",
-            "boilersuit.git.push",
-            "boilersuit.web.open",
         ):
             self.assertIn(name, builtin.BUILTIN)
-
-    def test_git_push_pousse_une_branche_nomme_vers_un_remote_nomme(self):
-        """Livraison : branche et remote validés, défaut origin — jamais d'URL."""
-        alias = builtin.BUILTIN["boilersuit.git.push"]
-        branche = alias.params["branche"]
-        remote = alias.params["remote"]
-
-        self.assertEqual(branche.validate("v1/275-fix"), "v1/275-fix")
-        self.assertEqual(remote.default, "origin")
-
-        for refused in ("", "-oProxyCommand=evil", "a b", "a;rm -rf /"):
-            with self.assertRaises(catalog.CatalogError):
-                branche.validate(refused)
-        for refused in ("", "https://x/y", "a b", "-x"):
-            with self.assertRaises(catalog.CatalogError):
-                remote.validate(refused)
 
     def test_tier_never(self):
         """Vie de l'instance et auto-modification : jamais exposées."""
