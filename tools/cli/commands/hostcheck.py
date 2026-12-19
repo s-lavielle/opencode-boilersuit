@@ -1,10 +1,11 @@
-"""Commande `hostcheck` : validation du catalogue `host-commands.yaml`.
+"""Commande `hostcheck` : validation des commandes hôtes du projet.
 
-Contrôle administrateur du catalogue d'alias de commandes hôtes du projet
-(module boilersuit/host-runner) : même validation que le chargement côté serveur
-(structure, validateurs de paramètres, binaires, noms réservés) — un
-catalogue invalide est refusé en totalité par host_run, mieux vaut le
-savoir avant.
+Contrôle administrateur des commandes hôtes (module
+boilersuit/host-runner) : même validation que le chargement côté serveur
+(structure, validateurs de paramètres, canaux de relais, binaires,
+réserve du préfixe `boilersuit.`) — une source invalide est refusée en
+totalité par host_run, mieux vaut le savoir avant. Le socle livré
+(builtin.py + host-runner/commands/) est validé au passage.
 """
 
 from __future__ import annotations
@@ -18,30 +19,52 @@ from common.paths import HOST_RUNNER_SRC_DIR
 if str(HOST_RUNNER_SRC_DIR) not in sys.path:
     sys.path.insert(0, str(HOST_RUNNER_SRC_DIR))
 
-from builtin import BUILTIN  # noqa: E402
-from catalog import CATALOG_FILENAME, CatalogError, load_catalog  # noqa: E402
+import sources  # noqa: E402
+from catalog import Alias, CatalogError  # noqa: E402
+
+
+def _report(aliases: dict[str, Alias]) -> None:
+    for name in sorted(aliases):
+        alias = aliases[name]
+        marks = []
+        if alias.relay:
+            marks.append(f"canal {alias.relay}")
+        if alias.requires_lock:
+            marks.append("verrou de test exigé")
+        suffix = f" — {', '.join(marks)}" if marks else ""
+        info(f"  {name} — {alias.description}{suffix}")
 
 
 def cmd_hostcheck(project_dir: Path) -> int:
-    path = project_dir / CATALOG_FILENAME
-
-    if not path.is_file():
-        success(f"Aucun catalogue {CATALOG_FILENAME} dans {project_dir} — rien à valider.")
-        return 0
-
     try:
-        aliases = load_catalog(project_dir, reserved=tuple(BUILTIN), check_binary=True)
+        socle_raw = sources.load_socle()
     except CatalogError as exc:
-        error(f"{path} : catalogue invalide.")
+        error("socle (builtin.py + host-runner/commands/) : invalide.")
         for line in str(exc).splitlines():
             error(line)
         return 1
 
-    success(f"{path} : catalogue valide ({len(aliases)} commande(s)).")
+    try:
+        project_raw = sources.load_project(Path(project_dir), socle_raw)
+    except CatalogError as exc:
+        error(f"{project_dir} : commandes du projet invalides.")
+        for line in str(exc).splitlines():
+            error(line)
+        return 1
 
-    for name in sorted(aliases):
-        alias = aliases[name]
-        lock = " — verrou de test exigé" if alias.requires_lock else ""
-        info(f"  {name} — {alias.description}{lock}")
+    loaded = sources.merge(socle_raw, project_raw)
+
+    success(
+        f"{project_dir} : commandes hôtes valides "
+        f"({len(loaded.aliases())} active(s), {len(loaded.retired)} retirée(s))."
+    )
+
+    info("socle :")
+    _report(loaded.socle)
+    info("projet :")
+    _report(loaded.project)
+
+    if loaded.retired:
+        info("retirées : " + ", ".join(sorted(loaded.retired)))
 
     return 0

@@ -4,8 +4,9 @@ Logique calquée sur le script bash : `mcp` est intercepté avant toute
 validation (remplacement du processus via exec), puis validation du
 commande/projet dans le même ordre que le bash (liste blanche, projet
 obligatoire sauf les commandes SELF_ARGV_COMMANDS (list, worktree,
-module, skill, rule, context, outillage, runtime), `realpath` sauf pour
-les familles qui résolvent elles-mêmes leurs arguments).
+asset, profile, capability, outillage, runtime, alias, plugin),
+`realpath` sauf pour les familles qui résolvent elles-mêmes leurs
+arguments).
 """
 
 from __future__ import annotations
@@ -23,12 +24,12 @@ KNOWN_COMMANDS = {
     "start", "stop", "restart", "status", "diagnose", "sync", "forget",
     "list", "validate-settings", "validate-context", "hostcheck", "worktree",
     "pair", "build", "asset", "profile", "capability", "outillage", "runtime",
-    "open-url", "alias", "git-push", "metrics", "opencode", "plugin",
+    "alias", "metrics", "opencode", "plugin",
 }
 
 # Ces commandes gèrent elles-mêmes leurs arguments (pas de <projet> obligatoire).
 SELF_ARGV_COMMANDS = {"list", "worktree", "asset", "profile", "capability",
-                      "outillage", "runtime", "open-url", "alias", "plugin"}
+                      "outillage", "runtime", "alias", "plugin"}
 
 # Familles d'assets : anciennes commandes, remplacées par `asset`.
 OLD_ASSET_COMMANDS = {"rule", "skill", "module", "settings"}
@@ -54,18 +55,15 @@ Commandes:
                     du projet (opencode <projet> <args…>) — ex. :
                     opencode <projet> api get /api/plugin. La CLI vit dans le
                     conteneur : depuis l'hôte, c'est la voie d'accès.
-  open-url          Ouvre une URL dans le navigateur par défaut (relais hôte
-                    si la commande tourne dans un conteneur)
   sync              Synchronise la configuration commune et les assets actifs
   validate-settings Valide les settings du projet (code de retour non nul si
                     incomplet) — `validate-context` reste accepté une version
                     (alias déprécié)
-  hostcheck         Valide le catalogue host-commands.yaml du projet (alias
-                    de commandes hôtes pré-déclarées, module boilersuit/host-runner)
-  git-push          Publie une branche vers le dépôt distant du projet
-                    (git-push <projet> <branche> [<remote>]) — pousse sur
-                    l'hôte, avec l'identité SSH de l'utilisateur (relais
-                    hôte en mode container)
+  hostcheck         Valide les commandes hôtes du projet (host-commands.yaml,
+                    host-commands.d/) et leur cohérence avec le socle
+                    (host-runner/commands/) — les commandes relais (livraison
+                    d'une branche, ouverture d'URL, …) s'y déclarent par
+                    fichier YAML et s'exécutent via le host-runner
   metrics           Instantané des métriques de session (tokens, cache,
                     tournées, durées), exporté en JSONL pour l'analyse —
                     lecture seule, metrics <projet> [--out <répertoire>]
@@ -248,10 +246,6 @@ def main(argv: list[str] | None = None) -> int:
             from cli.commands.opencode import cmd_opencode
 
             return cmd_opencode(project_dir, rest[1:])
-        if command == "open-url":
-            from cli.commands.web import cmd_open_url
-
-            return cmd_open_url(rest)
         if command == "status":
             from cli.commands.inspect import cmd_status
 
@@ -279,10 +273,6 @@ def main(argv: list[str] | None = None) -> int:
             from cli.commands.hostcheck import cmd_hostcheck
 
             return cmd_hostcheck(project_dir)
-        if command == "git-push":
-            from cli.commands.gitpush import cmd_gitpush
-
-            return cmd_gitpush(project_dir, rest[1:])
         if command == "metrics":
             from cli.commands.metrics import cmd_metrics
 
