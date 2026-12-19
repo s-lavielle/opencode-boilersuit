@@ -1,8 +1,9 @@
 """Ouverture d'URL : navigateur local, puis relais démon côté hôte.
 
 Pourquoi : `boilersuit pair` propose d'ouvrir son lien, et les sessions
-peuvent demander l'ouverture d'une page (builtin `boilersuit.web.open` →
-`boilersuit open-url`). Or ces commandes s'exécutent parfois dans un
+peuvent demander l'ouverture d'une page (commande relais
+`boilersuit.web.open`, canal `url`). Or ces commandes s'exécutent parfois
+dans un
 conteneur (mode container, image d'outillage) où il n'y a ni `xdg-open`
 ni navigateur : seul l'hôte peut lancer le navigateur de l'utilisateur.
 

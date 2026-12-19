@@ -50,7 +50,7 @@ La résolution est branchée partout où un chemin est attendu :
 ### Conception
 
 - Les commandes **à arguments autonomes** (`alias`, `asset`, `profile`,
-  `capability`, `worktree`, `outillage`, `runtime`, `open-url`) résolvent
+  `capability`, `worktree`, `outillage`, `runtime`) résolvent
   leurs propres arguments ; le parser ne résout que les commandes à
   `<projet>` obligatoire. Incident de développement (2026-11-25) :
   `alias add` a été lu « projet "add" » — garde de non-régression dans

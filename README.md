@@ -565,21 +565,23 @@ shell**.
 
 Deux sources d'alias :
 
-- la famille de confiance **`boilersuit.*`** (embarquée) : lecture
-  (`list`, `validate-context`, `asset list|info`, `worktree list|status`),
-  gestion des worktrees (`worktree add|remove|close|prune` + actions à
-  jeton `reserve|activate|restore|release|force`), livraison
-  (`git.push` → `boilersuit git-push` : publication d'une branche nommée
-  vers un remote nommé) et ouverture de page
-  (`web.open` → `boilersuit open-url` : URL http(s) validée, relayée vers
-  le démon d'ouverture côté hôte, `tools/urlrelay.py`). Les commandes de
-  vie de l'instance (`start`, `restart`, `sync`, `asset enable|disable`,
-  …) ne sont **jamais** exposées : elles restent humaines ;
-- le catalogue **`host-commands.yaml`** à la racine du projet, édité par
-  l'humain — chaque alias nomme un binaire, sa liste d'arguments avec
+- la famille de confiance **`boilersuit.*`** (embarquée, `builtin.py`) :
+  lecture (`list`, `validate-context`, `asset list|info`,
+  `worktree list|status`) et gestion des worktrees
+  (`worktree add|remove|close|prune` + actions à jeton
+  `reserve|activate|restore|release|force`). Les commandes de vie de
+  l'instance (`start`, `restart`, `sync`, `asset enable|disable`, …) ne
+  sont **jamais** exposées : elles restent humaines ;
+- les **commandes déclarées** — des données, pas du code : le socle
+  livré dans **`host-runner/commands/*.yaml`** (un fichier par
+  commande : livraison `git.push`, ouverture de page `web.open`) et les
+  fichiers du projet **`host-commands.yaml`** puis
+  **`host-commands.d/*.yaml`** (un fichier par commande), édités par
+  l'humain. Chaque alias nomme un binaire, sa liste d'arguments avec
   placeholders `{param}`, et ses paramètres autorisés :
 
 ```yaml
+# host-commands.d/journal-service.yaml — un fichier, une commande
 version: 1
 commands:
   journal-service:
@@ -597,22 +599,49 @@ commands:
     timeout: 30
 ```
 
-Règles du format (validation totale à chaque appel — un catalogue
-invalide est refusé en bloc) : `argv` est une liste, un placeholder est un
-élément entier (la valeur devient un seul argument) ; chaque paramètre
-déclare `enum` ou `pattern` (ancrée), éventuellement `required` /
-`default` / `flag: --option` ; les binaires doivent exister. Les valeurs
-hors format sont refusées **avant** exécution.
+Les commandes **relais** s'ajoutent de la même façon : `relay: <canal>`
+route l'exécution par un canal (`host-runner/relays/<canal>.py` —
+`host` : exécution sur l'hôte, `url` : ouverture d'URL). Le socle livré
+en vit :
 
-Vérification du catalogue : `./boilersuit hostcheck <projet>` (0 = valide
-ou absent, 1 = invalide). Chaque exécution est journalisée (alias,
-paramètres, code de sortie) dans `opencode-home/<instance>/host-runner.log`.
+```yaml
+# host-runner/commands/git-push.yaml (extrait)
+  boilersuit.git.push:
+    description: "Publie <branche> vers <remote> sur le dépôt distant du projet."
+    relay: host
+    argv: ["git", "-C", "{project}", "push", "{remote}", "{branche}"]
+    timeout: 300
+```
+
+Ajouter = déposer un fichier YAML ; retirer = le supprimer, ou déclarer
+le retrait (`commands: {<nom>: {disabled: true}}` — y compris pour une
+commande du socle) ; redéfinir = déclarer le même nom. La dernière
+définition d'un nom l'emporte (projet après socle,
+`host-commands.d/` après `host-commands.yaml`), et les fichiers sont
+**relus à chaque appel** : effet immédiat, sans redémarrage. Le préfixe
+`boilersuit.` reste réservé au socle — un projet redéfinit ou retire une
+commande du socle, il n'en crée pas une nouvelle à ce nom.
+
+Règles du format (validation totale à chaque appel — une source
+invalide est refusée en bloc) : `argv` est une liste, un placeholder est
+un élément entier (la valeur devient un seul argument) ; chaque paramètre
+déclare `enum` ou `pattern` (ancrée), éventuellement `required` /
+`default` / `flag: --option` / `internal: true` (rempli par le serveur,
+ex. `{project}` — jamais fourni par l'agent) ; sans `relay`, les binaires
+doivent exister. Les valeurs hors format sont refusées **avant**
+exécution.
+
+Vérification des sources : `./boilersuit hostcheck <projet>` (0 = valide
+ou absent, 1 = invalide) — socle et commandes du projet, canaux de
+relais compris. Chaque exécution est journalisée (alias, paramètres,
+code de sortie) dans `opencode-home/<instance>/host-runner.log`.
 Les règles d'usage de l'agent sont dans `modules/boilersuit/host-runner/rules/usage.md`.
 
-En **mode container**, les alias s'exécutent dans l'image d'outillage, où
-`ssh` refuse de démarrer (aucune entrée passwd pour l'uid) : un push git
-n'y hérite pas de l'identité SSH de l'utilisateur. `git-push` relaie donc
-son argv au **démon hôte** (`tools/hostrelayd.sh`, démarré avec la stack
+En **mode container**, les commandes s'exécutent dans l'image
+d'outillage, où `ssh` refuse de démarrer (aucune entrée passwd pour
+l'uid) : un push git n'y hérite pas de l'identité SSH de l'utilisateur.
+La livraison `git.push` passe donc par le canal `host`, qui relaie son
+argv au **démon hôte** (`tools/hostrelayd.sh`, démarré avec la stack
 par le lanceur, même patron que le relais d'ouverture d'URL) qui
 l'exécute sans shell, sur l'hôte, avec les droits de l'utilisateur. Le
 canal (file `opencode-home/host-relay/`, protocole par fichiers

@@ -1,8 +1,9 @@
 # Ouverture d'URL dans le navigateur de l'hôte
 
 > Première rédaction : 2026-11-24. Concerne `tools/urlrelay.py`,
-> `tools/urlrelayd.sh`, la commande `open-url`, le builtin
-> `boilersuit.web.open` et le flux `boilersuit pair`.
+> `tools/urlrelayd.sh`, le canal de relais `url`
+> (`host-runner/relays/url.py`), la commande relais `boilersuit.web.open`
+> (`host-runner/commands/open-url.yaml`) et le flux `boilersuit pair`.
 
 ## En bref
 
@@ -21,9 +22,10 @@ démon, puis message avec les causes.
 |---|---|
 | `tools/urlrelayd.sh` | démon hôte : lit la file, appelle `xdg-open`, répond, journalise |
 | `tools/urlrelay.py` | client : chaîne d'ouverture et protocole de file |
-| `boilersuit open-url <url>` | commande CLI de la chaîne (builtin `web.open`, `pair`) |
-| `boilersuit` (lanceur) | démarre/arrête le démon avec la stack (`start`/`stop`) |
-| builtin `boilersuit.web.open` | accès des sessions (`host_run`) : `boilersuit open-url {url}` |
+| `host-runner/relays/url.py` | canal de relais `url` : forme de argv (une URL venue d'un paramètre validé), appel de `urlrelay.open_url` |
+| `host-runner/commands/open-url.yaml` | commande relais `boilersuit.web.open` (déclarative, retirable) |
+| `boilersuit` (lanceur) | démarre/arrête le démon avec la stack (`start`/`stop`) ; `pair` appelle `urlrelay.open_url` directement |
+| commande relais `boilersuit.web.open` | accès des sessions (`host_run`), via le canal `url` |
 
 ### Protocole de file (pas de FIFO)
 
