@@ -1,9 +1,9 @@
 """Régions générées du opencode.jsonc.
 
 Les marqueurs identifient la région dans les fichiers des instances ;
-les anciens marqueurs (avant la commande `asset`) sont toujours
-reconnus à la lecture : la région est remplacée au marqueur près,
-les instances existantes se remettent à jour d'elles-mêmes.
+les anciens marqueurs (générations précédentes de la commande) sont
+toujours reconnus à la lecture : la région est remplacée au marqueur
+près, les instances existantes se remettent à jour d'elles-mêmes.
 """
 
 from __future__ import annotations
@@ -16,31 +16,35 @@ from .jsonc import find_top_level_key
 
 # ----------------------------------------------------------- génération
 
-BEGIN_MCP = ("// BEGIN modules — généré par `boilersuit asset` "
+BEGIN_MCP = ("// BEGIN modules — généré par `boilersuit module` "
              "(ne pas éditer)")
 END_MCP = "// END modules"
-BEGIN_MODULE_RULES = ("// BEGIN module-rules — généré par `boilersuit asset` "
+BEGIN_MODULE_RULES = ("// BEGIN module-rules — généré par `boilersuit module` "
                       "(ne pas éditer)")
 END_MODULE_RULES = "// END module-rules"
-BEGIN_CORE_RULES = ("// BEGIN rules — généré par `boilersuit asset` "
+BEGIN_CORE_RULES = ("// BEGIN rules — généré par `boilersuit module` "
                     "(ne pas éditer)")
 END_CORE_RULES = "// END rules"
 
 # Marqueurs de début historiques : reconnus à la lecture, jamais réécrits.
-# Deux générations : `opencode-project-py asset` (avant le renommage de la
-# commande en `boilersuit`, 2026-11-19) et les formes de l'ancien découpage
-# par commandes (`opencode-project module|rule`).
+# Trois générations : `boilersuit module` (avant le renommage de la commande
+# `asset` en `module`, 2026-12-18), `opencode-project-py asset` (avant le
+# renommage de la commande en `boilersuit`, 2026-11-19) et les formes de
+# l'ancien découpage par commandes (`opencode-project module|rule`).
 LEGACY_BEGINS = {
     BEGIN_MCP: (
+        "// BEGIN modules — généré par `boilersuit asset` (ne pas éditer)",
         "// BEGIN modules — généré par `opencode-project-py asset` (ne pas éditer)",
         "// BEGIN modules — généré par `opencode-project module` (ne pas éditer)",
     ),
     BEGIN_MODULE_RULES: (
+        "// BEGIN module-rules — généré par `boilersuit asset` (ne pas éditer)",
         "// BEGIN module-rules — généré par `opencode-project-py asset` (ne pas éditer)",
         ("// BEGIN module-rules — généré par "
          "`opencode-project module` (ne pas éditer)"),
     ),
     BEGIN_CORE_RULES: (
+        "// BEGIN rules — généré par `boilersuit asset` (ne pas éditer)",
         "// BEGIN rules — généré par `opencode-project-py asset` (ne pas éditer)",
         "// BEGIN rules — généré par `opencode-project rule` (ne pas éditer)",
     ),

@@ -175,7 +175,7 @@ def check_enable(nodes, graph, snap) -> None:
             raise DepError(
                 f"refus : {node[1]} nécessite {details}"
                 " — activer un fournisseur "
-                "(`./boilersuit asset enable <projet> <compétence>`)")
+                "(`./boilersuit module enable <projet> <compétence>`)")
 
 
 # ------------------------------------------------------ exclusivité

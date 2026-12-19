@@ -1,12 +1,12 @@
-"""Pré-check de démarrage : dépendances d'assets non satisfaites.
+"""Pré-check de démarrage : dépendances de modules non satisfaites.
 
-`start` et `restart` signalent, avant d'agir, les assets « en attente »
+`start` et `restart` signalent, avant d'agir, les modules « en attente »
 de l'instance — ceux dont une dépendance n'est pas satisfaite. Ces
-assets ne sont jamais copiés dans l'instance (`assets.sync.installable`)
-et leur absence ne se lisait que dans `asset check <projet>`, souvent
+modules ne sont jamais copiés dans l'instance (`assets.sync.installable`)
+et leur absence ne se lisait que dans `module check <projet>`, souvent
 découverte trop tard (skill non invoquable en session, module muet).
 Origine : friction du 2026-11-20 (montée de version OpenCode), où
-`asset check` sans projet répond « OK » — trompeur.
+`module check` sans projet répond « OK » — trompeur.
 
 Comportement : interaction possible -> [c]ontinuer / [i]nterrompre /
 [d]étails ; sans TTY (script, CI, sous-agent) -> avertissement puis
@@ -30,7 +30,7 @@ DETAILS = ("d", "detail", "details", "détail", "détails")
 def _pending(config_dir: Path, sources=None) -> dict[tuple[str, str], list[str]]:
     """Modules en attente de l'instance -> causes manquantes.
 
-    Même calcul que `asset check` (`Kind.pending_map`) : un module dont
+    Même calcul que `module check` (`Kind.pending_map`) : un module dont
     une dépendance n'est pas satisfaite n'est pas installé. Clé :
     (famille, nom), dans l'ordre des couches puis alphabétique.
     `sources` est réservé aux tests : par défaut, le catalogue du dépôt.
@@ -66,7 +66,7 @@ def _show_details(pending: dict[tuple[str, str], list[str]]) -> None:
     print()
     for node, causes in pending.items():
         info(f"EN ATTENTE {fmt(node)} : nécessite : {', '.join(causes)}")
-    info(f"Résolution : {PROG} asset enable <projet> <dépendance>… "
+    info(f"Résolution : {PROG} module enable <projet> <dépendance>… "
          "(puis rebuild/restart selon la famille).")
     print()
 
@@ -89,15 +89,15 @@ def confirm_dependencies(project_dir: Path) -> bool:
     plural = count > 1
     dep = ("dépendances ne sont pas satisfaites" if plural
            else "dépendance n'est pas satisfaite")
-    assets = (f"{count} assets en attente seront absents de l'instance" if plural
-              else f"{count} asset en attente sera absent de l'instance")
+    modules = (f"{count} modules en attente seront absents de l'instance" if plural
+               else f"{count} module en attente sera absent de l'instance")
     print()
-    warn(f"{count} {dep} : {assets}.")
+    warn(f"{count} {dep} : {modules}.")
 
     while True:
         answer = _ask()
         if answer is None:  # non-TTY ou EOF : prévenir (ci-dessus) et continuer
-            info(f"Détail : {PROG} asset check {project_dir}")
+            info(f"Détail : {PROG} module check {project_dir}")
             return True
         if answer in INTERRUPT:
             return False

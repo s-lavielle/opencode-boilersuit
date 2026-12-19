@@ -84,7 +84,7 @@ dépannage.
 | `hostcheck` | valide le catalogue `host-commands.yaml` du projet |
 | `sync` | resynchronise la configuration commune de l'instance |
 | `forget` | supprime une instance (jamais le projet source) |
-| `asset` | gestion des modules : `list`, `info`, `enable`, `disable`, `generate`, `check`, `active`, `servers`, `refresh-rules` |
+| `module` | gestion des modules : `list`, `info`, `enable`, `disable`, `generate`, `check`, `active`, `servers`, `refresh-rules` |
 | `capability` | dictionnaire des compétences fournies par les modules |
 | `outillage build` | construit l'image d'outillage (mode container) |
 | `runtime [host\|container\|status]` | mode d'exécution du checkout |
@@ -101,10 +101,10 @@ sidecars), un script d'installation image (`image/install.sh`), des règles
 de session (`rules/`), un diagnostic (`check.sh`).
 
 ```bash
-./boilersuit asset list <projet>                      # état des modules
-./boilersuit asset enable <projet> zereight/mcp-gitlab   # --cascade : + dépendances
+./boilersuit module list <projet>                      # état des modules
+./boilersuit module enable <projet> zereight/mcp-gitlab   # --cascade : + dépendances
 ./boilersuit build <projet> && ./boilersuit restart <projet>   # si image/compose
-./boilersuit asset disable <projet> zereight/mcp-gitlab
+./boilersuit module disable <projet> zereight/mcp-gitlab
 ```
 
 - les modules de **socle** (`default: true`, les deux runners) sont
@@ -115,7 +115,7 @@ de session (`rules/`), un diagnostic (`check.sh`).
 - les **prérequis** (variables, fichiers hôtes déclarés par le module)
   sont vérifiés au `diagnose` et signalés à l'activation — les binaires
   déclarés s'installent dans l'image au build ;
-- `boilersuit asset enable` dit ce que l'activation implique (rebuild
+- `boilersuit module enable` dit ce que l'activation implique (rebuild
   image, restart, prérequis) ; après un changement de modules,
   `build` puis `restart` appliquent ;
 - les **compétences** (`capability list`, ex. `forge`, `mailer`) :

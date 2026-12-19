@@ -53,7 +53,7 @@ locale uniquement). Ne jamais écrire le jeton dans un fichier versionné.
 ## Activation
 
 ```bash
-./boilersuit asset enable <projet> skill-distiller --type module
+./boilersuit module enable <projet> skill-distiller
 ./boilersuit restart <projet>
 ```
 
@@ -67,7 +67,7 @@ joignable (`GET /health`), jeton accepté par `/mcp`.
 ## Désactivation
 
 ```bash
-./boilersuit asset disable <projet> skill-distiller --type module
+./boilersuit module disable <projet> skill-distiller
 ./boilersuit restart <projet>
 ```
 

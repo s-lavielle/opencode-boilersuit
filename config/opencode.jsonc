@@ -15,7 +15,7 @@
   // Règles chargées en complément de AGENTS.md. Deux sources, activables
   // par projet (catalogues du dépôt) :
   // - le noyau commun, un thème par fichier dans rules/ — région générée
-  //   par `boilersuit asset enable|disable|generate` ;
+  //   par `boilersuit module enable|disable|generate` ;
   // - les règles des modules activés — région générée par
   //   la même commande (famille module).
   //
@@ -26,9 +26,9 @@
   // instance) : un chemin relatif serait résolu depuis le workspace du
   // projet, pas depuis le répertoire de configuration.
   "instructions": [
-    // BEGIN rules — généré par `boilersuit asset` (ne pas éditer)
+    // BEGIN rules — généré par `boilersuit module` (ne pas éditer)
     // END rules
-    // BEGIN module-rules — généré par `boilersuit asset` (ne pas éditer)
+    // BEGIN module-rules — généré par `boilersuit module` (ne pas éditer)
     // END module-rules
   ],
 
@@ -83,7 +83,7 @@
     }
   },
 
-  // BEGIN modules — généré par `boilersuit asset` (ne pas éditer)
+  // BEGIN modules — généré par `boilersuit module` (ne pas éditer)
   "mcp": {
     "servers": {}
   },

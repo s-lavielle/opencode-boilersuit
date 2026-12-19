@@ -29,8 +29,8 @@ Dépannages : ici, les cas du quotidien.
 
 | Symptôme | Cause probable | Remède |
 |---|---|---|
-| Un module reste « en attente » | dépendance non satisfaite | `boilersuit asset check <projet>` détaille les causes ; `enable --cascade` les tire |
-| Un module activé n'apparaît pas dans la session | config non régénérée ou instance non redémarrée | `boilersuit asset generate <projet>` puis `restart` ; `build` si le module installe dans l'image |
+| Un module reste « en attente » | dépendance non satisfaite | `boilersuit module check <projet>` détaille les causes ; `enable --cascade` les tire |
+| Un module activé n'apparaît pas dans la session | config non régénérée ou instance non redémarrée | `boilersuit module generate <projet>` puis `restart` ; `build` si le module installe dans l'image |
 | « docker est introuvable » ou « image d'outillage absente » | mode container sans Docker ou sans image | `runtime status` ; construire l'image ou repasser sur le mode hôte ([README](../../README.md) § Modes d'exécution) |
 | MCP `project-runner` ou `host-runner` absent de la configuration | `opencode.jsonc` de l'instance incomplet ou périmé | vérifier le fichier cité par le diagnostic ; à défaut, `forget` puis `start` recréent l'instance |
 | Un `sync` remplit la config mais les MCP ne bougent pas | le serveur lit sa config **au démarrage** | `boilersuit restart <projet>` — toute génération de config s'applique au redémarrage |

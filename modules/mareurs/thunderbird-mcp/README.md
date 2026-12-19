@@ -70,7 +70,7 @@ l'afficher (`cat` interdit).
 ## Activation
 
 ```bash
-./boilersuit asset enable <projet> thunderbird --type module
+./boilersuit module enable <projet> thunderbird
 ./boilersuit restart <projet>
 ```
 
@@ -97,7 +97,7 @@ d'authentification absents — vérifier les deux, puis `restart`.
 ## Désactivation
 
 ```bash
-./boilersuit asset disable <projet> thunderbird --type module
+./boilersuit module disable <projet> thunderbird
 ./boilersuit restart <projet>
 ```
 

@@ -3,9 +3,9 @@
 
 Non-régression du contrôle des dépendances non satisfaites avant
 start/restart. Ce contrôle protège d'une friction du 2026-11-20 (montée
-de version OpenCode) : les assets « en attente » (dépendances non
+de version OpenCode) : les modules « en attente » (dépendances non
 satisfaites) ne sont jamais copiés dans l'instance et leur absence ne se
-lisait que dans `asset check <projet>` — un skill pouvait rester
+lisait que dans `module check <projet>` — un skill pouvait rester
 invoquable nulle part sans que personne ne soit prévenu au démarrage.
 
 Lancement :
@@ -54,7 +54,7 @@ PENDING_R1 = {("module", "t/r1"): ["module t/m"]}
 
 
 class PendingTest(unittest.TestCase):
-    """`_pending` reflète le même calcul que `asset check`."""
+    """`_pending` reflète le même calcul que `module check`."""
 
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
@@ -134,7 +134,7 @@ class ConfirmTest(unittest.TestCase):
             ("skill", "s1"): ["module m"], ("skill", "s2"): ["module m2"]})
         self.assertTrue(result)
         self.assertIn("2 dépendances ne sont pas satisfaites", out)
-        self.assertIn("asset check", out)
+        self.assertIn("module check", out)
         self.assertNotIn("EN ATTENTE", out)
 
 

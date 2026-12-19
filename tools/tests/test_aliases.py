@@ -160,7 +160,7 @@ class CmdAliasTest(BaseTest):
 
 class ParserTest(BaseTest):
     """Garde de non-régression : les commandes à arguments autonomes
-    (`alias`, `asset`, `worktree`…) ne résolvent pas leur premier argument
+    (`alias`, `module`, `worktree`…) ne résolvent pas leur premier argument
     comme un `<projet>` — `alias add` a été lu « projet "add" » (2026-11-25).
     """
 

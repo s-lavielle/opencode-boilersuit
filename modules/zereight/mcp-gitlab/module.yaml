@@ -1,11 +1,11 @@
-# Métadonnées du module — consommées par `boilersuit asset`.
+# Métadonnées du module — consommées par `boilersuit module`.
 #
 # default    : `true` = socle — activé d'office sur toute instance, et
-#             `asset disable` le refuse sauf `--force` (modules
+#             `module disable` le refuse sauf `--force` (modules
 #             indispensables au fonctionnement de boilersuit).
-# depends   : dépendances entre assets (vocabulaire unifié de
+# depends   : dépendances entre modules (vocabulaire unifié de
 #             tools/deps : modules, skills, rules). Sans `--cascade`,
-#             `asset enable` refuse si une dépendance manque.
+#             `module enable` refuse si une dépendance manque.
 # requires  : prérequis vérifiés à l'activation et par `diagnose`
 #             (niveau avertissement : l'absence est signalée, pas bloquante).
 # image     : script d'installation dans l'image Docker (exécuté en root

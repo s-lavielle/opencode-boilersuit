@@ -11,7 +11,7 @@ la copie de l'instance, elle est remplacée à chaque synchro.
   (`opencode-home/<instance>/`).
 - Les fonctionnalités sont des **modules** (topologie
   `auteur/bibliotheque`, ex. `zereight/mcp-gitlab`), activés projet par
-  projet (`boilersuit asset …`) : MCP, sidecars, installations image,
+  projet (`boilersuit module …`) : MCP, sidecars, installations image,
   règles de session. Deux modules de socle sont actifs d'office :
   - **boilersuit/project-runner** — outil `run` : exécute une commande
     dans le conteneur applicatif du projet (service `app` par défaut) ;

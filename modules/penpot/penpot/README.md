@@ -26,7 +26,7 @@ versionner ni en afficher le contenu (`cat` interdit).
 ## Activation
 
 ```bash
-./boilersuit asset enable <projet> penpot --type module
+./boilersuit module enable <projet> penpot
 ./boilersuit restart <projet>
 ```
 
@@ -42,7 +42,7 @@ et teste la clé contre le serveur MCP Penpot (`check.sh`).
 ## Désactivation
 
 ```bash
-./boilersuit asset disable <projet> penpot --type module
+./boilersuit module disable <projet> penpot
 ./boilersuit restart <projet>
 ```
 

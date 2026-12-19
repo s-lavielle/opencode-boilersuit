@@ -2,8 +2,8 @@
 
 `sync_common_config` est appelé par `sync`, `start` et `restart` :
 - copie le template AGENTS.md dans l'instance ;
-- resynchronise les modules actifs depuis le catalogue (`asset generate
-  --type module` : régions générées du `opencode.jsonc` — serveurs MCP,
+- resynchronise les modules actifs depuis le catalogue (`module
+  generate` : régions générées du `opencode.jsonc` — serveurs MCP,
   plugins, règles de modules dans `instructions` —, copies
   règles/plugins, installation des plugins cœur) ;
 - exécute le hook `config.d/hooks/post-sync` s'il existe (couture

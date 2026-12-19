@@ -22,12 +22,12 @@ from common.paths import PROG, RUNNER_SRC_DIR
 KNOWN_COMMANDS = {
     "start", "stop", "restart", "status", "diagnose", "sync", "forget",
     "list", "hostcheck", "pair", "build", "outillage", "runtime",
-    "open-url", "alias", "git-push", "opencode", "asset", "capability",
+    "open-url", "alias", "git-push", "opencode", "module", "capability",
 }
 
 # Ces commandes gèrent elles-mêmes leurs arguments (pas de <projet> obligatoire).
 SELF_ARGV_COMMANDS = {"list", "outillage", "runtime", "open-url", "alias",
-                      "asset", "capability"}
+                      "module", "capability"}
 
 
 def usage() -> NoReturn:
@@ -61,16 +61,16 @@ Commandes:
                     hôte en mode container)
 
 Modules (MCP, sidecars, installations image — topologie auteur/bibliotheque) :
-  asset list [<projet>] [--type T]       État des modules (T : module, all)
-  asset info <nom> [--type T]            Détail d'un module
-  asset enable <projet> <nom>...         Active (--cascade : + dépendances)
-  asset disable <projet> <nom>...        Désactive (--cascade : + dépendants,
+  module list [<projet>]                 État des modules
+  module info <nom>                      Détail d'un module
+  module enable <projet> <nom>...        Active (--cascade : + dépendances)
+  module disable <projet> <nom>...       Désactive (--cascade : + dépendants,
                                          --force : module de socle)
-  asset generate <projet> [--type T]     Régénère la config de l'instance
-  asset check [<projet>] [--type T]      Diagnostic (état, en attente, prérequis)
-  asset active [<projet>] [--type T]     Noms actifs, un par ligne (scripts)
-  asset servers [<projet>]               Serveurs MCP des modules actifs
-  asset refresh-rules <projet>           Resynchronise les règles des modules
+  module generate <projet>               Régénère la config de l'instance
+  module check [<projet>]                Diagnostic (état, en attente, prérequis)
+  module active [<projet>]               Noms actifs, un par ligne (scripts)
+  module servers [<projet>]              Serveurs MCP des modules actifs
+  module refresh-rules <projet>          Resynchronise les règles des modules
 
 Compétences (catégories fonctionnelles des modules) :
   capability list [<projet>]    Dictionnaire, modules fournisseurs et
@@ -219,10 +219,10 @@ def main(argv: list[str] | None = None) -> int:
             from cli.commands.gitpush import cmd_gitpush
 
             return cmd_gitpush(project_dir, rest[1:])
-        if command == "asset":
-            from cli.commands.assets import cmd_asset
+        if command == "module":
+            from cli.commands.modules import cmd_module
 
-            return cmd_asset(rest)
+            return cmd_module(rest)
         if command == "capability":
             from cli.commands.capability import cmd_capability
 

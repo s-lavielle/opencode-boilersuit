@@ -188,7 +188,7 @@ def check_modules(instance: Instance, compose: Compose) -> int:
             success(f"MCP {name} connecté.")
         elif not re.search(name, fresh, re.IGNORECASE):
             error(f"Le serveur MCP '{name}' est absent de la configuration chargée.")
-            info(f"Régénérez la config : {PROG} asset generate {instance.project_dir}")
+            info(f"Régénérez la config : {PROG} module generate {instance.project_dir}")
             # La sortie brute dit POURQUOI (config non lue, erreur de la
             # CLI, réponse muette) — ne jamais la masquer.
             info("État MCP :")

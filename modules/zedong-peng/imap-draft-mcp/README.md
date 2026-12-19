@@ -27,7 +27,7 @@ OpenCode ──stdio──▶ imap-draft-mcp ──IMAP :993──▶ serveur IM
 ## Activation
 
 ```bash
-./boilersuit asset enable <projet> mail-imap --type module
+./boilersuit module enable <projet> mail-imap
 ./boilersuit build <projet> && ./boilersuit restart <projet>
 ```
 
@@ -69,7 +69,7 @@ binaire absent de l'image (module non actif au build) — `diagnose`, puis
 ## Désactivation
 
 ```bash
-./boilersuit asset disable <projet> mail-imap --type module
+./boilersuit module disable <projet> mail-imap
 ./boilersuit restart <projet>
 ```
 

@@ -1,7 +1,7 @@
 """Famille « module » : catalogue, état, génération de la config.
 
 Adaptateur de la famille sur le moteur commun (`assets/`) ; la
-commande unique est `assets.cli` (`asset … --type module`). Ce module
+commande `module` s'exécute sur le moteur (`assets.cli`). Ce module
 conserve la mécanique propre aux modules : parseur JSONC, régions
 générées du opencode.jsonc (`regions`), assemblage du AGENTS.md
 (`agents_md`), prérequis (`requires`).

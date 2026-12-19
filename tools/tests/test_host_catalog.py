@@ -223,8 +223,8 @@ class BuiltinTest(unittest.TestCase):
         # Lecture, livraison et ouverture de page : exposés.
         for name in (
             "boilersuit.list",
-            "boilersuit.asset.list",
-            "boilersuit.asset.info",
+            "boilersuit.module.list",
+            "boilersuit.module.info",
             "boilersuit.git.push",
             "boilersuit.web.open",
         ):
@@ -250,7 +250,7 @@ class BuiltinTest(unittest.TestCase):
         """Vie de l'instance et auto-modification : jamais exposées."""
         for suffix in (
             "start", "restart", "stop", "forget", "sync", "build",
-            "asset.enable", "asset.disable", "runtime", "mcp",
+            "module.enable", "module.disable", "runtime", "mcp",
         ):
             self.assertNotIn(f"boilersuit.{suffix}", builtin.BUILTIN)
 

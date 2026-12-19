@@ -113,14 +113,14 @@ topologie `auteur/bibliotheque` (ex. `zereight/mcp-gitlab`) : serveurs
 MCP, sidecars, installations image, règles de session. La référence des
 commandes reste le [README](../../README.md) § Modules.
 
-- `boilersuit asset list <projet>` — l'état : actif, inactif, ou **en
-  attente** (une dépendance manque : `boilersuit asset check` dit laquelle) ;
-- `boilersuit asset enable <projet> <module>` — l'activation dit ce
+- `boilersuit module list <projet>` — l'état : actif, inactif, ou **en
+  attente** (une dépendance manque : `boilersuit module check` dit laquelle) ;
+- `boilersuit module enable <projet> <module>` — l'activation dit ce
   qu'elle implique (rebuild image, restart, prérequis à fournir comme un
   jeton ou un fichier hôte) ; `--cascade` tire aussi les dépendances ;
 - après une activation qui touche l'image ou le compose : `build` puis
   `restart` — sinon le module n'apparaît pas ;
-- `boilersuit asset disable <projet> <module>` — les modules de **socle**
+- `boilersuit module disable <projet> <module>` — les modules de **socle**
   (les deux runners) refusent la désactivation sauf `--force` : ils sont
   indispensables au fonctionnement de l'outil.
 
