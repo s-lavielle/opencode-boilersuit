@@ -178,7 +178,7 @@ class PostActionTest(unittest.TestCase):
 
 
 class CmdListTest(unittest.TestCase):
-    """`asset list --type module` sur une instance temporaire."""
+    """`module list` sur une instance temporaire."""
 
     def setUp(self):
         # Les rendus doivent être déterministes : jamais de codes ANSI.
@@ -231,7 +231,7 @@ class CmdListTest(unittest.TestCase):
         lines = payload["lines"]
         self.assertEqual(
             lines[0].split(),
-            ["ASSET", "TYPE", "SOURCE", "ÉTAT", "NATURE", "DÉPEND", "DE",
+            ["MODULE", "SOURCE", "ÉTAT", "NATURE", "DÉPEND", "DE",
              "NOTES", "DESCRIPTION"])
         self.assertTrue(set(lines[1]) <= {"-", " "})
         self.assertIn("alpha", lines[2])
@@ -280,7 +280,7 @@ class CmdListTest(unittest.TestCase):
             self.list_args(),
             load_snapshot(str(self.config_dir), vide, self.root / "skills",
                           self.root / "rules", self.root / "settings"))
-        self.assertEqual(payload["lines"][0], "(aucun asset)")
+        self.assertEqual(payload["lines"][0], "(aucun module)")
         self.assertEqual(payload["rows"], [])
 
 

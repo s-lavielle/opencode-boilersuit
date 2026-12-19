@@ -6,7 +6,7 @@ catalogues déclaraient `depends.modules` avec les anciens noms de
 modules (`gitlab`, `project-runner`) ; après le renommage en
 auteur/bibliotheque, les consommateurs sont restés « en attente » alors
 que leurs modules étaient actifs — aucune erreur, seulement des éléments
-morts, vus sur une instance réelle (`asset list`). Le graphe tolère à
+morts, vus sur une instance réelle (`module list`). Le graphe tolère à
 l'exécution une dépendance « inconnue » ; dans le catalogue, un nom qui
 ne résout pas est un renommage raté ou un module oublié : ce test le
 refuse.

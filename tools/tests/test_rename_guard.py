@@ -58,12 +58,41 @@ LEGACY_TOKENS = (
     # d'ouverture + titre) est devenu `session-status-to-title` (titre,
     # marqueurs d'état, ouverture) — son périmètre avait débordé du nom.
     "ticket-question",
+    # Renommage 2026-12-18 : la commande `asset` devient `module` — le
+    # socle ne porte qu'une famille d'assets (les modules) : la
+    # généricité « asset » de la commande n'a plus lieu d'être. Le
+    # vocabulaire interne du moteur (`tools/assets`, « famille
+    # d'assets », `Asset`) reste légitime : seuls les noms de commande
+    # et son option de surface `--type` sont périmés.
+    "boilersuit asset",
+    "{PROG} asset",
+    "cmd_asset",
+    "commands/assets",
+    "commands.assets",
+    "boilersuit.asset.",
+    "asset enable",
+    "asset disable",
+    "asset generate",
+    "asset check",
+    "asset list",
+    "asset info",
+    "asset active",
+    "asset servers",
+    "asset refresh-rules",
+    "asset inconnu",
+    "aucun asset",
+    "nom d'asset",
+    "--type T",
 )
 
 # Fichiers qui manipulent légitimement les anciens noms : ce test lui-même
-# (il porte les jetons qu'il cherche).
+# (il porte les jetons qu'il cherche), et les régions générées (repli de
+# lecture : les marqueurs des générations précédentes sont reconnus pour
+# mettre les instances existantes à jour).
 LEGACY_OK_FILES = (
     "tools/tests/test_rename_guard.py",
+    "tools/module_config/regions.py",
+    "tools/module_config/agents_md.py",
 )
 
 # Lignes qui parlent *de* l'ancien nom : historique, migration, alias

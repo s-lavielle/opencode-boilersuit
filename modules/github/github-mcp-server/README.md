@@ -10,7 +10,7 @@ gists, discussions…
 ## Activation
 
 ```bash
-./boilersuit asset enable <projet> github --type module --cascade
+./boilersuit module enable <projet> github --cascade
 ./boilersuit build <projet> && ./boilersuit restart <projet>
 ```
 
@@ -64,7 +64,7 @@ du serveur dans `modules/github/github-mcp-server/mcp.jsonc`, puis `restart` l'i
 ## Désactivation
 
 ```bash
-./boilersuit asset disable <projet> github --type module
+./boilersuit module disable <projet> github
 ./boilersuit restart <projet>
 ```
 

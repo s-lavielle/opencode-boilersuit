@@ -20,11 +20,11 @@ validées. Toute autre tentative est refusée.
   et ces valeurs seraient de toute façon refusées ou passées telles quelles
   comme un argument unique.
 - Les alias `boilersuit.*` couvrent la lecture (`worktree list|status`,
-  `asset list|info`, `validate-context`, `list`), la gestion des worktrees
+  `module list|info`, `validate-context`, `list`), la gestion des worktrees
   (`worktree add|remove|close|prune`, actions à jeton `reserve|activate|
   restore|release|force`) et la livraison (`git.push`, voir ci-dessous).
   Les commandes de vie de l'instance (`start`, `restart`, `sync`,
-  `asset enable|disable`…) ne sont pas exposées : ce sont des actions
+  `module enable|disable`…) ne sont pas exposées : ce sont des actions
   humaines.
 - **Livrer une branche** : `host_run("boilersuit.git.push", {branche:
   …})` (paramètre `remote` optionnel, défaut `origin`). La branche est

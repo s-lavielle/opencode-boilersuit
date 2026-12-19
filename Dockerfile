@@ -66,7 +66,7 @@ RUN curl -fsSL -o /tmp/opencode.tar.gz \
 # ---------------------------------------------------------------------------
 # Chaque module (modules/<auteur>/<bibliotheque>/) peut porter un script
 # image/install.sh, exécuté ici en root. L'ensemble des modules à
-# installer est passé par le build arg MODULES (voir `boilersuit asset
+# installer est passé par le build arg MODULES (voir `boilersuit module
 # enable` / `build`) : ne construire que les modules actifs garde
 # l'image minimale et le cache Docker efficace (les couches cœur
 # ci-dessus ne sont jamais rebâties).

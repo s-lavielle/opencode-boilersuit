@@ -146,7 +146,7 @@ class PlanTest(unittest.TestCase):
                         {("module", "r1")}, cascade=False)
         msg = str(ctx.exception)
         self.assertIn("module r1 nécessite module s1", msg)
-        self.assertIn("asset enable --type module <projet> s1", msg)
+        self.assertIn("module enable <projet> s1", msg)
         self.assertIn("--cascade r1", msg)
 
     def test_enable_sans_cascade_coactivation(self):

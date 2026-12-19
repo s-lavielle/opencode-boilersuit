@@ -5,7 +5,7 @@ se gère de la même façon : catalogue multi-sources, manifeste
 d'activation, installation dans l'instance, dépendances. Ce paquet
 porte le modèle commun (`catalog`), les manifestes (`state`), le
 squelette d'installation (`sync`), le rendu des tableaux (`render`) et
-la commande unique `asset` (`cli`).
+la commande `module` (`cli`).
 
 Les familles gardent leurs spécificités dans leurs paquets
 (`rule_config`, `skill_config`, `module_config`, `project_settings`) :

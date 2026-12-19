@@ -10,7 +10,7 @@ Retour arrière effectué (2026-11-28) : OpenCode v2.0.29 charge
 `instructions` — constaté en session, les deux canaux injectaient les
 mêmes textes (double injection payée deux fois). La région n'est donc
 plus assemblée : elle est **retirée** des instances existantes par
-`boilersuit sync`, `asset generate` et `asset refresh-rules`.
+`boilersuit sync`, `module generate` et `module refresh-rules`.
 `instructions` est le seul canal ; ne jamais rétablir la région.
 
 Règles :
@@ -32,14 +32,18 @@ from .jsonc import load_jsonc
 CFG = "opencode.jsonc"
 AGENTS = "AGENTS.md"
 
-BEGIN = ("<!-- BEGIN loaded-rules — généré par `boilersuit asset` "
+BEGIN = ("<!-- BEGIN loaded-rules — généré par `boilersuit module` "
          "(ne pas éditer) -->")
 END = "<!-- END loaded-rules -->"
 
 # Marqueurs historiques : reconnus à la lecture, jamais réécrits.
-# `opencode-project-py asset` = avant le renommage en `boilersuit`
-# (2026-11-19) ; `opencode-project` = ancien découpage par commandes.
+# `boilersuit asset` = avant le renommage de la commande en `module`
+# (2026-12-18) ; `opencode-project-py asset` = avant le renommage en
+# `boilersuit` (2026-11-19) ; `opencode-project` = ancien découpage par
+# commandes.
 LEGACY_BEGINS = (
+    "<!-- BEGIN loaded-rules — généré par `boilersuit asset` "
+    "(ne pas éditer) -->",
     "<!-- BEGIN loaded-rules — généré par `opencode-project-py asset` "
     "(ne pas éditer) -->",
     "<!-- BEGIN loaded-rules — généré par `opencode-project` "

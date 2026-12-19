@@ -17,8 +17,8 @@ fi
 if [ ! -x /usr/local/bin/imap-draft-mcp ]; then
     echo "PROBLEME binaire imap-draft-mcp absent de l'image" >&2
     echo "Le module n'etait pas actif au build : activer le module puis" >&2
-    echo "rebâtir l'image (./boilersuit asset enable <projet> mail-imap" >&2
-    echo "--type module, puis build + restart) — voir INSTALL.md." >&2
+    echo "rebâtir l'image (./boilersuit module enable <projet> mail-imap" >&2
+    echo ", puis build + restart) — voir INSTALL.md." >&2
     exit 1
 fi
 

@@ -17,7 +17,7 @@ Aucun secret, aucun montage Compose.
 ## Activation
 
 ```bash
-./boilersuit asset enable <projet> gortex --type module
+./boilersuit module enable <projet> gortex
 ./boilersuit build <projet> && ./boilersuit restart <projet>
 ```
 
@@ -29,7 +29,7 @@ Pas de `check.sh` dédié : vérifier la connexion du serveur avec
 ## Désactivation
 
 ```bash
-./boilersuit asset disable <projet> gortex --type module
+./boilersuit module disable <projet> gortex
 ./boilersuit restart <projet>
 ```
 

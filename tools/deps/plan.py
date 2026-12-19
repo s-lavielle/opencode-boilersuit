@@ -26,7 +26,7 @@ KINDS = ("module",)
 
 # Commandes d'activation citées dans les messages d'erreur.
 ENABLE_CMD = {
-    "module": "asset enable --type module",
+    "module": "module enable",
 }
 
 

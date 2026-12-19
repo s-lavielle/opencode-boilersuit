@@ -1,14 +1,14 @@
-"""Commande unique `asset` : les quatre familles, un seul jeu de commandes.
+"""Moteur de la commande `module` : familles d'assets, un seul jeu de commandes.
 
-Usage (moteur — la couche `cli/commands/assets.py` traduit <projet>) :
-  asset_config.py <action> --modules-dir M [--rules-dir R]...
+Usage (moteur — la couche `cli/commands/modules.py` traduit <projet>) :
+  assets.cli <action> --modules-dir M [--rules-dir R]...
       [--skills-dir S]... [--settings-dir C]... [--config-dir C]
-      [--type rule|skill|module|settings|all] [--cascade] [--review] [--json]
+      [--type module|all] [--cascade] [--review] [--json]
       [noms...]
 
 Actions :
-  list           état des assets (tableau, une colonne TYPE)
-  info <nom>     détail d'un asset (résolution de nom si --type all)
+  list           état des modules (tableau)
+  info <nom>     détail d'un module (résolution de nom si --type all)
   enable <nom>…  active (--cascade : + dépendances) et demande les
                  données project-settings **manquantes** des fragments
                  apportés (x-required / x-recommended) — les valeurs déjà
@@ -42,7 +42,7 @@ from .kind import Ambiguous, Kind, Unknown, resolve_name
 from .kinds import KINDS, ORDER, select
 from common.render import render_listing, render_table, use_color
 
-TABLE_HEADER = ["ASSET", "TYPE", "SOURCE", "ÉTAT", "NATURE", "DÉPEND DE",
+TABLE_HEADER = ["MODULE", "SOURCE", "ÉTAT", "NATURE", "DÉPEND DE",
                 "NOTES", "DESCRIPTION"]
 
 STATE_COLOR = {"actif": "vert", "en attente": "jaune", "inactif": "rouge",
@@ -86,7 +86,7 @@ def _resolve_requests(args, snap, kinds: list[Kind],
     if unknown:
         if len(kinds) == 1:
             raise SystemExit(kinds[0].unknown_msg(unknown))
-        one = "asset inconnu" if len(unknown) == 1 else "assets inconnus"
+        one = "module inconnu" if len(unknown) == 1 else "modules inconnus"
         raise SystemExit(f"{one} : {', '.join(unknown)}")
     return nodes
 
@@ -179,12 +179,12 @@ def cmd_list(args, snap) -> dict:
                          "depends": item.depends, "notes": note,
                          "description": item.description})
             table_rows.append([
-                name, kind.key, item.source or "—", (status, STATE_COLOR[status]),
+                name, item.source or "—", (status, STATE_COLOR[status]),
                 item.type, _depends_line(item), note, item.description,
             ])
     lines = (
         render_listing(TABLE_HEADER, table_rows, color=use_color() and not args.json)
-        if table_rows else ["(aucun asset)"]
+        if table_rows else ["(aucun module)"]
     )
     lines.append("")
     if snap.config_dir is None:
@@ -282,7 +282,7 @@ def _resolve_one(args, snap, kinds: list[Kind]):
     except Unknown:
         if len(kinds) == 1:
             raise SystemExit(kinds[0].unknown_msg([name]))
-        raise SystemExit(f"asset inconnu : {name}")
+        raise SystemExit(f"module inconnu : {name}")
     except Ambiguous as exc:
         raise SystemExit(str(exc))
 
@@ -389,7 +389,7 @@ def _substitutions(snap, nodes, can_ask: bool) -> tuple[list, list[str]]:
                 raise SystemExit(
                     f"refus : le module de socle {other} couvre déjà {caps} — "
                     "le socle n'est pas substituable ; pour le remplacer quand "
-                    f"même : `./boilersuit asset disable <projet> --force "
+                    f"même : `./boilersuit module disable <projet> --force "
                     f"{other}`, puis activer {name}")
             if not can_ask:
                 raise SystemExit(
@@ -526,8 +526,7 @@ def cmd_active(args, snap) -> dict:
 def _module_only(args, action: str) -> Kind:
     kinds = select(args.type)
     if KINDS["module"] not in kinds:
-        raise SystemExit(
-            f"{action} ne s'applique qu'aux modules (--type module)")
+        raise SystemExit(f"{action} ne s'applique qu'aux modules")
     return KINDS["module"]
 
 
@@ -599,9 +598,9 @@ def main(argv=None) -> int:
     if args.action in needs_config and not args.config_dir:
         raise SystemExit(f"{args.action} exige --config-dir")
     if args.action == "info" and not args.names:
-        raise SystemExit("nom d'asset requis")
+        raise SystemExit("nom de module requis")
     if args.action in ("enable", "disable") and not args.names:
-        raise SystemExit("nom d'asset requis")
+        raise SystemExit("nom de module requis")
 
     try:
         modules_sources = parse_sources(args.modules_dir)

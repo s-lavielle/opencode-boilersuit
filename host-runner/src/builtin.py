@@ -2,7 +2,7 @@
 
 Famille de confiance de la CLI `boilersuit`, en trois tiers :
 
-- lecture (toujours autorisée) : `list`, `asset list|info` ;
+- lecture (toujours autorisée) : `list`, `module list|info` ;
 - mutation bornée : la livraison (`git.push` : push d'une branche nommée
   vers un remote nommé, exécuté sur l'hôte avec l'identité SSH de
   l'utilisateur, tools/hostrelay.py) ;
@@ -10,7 +10,7 @@ Famille de confiance de la CLI `boilersuit`, en trois tiers :
   navigateur par défaut de l'hôte (le lanceur relaie vers le démon
   d'ouverture, tools/urlrelay.py), journaux oblige ;
 - jamais exposés : `start`, `restart`, `stop`, `forget`, `sync`, `build`,
-  `asset enable|disable|generate`, `outillage`, `runtime`, `mcp` — vie de
+  `module enable|disable|generate`, `outillage`, `runtime`, `mcp` — vie de
   l'instance et auto-modification de sa configuration, réservées à
   l'humain.
 
@@ -35,9 +35,7 @@ REF_PATTERN = r"^[A-Za-z0-9._][A-Za-z0-9._/-]*$"       # branche ou réf git
 # comme option (`--all`, `--receive-pack=…`) au lieu d'un nom de remote.
 REMOTE_PATTERN = r"^[A-Za-z0-9._][A-Za-z0-9._-]*$"
 # Nom de module : identifiants `auteur/bibliotheque`.
-ASSET_PATTERN = r"^[a-z0-9][a-z0-9._/-]*$"
-
-ASSET_TYPES = ("module", "all")
+MODULE_PATTERN = r"^[a-z0-9][a-z0-9._/-]*$"
 
 _PROJECT = {"project": {"description": "Racine enregistrée du projet (fournie par le serveur).", "required": True, "pattern": r"^/.*"}}
 
@@ -54,22 +52,16 @@ BUILTIN_SPECS: dict[str, dict] = {
         "Liste les projets gérés et leur statut.",
         [LAUNCHER, "list"],
     ),
-    "boilersuit.asset.list": _spec(
+    "boilersuit.module.list": _spec(
         "État des modules du projet (MCP, sidecars, installations image).",
-        [LAUNCHER, "asset", "list", "{project}"],
+        [LAUNCHER, "module", "list", "{project}"],
         dict(_PROJECT),
     ),
-    "boilersuit.asset.info": _spec(
+    "boilersuit.module.info": _spec(
         "Détail d'un module.",
-        [LAUNCHER, "asset", "info", "{name}", "{type}"],
+        [LAUNCHER, "module", "info", "{name}"],
         {
-            "name": {"description": "Nom du module (auteur/bibliotheque).", "required": True, "pattern": ASSET_PATTERN},
-            "type": {
-                "description": "Famille d'asset (optionnelle).",
-                "required": False,
-                "enum": list(ASSET_TYPES),
-                "flag": "--type",
-            },
+            "name": {"description": "Nom du module (auteur/bibliotheque).", "required": True, "pattern": MODULE_PATTERN},
         },
     ),
 

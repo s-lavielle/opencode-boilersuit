@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests de la commande unique `asset` (famille module, --type, résolution).
+"""Tests du moteur `assets.cli` (famille module, --type, résolution).
 
 Le socle ne porte que la famille module. Lancement :
     python3 -m unittest discover -s tools -p 'test_*.py'
@@ -100,7 +100,7 @@ class ResolutionTest(unittest.TestCase):
 
 
 class SocleModuleDisableTest(unittest.TestCase):
-    """Modules de socle : `asset disable` refuse, sauf `--force`.
+    """Modules de socle : `module disable` refuse, sauf `--force`.
 
     Choix validé le 2026-11-23 : les runners (boilersuit/project-runner,
     boilersuit/host-runner) sont indispensables au fonctionnement de

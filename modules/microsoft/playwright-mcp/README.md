@@ -39,7 +39,7 @@ module est actif.
 ## Activation
 
 ```bash
-./boilersuit asset enable <projet> playwright --type module
+./boilersuit module enable <projet> playwright
 ./boilersuit build <projet> && ./boilersuit restart <projet>
 ```
 
@@ -57,7 +57,7 @@ Chromium s'affiche sur le bureau de l'hôte.
 ## Désactivation
 
 ```bash
-./boilersuit asset disable <projet> playwright --type module
+./boilersuit module disable <projet> playwright
 ./boilersuit restart <projet>
 ```
 

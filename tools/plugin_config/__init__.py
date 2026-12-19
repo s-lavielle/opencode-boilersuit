@@ -16,7 +16,7 @@ champ `plugins`), qui suivent l'activation de leur module.
 
 Ordre : `install` puis génération des données reste la bonne pratique,
 mais les artefacts générés (`GENERATED`) survivent aux recopies —
-régénérer la config (ex. `asset generate`) n'efface plus les données
+régénérer la config (ex. `module generate`) n'efface plus les données
 d'un autre outillage.
 
 Placement dans la pile d'imports : ce paquet n'importe que `common` —

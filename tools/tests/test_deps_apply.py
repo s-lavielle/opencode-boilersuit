@@ -38,10 +38,10 @@ def mcp_jsonc(name: str) -> str:
 OPENCODE_JSONC = """\
 {
   "instructions": [
-    // BEGIN module-rules — généré par `boilersuit asset` (ne pas éditer)
+    // BEGIN module-rules — généré par `boilersuit module` (ne pas éditer)
     // END module-rules
   ],
-  // BEGIN modules — généré par `boilersuit asset` (ne pas éditer)
+  // BEGIN modules — généré par `boilersuit module` (ne pas éditer)
   "mcp": {
     "servers": {}
   },

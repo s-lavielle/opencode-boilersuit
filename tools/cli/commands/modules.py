@@ -1,18 +1,19 @@
-"""Commande `asset` : la famille module du socle, un jeu de commandes.
+"""Commande `module` : les modules du socle, un jeu de commandes.
 
 Sous-commandes :
-  asset list [<projet>] [--type T] [--json]
-  asset info <nom> [--type T] [--json]
-  asset enable <projet> <nom>... [--type T] [--cascade] [--review] [--json]
-  asset disable <projet> <nom>... [--type T] [--cascade] [--force] [--json]
-  asset generate <projet> [--type T] [--json]
-  asset check [<projet>] [--type T] [--json]
-  asset active [<projet>] [--type T]
-  asset servers [<projet>]
-  asset refresh-rules <projet>
+  module list [<projet>] [--json]
+  module info <nom> [--json]
+  module enable <projet> <nom>... [--cascade] [--review] [--json]
+  module disable <projet> <nom>... [--cascade] [--force] [--json]
+  module generate <projet> [--json]
+  module check [<projet>] [--json]
+  module active [<projet>]
+  module servers [<projet>]
+  module refresh-rules <projet>
 
---type : module | all (défaut : all). Les familles skill, rule et
-settings vivent dans l'outillage complémentaire (hors socle).
+Le socle ne gère qu'une famille d'assets — les modules. Les familles
+skill, rule et settings vivent dans l'outillage complémentaire
+(hors socle).
 """
 
 from __future__ import annotations
@@ -29,46 +30,33 @@ from instance.envfile import write_env
 
 from . import run_shim
 
-TYPE_VALUES = ("module", "all")
-
 NEEDS_PROJECT = {
     "enable", "disable", "generate", "refresh-rules",
 }
 NEEDS_NAME = {"info", "enable", "disable"}
 USAGE = {
-    "list": f"{PROG} asset list [<projet>] [--type T]",
-    "info": f"{PROG} asset info <nom> [--type T]",
-    "enable": f"{PROG} asset enable <projet> <nom>... [--type T] [--cascade] [--review]",
-    "disable": f"{PROG} asset disable <projet> <nom>... [--type T] [--cascade] [--force]",
-    "generate": f"{PROG} asset generate <projet> [--type T]",
-    "check": f"{PROG} asset check [<projet>] [--type T]",
-    "active": f"{PROG} asset active [<projet>] [--type T]",
-    "servers": f"{PROG} asset servers [<projet>]",
-    "refresh-rules": f"{PROG} asset refresh-rules <projet>",
+    "list": f"{PROG} module list [<projet>]",
+    "info": f"{PROG} module info <nom>",
+    "enable": f"{PROG} module enable <projet> <nom>... [--cascade] [--review]",
+    "disable": f"{PROG} module disable <projet> <nom>... [--cascade] [--force]",
+    "generate": f"{PROG} module generate <projet>",
+    "check": f"{PROG} module check [<projet>]",
+    "active": f"{PROG} module active [<projet>]",
+    "servers": f"{PROG} module servers [<projet>]",
+    "refresh-rules": f"{PROG} module refresh-rules <projet>",
 }
 
 
 def _split_flags(argv: list[str]) -> tuple[dict, list[str]]:
-    """Sépare les options (--type, --cascade, --json) des positionnels.
+    """Sépare les options (--cascade, --json) des positionnels.
 
-    Les options sont acceptées partout ; `--type` en exige une valeur.
+    Les options sont acceptées partout.
     """
     flags: dict = {}
     pos: list[str] = []
     i = 0
     while i < len(argv):
         arg = argv[i]
-        if arg == "--type":
-            if i + 1 >= len(argv):
-                raise CommandError("--type exige une valeur "
-                                   f"({' | '.join(TYPE_VALUES)})")
-            flags["type"] = argv[i + 1]
-            i += 2
-            continue
-        if arg.startswith("--type="):
-            flags["type"] = arg.split("=", 1)[1]
-            i += 1
-            continue
         if arg == "--cascade":
             flags["cascade"] = True
             i += 1
@@ -97,8 +85,6 @@ def _engine_argv(action: str, flags: dict, names: list[str],
     argv = [action, *asset_flags()]
     if config_dir:
         argv += ["--config-dir", config_dir]
-    if "type" in flags:
-        argv += ["--type", flags["type"]]
     if flags.get("cascade"):
         argv += ["--cascade"]
     if flags.get("review"):
@@ -110,20 +96,12 @@ def _engine_argv(action: str, flags: dict, names: list[str],
     return argv + list(names)
 
 
-def _check_type(flags: dict) -> None:
-    value = flags.get("type")
-    if value is not None and value not in TYPE_VALUES:
-        raise CommandError(
-            f"--type invalide : {value} (attendu : {' | '.join(TYPE_VALUES)})")
-
-
-def cmd_asset(args: list[str]) -> int:
+def cmd_module(args: list[str]) -> int:
     flags, pos = _split_flags(args)
-    _check_type(flags)
     action = pos[0] if pos else ""
     rest = pos[1:]
     if action not in USAGE:
-        error(f"Sous-commande asset inconnue : {action or '<vide>'}")
+        error(f"Sous-commande module inconnue : {action or '<vide>'}")
         print()
         print("Sous-commandes : list, info, enable, disable, generate, "
               "check, active, servers, refresh-rules")

@@ -9,7 +9,7 @@ pipelines, issues, wiki, releases, GraphQL…
 ## Activation
 
 ```bash
-./boilersuit asset enable <projet> gitlab --type module --cascade
+./boilersuit module enable <projet> gitlab --cascade
 ./boilersuit build <projet> && ./boilersuit restart <projet>
 ```
 
@@ -34,7 +34,7 @@ L'URL de l'API est écrite dans `modules/zereight/mcp-gitlab/mcp.jsonc`
 recopiée dans la région générée `// BEGIN modules` de
 `config/opencode.jsonc`. Pour une autre instance, l'adapter dans le
 module puis régénérer la configuration de l'instance
-(`./boilersuit asset generate <projet>` ou `sync`) et `restart`.
+(`./boilersuit module generate <projet>` ou `sync`) et `restart`.
 
 ## Jeton
 
@@ -101,7 +101,7 @@ Le diagnostic distingue deux cas (détails dans le
 ## Désactivation
 
 ```bash
-./boilersuit asset disable <projet> gitlab --type module
+./boilersuit module disable <projet> gitlab
 ./boilersuit restart <projet>
 ```
 

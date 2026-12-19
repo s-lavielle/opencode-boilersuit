@@ -21,7 +21,7 @@ OpenCode ──stdio──▶ node /opt/mailmini/dist/index.js ──IMAP :993�
 ## Activation
 
 ```bash
-./boilersuit asset enable <projet> mail-mini --type module
+./boilersuit module enable <projet> mail-mini
 ./boilersuit build <projet> && ./boilersuit restart <projet>
 ```
 
@@ -61,7 +61,7 @@ du conteneur, ou binaire absent de l'image — `diagnose`, puis `build` +
 ## Désactivation
 
 ```bash
-./boilersuit asset disable <projet> mail-mini --type module
+./boilersuit module disable <projet> mail-mini
 ./boilersuit restart <projet>
 ```
 
