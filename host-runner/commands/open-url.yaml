@@ -1,0 +1,16 @@
+# Commande relais du socle — ouverture d'une URL dans le navigateur.
+#
+# Canal `url` : la cible est une URL http(s), ouverte par le démon
+# d'ouverture de l'hôte (tools/urlrelay.py) avec repli local. Voie
+# d'accès des sessions (`host_run`) ; `boilersuit pair` utilise le même
+# relais en interne.
+version: 1
+commands:
+  boilersuit.web.open:
+    description: "Ouvre une URL http(s) dans le navigateur par défaut de l'hôte."
+    relay: url
+    argv: ["{url}"]
+    params:
+      url:
+        description: "URL http(s) à ouvrir."
+        pattern: '^https?://\S+$'

@@ -2,12 +2,16 @@
 
 Contrairement à `boilersuit/project-runner.run` (ligne de commande libre dans le
 conteneur applicatif), l'agent n'exécute JAMAIS de commande libre sur
-l'hôte : il invoque des alias nommés — la famille de confiance
-`boilersuit.*` (builtin.py) et le catalogue `host-commands.yaml` du
-projet — en fournissant uniquement des valeurs de paramètres validées.
+l'hôte : il invoque des alias nommés — le socle `boilersuit.*` (builtin.py
+et `host-runner/commands/*.yaml`) et les commandes déclarées par le projet
+(`host-commands.yaml`, `host-commands.d/*.yaml`) — en fournissant
+uniquement des valeurs de paramètres validées (sources.py, relecture des
+fichiers à chaque appel : ajout ou retrait effectif sans redémarrage).
 
-Exécution sans shell (argv), journalisée dans le journal de l'instance.
-Les alias `requires_lock` exigent le jeton du verrou de test (webtest).
+Exécution sans shell (argv), journalisée dans le journal de l'instance ;
+les commandes `relay:` passent par leur canal de relais
+(`host-runner/relays/`). Les alias `requires_lock` exigent le jeton du
+verrou de test (webtest).
 """
 
 import sys
@@ -29,8 +33,8 @@ from mcp.server.fastmcp import FastMCP  # noqa: E402
 import projects as projects_lib  # noqa: E402
 import webtest as webtest_lib  # noqa: E402
 
-from builtin import BUILTIN  # noqa: E402
-from catalog import CATALOG_FILENAME, Alias, CatalogError, load_catalog  # noqa: E402
+import sources  # noqa: E402
+from catalog import Alias, CatalogError  # noqa: E402
 from hostrun import HostRunError, run_alias  # noqa: E402
 
 mcp = FastMCP("opencode-host-runner")
@@ -65,8 +69,13 @@ def _alias_block(aliases: dict[str, Alias]) -> str:
 
     for name in sorted(aliases):
         alias = aliases[name]
-        lock = " — verrou de test exigé" if alias.requires_lock else ""
-        lines.append(f"  {name} — {alias.description}{lock}")
+        marks = []
+        if alias.relay:
+            marks.append(f"canal {alias.relay}")
+        if alias.requires_lock:
+            marks.append("verrou de test exigé")
+        suffix = f" — {', '.join(marks)}" if marks else ""
+        lines.append(f"  {name} — {alias.description}{suffix}")
         lines.append(f"    paramètres : {_param_summary(alias)}")
 
     return "\n".join(lines) if lines else "  (aucun)"
@@ -77,10 +86,10 @@ def host_list(project_dir: str) -> str:
     """Liste les alias de commandes hôtes disponibles pour le projet.
 
     project_dir accepte la racine du projet ou un sous-chemin (worktree).
-    Deux sources : la famille de confiance `boilersuit.*` (embarquée) et
-    le catalogue `host-commands.yaml` à la racine du projet. Chaque alias
-    indique ses paramètres autorisés — seules ces valeurs sont acceptées
-    par host_run.
+    Deux sources : le socle `boilersuit.*` (builtin.py +
+    host-runner/commands/) et les commandes déclarées par le projet
+    (host-commands.yaml, host-commands.d/). Chaque alias indique ses
+    paramètres autorisés — seules ces valeurs sont acceptées par host_run.
     """
     root = projects_lib.resolve_project_root(project_dir)
 
@@ -88,24 +97,29 @@ def host_list(project_dir: str) -> str:
         return f"Projet non enregistré : {project_dir}"
 
     try:
-        project_aliases = load_catalog(
-            Path(root), reserved=tuple(BUILTIN), check_binary=True
-        )
+        loaded = sources.load(Path(root))
     except CatalogError as exc:
-        return f"Catalogue {CATALOG_FILENAME} invalide (aucun alias projet disponible) :\n{exc}"
+        return f"Commandes hôtes invalides (aucune commande disponible) :\n{exc}"
 
     parts = [
         f"Alias hôtes disponibles pour {root} :",
         "",
-        "boilersuit.* (embarqués) :",
-        _alias_block(BUILTIN),
+        "socle (builtin.py + host-runner/commands/) :",
+        _alias_block(loaded.socle),
         "",
-        f"{CATALOG_FILENAME} (projet) :",
-        _alias_block(project_aliases),
+        "host-commands.yaml + host-commands.d/ (projet) :",
+        _alias_block(loaded.project),
         "",
-        "Aucune autre commande n'est exécutable sur l'hôte : passez par "
-        "boilersuit/project-runner.run pour le conteneur applicatif.",
     ]
+
+    if loaded.retired:
+        parts.append("retirées : " + ", ".join(sorted(loaded.retired)))
+        parts.append("")
+
+    parts.append(
+        "Aucune autre commande n'est exécutable sur l'hôte : passez par "
+        "boilersuit/project-runner.run pour le conteneur applicatif."
+    )
     return "\n".join(parts)
 
 
@@ -131,21 +145,19 @@ def host_run(
     if root is None:
         return f"Projet non enregistré : {project_dir}"
 
-    alias = BUILTIN.get(name)
+    try:
+        loaded = sources.load(Path(root))
+    except CatalogError as exc:
+        return f"Commandes hôtes invalides :\n{exc}"
+
+    alias = loaded.aliases().get(name)
 
     if alias is None:
-        try:
-            project_aliases = load_catalog(
-                Path(root), reserved=tuple(BUILTIN), check_binary=True
-            )
-        except CatalogError as exc:
-            return f"Catalogue {CATALOG_FILENAME} invalide :\n{exc}"
-        alias = project_aliases.get(name)
-
-    if alias is None:
+        retired = " (commande retirée)" if name in loaded.retired else ""
         return (
-            f"Alias inconnu : {name} — les alias disponibles sont listés par "
-            "host_list(project_dir). Aucune autre commande n'est exécutable sur l'hôte."
+            f"Alias inconnu : {name}{retired} — les alias disponibles sont listés "
+            "par host_list(project_dir). Aucune autre commande n'est exécutable "
+            "sur l'hôte."
         )
 
     if alias.requires_lock and not webtest_lib.validate_token(Path(root), token):

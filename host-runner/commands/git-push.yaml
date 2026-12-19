@@ -1,0 +1,30 @@
+# Commande relais du socle — livraison d'une branche.
+#
+# Canal `host` : argv exécuté sur l'hôte, avec l'identité SSH de
+# l'utilisateur (relais démon tools/hostrelay.py en mode container : dans
+# l'image d'outillage, ssh n'a aucune identité — seul l'hôte pousse).
+# L'argv est fixe et ses composants validés : jamais de `git push` nu
+# (qui pousserait la branche de travail de la racine, pas celle du lot),
+# jamais de paramètre libre vers le relais.
+#
+# `branche` (et non `branch`) garde la signature de l'ancien alias
+# git-push des catalogues projets : même appel, seul le canal change.
+version: 1
+commands:
+  boilersuit.git.push:
+    description: "Publie <branche> vers <remote> sur le dépôt distant du projet."
+    relay: host
+    argv: ["git", "-C", "{project}", "push", "{remote}", "{branche}"]
+    timeout: 300
+    params:
+      project:
+        description: "Racine enregistrée du projet (fournie par le serveur)."
+        internal: true
+        pattern: '^/.*'
+      branche:
+        description: "Branche à publier."
+        pattern: '^[A-Za-z0-9._][A-Za-z0-9._/-]*$'
+      remote:
+        description: "Nom du remote (défaut : origin)."
+        pattern: '^[A-Za-z0-9._][A-Za-z0-9._-]*$'
+        default: origin

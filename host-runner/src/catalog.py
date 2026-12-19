@@ -1,8 +1,20 @@
-"""Catalogue d'alias de commandes hôtes (`host-commands.yaml`).
+"""Catalogue d'alias de commandes hôtes (commandes déclaratives).
 
 Un alias nomme une commande et ses paramètres autorisés : l'agent fournit
-des valeurs de paramètres, jamais une ligne de commande libre. Règles
-validées à la construction (refus total en cas d'erreur, jamais
+des valeurs de paramètres, jamais une ligne de commande libre. Les
+commandes sont des **données** (fichiers YAML) faciles à ajouter ou à
+retirer — pas du code figé :
+
+- `host-commands.yaml` et `host-commands.d/*.yaml` à la racine du projet
+  (édités par l'humain) ;
+- le socle livré dans `host-runner/commands/*.yaml` (voir builtin.py et
+  sources.py) ;
+- une entrée `commands: {<nom>: {disabled: true}}` **retire** une
+  commande (y compris celle du socle) ;
+- la dernière définition d'un nom l'emporte (projet après socle,
+  `host-commands.d/` après `host-commands.yaml`).
+
+Règles validées à la construction (refus total en cas d'erreur, jamais
 d'exécution partielle) :
 
 - `argv` est une LISTE exécutée sans shell ; un placeholder `{nom}` doit
@@ -16,19 +28,26 @@ d'exécution partielle) :
 - `flag: --option` fait passer la valeur en option (`--option <valeur>`) ;
 - `requires_lock: true` exige le jeton du verrou de test (webtest) ;
 - `timeout` est borné (1..600 s, défaut 60) ;
-- le binaire (`argv[0]`) doit être un chemin absolu existant ou un nom
-  résolu dans le PATH (contrôlé au chargement du fichier) ;
-- le nom d'alias suit `^[a-z0-9][a-z0-9._-]*$` et ne peut pas masquer un
-  alias embarqué (`boilersuit.*`, voir builtin.py).
+- `relay: <canal>` route l'exécution par un canal de relais
+  (`host-runner/relays/<canal>.py`, ex. `host` = exécution sur l'hôte,
+  `url` = ouverture d'URL) : le canal valide alors la forme de `argv` ;
+  sans `relay`, la commande s'exécute localement et le binaire (`argv[0]`)
+  doit être un chemin absolu existant ou un nom résolu dans le PATH
+  (contrôlé au chargement du fichier) ;
+- le nom d'alias suit `^[a-z0-9][a-z0-9._-]*$` ; le préfixe `boilersuit.`
+  est réservé au socle (sources.py) — un projet peut redéfinir ou retirer
+  une commande du socle, pas en créer une nouvelle.
 
-Les paramètres marqués `internal` (builtin.py : `{project}`) sont remplis
-par le serveur depuis la racine enregistrée du projet — jamais par l'agent.
-Le parseur YAML est celui de `tools/project_settings/yaml.py` (sous-ensemble,
-source unique) : les placeholders doivent être entre guillemets.
+Les paramètres marqués `internal` (`internal: true` — ex. `{project}`)
+sont remplis par le serveur depuis la racine enregistrée du projet —
+jamais par l'agent. Le parseur YAML est celui de
+`tools/project_settings/yaml.py` (sous-ensemble, source unique) : les
+placeholders doivent être entre guillemets.
 """
 
 from __future__ import annotations
 
+import importlib.util
 import re
 import shutil
 import sys
@@ -43,18 +62,25 @@ if str(TOOLS_DIR) not in sys.path:
 from project_settings.yaml import YamlError, parse_yaml  # noqa: E402
 
 CATALOG_FILENAME = "host-commands.yaml"
+# Commandes relais du projet, un fichier par commande (même format).
+PROJECT_COMMANDS_DIRNAME = "host-commands.d"
 
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
 PARAM_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 PLACEHOLDER_RE = re.compile(r"^\{([a-z][a-z0-9_]*)\}$")
 FLAG_RE = re.compile(r"^--[a-z0-9-]+$")
+RELAY_NAME_RE = re.compile(r"^[a-z][a-z0-9_]*$")
+
+# Canaux de relais : `host-runner/relays/<canal>.py`, découvrables —
+# un canal ajouté devient référençable par `relay: <canal>` sans autre code.
+RELAYS_DIR = REPO_ROOT / "host-runner" / "relays"
 
 TIMEOUT_MIN = 1
 TIMEOUT_MAX = 600
 TIMEOUT_DEFAULT = 60
 
-ALIAS_KEYS = {"description", "argv", "params", "requires_lock", "timeout"}
-PARAM_KEYS = {"description", "required", "default", "enum", "pattern", "flag"}
+ALIAS_KEYS = {"description", "argv", "params", "requires_lock", "timeout", "relay"}
+PARAM_KEYS = {"description", "required", "default", "enum", "pattern", "flag", "internal"}
 TOP_KEYS = {"version", "commands"}
 
 
@@ -95,6 +121,7 @@ class Alias:
     params: dict[str, Param]
     requires_lock: bool
     timeout: int
+    relay: str | None
 
     @property
     def binary(self) -> str:
@@ -133,25 +160,76 @@ def _placeholders(argv: tuple[str, ...], where: str) -> list[str]:
     return names
 
 
+def load_relay(name: str):
+    """Charge un canal de relais (`host-runner/relays/<nom>.py`).
+
+    Découvert par simple dépôt de fichier : le module expose
+    `request(argv, timeout) -> (ok, detail)` et peut exposer
+    `check_argv(argv)` pour valider la forme de argv au chargement.
+    Rechargé à chaque appel : un canal ajouté ou corrigé est pris en
+    compte sans redémarrage du serveur.
+    """
+    if not RELAY_NAME_RE.fullmatch(name or ""):
+        raise CatalogError(f"canal de relais invalide : {name!r}")
+
+    path = RELAYS_DIR / f"{name}.py"
+
+    if not path.is_file():
+        raise CatalogError(f"canal de relais inconnu : {name} (attendu : {path})")
+
+    spec = importlib.util.spec_from_file_location(f"hostrelay_canal_{name}", path)
+    module = importlib.util.module_from_spec(spec)
+
+    try:
+        spec.loader.exec_module(module)
+    except Exception as exc:
+        raise CatalogError(f"canal de relais {name} : chargement impossible ({exc})") from exc
+
+    if not callable(getattr(module, "request", None)):
+        raise CatalogError(f"canal de relais {name} : fonction request() absente")
+
+    return module
+
+
+def check_relay_argv(relay: str, argv: tuple[str, ...], where: str) -> None:
+    """Valide la forme de argv auprès du canal (`check_argv` optionnel)."""
+    check = getattr(load_relay(relay), "check_argv", None)
+
+    if check is None:
+        return
+
+    try:
+        check(list(argv))
+    except CatalogError:
+        raise
+    except Exception as exc:
+        raise CatalogError(f"{where} : canal {relay} refuse argv ({exc})") from exc
+
+
 def build_alias(
     name: str,
     spec: dict,
     *,
     internal: tuple[str, ...] = (),
-    reserved: tuple[str, ...] = (),
     check_binary: bool = False,
 ) -> Alias:
-    """Construit et valide un alias (source unique : catalogue projet et builtin)."""
+    """Construit et valide un alias (source unique : catalogues et builtin)."""
     where = f"commande {name}"
 
     if not NAME_RE.fullmatch(name or ""):
         raise CatalogError(f"nom d'alias invalide : {name!r}")
-    if name in reserved:
-        raise CatalogError(f"{where} : ce nom est réservé (alias embarqué)")
     if not isinstance(spec, dict):
         raise CatalogError(f"{where} : description de commande attendue (mapping)")
 
     _check_keys(spec, ALIAS_KEYS, where)
+
+    raw_relay = spec.get("relay")
+    relay = None
+
+    if raw_relay is not None:
+        relay = str(raw_relay)
+        if not RELAY_NAME_RE.fullmatch(relay):
+            raise CatalogError(f"{where} : nom de canal de relais invalide : {raw_relay!r}")
 
     description = spec.get("description")
     if not isinstance(description, str) or not description.strip():
@@ -165,7 +243,11 @@ def build_alias(
             raise CatalogError(f"{where} : éléments de argv = chaînes non vides")
 
     argv = tuple(raw_argv)
-    if PLACEHOLDER_RE.fullmatch(argv[0] or "") is not None or "{" in argv[0] or "}" in argv[0]:
+    if relay is None and (
+        PLACEHOLDER_RE.fullmatch(argv[0] or "") is not None
+        or "{" in argv[0]
+        or "}" in argv[0]
+    ):
         raise CatalogError(f"{where} : argv[0] (binaire) ne peut pas être un placeholder")
 
     raw_params = spec.get("params") or {}
@@ -252,7 +334,8 @@ def build_alias(
             enum=enum,
             pattern=pattern,
             flag=flag,
-            internal=param_name in internal,
+            internal=param_name in internal
+            or _as_bool(param_spec.get("internal"), param_where),
         )
 
     for param_name in internal:
@@ -297,9 +380,12 @@ def build_alias(
         params=params,
         requires_lock=raw_lock,
         timeout=timeout,
+        relay=relay,
     )
 
-    if check_binary:
+    if relay is not None:
+        check_relay_argv(relay, argv, where)
+    elif check_binary:
         check_binary_path(alias)
 
     return alias
@@ -322,56 +408,92 @@ def check_binary_path(alias: Alias) -> None:
         )
 
 
-def parse_catalog(text: str, *, reserved: tuple[str, ...] = ()) -> dict[str, Alias]:
-    """Valide un catalogue (texte YAML) et retourne ses alias par nom."""
+def parse_catalog(
+    text: str, *, origin: str = CATALOG_FILENAME
+) -> dict[str, Alias | None]:
+    """Valide un catalogue (texte YAML) et retourne ses entrées par nom.
+
+    Une entrée `{disabled: true}` (seule) vaut **retrait** de la commande
+    et se note `None` : la fusion des sources (sources.py) l'applique en
+    dernier ressort, y compris sur une commande du socle.
+    """
     try:
         data = parse_yaml(text)
     except YamlError as exc:
-        raise CatalogError(f"{CATALOG_FILENAME} : YAML invalide ({exc})") from exc
+        raise CatalogError(f"{origin} : YAML invalide ({exc})") from exc
 
     if data is None:
         return {}
     if not isinstance(data, dict):
-        raise CatalogError(f"{CATALOG_FILENAME} : mapping attendu en tête du fichier")
+        raise CatalogError(f"{origin} : mapping attendu en tête du fichier")
 
-    _check_keys(data, TOP_KEYS, CATALOG_FILENAME)
+    _check_keys(data, TOP_KEYS, origin)
 
     version = data.get("version")
     if version != "1":
-        raise CatalogError(f"{CATALOG_FILENAME} : version 1 attendue, reçue {version!r}")
+        raise CatalogError(f"{origin} : version 1 attendue, reçue {version!r}")
 
     raw_commands = data.get("commands") or {}
     if not isinstance(raw_commands, dict):
-        raise CatalogError(f"{CATALOG_FILENAME} : commands = mapping nom → commande")
+        raise CatalogError(f"{origin} : commands = mapping nom → commande")
 
-    aliases: dict[str, Alias] = {}
+    aliases: dict[str, Alias | None] = {}
 
     for name, spec in raw_commands.items():
+        name = str(name)
+        where = f"{origin} : commande {name}"
+
+        if isinstance(spec, dict) and "disabled" in spec:
+            if set(spec) != {"disabled"} or not _as_bool(spec.get("disabled"), where):
+                raise CatalogError(
+                    f"{where} : un retrait s'écrit `disabled: true` seul"
+                )
+            aliases[name] = None
+            continue
+
         try:
-            aliases[name] = build_alias(
-                str(name), spec, reserved=reserved
-            )
+            aliases[name] = build_alias(name, spec)
         except CatalogError as exc:
-            raise CatalogError(f"{CATALOG_FILENAME} : {exc}") from exc
+            raise CatalogError(f"{origin} : {exc}") from exc
 
     return aliases
 
 
-def load_catalog(
-    root: Path, *, reserved: tuple[str, ...] = (), check_binary: bool = True
-) -> dict[str, Alias]:
-    """Charge `<root>/host-commands.yaml` (absent → aucun alias)."""
-    path = Path(root) / CATALOG_FILENAME
+def load_command_file(path: Path) -> dict[str, Alias | None]:
+    """Charge un fichier de commandes (absent → {})."""
+    path = Path(path)
 
     if not path.is_file():
         return {}
 
-    aliases = parse_catalog(
-        path.read_text(encoding="utf-8"), reserved=reserved
-    )
+    aliases = parse_catalog(path.read_text(encoding="utf-8"), origin=path.name)
 
-    if check_binary:
-        for alias in aliases.values():
+    for alias in aliases.values():
+        if alias is not None and alias.relay is None:
             check_binary_path(alias)
 
+    return aliases
+
+
+def load_command_dir(path: Path) -> dict[str, Alias | None]:
+    """Charge `<path>/*.yaml` (ordre alphabétique, les derniers l'emportent)."""
+    path = Path(path)
+
+    if not path.is_dir():
+        return {}
+
+    aliases: dict[str, Alias | None] = {}
+
+    for file in sorted(path.glob("*.yaml")):
+        aliases.update(load_command_file(file))
+
+    return aliases
+
+
+def load_project_commands(root: Path) -> dict[str, Alias | None]:
+    """Commandes déclarées par le projet : `host-commands.yaml` puis
+    `host-commands.d/*.yaml` (les derniers l'emportent)."""
+    root = Path(root)
+    aliases = load_command_file(root / CATALOG_FILENAME)
+    aliases.update(load_command_dir(root / PROJECT_COMMANDS_DIRNAME))
     return aliases
