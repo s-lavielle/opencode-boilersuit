@@ -71,11 +71,12 @@ RUN curl -fsSL -o /tmp/opencode.tar.gz \
 # l'image minimale et le cache Docker efficace (les couches cœur
 # ci-dessus ne sont jamais rebâties).
 #
-# Par défaut (build à la main), l'ensemble des modules socle et des MCP
-# usuels est installé ; `boilersuit build` ne passe que les actifs.
+# Par défaut (build à la main), seuls les modules de socle (les runners)
+# sont installés — et ils n'ont pas d'image : rien ne s'y ajoute.
+# `boilersuit build` ne passe que les actifs.
 # ---------------------------------------------------------------------------
 
-ARG MODULES="boilersuit/project-runner boilersuit/host-runner zereight/mcp-gitlab github/github-mcp-server microsoft/playwright-mcp florianbuetow/imap-mini-mcp zedong-peng/imap-draft-mcp"
+ARG MODULES="boilersuit/project-runner boilersuit/host-runner"
 
 COPY modules/ /tmp/modules/
 
