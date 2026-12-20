@@ -119,6 +119,9 @@ de session (`rules/`), un diagnostic (`check.sh`).
   deux modules couvrant la même compétence sont des alternatives —
   l'activation d'un second propose une substitution motivée.
 
+Les jetons et clés à configurer (fournisseurs de modèles, modules) :
+[docs/utilisateur/variables-environnement.md](docs/utilisateur/variables-environnement.md).
+
 ## Les runners
 
 Les deux runners sont eux-mêmes des modules de socle
@@ -194,8 +197,10 @@ Les règles d'usage de l'agent sont dans `modules/boilersuit/host-runner/rules/u
 Chaque projet géré possède une instance : conteneur Compose
 `opencode-<nom>-<hash>`, port dédié, HOME dédié, fichier d'environnement
 `.env.d/<id>.env`. Les registres (`opencode-home/`, `.env.d/`) sont
-locaux, jamais versionnés. `boilersuit list` donne l'état de toutes les
-instances.
+locaux, jamais versionnés. Ce fichier est généré : la configuration à la
+main se limite aux jetons et clés
+([docs/utilisateur/variables-environnement.md](docs/utilisateur/variables-environnement.md)).
+`boilersuit list` donne l'état de toutes les instances.
 
 ## Modes d'exécution
 

@@ -56,6 +56,8 @@
   appairage).
 - [`session-de-travail.md`](session-de-travail.md) — une session de
   travail : ce qu'elle peut faire, comment elle se conduit.
+- [`variables-environnement.md`](variables-environnement.md) — les
+  jetons et clés à configurer (fournisseurs de modèles, modules).
 - [`depannage.md`](depannage.md) — cas courants (l'installation reste
   dans [INSTALL.md](../../INSTALL.md)).
 
