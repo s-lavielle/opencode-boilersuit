@@ -3,19 +3,12 @@
 > Public : **utilisateurs** d'opencode-boilersuit — ceux qui pilotent des
 > projets et des sessions de travail. Première rédaction : 2026-12-20.
 
-## Ce que vous configurez, ce que l'outil génère
+## Ce que cette page couvre
 
-Deux familles, deux comportements :
-
-- **ce que vous configurez** — les jetons et clés des fournisseurs de
-  modèles et des modules : un fichier `.env` par famille, déposé sur
-  l'hôte. Cette page les liste ;
-- **ce que l'outil génère** — le fichier d'environnement de chaque
-  instance (`.env.d/<instance>.env` : port, `HOME`, sockets,
-  `OPENCODE_PASSWORD`…) : jamais saisi à la main. Voir
-  [README](../../README.md) § Instances.
-
-Un fichier de jeton se crée ainsi, dans `~/.config/opencode/` :
+Uniquement **ce que vous configurez** : les jetons et clés que le socle
+et les modules actifs attendent de vous. Chaque famille de secrets vit
+dans un fichier `.env` déposé sur l'hôte, dans `~/.config/opencode/`,
+au format `NOM=valeur`, une ligne par variable :
 
 ```bash
 mkdir -p ~/.config/opencode
@@ -46,9 +39,9 @@ procédure complète (commandes, renoncer à un fournisseur) reste dans
 
 Chaque module qui a besoin d'un jeton déclare son fichier hôte : le
 prérequis est vérifié par `boilersuit diagnose <projet>` et signalé à
-l'activation (`boilersuit module enable`). Un fichier manquant n'empêche
-pas l'activation — les commandes de consultation fonctionnent — mais le
-MCP du module reste inutilisable.
+l'activation (`boilersuit module enable <projet> <module>`). Un fichier
+manquant n'empêche pas l'activation — les commandes de consultation
+fonctionnent — mais le MCP du module reste inutilisable.
 
 | Module | Fichier | Variable(s) | Rôle |
 |---|---|---|---|
@@ -76,25 +69,47 @@ Précisions :
 - `mareurs/thunderbird-mcp` n'a pas de variable : ses prérequis sont des
   fichiers hôtes (`~/thunderbird-mcp`, `~/.thunderbird-mcp-auth`).
 
-## Affichage des navigateurs (Playwright)
+## Collision de nom : remapper une valeur
 
-Le module `microsoft/playwright-mcp` ouvre Chromium à l'écran : il
-reçoit `DISPLAY` et `XAUTHORITY` depuis votre session graphique, que le
-lanceur transmet au conteneur. **Rien à configurer** en usage normal ;
-depuis une session sans affichage (SSH sans X11), aucun navigateur ne
-peut s'ouvrir.
+Le nom d'une variable n'est pas gravé dans le fonctionnement de
+l'outil : c'est une **liaison** entre le fichier hôte (où vous écrivez
+la valeur) et le `mcp.jsonc` du module (qui la lit par `{env:NOM}`).
+Deux cas courants se règlent de la même façon :
 
-## Ce que vous ne configurez pas
+- **votre valeur existe déjà, sous un autre nom** que celui du tableau
+  ci-dessus (secret géré ailleurs, variable d'un autre outil) ;
+- **le nom attendu est déjà pris** par un autre usage, avec une autre
+  valeur.
 
-- **`.env.d/<instance>.env`** — généré par `boilersuit start`, réécrit à
-  chaque commande : port, `HOME`, chemins des sockets,
-  `OPENCODE_PASSWORD`. Seule exception, les surcharges
-  `APP_SERVICE` / `APP_USER` (nom du service et utilisateur du conteneur
-  applicatif) y sont préservées à la réécriture — voir
-  [projets.md](projets.md).
-- **Variables de développement** (`OPENCODE_PROJECT_RUNTIME`,
-  `OPENCODE_TOOLS_MOUNTS`, `NO_COLOR`, `STRICT_TESTS`…) : hors usage
-  courant, voir [INSTALL-dev.md](../../INSTALL-dev.md).
+**La voie simple** : écrire la valeur sous le nom attendu dans le
+fichier hôte du module. Le fichier est une simple liste `NOM=valeur` :
+rien d'autre n'a besoin de porter ce nom, et votre outil garde le sien
+sans conflit — chaque fichier hôte a son propre espace de noms.
+
+**Remapper le nom lu par le module** — quand vous tenez à votre nom ou
+que l'autre usage ne doit pas bouger :
+
+1. dans le `mcp.jsonc` du module
+   (`modules/<auteur>/<bibliotheque>/mcp.jsonc`), remplacer
+   `{env:NOM_DU_MODULE}` par `{env:VOTRE_NOM}` ;
+2. écrire `VOTRE_NOM=valeur` dans le fichier hôte du module ;
+3. aligner `requires.env` du `module.yaml` du module, pour que
+   `diagnose` vérifie le bon nom ;
+4. régénérer la configuration et redémarrer :
+   `./boilersuit module generate <projet>` puis
+   `./boilersuit restart <projet>`.
+
+Ces fichiers vivent dans le checkout de l'outil : la modification est
+locale, à rejouer si le module est mis à jour. Pour un remappage
+durable et automatisé (plusieurs projets, génération de config), le
+point d'accroche est le crochet `config.d/hooks/post-sync`
+([README](../../README.md) § Coutures d'extension).
+
+À connaître quand une même clé arrive de plusieurs sources : dans un
+conteneur, `environment:` **écrase** `env_file:` pour une même variable,
+et parmi les fichiers `env_file` le dernier déclaré l'emporte. Deux
+fichiers qui portent la même clé, c'est donc une valeur qui en cache
+l'autre — d'où l'intérêt des noms par module.
 
 ## Pour aller plus loin
 
