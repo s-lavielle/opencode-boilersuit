@@ -82,8 +82,9 @@ Ces fichiers ne sont **jamais** versionnés. Ne jamais afficher leur
 contenu.
 
 Les jetons des **modules** actifs (GitLab, GitHub, Penpot, mail,
-skill-distiller) se déposent de la même façon, un fichier par module :
-la liste complète est dans
+skill-distiller) suivent le même principe ; la liste des variables et la
+mise en place — dont le fichier unique de variables recommandé — sont
+dans
 [docs/utilisateur/variables-environnement.md](docs/utilisateur/variables-environnement.md).
 
 ## 2. Installation
