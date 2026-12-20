@@ -33,6 +33,7 @@ from __future__ import annotations
 import argparse
 import json
 
+from common.console import status_line
 from common.sources import SourceError, parse_sources, sibling_sources
 from deps.apply import apply_disable, apply_enable, load_snapshot, report_lines
 from deps.graph import DepError, fmt
@@ -626,5 +627,5 @@ def main(argv=None) -> int:
         print(json.dumps(payload, ensure_ascii=False, indent=2))
     else:
         for line in payload.get("lines", []):
-            print(line)
+            status_line(line)
     return 1 if payload.get("problems") else 0

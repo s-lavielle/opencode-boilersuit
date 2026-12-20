@@ -122,7 +122,7 @@ class ConfirmTest(unittest.TestCase):
     def test_details_puis_continuer(self):
         result, out = self.run_confirm(["d", "c"])
         self.assertTrue(result)
-        self.assertIn("EN ATTENTE module t/r1 : nécessite : module t/m", out)
+        self.assertIn("[WARN] module t/r1 : nécessite : module t/m", out)
 
     def test_reponse_invalide_repose_la_question(self):
         result, out = self.run_confirm(["x", "i"])

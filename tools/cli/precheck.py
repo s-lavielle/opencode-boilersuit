@@ -18,7 +18,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from common.console import info, warn
+from common.console import info, status_line, warn
 from common.paths import PROG
 
 # Réponses acceptées par le prompt.
@@ -65,7 +65,7 @@ def _show_details(pending: dict[tuple[str, str], list[str]]) -> None:
 
     print()
     for node, causes in pending.items():
-        info(f"EN ATTENTE {fmt(node)} : nécessite : {', '.join(causes)}")
+        status_line(f"EN ATTENTE {fmt(node)} : nécessite : {', '.join(causes)}")
     info(f"Résolution : {PROG} module enable <projet> <dépendance>… "
          "(puis rebuild/restart selon la famille).")
     print()
