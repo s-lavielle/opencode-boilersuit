@@ -6,64 +6,102 @@
 ## Ce que cette page couvre
 
 Uniquement **ce que vous configurez** : les jetons et clés que le socle
-et les modules actifs attendent de vous. Chaque famille de secrets vit
-dans un fichier `.env` déposé sur l'hôte, dans `~/.config/opencode/`,
-au format `NOM=valeur`, une ligne par variable :
+et les modules actifs attendent de vous.
+
+L'usage proposé est **un seul fichier de variables**, au format
+`NOM=valeur`, une ligne par variable. Emplacement libre ; par défaut
+`~/.config/opencode/opencode.env` :
 
 ```bash
 mkdir -p ~/.config/opencode
-printf 'NOM_DE_VARIABLE=%s\n' 'votre-valeur' > ~/.config/opencode/<fichier>.env
-chmod 600 ~/.config/opencode/*.env
+$EDITOR ~/.config/opencode/opencode.env
+chmod 600 ~/.config/opencode/opencode.env
 ```
 
 Trois règles, toujours :
 
-- ces fichiers ne sont **jamais** versionnés et ne s'affichent pas
-  (`cat`, captures d'écran) : ce sont des secrets ;
-- `chmod 600` : lisibles par vous seul ;
-- après une modification : `./boilersuit restart <projet>` — le fichier
-  est injecté au démarrage du conteneur.
+- ce fichier n'est **jamais** versionné et ne s'affiche pas (`cat`,
+  captures d'écran) : ce sont des secrets ;
+- `chmod 600` : lisible par vous seul ;
+- après une modification : `./boilersuit restart <projet>` — les
+  variables sont injectées au démarrage du conteneur.
 
-## Fournisseurs de modèles (socle)
+## Le pont vers les chemins attendus
 
-Deux fichiers **obligatoires**, à créer avant le premier démarrage. La
-procédure complète (commandes, renoncer à un fournisseur) reste dans
-[INSTALL.md](../../INSTALL.md) § 1.3 :
-
-| Fichier | Variable | Rôle |
-|---|---|---|
-| `~/.config/opencode/mimo-token-plan.env` | `MIMO_API_KEY` | clé API MiMo (Token Plan Xiaomi) — modèle par défaut |
-| `~/.config/opencode/ovh-ai-endpoints.env` | `OVH_AI_ENDPOINTS_ACCESS_TOKEN` | clé API OVHcloud AI Endpoints |
-
-## Jetons des modules
-
-Chaque module qui a besoin d'un jeton déclare son fichier hôte : le
-prérequis est vérifié par `boilersuit diagnose <projet>` et signalé à
-l'activation (`boilersuit module enable <projet> <module>`). Un fichier
-manquant n'empêche pas l'activation — les commandes de consultation
-fonctionnent — mais le MCP du module reste inutilisable.
-
-| Module | Fichier | Variable(s) | Rôle |
-|---|---|---|---|
-| `zereight/mcp-gitlab` | `~/.config/opencode/zereight.gitlab-mcp.env` | `MCP_GITLAB_TOKEN` | token d'accès personnel GitLab (scope `api`) |
-| `github/github-mcp-server` | `~/.config/opencode/github.github-mcp.env` | `MCP_GITHUB_TOKEN` | token d'accès personnel GitHub |
-| `penpot/penpot` | `~/.config/opencode/penpot.penpot-mcp.env` | `PENPOT_MCP_KEY` | clé du MCP distant Penpot |
-| `s-lavielle/skill-distiller` | `~/.config/opencode/s-lavielle.skill-distiller-mcp.env` | `SKILL_DISTILLER_MCP_TOKEN` | jeton Bearer du sidecar skill-distiller (sans lui : service ouvert en boucle locale) |
-| `florianbuetow/imap-mini-mcp` | `~/.config/opencode/florianbuetow.mailmini-mcp.env` | `IMAP_HOST`, `IMAP_USER`, `IMAP_PASS` | identifiants IMAP |
-| `zedong-peng/imap-draft-mcp` | `~/.config/opencode/zedong-peng.imap-mcp.env` | `EMAIL_CREDENTIALS` | identifiants IMAP, forme `adresse:mot-de-passe[:hôte-imap[:port]]` |
-
-Exemple — le jeton GitLab :
+Le socle lit des chemins fixes : un fichier par famille, sous
+`~/.config/opencode/` (deux pour les fournisseurs de modèles, un par
+module). Pour que le fichier unique les serve tous, chacun de ces
+chemins devient un **lien symbolique** vers lui :
 
 ```bash
-printf 'MCP_GITLAB_TOKEN=%s\n' 'votre-token' > ~/.config/opencode/zereight.gitlab-mcp.env
-chmod 600 ~/.config/opencode/*.env
+cd ~/.config/opencode
+ln -sf opencode.env mimo-token-plan.env
+ln -sf opencode.env ovh-ai-endpoints.env
+# puis un lien par module utilisé :
+ln -sf opencode.env zereight.gitlab-mcp.env
+ln -sf opencode.env github.github-mcp.env
+ln -sf opencode.env penpot.penpot-mcp.env
+ln -sf opencode.env s-lavielle.skill-distiller-mcp.env
+ln -sf opencode.env florianbuetow.mailmini-mcp.env
+ln -sf opencode.env zedong-peng.imap-mcp.env
+```
+
+- les deux liens de fournisseurs sont **obligatoires** (le démarrage les
+  exige) ; les liens de modules ne sont nécessaires que pour les modules
+  activés ;
+- `boilersuit diagnose <projet>` vérifie la présence de ces chemins :
+  un lien y suffit. Un nouveau module qui réclame un fichier ? Un lien
+  de plus — `diagnose` le signale ;
+- si vous avez déjà créé les fichiers à l'installation
+  ([INSTALL.md](../../INSTALL.md) § 1.3), regroupez leurs lignes dans le
+  fichier unique et remplacez-les par des liens ;
+- variante : préférez-vous garder un fichier réel par famille ? Cela
+  marche tout autant — les chemins sont lus un par un, la répartition du
+  contenu est libre. À garder pour le sidecar de `skill-distiller`, qui
+  reçoit son fichier tel quel : en pointant vers le fichier unique, il
+  recevrait tous les secrets.
+
+## Les variables à déclarer
+
+### Fournisseurs de modèles — obligatoire
+
+| Variable | Rôle |
+|---|---|
+| `MIMO_API_KEY` | clé API MiMo (Token Plan Xiaomi) — modèle par défaut |
+| `OVH_AI_ENDPOINTS_ACCESS_TOKEN` | clé API OVHcloud AI Endpoints |
+
+L'obtention des clés et le renoncement à un fournisseur restent dans
+[INSTALL.md](../../INSTALL.md) § 1.3.
+
+### Modules — selon les modules activés
+
+| Module | Variable(s) | Rôle |
+|---|---|---|
+| `zereight/mcp-gitlab` | `MCP_GITLAB_TOKEN` | token d'accès personnel GitLab (scope `api`) |
+| `github/github-mcp-server` | `MCP_GITHUB_TOKEN` | token d'accès personnel GitHub |
+| `penpot/penpot` | `PENPOT_MCP_KEY` | clé du MCP distant Penpot |
+| `s-lavielle/skill-distiller` | `SKILL_DISTILLER_MCP_TOKEN` | jeton Bearer du sidecar skill-distiller (sans lui : service ouvert en boucle locale) |
+| `florianbuetow/imap-mini-mcp` | `IMAP_HOST`, `IMAP_USER`, `IMAP_PASS` | identifiants IMAP |
+| `zedong-peng/imap-draft-mcp` | `EMAIL_CREDENTIALS` | identifiants IMAP, forme `adresse:mot-de-passe[:hôte-imap[:port]]` |
+
+Le fichier unique rassemble donc, par exemple :
+
+```bash
+# ~/.config/opencode/opencode.env
+MIMO_API_KEY=…
+OVH_AI_ENDPOINTS_ACCESS_TOKEN=…
+MCP_GITLAB_TOKEN=…
 ```
 
 Précisions :
 
-- vous ne déclarez que le nom ci-dessus : le mapping vers les noms des
+- vous ne déclarez que les noms ci-dessus : le mapping vers les noms des
   MCP officiels (`GITLAB_PERSONAL_ACCESS_TOKEN`,
   `GITHUB_PERSONAL_ACCESS_TOKEN`) est automatique ;
+- les prérequis sont vérifiés par `boilersuit diagnose <projet>` et
+  signalés à l'activation (`boilersuit module enable <projet> <module>`)
+  — une variable manquante n'empêche pas l'activation, mais le MCP reste
+  inutilisable ;
 - l'obtention d'un jeton relève de la forge ou du service concerné
   (GitLab, GitHub, Penpot, votre serveur mail) ;
 - `mareurs/thunderbird-mcp` n'a pas de variable : ses prérequis sont des
@@ -72,19 +110,19 @@ Précisions :
 ## Collision de nom : remapper une valeur
 
 Le nom d'une variable n'est pas gravé dans le fonctionnement de
-l'outil : c'est une **liaison** entre le fichier hôte (où vous écrivez
-la valeur) et le `mcp.jsonc` du module (qui la lit par `{env:NOM}`).
-Deux cas courants se règlent de la même façon :
+l'outil : c'est une **liaison** entre votre fichier (où vous écrivez la
+valeur) et le `mcp.jsonc` du module (qui la lit par `{env:NOM}`). Deux
+cas courants se règlent de la même façon :
 
-- **votre valeur existe déjà, sous un autre nom** que celui du tableau
+- **votre valeur existe déjà, sous un autre nom** que ceux du tableau
   ci-dessus (secret géré ailleurs, variable d'un autre outil) ;
 - **le nom attendu est déjà pris** par un autre usage, avec une autre
   valeur.
 
 **La voie simple** : écrire la valeur sous le nom attendu dans le
-fichier hôte du module. Le fichier est une simple liste `NOM=valeur` :
-rien d'autre n'a besoin de porter ce nom, et votre outil garde le sien
-sans conflit — chaque fichier hôte a son propre espace de noms.
+fichier unique. Rien d'autre n'a besoin de porter ce nom, et votre
+outil garde le sien sans conflit — dans le fichier, les noms sont
+uniques.
 
 **Remapper le nom lu par le module** — quand vous tenez à votre nom ou
 que l'autre usage ne doit pas bouger :
@@ -92,7 +130,7 @@ que l'autre usage ne doit pas bouger :
 1. dans le `mcp.jsonc` du module
    (`modules/<auteur>/<bibliotheque>/mcp.jsonc`), remplacer
    `{env:NOM_DU_MODULE}` par `{env:VOTRE_NOM}` ;
-2. écrire `VOTRE_NOM=valeur` dans le fichier hôte du module ;
+2. écrire `VOTRE_NOM=valeur` dans votre fichier de variables ;
 3. aligner `requires.env` du `module.yaml` du module, pour que
    `diagnose` vérifie le bon nom ;
 4. régénérer la configuration et redémarrer :
@@ -101,15 +139,9 @@ que l'autre usage ne doit pas bouger :
 
 Ces fichiers vivent dans le checkout de l'outil : la modification est
 locale, à rejouer si le module est mis à jour. Pour un remappage
-durable et automatisé (plusieurs projets, génération de config), le
-point d'accroche est le crochet `config.d/hooks/post-sync`
-([README](../../README.md) § Coutures d'extension).
-
-À connaître quand une même clé arrive de plusieurs sources : dans un
-conteneur, `environment:` **écrase** `env_file:` pour une même variable,
-et parmi les fichiers `env_file` le dernier déclaré l'emporte. Deux
-fichiers qui portent la même clé, c'est donc une valeur qui en cache
-l'autre — d'où l'intérêt des noms par module.
+durable et automatisé, le point d'accroche est le crochet
+`config.d/hooks/post-sync` ([README](../../README.md) § Coutures
+d'extension).
 
 ## Pour aller plus loin
 
