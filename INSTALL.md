@@ -81,6 +81,11 @@ configuré.
 Ces fichiers ne sont **jamais** versionnés. Ne jamais afficher leur
 contenu.
 
+Les jetons des **modules** actifs (GitLab, GitHub, Penpot, mail,
+skill-distiller) se déposent de la même façon, un fichier par module :
+la liste complète est dans
+[docs/utilisateur/variables-environnement.md](docs/utilisateur/variables-environnement.md).
+
 ## 2. Installation
 
 ### 2.1 Récupérer le dépôt et lancer l'installation
