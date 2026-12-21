@@ -15,7 +15,7 @@ import urllib.error
 import urllib.request
 
 from common.console import error, info, success, warn
-from common.paths import MODULES_DIR, PROG, SERVICE
+from common.paths import CONFIG_TEMPLATE_DIR, MODULES_DIR, PROG, SERVICE
 from common.sources import asset_flags
 from compose.client import Compose, active_module_names
 from instance.identity import Instance
@@ -123,6 +123,48 @@ def _run_check_sh(compose: Compose, check_sh) -> bool:
     except OSError:
         return False
     return result.returncode == 0
+
+
+ENV_REF_RE = re.compile(r"\{env:([A-Za-z0-9_]+)\}")
+
+
+def config_env_vars(template: Path) -> list[str]:
+    """Variables `{env:…}` référencées par la config du serveur (providers, modèle).
+
+    Ce sont elles que l'environnement du conteneur doit porter — où
+    qu'elles soient écrites sur l'hôte (fichier unique `boilersuit.env`
+    ou fichiers par famille).
+    """
+    if not template.is_file():
+        return []
+    return sorted(set(ENV_REF_RE.findall(template.read_text(encoding="utf-8"))))
+
+
+def check_env_variables(home: Path, verbose: bool = True) -> int:
+    """Variables de la config du serveur : déclarées sur l'hôte ? Retourne le nombre de manquantes.
+
+    Contrôle de remplacement des anciens `env_file` obligatoires de
+    Compose : depuis le fichier unique, la présence des fichiers n'est
+    plus garantie par Compose — c'est la déclaration des variables qui
+    compte. `verbose=False` ne signale que les manquantes.
+    """
+    from instance.envfile import (FAMILY_ENV_FILES, UNIQUE_ENV_FILE,
+                                  declared_variables)
+
+    names = config_env_vars(CONFIG_TEMPLATE_DIR / "opencode.jsonc")
+    declared = declared_variables([UNIQUE_ENV_FILE, *FAMILY_ENV_FILES], home)
+    missing = 0
+    for name in names:
+        if name in declared:
+            if verbose:
+                success(f"{name} : déclarée")
+        else:
+            error(f"{name} : absente des fichiers de variables")
+            missing += 1
+    if missing:
+        info(f"À déclarer dans {UNIQUE_ENV_FILE} "
+             "(voir docs/utilisateur/variables-environnement.md).")
+    return missing
 
 
 def check_modules(instance: Instance, compose: Compose) -> int:

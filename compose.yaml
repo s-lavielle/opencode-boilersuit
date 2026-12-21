@@ -23,11 +23,18 @@ services:
       # Fourni par .env.d/<instance>.env (non versionné).
       OPENCODE_PASSWORD: ${OPENCODE_PASSWORD}
 
-    # Clés et jetons « cœur » (providers de modèles) : ces fichiers vivent
+    # Variables « cœur » (providers de modèles) : ces valeurs vivent
     # sur l'hôte, JAMAIS dans un fichier versionné (voir README).
+    # Usage recommandé : le fichier unique boilersuit.env (toutes les
+    # paires NOM=valeur). Les fichiers par famille restent lus (compat) ;
+    # une variable doit vivre à un seul endroit.
     env_file:
       - path: ${HOME}/.config/opencode/ovh-ai-endpoints.env
+        required: false
       - path: ${HOME}/.config/opencode/mimo-token-plan.env
+        required: false
+      - path: ${HOME}/.config/opencode/boilersuit.env
+        required: false
 
     network_mode: host
 
