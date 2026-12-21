@@ -53,18 +53,22 @@ step "2/4 — Jetons de modèles sur l'hôte (jamais versionnés)"
 # ---------------------------------------------------------------------------
 CONFIG_DIR="$HOME/.config/opencode"
 mkdir -p "$CONFIG_DIR"
-declare -A TOKEN_FILES=(
-  [mimo-token-plan.env]='MIMO_API_KEY=votre-cle'
-  [ovh-ai-endpoints.env]='OVH_AI_ENDPOINTS_ACCESS_TOKEN=votre-cle'
-)
+# Fichier unique de variables (usage recommandé) : toutes les paires
+# NOM=valeur des jetons et clés — docs/utilisateur/variables-environnement.md.
+UNIQUE_ENV="$CONFIG_DIR/boilersuit.env"
+if [ -f "$UNIQUE_ENV" ]; then
+  ok "$UNIQUE_ENV (existant, non touché)"
+else
+  printf 'MIMO_API_KEY=votre-cle\nOVH_AI_ENDPOINTS_ACCESS_TOKEN=votre-cle\n' > "$UNIQUE_ENV"
+  chmod 600 "$UNIQUE_ENV"
+  warn "$UNIQUE_ENV créé avec des valeurs vides — complétez vos clés API avant le premier démarrage."
+fi
+# Compat : les anciens fichiers par famille déjà en place sont conservés
+# (toujours lus, à côté du fichier unique).
 for name in mimo-token-plan.env ovh-ai-endpoints.env; do
   path="$CONFIG_DIR/$name"
   if [ -f "$path" ]; then
-    ok "$path (existant, non touché)"
-  else
-    printf '%s\n' "${TOKEN_FILES[$name]}" > "$path"
-    chmod 600 "$path"
-    warn "$path créé avec une valeur vide — complétez votre clé API avant le premier démarrage."
+    ok "$path (schéma par famille, conservé)"
   fi
 done
 chmod 600 "$CONFIG_DIR"/*.env 2>/dev/null || true

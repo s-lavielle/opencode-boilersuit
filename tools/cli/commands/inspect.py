@@ -12,7 +12,7 @@ from common.paths import ENV_DIR, RUNNER_SRC_DIR
 from common.render import render_listing, use_color
 from compose.client import BASE_COMPOSE_FILE, Compose, compose_for
 from instance.envfile import read_env_file, write_env
-from runner.health import _http_ok, check_modules, mcp_list_output
+from runner.health import _http_ok, check_env_variables, check_modules, mcp_list_output
 from runner.lifecycle import (
     host_runner_container_name,
     runner_container_name,
@@ -242,6 +242,11 @@ def cmd_diagnose(project_dir: Path) -> int:
             problems += 1
     else:
         warn("Conteneur arrêté : impossible de vérifier HOME.")
+    print()
+
+    print("=== Variables (fournisseurs de modèles) ===")
+    print()
+    problems += check_env_variables(Path.home())
     print()
 
     print("=== Modules actifs et serveurs MCP ===")

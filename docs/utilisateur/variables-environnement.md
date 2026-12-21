@@ -8,14 +8,13 @@
 Uniquement **ce que vous configurez** : les jetons et clés que le socle
 et les modules actifs attendent de vous.
 
-L'usage proposé est **un seul fichier de variables**, au format
-`NOM=valeur`, une ligne par variable. Emplacement libre ; par défaut
-`~/.config/opencode/opencode.env` :
+Un seul fichier de variables, `~/.config/opencode/boilersuit.env`, au
+format `NOM=valeur`, une ligne par variable :
 
 ```bash
 mkdir -p ~/.config/opencode
-$EDITOR ~/.config/opencode/opencode.env
-chmod 600 ~/.config/opencode/opencode.env
+$EDITOR ~/.config/opencode/boilersuit.env
+chmod 600 ~/.config/opencode/boilersuit.env
 ```
 
 Trois règles, toujours :
@@ -26,51 +25,30 @@ Trois règles, toujours :
 - après une modification : `./boilersuit restart <projet>` — les
   variables sont injectées au démarrage du conteneur.
 
-## Le pont vers les chemins attendus
+Vérification : `boilersuit diagnose <projet>` (section « Variables »).
+Le démarrage signale aussi les variables manquantes, sans bloquer.
 
-Le socle lit des chemins fixes : un fichier par famille, sous
-`~/.config/opencode/` (deux pour les fournisseurs de modèles, un par
-module). Pour que le fichier unique les serve tous, chacun de ces
-chemins devient un **lien symbolique** vers lui :
+### Compatibilité : les anciens fichiers par famille
 
-```bash
-cd ~/.config/opencode
-ln -sf opencode.env mimo-token-plan.env
-ln -sf opencode.env ovh-ai-endpoints.env
-# puis un lien par module utilisé :
-ln -sf opencode.env zereight.gitlab-mcp.env
-ln -sf opencode.env github.github-mcp.env
-ln -sf opencode.env penpot.penpot-mcp.env
-ln -sf opencode.env s-lavielle.skill-distiller-mcp.env
-ln -sf opencode.env florianbuetow.mailmini-mcp.env
-ln -sf opencode.env zedong-peng.imap-mcp.env
-```
+Les fichiers par famille (`mimo-token-plan.env`, `ovh-ai-endpoints.env`,
+`zereight.gitlab-mcp.env`, …) restent lus : une installation existante
+continue de marcher sans rien changer. Pour migrer, regroupez leurs
+lignes dans `boilersuit.env`, puis supprimez-les.
 
-- les deux liens de fournisseurs sont **obligatoires** (le démarrage les
-  exige) ; les liens de modules ne sont nécessaires que pour les modules
-  activés ;
-- `boilersuit diagnose <projet>` vérifie la présence de ces chemins :
-  un lien y suffit. Un nouveau module qui réclame un fichier ? Un lien
-  de plus — `diagnose` le signale ;
-- si vous avez déjà créé les fichiers à l'installation
-  ([INSTALL.md](../../INSTALL.md) § 1.3), regroupez leurs lignes dans le
-  fichier unique et remplacez-les par des liens ;
-- variante : préférez-vous garder un fichier réel par famille ? Cela
-  marche tout autant — les chemins sont lus un par un, la répartition du
-  contenu est libre. À garder pour le sidecar de `skill-distiller`, qui
-  reçoit son fichier tel quel : en pointant vers le fichier unique, il
-  recevrait tous les secrets.
+Une variable vit **à un seul endroit** : déclarée deux fois, la valeur
+lue n'est pas garantie.
 
 ## Les variables à déclarer
 
-### Fournisseurs de modèles — obligatoire
+### Fournisseurs de modèles
 
 | Variable | Rôle |
 |---|---|
 | `MIMO_API_KEY` | clé API MiMo (Token Plan Xiaomi) — modèle par défaut |
 | `OVH_AI_ENDPOINTS_ACCESS_TOKEN` | clé API OVHcloud AI Endpoints |
 
-L'obtention des clés et le renoncement à un fournisseur restent dans
+Déclarez les clés dont vous avez besoin. L'obtention des clés et le
+renoncement à un fournisseur sont dans
 [INSTALL.md](../../INSTALL.md) § 1.3.
 
 ### Modules — selon les modules activés
@@ -84,10 +62,10 @@ L'obtention des clés et le renoncement à un fournisseur restent dans
 | `florianbuetow/imap-mini-mcp` | `IMAP_HOST`, `IMAP_USER`, `IMAP_PASS` | identifiants IMAP |
 | `zedong-peng/imap-draft-mcp` | `EMAIL_CREDENTIALS` | identifiants IMAP, forme `adresse:mot-de-passe[:hôte-imap[:port]]` |
 
-Le fichier unique rassemble donc, par exemple :
+Le fichier rassemble donc, par exemple :
 
 ```bash
-# ~/.config/opencode/opencode.env
+# ~/.config/opencode/boilersuit.env
 MIMO_API_KEY=…
 OVH_AI_ENDPOINTS_ACCESS_TOKEN=…
 MCP_GITLAB_TOKEN=…
@@ -119,10 +97,9 @@ cas courants se règlent de la même façon :
 - **le nom attendu est déjà pris** par un autre usage, avec une autre
   valeur.
 
-**La voie simple** : écrire la valeur sous le nom attendu dans le
-fichier unique. Rien d'autre n'a besoin de porter ce nom, et votre
-outil garde le sien sans conflit — dans le fichier, les noms sont
-uniques.
+**La voie simple** : écrire la valeur sous le nom attendu dans
+`boilersuit.env`. Rien d'autre n'a besoin de porter ce nom, et votre
+outil garde le sien sans conflit.
 
 **Remapper le nom lu par le module** — quand vous tenez à votre nom ou
 que l'autre usage ne doit pas bouger :

@@ -49,41 +49,40 @@ les instances. L'installer sur l'hôte depuis
 Il ne se connecte pas automatiquement : chaque instance se connecte via
 un lien d'appairage généré par `boilersuit pair` (voir § 3.2).
 
-### 1.3 Fichiers de jetons sur l'hôte
+### 1.3 Variables sur l'hôte (jetons des fournisseurs)
 
-Compose injecte ces fichiers dans le conteneur. Les créer dans
-`~/.config/opencode/` **avant le premier démarrage** (`install.sh` le
-fait, avec des valeurs à compléter) :
+Un seul fichier de variables, `~/.config/opencode/boilersuit.env`, est
+injecté par Compose dans le conteneur. Le créer **avant le premier
+démarrage** (`install.sh` le prépare, avec des valeurs à compléter) :
 
-| Fichier | Variable | Contenu |
-|---|---|---|
-| `~/.config/opencode/mimo-token-plan.env` | `MIMO_API_KEY=…` | clé API MiMo (Token Plan Xiaomi) |
-| `~/.config/opencode/ovh-ai-endpoints.env` | `OVH_AI_ENDPOINTS_ACCESS_TOKEN=…` | clé API OVHcloud AI Endpoints |
+| Variable | Contenu |
+|---|---|
+| `MIMO_API_KEY=…` | clé API MiMo (Token Plan Xiaomi) — modèle par défaut |
+| `OVH_AI_ENDPOINTS_ACCESS_TOKEN=…` | clé API OVHcloud AI Endpoints |
 
 ```bash
 mkdir -p ~/.config/opencode
-printf 'MIMO_API_KEY=%s\n' 'votre-cle' > ~/.config/opencode/mimo-token-plan.env
-printf 'OVH_AI_ENDPOINTS_ACCESS_TOKEN=%s\n' 'votre-cle' > ~/.config/opencode/ovh-ai-endpoints.env
-chmod 600 ~/.config/opencode/*.env
+printf 'MIMO_API_KEY=%s\n' 'votre-cle' > ~/.config/opencode/boilersuit.env
+printf 'OVH_AI_ENDPOINTS_ACCESS_TOKEN=%s\n' 'votre-cle' >> ~/.config/opencode/boilersuit.env
+chmod 600 ~/.config/opencode/boilersuit.env
 ```
 
-⚠️ Ces deux fichiers sont déclarés **obligatoires** dans le `compose.yaml`
-de base : sans eux, toute commande Compose échoue. Même avec une seule
-clé valide, les créer tous les deux (une valeur vide suffit pour celui
-non utilisé, ou retirer la ligne correspondante de `compose.yaml` et le
-bloc `providers` de `config/opencode.jsonc`).
+Déclarez les clés dont vous avez besoin (une seule suffit). Pour
+renoncer à un fournisseur : retirer sa variable et son bloc `providers`
+de `config/opencode.jsonc` ; le modèle par défaut (`model`) doit rester
+défini sur un fournisseur configuré.
 
-Pour renoncer à un fournisseur : retirer son fichier des `env_file` de
-`compose.yaml` et son bloc `providers` de `config/opencode.jsonc` ; le
-modèle par défaut (`model`) doit rester défini sur un fournisseur
-configuré.
+Les anciens fichiers par famille (`mimo-token-plan.env`,
+`ovh-ai-endpoints.env`) restent lus : une installation existante continue
+de marcher sans rien changer. Les variables manquantes se voient au
+`./boilersuit diagnose <projet>` (section « Variables ») ; le démarrage
+les signale aussi, sans bloquer.
 
 Ces fichiers ne sont **jamais** versionnés. Ne jamais afficher leur
 contenu.
 
 Les jetons des **modules** actifs (GitLab, GitHub, Penpot, mail,
-skill-distiller) suivent le même principe ; la liste des variables et la
-mise en place — dont le fichier unique de variables recommandé — sont
+skill-distiller) vont dans le même fichier : la liste des variables est
 dans
 [docs/utilisateur/variables-environnement.md](docs/utilisateur/variables-environnement.md).
 
@@ -280,7 +279,8 @@ l'instance sont perdues.
 | Symptôme | Cause probable | Remède |
 |---|---|---|
 | `open .env.d/….env: no such file` ou « empty section between colons » | commande `docker compose` tapée à la main sans environnement | utiliser `./boilersuit` (ou `--env-file .env.d/<instance>.env -p <projet>`) |
-| `env file … mimo-token-plan.env not found` | fichier de jeton absent | § 1.3 |
+| `env file … .env not found` | fichier déclaré dans un fragment (`compose.d`, module) absent | créer le fichier, ou retirer la déclaration du fragment |
+| Le modèle ne s'authentie pas (401) | variables de fournisseurs absentes | `./boilersuit diagnose` (section « Variables ») ; § 1.3 |
 | `permission denied` sur le socket Docker | utilisateur hors du groupe `docker` | ajouter au groupe, re-login |
 | `docker est introuvable : impossible d'utiliser le mode container` | Docker absent de l'environnement d'exécution | installer Docker, ou `./boilersuit runtime host` (dev uniquement) |
 | `Image d'outillage absente (opencode-outillage:latest)` | image non construite | `./boilersuit outillage build` (§ 2.2) |

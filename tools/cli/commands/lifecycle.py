@@ -20,7 +20,7 @@ from compose.client import (
 from instance.envfile import write_env
 from instance.home import init_project_home
 from instance.ports import forget_project
-from runner.health import check_modules, wait_for_server
+from runner.health import check_env_variables, check_modules, wait_for_server
 from runner.lifecycle import start_host_runner, start_runner, stop_host_runner, stop_runner
 
 from cli.commands.sync import sync_common_config
@@ -93,6 +93,13 @@ def cmd_start(project_dir: Path) -> int:
     inst = write_env(project_dir)
     sync_common_config(inst)
 
+    # Variables de la config du serveur (providers, modèle) : signalées
+    # tôt — jamais bloquant, mais l'ancienne obligation Compose des
+    # fichiers par famille ne le fait plus depuis le fichier unique.
+    if check_env_variables(Path.home(), verbose=False):
+        warn("Variables de fournisseurs manquantes : le modèle risque de ne pas "
+             f"s'authentifier (détail : {PROG} diagnose {project_dir}).")
+
     # Les runners ne démarrent que si leur module est actif ; leurs
     # sockets doivent exister avant le montage Compose.
     if RUNNER_MODULE in active_module_names(inst):
@@ -157,6 +164,11 @@ def cmd_stop(project_dir: Path) -> int:
 def cmd_restart(project_dir: Path) -> int:
     inst = write_env(project_dir)
     sync_common_config(inst)
+
+    # Même contrôle que start : variables de la config du serveur.
+    if check_env_variables(Path.home(), verbose=False):
+        warn("Variables de fournisseurs manquantes : le modèle risque de ne pas "
+             f"s'authentifier (détail : {PROG} diagnose {project_dir}).")
 
     compose = compose_for(inst)
     if not compose.service_exists():

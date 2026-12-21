@@ -20,6 +20,18 @@ from instance.identity import Instance, make_instance
 
 OPENCODE_PASSWORD_KEY = "OPENCODE_PASSWORD"
 
+# Fichier unique de variables (usage recommandé) : toutes les paires
+# NOM=valeur des jetons et clés, lu une seule fois —
+# docs/utilisateur/variables-environnement.md.
+UNIQUE_ENV_FILE = "~/.config/opencode/boilersuit.env"
+
+# Fichiers par famille (schéma historique) : toujours lus, à côté du
+# fichier unique. Une variable doit vivre à un seul endroit.
+FAMILY_ENV_FILES = (
+    "~/.config/opencode/mimo-token-plan.env",
+    "~/.config/opencode/ovh-ai-endpoints.env",
+)
+
 # Conteneur applicatif du projet : service Compose exécuté par le runner
 # (`project-runner`) et utilisateur d'exécution des commandes. Convention
 # par défaut `app` / `app` ; un projet dont la stack nomme autrement son
@@ -46,6 +58,25 @@ def read_env_file(path: Path) -> dict[str, str]:
             continue
         key, _, value = raw.partition("=")
         values[key] = value
+    return values
+
+
+def expand_user_path(path: str, home: Path) -> Path:
+    """`~/x` résolu depuis `home` (paramètre, pour les tests) ; sinon chemin tel quel."""
+    return Path(path.replace("~", str(home), 1)) if path.startswith("~") else Path(path)
+
+
+def declared_variables(paths, home: Path) -> dict[str, str]:
+    """Variables déclarées par les fichiers donnés (chemins `~` ou Path) — lecture seule.
+
+    L'ordre des chemins fait foi en cas de doublon : le dernier l'emporte,
+    comme pour les `env_file` de Compose.
+    """
+    values: dict[str, str] = {}
+    for p in paths:
+        target = expand_user_path(p, home) if isinstance(p, str) else p
+        if target.is_file():
+            values.update(read_env_file(target))
     return values
 
 
