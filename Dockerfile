@@ -19,13 +19,13 @@
 # (`serve --hostname 0.0.0.0 --port …`, voir compose.yaml et le CMD).
 # ===========================================================================
 
-ARG OPENCODE_VERSION=2.3.2
-ARG OPENCODE_SHA256=563b5d663637226b6e3bb4bb6803281bc39b0d2cd88db06d674b6420aab009b0
+ARG OPENCODE_VERSION=2.6.7
+ARG OPENCODE_SHA256=528ca8f31e1260ac12e3a1898227637fec5254fd0286f0b56dbe740b8ba87217
 
 FROM debian:bookworm-slim
 
-ARG OPENCODE_VERSION=2.3.2
-ARG OPENCODE_SHA256=563b5d663637226b6e3bb4bb6803281bc39b0d2cd88db06d674b6420aab009b0
+ARG OPENCODE_VERSION=2.6.7
+ARG OPENCODE_SHA256=528ca8f31e1260ac12e3a1898227637fec5254fd0286f0b56dbe740b8ba87217
 ARG OPENCODE_ARCH=x64
 
 # ---------------------------------------------------------------------------
