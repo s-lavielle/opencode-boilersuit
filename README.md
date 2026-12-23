@@ -83,9 +83,31 @@ dépannage.
 | `forget` | supprime une instance (jamais le projet source) |
 | `module` | gestion des modules : `list`, `info`, `enable`, `disable`, `generate`, `check`, `active`, `servers`, `refresh-rules` |
 | `capability` | dictionnaire des compétences fournies par les modules |
+| `provider list\|add\|remove` | API d'inférence du gabarit (aucune par défaut) |
 | `outillage build` | construit l'image d'outillage (mode container) |
 | `runtime [host\|container\|status]` | mode d'exécution du checkout |
 | `alias list\|add\|remove` | alias de projets (noms courts pour les chemins) |
+
+## Providers d'inférence
+
+Le gabarit `config/opencode.jsonc` n'embarque **aucune API d'inférence** :
+l'installation reste vanilla, chacun connecte ses comptes comme dans
+OpenCode nu (`/connect`, `opencode auth login`). Les fournisseurs de
+modèles s'ajoutent à la demande, dans la région générée `providers` du
+gabarit — les instances créées ensuite en héritent, les instances
+existantes gardent leur copie (jamais écrasée).
+
+```bash
+./boilersuit provider add mimo --preset mimo          # presets : mimo, ovhcloud,
+./boilersuit provider add acme --base-url https://…   # openai-compatible, ou saisie libre
+./boilersuit provider list
+./boilersuit provider remove mimo
+```
+
+Les clés passent toujours par une variable d'environnement
+(`--api-key-env <VAR>`, ou celle du preset) : jamais de secret dans le
+gabarit, qui est versionné. Variables à déclarer sur l'hôte :
+[INSTALL.md § 1.3](INSTALL.md).
 
 ## Modules
 

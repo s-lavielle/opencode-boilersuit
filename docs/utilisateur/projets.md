@@ -124,6 +124,25 @@ commandes reste le [README](../../README.md) § Modules.
   (les deux runners) refusent la désactivation sauf `--force` : ils sont
   indispensables au fonctionnement de l'outil.
 
+### Ajouter un fournisseur de modèles
+
+Le gabarit n'embarque **aucune API d'inférence** : à l'installation, la
+configuration est celle normale d'OpenCode (comptes reliés par
+`/connect` ou `opencode auth login`). Un fournisseur s'ajoute à la
+demande, dans le gabarit du dépôt :
+
+```bash
+./boilersuit provider add mimo --preset mimo        # presets : mimo, ovhcloud, openai-compatible
+./boilersuit provider add acme --base-url https://… # ou saisie libre (--api-key-env, --model…)
+./boilersuit provider list
+```
+
+Les instances créées ensuite en héritent ; les instances existantes
+gardent leur copie, jamais écrasée — un ajout leur est alors fait à la
+main, dans le `opencode.jsonc` de l'instance. Clés et variables :
+[variables-environnement.md](variables-environnement.md),
+[INSTALL.md](../../INSTALL.md) § 1.3.
+
 ### Limiter les modèles IA d'un projet
 
 Pour un projet sensible, certains modèles peuvent être déconseillés ou

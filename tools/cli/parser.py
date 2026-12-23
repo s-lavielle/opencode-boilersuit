@@ -22,12 +22,12 @@ from common.paths import PROG, RUNNER_SRC_DIR
 KNOWN_COMMANDS = {
     "start", "stop", "restart", "status", "diagnose", "sync", "forget",
     "list", "hostcheck", "pair", "build", "outillage", "runtime",
-    "alias", "opencode", "module", "capability",
+    "alias", "opencode", "module", "capability", "provider",
 }
 
 # Ces commandes gèrent elles-mêmes leurs arguments (pas de <projet> obligatoire).
 SELF_ARGV_COMMANDS = {"list", "outillage", "runtime", "alias",
-                      "module", "capability"}
+                      "module", "capability", "provider"}
 
 
 def usage() -> NoReturn:
@@ -75,6 +75,17 @@ Compétences (catégories fonctionnelles des modules) :
                                 même compétence sont des alternatives :
                                 l'activation d'un second propose une
                                 substitution motivée
+
+Providers d'inférence (gabarit config/opencode.jsonc — aucun par défaut) :
+  provider list                 Providers du gabarit et modèle par défaut
+  provider add <id> [--preset mimo|ovhcloud|openai-compatible]
+                                Ajoute un provider d'inférence au gabarit :
+                                --base-url, --api-key-env, --model,
+                                --default-model… Les clés passent par
+                                {env:VAR}, jamais en clair. Les instances
+                                créées ensuite en héritent.
+  provider remove <id>          Retire le provider (et les défauts qui le
+                                référencent)
 
 Image d'outillage (mode container) :
   outillage build                   Construit l'image d'exécution du mode
@@ -216,6 +227,10 @@ def main(argv: list[str] | None = None) -> int:
             from cli.commands.capability import cmd_capability
 
             return cmd_capability(rest)
+        if command == "provider":
+            from cli.commands.provider import cmd_provider
+
+            return cmd_provider(rest)
         if command == "outillage":
             from cli.commands.outillage import cmd_outillage
 

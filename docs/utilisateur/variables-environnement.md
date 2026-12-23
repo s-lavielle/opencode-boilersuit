@@ -42,10 +42,16 @@ lue n'est pas garantie.
 
 ### Fournisseurs de modèles
 
+**Aucune n'est nécessaire par défaut** : le gabarit n'embarque aucune
+API d'inférence (installation vanilla, comptes reliés par `/connect` ou
+`opencode auth login`). Les clés ne sont exigées que par les fournisseurs
+ajoutés avec `boilersuit provider add` :
+
 | Variable | Rôle |
 |---|---|
-| `MIMO_API_KEY` | clé API MiMo (Token Plan Xiaomi) — modèle par défaut |
-| `OVH_AI_ENDPOINTS_ACCESS_TOKEN` | clé API OVHcloud AI Endpoints |
+| `MIMO_API_KEY` | clé API MiMo (Token Plan Xiaomi) — preset `mimo` |
+| `OVH_AI_ENDPOINTS_ACCESS_TOKEN` | clé API OVHcloud AI Endpoints — preset `ovhcloud` |
+| `<VOTRE_VAR>` | toute variable déclarée par `provider add --api-key-env` |
 
 Déclarez les clés dont vous avez besoin. L'obtention des clés et le
 renoncement à un fournisseur sont dans
