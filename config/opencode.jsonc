@@ -1,41 +1,40 @@
 {
   "$schema": "https://opencode.ai/config.json",
 
-  // Règles chargées en complément de AGENTS.md. Deux sources, activables
-  // par projet (catalogues du dépôt) :
-  // - le noyau commun, un thème par fichier dans rules/ — région générée
-  //   par `boilersuit module enable|disable|generate` ;
-  // - les règles des modules activés — région générée par
-  //   la même commande (famille module).
+  // BASE de la résolution de configuration — couche 1/3.
   //
-  // Chaque instance possède une copie locale de ce fichier : c'est là
-  // qu'elle n'active que les règles applicables au projet concerné.
+  // L'`opencode.jsonc` d'une instance n'est PAS une copie de ce fichier :
+  // c'est un artefact dérivé, résolu à chaque amorçage par la fusion de
+  // trois couches (voir `boilersuit config resolve|explain`) :
+  //   1. base      — ce fichier, lu à jour à chaque résolution ;
+  //   2. modules   — modules actifs de l'instance (calculés) ;
+  //   3. surcharge — `opencode.surcharge.jsonc` du config-dir de
+  //      l'instance : écrit à la main, jamais touché par l'outil.
   //
   // Les chemins passent par ~/ (résolu depuis $HOME, propre à chaque
   // instance) : un chemin relatif serait résolu depuis le workspace du
   // projet, pas depuis le répertoire de configuration.
-  "instructions": [
-    // BEGIN rules — généré par `boilersuit module` (ne pas éditer)
-    // END rules
-    // BEGIN module-rules — généré par `boilersuit module` (ne pas éditer)
-    // END module-rules
-  ],
 
-  // Providers d'inférence — AUCUN par défaut : ce gabarit n'ajoute rien à
-  // la configuration normale d'OpenCode (comptes reliés par /connect ou
-  // `opencode auth login`, comme dans OpenCode nu).
+  // Règles chargées en complément de AGENTS.md. Celles des modules
+  // actifs s'y ajoutent à la résolution ; la surcharge peut compléter
+  // ($append) ou remplacer la liste.
+  "instructions": [],
+
+  // Providers d'inférence — AUCUN par défaut : cette base n'ajoute rien
+  // à la configuration normale d'OpenCode (comptes reliés par /connect
+  // ou `opencode auth login`, comme dans OpenCode nu).
   //
-  // `boilersuit provider add|remove` écrit la région ci-dessous ; les
-  // instances créées ensuite en héritent, les instances existantes gardent
-  // leur copie (jamais écrasée). Clés toujours par {env:VAR} : ce fichier
-  // est versionné, jamais de secret dedans.
+  // `boilersuit provider add|remove` écrit cette clé, puis résout la
+  // configuration des instances existantes (qui en héritent). Clés
+  // toujours par {env:VAR} : ce fichier est versionné, jamais de secret
+  // dedans.
   // BEGIN providers — généré par `boilersuit provider` (ne pas éditer)
   "providers": {},
   // END providers
 
-  // BEGIN modules — généré par `boilersuit module` (ne pas éditer)
+  // Serveurs MCP — ceux des modules actifs de l'instance s'y posent à la
+  // résolution ; la surcharge peut en ajouter ou en surcharger.
   "mcp": {
     "servers": {}
   },
-  // END modules
 }

@@ -5,9 +5,10 @@ son fragment Compose et son script d'installation image. Le nommage
 suit l'amont du MCP (ex. `zereight/mcp-gitlab`) : le nom d'un module est
 son chemin relatif `auteur/bibliotheque`, qui doit matcher le champ
 `id:` de son module.yaml. La famille est la plus mécanique des assets :
-régions générées du opencode.jsonc, copies de règles/plugins, assemblage
-du AGENTS.md. Le modèle commun vit dans `assets.catalog` ; les
-mécaniques de config d'instance restent ici (jsonc, regions, agents_md).
+résolution de la config d'instance (`config_resolve`, couche « modules »
+via `generated_config`), copies de règles/plugins, assemblage du
+AGENTS.md. Le modèle commun vit dans `assets.catalog` ; les mécaniques
+de config d'instance restent ici (jsonc, regions, agents_md).
 """
 
 from __future__ import annotations
@@ -25,7 +26,6 @@ from common.yaml import load_yaml_file
 
 from .agents_md import remove_loaded_rules
 from .jsonc import jsonc_to_json, load_jsonc
-from .regions import ensure_mcp_region, ensure_rules_region, strip_legacy_rule_entries
 
 MANIFEST = "modules.yaml"
 CFG = "opencode.jsonc"
@@ -251,7 +251,8 @@ def generated_config(modules: dict[str, Module], active: list[str]) -> dict:
 
     Calculée en mémoire (aucun fichier de couche) : `config_resolve` la
     fusionne entre la base et la surcharge. Les tableaux utilisent
-    `$append` : la couche complète la base, jamais ne l'efface.
+    `$append` : la couche complète la base, jamais ne l'efface ; une
+    liste vide n'apporte rien et n'est pas portée.
     """
     servers: dict = {}
     plugins: list = plugin_config.plugin_entries()
@@ -267,50 +268,27 @@ def generated_config(modules: dict[str, Module], active: list[str]) -> dict:
             f"~/.config/opencode/modules/{name}/rules/{Path(r).name}"
             for r in mod.rules
         ]
-    return {
-        "mcp": {"servers": servers},
-        "plugins": {"$append": plugins},
-        "instructions": {"$append": rules},
-    }
+    layer: dict = {"mcp": {"servers": servers}}
+    if plugins:
+        layer["plugins"] = {"$append": plugins}
+    if rules:
+        layer["instructions"] = {"$append": rules}
+    return layer
 
 
 def generate(config_dir: Path, modules: dict[str, Module], active: list[str]) -> Path:
+    """Résout la configuration de l'instance et resynchronise les copies.
+
+    L'`opencode.jsonc` de l'instance est un **artefact dérivé** — ni une
+    copie du gabarit, ni un fichier à régions : il est entièrement réécrit
+    à chaque résolution (base du dépôt ⊕ modules actifs ⊕ surcharge, voir
+    `config_resolve`). Les copies de règles/plugins des modules actifs et
+    les plugins cœur suivent (sync_rules, plugin_config).
+    """
+    from config_resolve import load_base, resolve_and_write
+
     path = config_dir / CFG
-    if not path.is_file():
-        # Instance non initialisée : rien à régénérer (copies seules).
-        sync_rules(config_dir, modules, active)
-        plugin_config.install(config_dir)
-        return path
-    text = path.read_text()
-    servers: dict = {}
-    # Les règles des modules sont livrées par le champ `instructions` du
-    # opencode.jsonc (région `module-rules`), depuis les copies de
-    # l'instance (`<config-dir>/modules/<id>/rules/…`, voir sync_rules).
-    # C'est le canal du socle : l'outillage complet passe par les entrées
-    # de profil (plugin `profiles`), absent ici.
-    rules: list[str] = []
-    # Plugins cœur (plugins/ du dépôt, socle) puis plugins de modules.
-    # Entrées mixtes : chemin, ou [chemin, options] pour le vocabulaire
-    # d'affichage de session-info (plugin agnostique).
-    plugins: list = plugin_config.plugin_entries()
-    for name in active:
-        if name not in modules:
-            # Hors catalogue : rien à générer, jamais modifié.
-            continue
-        mod = modules[name]
-        servers.update(mod.servers)
-        plugins.extend(plugins_targets(mod))
-        rules += [
-            f"~/.config/opencode/modules/{name}/rules/{Path(r).name}"
-            for r in mod.rules
-        ]
-    text = ensure_mcp_region(text, servers, plugins)
-    text = ensure_rules_region(text, rules)
-    # Les règles de modules ne doivent jamais être chargées deux fois :
-    # les entrées legacy pointant vers rules/<fichier> sont retirées.
-    owned = {Path(r).name for mod in modules.values() for r in mod.rules}
-    text = strip_legacy_rule_entries(text, owned)
-    path.write_text(text)
+    resolve_and_write(config_dir, load_base(), generated_config(modules, active))
     sync_rules(config_dir, modules, active)
     plugin_config.install(config_dir)
     # Rétroaction : retirer toute région `loaded-rules` résiduelle du

@@ -133,7 +133,7 @@ def cmd_module(args: list[str]) -> int:
         project = resolve_project(project_arg)
         inst = write_env(project)
         config_dir = str(inst.config_dir)
-        if action in NEEDS_PROJECT and not (inst.config_dir / "opencode.jsonc").is_file():
+        if action in NEEDS_PROJECT and not (inst.config_dir / "AGENTS.md").is_file():
             raise CommandError(
                 f"Instance non initialisée : lancez d'abord {PROG} start {project_arg}")
 

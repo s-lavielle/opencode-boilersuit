@@ -20,7 +20,7 @@ from common.errors import CommandError, SilentExit
 from common.paths import PROG, RUNNER_SRC_DIR
 
 KNOWN_COMMANDS = {
-    "start", "stop", "restart", "status", "diagnose", "sync", "forget",
+    "start", "stop", "restart", "status", "diagnose", "forget",
     "list", "hostcheck", "pair", "build", "outillage", "runtime",
     "alias", "opencode", "module", "capability", "provider", "config",
 }
@@ -50,7 +50,6 @@ Commandes:
                     du projet (opencode <projet> <args…>) — ex. :
                     opencode <projet> api get /api/plugin. La CLI vit dans le
                     conteneur : depuis l'hôte, c'est la voie d'accès.
-  sync              Synchronise la configuration commune de l'instance
   hostcheck         Valide les commandes hôtes du projet (host-commands.yaml,
                     host-commands.d/) et leur cohérence avec le socle
                     (host-runner/commands/) — les commandes relais (livraison
@@ -217,10 +216,6 @@ def main(argv: list[str] | None = None) -> int:
             from cli.commands.inspect import cmd_diagnose
 
             return cmd_diagnose(project_dir)
-        if command == "sync":
-            from cli.commands.sync import cmd_sync
-
-            return cmd_sync(project_dir)
         if command == "hostcheck":
             from cli.commands.hostcheck import cmd_hostcheck
 

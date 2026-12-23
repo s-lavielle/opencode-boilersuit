@@ -21,7 +21,6 @@ import module_config as mc  # noqa: E402
 from common import render  # noqa: E402
 from assets import cli as asset_cli  # noqa: E402
 from deps.apply import load_snapshot  # noqa: E402
-from module_config.regions import BEGIN_MCP, LEGACY_BEGINS, region_begin  # noqa: E402
 
 MODULE_ALPHA = """\
 id: t/alpha
@@ -391,7 +390,13 @@ plugins:
         self.assertIn('"mcp"', text)
 
     def test_generate_sans_plugin(self):
-        text = mc.ensure_mcp_region('{"mcp": {"servers": {}}}', {"a": {}})
+        # Sans plugin (aucun module, catalogue cœur vide), la couche
+        # générée n'apporte rien : l'artefact ne porte pas de clé
+        # `plugins` — chaque clé vient de ce qui la fournit, jamais d'un
+        # squelette vide.
+        mod = mc.load_modules(self.modules_dir)
+        mc.generate(self.config_dir, mod, [])
+        text = (self.config_dir / "opencode.jsonc").read_text()
         self.assertNotIn('"plugins"', text)
 
     def test_sync_rules_copie_plugin(self):
@@ -487,30 +492,6 @@ class ModuleNommageTest(unittest.TestCase):
     def test_module_a_plat_non_decouvert(self):
         self._write("gitlab", "id: gitlab\n")
         self.assertEqual(mc.load_modules(self.modules_dir), {})
-
-
-class RegionBeginTest(unittest.TestCase):
-    """Reconnaissance des marqueurs de région à la lecture.
-
-    Non-régression (renommage de la commande en `boilersuit`, 2026-11-19) :
-    les opencode.jsonc d'instances existantes portent les marqueurs des
-    générations précédentes (`opencode-project-py asset`,
-    `opencode-project module|rule`) ; sans leur reconnaissance, la
-    resynchronisation dupliquerait les régions au lieu de les remplacer.
-    """
-
-    def test_marqueur_actuel_reconnu(self):
-        self.assertEqual(region_begin(BEGIN_MCP + "\n", BEGIN_MCP), BEGIN_MCP)
-
-    def test_toutes_les_generations_historiques_reconnues(self):
-        for current, legacies in LEGACY_BEGINS.items():
-            for legacy in legacies:
-                with self.subTest(legacy=legacy):
-                    self.assertEqual(region_begin(legacy + "\n", current),
-                                     legacy)
-
-    def test_marqueur_absent(self):
-        self.assertIsNone(region_begin("texte sans marqueur", BEGIN_MCP))
 
 
 if __name__ == "__main__":

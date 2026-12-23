@@ -11,16 +11,19 @@ Syntaxe :
   provider remove <id>
 
 Le gabarit n'embarque AUCUNE API d'inférence par défaut : la configuration
-reste celle normale d'OpenCode. Cette commande écrit la région générée
-`providers` du gabarit — les instances créées ensuite en héritent. Les
-clés sont toujours référencées par {env:VAR}, jamais écrites en clair.
+reste celle normale d'OpenCode. Cette commande écrit la clé `providers` du
+gabarit (la **base** de la résolution) — puis résout aussitôt la
+configuration de toutes les instances enregistrées, qui en héritent.
+Les clés sont toujours référencées par {env:VAR}, jamais écrites en clair.
 """
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from common.console import info, success, warn
 from common.errors import CommandError
-from common.paths import PROG
+from common.paths import ENV_DIR, PROG
 from provider_config import (
     PRESETS,
     ProviderSpec,
@@ -141,8 +144,7 @@ def _add(rest: list[str]) -> int:
     if not result.api_key_env:
         warn("Aucune clé déclarée : prévoir la variable d'environnement du "
              "provider (INSTALL.md § 1.3), ou relier le compte avec /connect.")
-    info("Instances existantes inchangées : la config d'une instance n'est "
-         "jamais écrasée. Nouvelles instances : héritent du gabarit.")
+    _resolve_instances()
     return 0
 
 
@@ -153,4 +155,34 @@ def _remove(rest: list[str]) -> int:
     success(f"Provider retiré : {result.id} (gabarit : {result.config})")
     for label in result.cleared:
         info(f"Défaut nettoyé : {label} référençait {result.id}/…")
+    _resolve_instances()
     return 0
+
+
+def _resolve_instances() -> None:
+    """Résout la configuration de toutes les instances enregistrées.
+
+    Un changement de gabarit (provider) est un changement d'état : les
+    artefacts des instances sont résolus aussitôt, comme à leur
+    amorçage. L'effet pour OpenCode demande un redémarrage de chaque
+    instance (il lit sa config au démarrage).
+    """
+    from common.sources import family_sources
+    from instance.envfile import read_env_file
+    from module_config.model import effective_active, generate, load_modules
+
+    env_files = sorted(ENV_DIR.glob("*.env")) if ENV_DIR.is_dir() else []
+    if not env_files:
+        return
+    modules = load_modules(family_sources("modules"))
+    count = 0
+    for env_file in env_files:
+        values = read_env_file(env_file)
+        config_dir = Path(values.get("OPENCODE_HOME", "")) / ".config" / "opencode"
+        if not (config_dir / "AGENTS.md").is_file():
+            continue
+        generate(config_dir, modules, effective_active(config_dir, modules))
+        count += 1
+    if count:
+        success(f"Configuration résolue pour {count} instance(s) existante(s).")
+        info(f"Redémarrez-les pour appliquer : {PROG} restart <projet>")
