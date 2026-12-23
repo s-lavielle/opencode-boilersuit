@@ -79,7 +79,7 @@ dépannage.
 | `pair` | génère un lien d'appairage pour OpenCode Desktop |
 | `opencode <projet> …` | relaie une commande de la CLI OpenCode dans le conteneur |
 | `hostcheck` | valide les commandes hôtes du projet (socle et commandes déclarées) |
-| `sync` | resynchronise la configuration commune de l'instance |
+| `config resolve\|explain` | résout / explique la configuration d'une instance (artefact dérivé) |
 | `forget` | supprime une instance (jamais le projet source) |
 | `module` | gestion des modules : `list`, `info`, `enable`, `disable`, `generate`, `check`, `active`, `servers`, `refresh-rules` |
 | `capability` | dictionnaire des compétences fournies par les modules |
@@ -88,14 +88,37 @@ dépannage.
 | `runtime [host\|container\|status]` | mode d'exécution du checkout |
 | `alias list\|add\|remove` | alias de projets (noms courts pour les chemins) |
 
+## La configuration des instances
+
+L'`opencode.jsonc` d'une instance est un **artefact résolu**, pas une
+copie du gabarit : à chaque amorçage (`start`/`restart`) et à chaque
+changement d'état (`module enable|disable`, `provider add|remove`),
+trois couches sont fusionnées — la dernière ayant le dernier mot :
+
+1. **base** — `config/opencode.jsonc` du dépôt, lu à jour (jamais copié) ;
+2. **modules actifs** — MCP, plugins et règles des modules de l'instance ;
+3. **surcharge** — `opencode.surcharge.jsonc`, écrit à la main, que
+   l'outil ne touche jamais.
+
+Toute personnalisation d'instance vit dans la surcharge (ajout,
+surcharge d'une option, `$append` pour compléter une liste) :
+[docs/utilisateur/surcharges.md](docs/utilisateur/surcharges.md) détaille
+chaque type. Ne jamais éditer l'artefact — il est réécrit à chaque
+résolution.
+
+```bash
+./boilersuit config resolve <projet>    # force la résolution (diagnostic)
+./boilersuit config explain <projet>    # provenance de chaque clé (base / modules / surcharge)
+```
+
 ## Providers d'inférence
 
 Le gabarit `config/opencode.jsonc` n'embarque **aucune API d'inférence** :
 l'installation reste vanilla, chacun connecte ses comptes comme dans
 OpenCode nu (`/connect`, `opencode auth login`). Les fournisseurs de
-modèles s'ajoutent à la demande, dans la région générée `providers` du
-gabarit — les instances créées ensuite en héritent, les instances
-existantes gardent leur copie (jamais écrasée).
+modèles s'ajoutent à la demande, dans la clé `providers` de la base —
+la commande résout aussitôt la configuration des instances
+enregistrées, qui en héritent (un redémarrage l'applique).
 
 ```bash
 ./boilersuit provider add mimo --preset mimo          # presets : mimo, ovhcloud,
@@ -172,7 +195,7 @@ Deux sources d'alias :
 
 - le socle **`boilersuit.*`** (`builtin.py`) : `boilersuit.list`,
   `boilersuit.module.list|info`. Les commandes de vie de l'instance
-  (`start`, `restart`, `sync`, `module enable|disable`, …) ne sont
+  (`start`, `restart`, `module enable|disable`, …) ne sont
   **jamais** exposées : elles restent humaines ;
 - les **commandes déclarées** — des données, pas du code : le socle
   livré dans **`host-runner/commands/*.yaml`** (un fichier par
@@ -240,8 +263,9 @@ outillage externe de le compléter sans le modifier :
 - **`compose.d/*.yaml`** — fragments Compose fusionnés au compose de
   base, **en plus** des fragments des modules actifs (sidecars,
   services additionnels) ;
-- **`config.d/hooks/post-sync`** — script exécuté par `boilersuit sync`
-  avec l'identité de l'instance en environnement
+- **`config.d/hooks/post-sync`** — script exécuté à chaque
+  resynchronisation (`start`/`restart`) avec l'identité de l'instance
+  en environnement
   (`OPENCODE_PROJECT`, `OPENCODE_HOME`, `OPENCODE_PORT`,
   `OPENCODE_CONFIG_DIR`) : un outil y branche sa génération de config.
 

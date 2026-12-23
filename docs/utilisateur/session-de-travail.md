@@ -57,8 +57,8 @@ le reçoit.
 
 ### La conduite que l'agent se donne
 
-Chaque instance embarque un `AGENTS.md` (resynchronisé par
-`boilersuit sync`) qui fixe le cadre : ne jamais modifier les fichiers
+Chaque instance embarque un `AGENTS.md` (remis à jour à chaque
+amorçage) qui fixe le cadre : ne jamais modifier les fichiers
 de la stack Docker du projet, signaler le mode dégradé plutôt que tenter
 de le réparer, passer par les runners et la CLI `boilersuit` pour
 l'outillage. Vous pouvez compléter ce cadre projet par projet — le

@@ -256,8 +256,10 @@ Résultat attendu pour `status` :
 cd ~/opencode-boilersuit
 git pull
 
-# Reconfigurer une instance existante (AGENTS.md — jamais opencode.jsonc)
-./boilersuit sync /chemin/absolu/du/projet
+# Reconfigurer une instance existante : AGENTS.md et config résolue se
+# resynchronisent à l'amorçage (la surcharge opencode.surcharge.jsonc
+# n'est jamais touchée).
+./boilersuit restart /chemin/absolu/du/projet
 
 # Après modification du Dockerfile ou mise à jour d'OpenCode
 ./boilersuit build /chemin/absolu/du/projet

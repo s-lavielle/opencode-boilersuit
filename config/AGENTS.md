@@ -1,8 +1,9 @@
 # Instructions
 
 Ce fichier est le noyau d'instructions commun à toutes les instances du
-socle. Il est copié dans l'instance par `boilersuit sync` — ne pas éditer
-la copie de l'instance, elle est remplacée à chaque synchro.
+socle. Il est copié dans l'instance à chaque amorçage (`boilersuit
+start`/`restart`) — ne pas éditer la copie de l'instance, elle est
+remplacée à chaque fois.
 
 ## Environnement
 

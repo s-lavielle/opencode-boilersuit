@@ -18,7 +18,7 @@ pipelines, issues, wiki, releases, GraphQL…
 source de vérité** est
 `opencode-home/<instance>/.config/opencode/project-settings.yaml` ; sa
 copie `agent/settings/project-settings.yaml` est régénérée à chaque
-synchro et ne doit jamais être éditée :
+resynchronisation (`start`/`restart`) et ne doit jamais être éditée :
 
 ```yaml
 repository:
@@ -31,10 +31,10 @@ repository:
 
 L'URL de l'API est écrite dans `modules/zereight/mcp-gitlab/mcp.jsonc`
 (`GITLAB_API_URL`, instance `gitlab.makina-corpus.net` par défaut),
-recopiée dans la région générée `// BEGIN modules` de
-`config/opencode.jsonc`. Pour une autre instance, l'adapter dans le
-module puis régénérer la configuration de l'instance
-(`./boilersuit module generate <projet>` ou `sync`) et `restart`.
+recopiée dans la configuration résolue de l'instance (couche « modules »
+de l'artefact `opencode.jsonc`). Pour une autre instance, l'adapter dans
+le module puis régénérer la configuration de l'instance
+(`./boilersuit module generate <projet>`) et `restart`.
 
 ## Jeton
 

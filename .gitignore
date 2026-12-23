@@ -6,6 +6,9 @@ opencode-home/*
 .env
 .env.d/*.env
 
+# Fichiers d'échange et de travail de l'agent
+tmp/
+
 # Contexte agent (artefacts générés)
 agent/settings/project-settings.status
 agent/context/*.md

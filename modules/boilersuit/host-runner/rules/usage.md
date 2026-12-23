@@ -28,7 +28,7 @@ validées. Toute autre tentative est refusée.
   `host-runner/commands/`, projet `host-commands.d/`) et peuvent être
   retirées ou redéfinies par le projet : s'en tenir à `host_list` pour
   l'état du jour. Les commandes de vie de l'instance (`start`, `restart`,
-  `sync`, `asset enable|disable`…) ne sont pas exposées : ce sont des
+  `module enable|disable`…) ne sont pas exposées : ce sont des
   actions humaines.
 - **Livrer une branche** : `host_run("boilersuit.git.push", {branche:
   …})` (paramètre `remote` optionnel, défaut `origin`). La branche est
