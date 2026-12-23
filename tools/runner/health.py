@@ -19,6 +19,7 @@ from common.paths import CONFIG_TEMPLATE_DIR, MODULES_DIR, PROG, SERVICE
 from common.sources import asset_flags
 from compose.client import Compose, active_module_names
 from instance.identity import Instance
+from module_config.jsonc import mask_comments
 
 SERVER_WAIT_ATTEMPTS = 30
 MCP_WAIT_ATTEMPTS = 20
@@ -133,11 +134,15 @@ def config_env_vars(template: Path) -> list[str]:
 
     Ce sont elles que l'environnement du conteneur doit porter — où
     qu'elles soient écrites sur l'hôte (fichier unique `boilersuit.env`
-    ou fichiers par famille).
+    ou fichiers par famille). Les commentaires ne comptent pas : citer
+    `{env:…}` dans une explication n'exige aucune variable (constaté le
+    2026-12-23, la doc du gabarit cite `{env:VAR}` et le diagnostic
+    réclamait une variable nommée VAR).
     """
     if not template.is_file():
         return []
-    return sorted(set(ENV_REF_RE.findall(template.read_text(encoding="utf-8"))))
+    text = mask_comments(template.read_text(encoding="utf-8"))
+    return sorted(set(ENV_REF_RE.findall(text)))
 
 
 def check_env_variables(home: Path, verbose: bool = True) -> int:

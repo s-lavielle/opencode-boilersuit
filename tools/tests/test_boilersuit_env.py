@@ -118,6 +118,21 @@ class TestVariablesDeConfig(unittest.TestCase):
         self.addCleanup(os.unlink, path)
         self.assertEqual(config_env_vars(path), ["CLE_X", "CLE_Y"])
 
+    def test_les_commentaires_ne_referencent_rien(self):
+        """Un `{env:…}` cité dans un commentaire n'exige aucune variable.
+
+        Protège le cas rencontré le 2026-12-23 : la doc du gabarit parle
+        de {env:VAR} et le diagnostic réclamait une variable nommée VAR.
+        """
+        with tempfile.NamedTemporaryFile(
+                "w", suffix=".jsonc", delete=False,
+                encoding="utf-8") as f:
+            f.write('// citer {env:DANS_COMMENTAIRE} ne réclame rien\n'
+                    '{"providers": {"x": {"apiKey": "{env:CLE_X}"}}}\n')
+            path = Path(f.name)
+        self.addCleanup(os.unlink, path)
+        self.assertEqual(config_env_vars(path), ["CLE_X"])
+
     def test_template_reel_referencereelles(self):
         names = config_env_vars(CONFIG_TEMPLATE_DIR / "opencode.jsonc")
         self.assertIn("MIMO_API_KEY", names)
