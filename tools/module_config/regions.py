@@ -12,7 +12,7 @@ import json
 import re
 from pathlib import Path
 
-from .jsonc import find_top_level_key
+from .jsonc import find_top_level_key, insert_entry
 
 # ----------------------------------------------------------- génération
 
@@ -25,6 +25,9 @@ END_MODULE_RULES = "// END module-rules"
 BEGIN_CORE_RULES = ("// BEGIN rules — généré par `boilersuit module` "
                     "(ne pas éditer)")
 END_CORE_RULES = "// END rules"
+BEGIN_PROVIDERS = ("// BEGIN providers — généré par `boilersuit provider` "
+                   "(ne pas éditer)")
+END_PROVIDERS = "// END providers"
 
 # Marqueurs de début historiques : reconnus à la lecture, jamais réécrits.
 # Trois générations : `boilersuit module` (avant le renommage de la commande
@@ -112,6 +115,41 @@ def ensure_mcp_region(text: str, servers: dict, plugins: list | None = None) -> 
     if j < len(text) and text[j] == ",":
         end = j + 1
     return text[:start] + render_mcp_block(servers, plugins) + text[end:]
+
+
+def render_providers_block(providers: dict, indent: str = "  ") -> str:
+    body = json.dumps(providers, indent=2, ensure_ascii=False)
+    body = "\n".join(indent + line for line in body.splitlines()).lstrip()
+    lines = [f'{indent}{BEGIN_PROVIDERS}', f'{indent}"providers": {body},',
+             f'{indent}{END_PROVIDERS}']
+    return "\n".join(lines)
+
+
+def ensure_providers_region(text: str, providers: dict) -> str:
+    """La région `providers` du texte, remplie avec `providers`.
+
+    Trois cas : marqueurs présents (remplacement au marqueur près), clé
+    `providers` existante sans marqueurs (le bloc devient la région), ni
+    l'un ni l'autre (l'entrée vide est créée puis habillée). Le dernier ne
+    se présente pas sur un gabarit géré : repli pour config artisanale.
+    """
+    found = region_begin(text, BEGIN_PROVIDERS)
+    if found and END_PROVIDERS in text:
+        return splice(text, render_providers_block(providers), found, END_PROVIDERS)
+    try:
+        start, end = find_top_level_key(text, "providers")
+    except KeyError:
+        text = insert_entry(text, '"providers": {}')
+        start, end = find_top_level_key(text, "providers")
+    line_start = text.rfind("\n", 0, start) + 1
+    if not text[line_start:start].strip():
+        start = line_start
+    j = end
+    while j < len(text) and text[j] in " \t\r\n":
+        j += 1
+    if j < len(text) and text[j] == ",":
+        end = j + 1
+    return text[:start] + render_providers_block(providers) + text[end:]
 
 
 def ensure_rules_region(text: str, paths: list[str], begin: str = BEGIN_MODULE_RULES,
