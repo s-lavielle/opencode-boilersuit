@@ -133,9 +133,14 @@ class TestVariablesDeConfig(unittest.TestCase):
         self.addCleanup(os.unlink, path)
         self.assertEqual(config_env_vars(path), ["CLE_X"])
 
-    def test_template_reel_referencereelles(self):
+    def test_template_reel_sans_cle(self):
+        """Contrat « installation vanilla » (2026-12-23) : le gabarit ne
+        référence aucune clé de provider — les variables n'apparaissent
+        qu'après `boilersuit provider add` (lot commande-provider). Un
+        gabarit qui redeviendrait exigeant (clé réclamée à l'installation)
+        romprait ce contrat."""
         names = config_env_vars(CONFIG_TEMPLATE_DIR / "opencode.jsonc")
-        self.assertIn("MIMO_API_KEY", names)
+        self.assertEqual(names, [])
 
 
 if __name__ == "__main__":

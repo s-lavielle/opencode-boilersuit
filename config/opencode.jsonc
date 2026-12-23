@@ -1,17 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
 
-  // Modèles par défaut : MiMo Token Plan (Xiaomi).
-  // OVHCloud reste disponible via /models (provider "ovhcloud").
-  "model": "mimo/mimo-v2.6-pro",
-
-  // Modèle léger (titres, résumés). En v2, c'est l'agent "title" qui s'en charge.
-  "agents": {
-    "title": {
-      "model": "mimo/mimo-v2.6-flash"
-    }
-  },
-
   // Règles chargées en complément de AGENTS.md. Deux sources, activables
   // par projet (catalogues du dépôt) :
   // - le noyau commun, un thème par fichier dans rules/ — région générée
@@ -32,56 +21,17 @@
     // END module-rules
   ],
 
-  "providers": {
-    "ovhcloud": {
-      "settings": {
-        "apiKey": "{env:OVH_AI_ENDPOINTS_ACCESS_TOKEN}",
-        "baseURL": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1"
-      }
-    },
-
-    // MiMo — Xiaomi Token Plan (cluster Europe).
-    //
-    // Protocole compatible OpenAI. La clé est injectée via la variable
-    // d'environnement MIMO_API_KEY, fournie par Compose à partir du
-    // fichier hôte ~/.config/opencode/mimo-token-plan.env.
-    //
-    // Ne jamais écrire la clé API dans ce fichier : il est versionné.
-    "mimo": {
-      "package": "aisdk:@ai-sdk/openai-compatible",
-      "name": "MiMo (Token Plan)",
-      "settings": {
-        "baseURL": "https://token-plan-ams.xiaomimimo.com/v1",
-        "apiKey": "{env:MIMO_API_KEY}"
-      },
-      "models": {
-        "mimo-v2.6-pro": {
-          "name": "mimo-v2.6-pro",
-          "capabilities": {
-            "tools": true,
-            "input": ["text", "image"],
-            "output": ["text"]
-          },
-          "limit": {
-            "context": 1048576,
-            "output": 131072
-          }
-        },
-        "mimo-v2.6-flash": {
-          "name": "mimo-v2.6-flash",
-          "capabilities": {
-            "tools": true,
-            "input": ["text", "image"],
-            "output": ["text"]
-          },
-          "limit": {
-            "context": 1048576,
-            "output": 131072
-          }
-        }
-      }
-    }
-  },
+  // Providers d'inférence — AUCUN par défaut : ce gabarit n'ajoute rien à
+  // la configuration normale d'OpenCode (comptes reliés par /connect ou
+  // `opencode auth login`, comme dans OpenCode nu).
+  //
+  // `boilersuit provider add|remove` écrit la région ci-dessous ; les
+  // instances créées ensuite en héritent, les instances existantes gardent
+  // leur copie (jamais écrasée). Clés toujours par {env:VAR} : ce fichier
+  // est versionné, jamais de secret dedans.
+  // BEGIN providers — généré par `boilersuit provider` (ne pas éditer)
+  "providers": {},
+  // END providers
 
   // BEGIN modules — généré par `boilersuit module` (ne pas éditer)
   "mcp": {
