@@ -82,7 +82,7 @@ Providers d'inférence (gabarit config/opencode.jsonc — aucun par défaut) :
                                 Ajoute un provider d'inférence au gabarit :
                                 --base-url, --api-key-env, --model,
                                 --default-model… Les clés passent par
-                                {env:VAR}, jamais en clair. Les instances
+                                {{env:VAR}}, jamais en clair. Les instances
                                 créées ensuite en héritent.
   provider remove <id>          Retire le provider (et les défauts qui le
                                 référencent)
