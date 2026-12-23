@@ -78,7 +78,13 @@ Pour monter de version :
    assets de la release) — ensemble, jamais l'un sans l'autre ;
 2. changer `ARG OPENCODE_ARCH` si besoin (`x64` par défaut, `arm64`,
    `x64-baseline` pour les CPU sans AVX2) et son empreinte avec ;
-3. `./boilersuit build <projet> && ./boilersuit restart <projet>`.
+3. `./boilersuit restart <projet>`.
+
+`boilersuit start` et `restart` vérifient et construisent l'image à
+chaque exécution : la version épinglée — et les modules actifs — sont
+toujours ce qui tourne, y compris sur une machine déjà installée. Le
+`build` explicite reste disponible pour inspecter la construction sans
+toucher au conteneur.
 
 La seule contrainte fonctionnelle est l'accord avec le client OpenCode
 Desktop (un décalage affiche un avertissement de version à la

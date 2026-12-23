@@ -115,7 +115,10 @@ strictement le même code.
 
 Une image se construit ; le conteneur OpenCode, lui, tire le binaire
 officiel d'OpenCode (empreinte vérifiée) et installe les **modules actifs**
-(`image/install.sh`) au build :
+(`image/install.sh`) au build. `boilersuit start` et `restart` vérifient
+et construisent cette image à chaque exécution : **la version épinglée par
+le dépôt est toujours celle qui tourne**, même sur une machine déjà
+installée — rien à reconstruire à la main après une réinstallation :
 
 ```bash
 # L'image d'outillage — puis le mode nominal :

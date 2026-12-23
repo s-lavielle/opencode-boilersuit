@@ -24,6 +24,13 @@ L'empreinte est le **digest** de l'asset affiché dans la release GitHub
 (`digest: sha256:…`), à recouper avec `sha256sum` de l'archive
 téléchargée avant de l'épingler (identiques constaté en 2.6.7).
 
+La version n'existe que dans l'image construite : `boilersuit start` et
+`restart` vérifient et construisent l'image à chaque exécution (lot
+`fix/start-version-epinglee`, 2026-12-23 — avant, `start` servait
+l'image déjà en place : une réinstallation sur une machine déjà équipée
+restait sur l'ancienne version). Changer les ARG puis `restart` suffit
+pour que la montée prenne effet.
+
 ## Vérification avant montée (méthode, 2026-12-22)
 
 Le socle consomme une surface étroite d'OpenCode ; la vérifier sur le

@@ -176,8 +176,9 @@ class RestartRunnerRecycleTest(unittest.TestCase):
     - `up` seul est idempotent sur un conteneur en marche : le socket du
       runner, monté comme fichier, gardait l'ancien inode après recréation
       et les proxies MCP perdaient leur backend (« process exited with
-      code 0 »). L'ordre vérifié ici : arrêt des runners, arrêt du
-      service, démarrage des runners (sockets neufs), puis up (montage).
+      code 0 »). L'ordre vérifié ici : vérification de l'image (version
+      épinglée), arrêt des runners, arrêt du service, démarrage des
+      runners (sockets neufs), puis up (montage).
     """
 
     def _restart(self):
@@ -186,11 +187,12 @@ class RestartRunnerRecycleTest(unittest.TestCase):
         fake_compose.service_exists.return_value = True
 
         def record_compose(name):
-            def _call():
+            def _call(*args):
                 calls.append(name)
                 return mock.Mock(returncode=0)
             return _call
 
+        fake_compose.build = record_compose("build")
         fake_compose.stop_all = record_compose("stop_all")
         fake_compose.up = record_compose("up")
 
@@ -221,8 +223,58 @@ class RestartRunnerRecycleTest(unittest.TestCase):
         self.assertEqual(result, 0)
         self.assertEqual(
             calls,
-            ["stop_runner", "stop_host_runner", "stop_all",
+            ["build", "stop_runner", "stop_host_runner", "stop_all",
              "start_runner", "start_host_runner", "up"])
+
+
+class StartImageEpingleeTest(unittest.TestCase):
+    """`start` sert toujours l'image du Dockerfile courant.
+
+    Non-régression (2026-12-23) : `start` réutilisait l'image déjà
+    construite — une réinstallation sur une machine déjà équipée servait
+    l'ancienne version (2.3.2 servie alors que le dépôt épinglait 2.6.7).
+    Contrats : le build (version épinglée + modules) précède le `up`, et
+    un conteneur déjà en marche est remis à niveau — up après build —
+    jamais laissé tel quel.
+    """
+
+    def _start(self, running: bool):
+        calls = []
+        fake_compose = mock.Mock()
+        fake_compose.service_running.return_value = running
+
+        def record(name, result):
+            def _call(*args):
+                calls.append(name)
+                return result
+            return _call
+
+        fake_compose.build = record("build", mock.Mock(returncode=0))
+        fake_compose.up = record("up", mock.Mock(returncode=0))
+
+        with mock.patch.object(lifecycle, "_confirm_app_degraded", return_value=True), \
+                mock.patch.object(lifecycle, "write_env", return_value=mock.Mock()), \
+                mock.patch.object(lifecycle, "sync_common_config"), \
+                mock.patch.object(lifecycle, "check_env_variables", return_value=False), \
+                mock.patch.object(lifecycle, "_warn_if_foreign_container"), \
+                mock.patch.object(lifecycle, "compose_for", return_value=fake_compose), \
+                mock.patch.object(lifecycle, "active_module_names", return_value=[]), \
+                mock.patch.object(lifecycle, "init_project_home"), \
+                mock.patch.object(lifecycle, "wait_for_server", return_value=True), \
+                mock.patch.object(lifecycle, "check_modules", return_value=0), \
+                redirect_stdout(io.StringIO()):
+            result = lifecycle.cmd_start(Path("/projet"))
+        return result, calls
+
+    def test_build_avant_up(self):
+        result, calls = self._start(running=False)
+        self.assertEqual(result, 0)
+        self.assertEqual(calls, ["build", "up"])
+
+    def test_conteneur_en_marche_remis_a_niveau(self):
+        result, calls = self._start(running=True)
+        self.assertEqual(result, 0)
+        self.assertEqual(calls, ["build", "up"])
 
 
 if __name__ == "__main__":
