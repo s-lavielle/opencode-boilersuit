@@ -246,6 +246,34 @@ def effective_active(config_dir: Path | None, modules: dict[str, Module]) -> lis
     return sorted((socle_names(modules) | set(enabled)) - set(disabled))
 
 
+def generated_config(modules: dict[str, Module], active: list[str]) -> dict:
+    """Couche générée des modules actifs, pour la résolution de config.
+
+    Calculée en mémoire (aucun fichier de couche) : `config_resolve` la
+    fusionne entre la base et la surcharge. Les tableaux utilisent
+    `$append` : la couche complète la base, jamais ne l'efface.
+    """
+    servers: dict = {}
+    plugins: list = plugin_config.plugin_entries()
+    rules: list[str] = []
+    for name in active:
+        if name not in modules:
+            # Hors catalogue : rien à générer, jamais modifié.
+            continue
+        mod = modules[name]
+        servers.update(mod.servers)
+        plugins.extend(plugins_targets(mod))
+        rules += [
+            f"~/.config/opencode/modules/{name}/rules/{Path(r).name}"
+            for r in mod.rules
+        ]
+    return {
+        "mcp": {"servers": servers},
+        "plugins": {"$append": plugins},
+        "instructions": {"$append": rules},
+    }
+
+
 def generate(config_dir: Path, modules: dict[str, Module], active: list[str]) -> Path:
     path = config_dir / CFG
     if not path.is_file():
