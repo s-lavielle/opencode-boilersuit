@@ -51,26 +51,39 @@ un lien d'appairage généré par `boilersuit pair` (voir § 3.2).
 
 ### 1.3 Variables sur l'hôte (jetons des fournisseurs)
 
-Un seul fichier de variables, `~/.config/opencode/boilersuit.env`, est
-injecté par Compose dans le conteneur. Le créer **avant le premier
-démarrage** (`install.sh` le prépare, avec des valeurs à compléter) :
+**Aucune clé n'est nécessaire par défaut** : le gabarit n'embarque
+aucune API d'inférence — l'installation reste vanilla, chacun connecte
+ses comptes avec `/connect` ou `opencode auth login`, comme dans OpenCode
+nu. Les clés ne sont exigées que par les fournisseurs ajoutés au gabarit
+avec `boilersuit provider add` (qui écrit la région `providers` de
+`config/opencode.jsonc` — les instances créées ensuite en héritent) :
+
+```bash
+./boilersuit provider add mimo --preset mimo        # MiMo Token Plan
+./boilersuit provider add ovhcloud --preset ovhcloud
+./boilersuit provider list                          # ce qui est déclaré
+```
+
+Chaque provider déclare sa clé par une variable d'environnement (celle du
+preset, ou `--api-key-env <VAR>`). Ces variables vivent dans un seul
+fichier, `~/.config/opencode/boilersuit.env`, injecté par Compose dans le
+conteneur :
 
 | Variable | Contenu |
 |---|---|
-| `MIMO_API_KEY=…` | clé API MiMo (Token Plan Xiaomi) — modèle par défaut |
-| `OVH_AI_ENDPOINTS_ACCESS_TOKEN=…` | clé API OVHcloud AI Endpoints |
+| `MIMO_API_KEY=…` | clé API MiMo (Token Plan Xiaomi) — preset `mimo` |
+| `OVH_AI_ENDPOINTS_ACCESS_TOKEN=…` | clé API OVHcloud AI Endpoints — preset `ovhcloud` |
+| `<VOTRE_VAR>=…` | toute variable déclarée par `--api-key-env` |
 
 ```bash
 mkdir -p ~/.config/opencode
 printf 'MIMO_API_KEY=%s\n' 'votre-cle' > ~/.config/opencode/boilersuit.env
-printf 'OVH_AI_ENDPOINTS_ACCESS_TOKEN=%s\n' 'votre-cle' >> ~/.config/opencode/boilersuit.env
 chmod 600 ~/.config/opencode/boilersuit.env
 ```
 
-Déclarez les clés dont vous avez besoin (une seule suffit). Pour
-renoncer à un fournisseur : retirer sa variable et son bloc `providers`
-de `config/opencode.jsonc` ; le modèle par défaut (`model`) doit rester
-défini sur un fournisseur configuré.
+Pour renoncer à un fournisseur : `boilersuit provider remove <id>` retire
+son bloc et les défauts qui le référencent ; retirer ensuite sa variable
+du fichier de variables.
 
 Les anciens fichiers par famille (`mimo-token-plan.env`,
 `ovh-ai-endpoints.env`) restent lus : une installation existante continue
