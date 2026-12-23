@@ -83,6 +83,22 @@ def _confirm_app_degraded(project_dir: Path) -> bool:
     return answer.strip().lower() not in ("n", "non")
 
 
+def _construire_image_epinglee(compose: Compose, inst):
+    """Construit l'image = Dockerfile courant (version épinglée + modules actifs).
+
+    `start` et `restart` passent par ici avant de servir : sans cette
+    vérification, ils réutilisaient l'image déjà construite — une
+    réinstallation sur une machine déjà équipée servait l'ancienne
+    version (constat 2026-12-23 : 2.3.2 servie alors que le dépôt
+    épinglait 2.6.7). Le contexte de build est une liste blanche
+    (.dockerignore) : la vérification reste rapide tant que l'épinglage
+    ne bouge pas, et ne télécharge rien.
+    """
+    modules_list = " ".join(active_module_names(inst))
+    info("Image OpenCode : vérification de la version épinglée...")
+    return compose.build(modules_list)
+
+
 def cmd_start(project_dir: Path) -> int:
     info(f"Projet : {project_dir}")
 
@@ -111,16 +127,23 @@ def cmd_start(project_dir: Path) -> int:
             return 1
 
     compose = compose_for(inst)
-    if compose.service_running():
+    was_running = compose.service_running()
+    if was_running:
         _warn_if_foreign_container(compose, inst)
-        success("Le conteneur est déjà démarré.")
-    else:
+
+    build = _construire_image_epinglee(compose, inst)
+    if build.returncode != 0:
+        return build.returncode
+
+    # `up` recrée le conteneur quand l'image a changé (remise à niveau de
+    # la version) et ne touche à rien sinon.
+    if not was_running:
         info("Démarrage du conteneur OpenCode...")
         init_project_home(inst)
-        result = compose.up()
-        if result.returncode != 0:
-            return result.returncode
-        success("Conteneur démarré.")
+    result = compose.up()
+    if result.returncode != 0:
+        return result.returncode
+    success("Conteneur démarré." if not was_running else "Conteneur en marche, image à jour.")
 
     if not wait_for_server(inst, compose):
         return 1
@@ -175,6 +198,14 @@ def cmd_restart(project_dir: Path) -> int:
         info("Le conteneur n'existe pas encore.")
         info("Utilisation de start à la place...")
         return cmd_start(project_dir)
+
+    # Même contrat que start : l'image servie est celle du Dockerfile
+    # courant (version épinglée + modules), vérifiée avant l'arrêt pour
+    # limiter l'indisponibilité — et pour ne rien arrêter si le build
+    # échoue (voir _construire_image_epinglee).
+    build = _construire_image_epinglee(compose, inst)
+    if build.returncode != 0:
+        return build.returncode
 
     # Les runners sont recyclés : restart doit leur faire prendre le code
     # courant du checkout. Sans arrêt préalable, start_runner les trouve

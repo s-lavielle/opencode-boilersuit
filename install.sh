@@ -79,8 +79,10 @@ step "3/4 — Images Docker"
 # L'image d'outillage exécute la CLI `boilersuit` et les runners MCP.
 # Elle se construit en mode `host` — la préférence container n'est
 # enregistrée qu'après (voir l'étape suivante). L'image du conteneur
-# OpenCode, elle, se construit au premier `boilersuit build|start` et tire
-# le binaire officiel depuis le registre public.
+# OpenCode, elle, est vérifiée et construite à chaque `boilersuit start`
+# (ou `build`) : la version épinglée par le dépôt est toujours celle qui
+# tourne, même sur une machine déjà installée — le binaire officiel vient
+# des releases publiques, empreinte sha256 vérifiée.
 ./boilersuit outillage build
 ok "opencode-outillage:latest (image d'outillage)"
 
