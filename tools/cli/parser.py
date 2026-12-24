@@ -20,14 +20,14 @@ from common.errors import CommandError, SilentExit
 from common.paths import PROG, RUNNER_SRC_DIR
 
 KNOWN_COMMANDS = {
-    "start", "stop", "restart", "status", "diagnose", "sync", "forget",
+    "start", "stop", "restart", "status", "diagnose", "forget",
     "list", "hostcheck", "pair", "build", "outillage", "runtime",
-    "alias", "opencode", "module", "capability", "provider",
+    "alias", "opencode", "module", "capability", "provider", "config",
 }
 
 # Ces commandes gèrent elles-mêmes leurs arguments (pas de <projet> obligatoire).
 SELF_ARGV_COMMANDS = {"list", "outillage", "runtime", "alias",
-                      "module", "capability", "provider"}
+                      "module", "capability", "provider", "config"}
 
 
 def usage() -> NoReturn:
@@ -50,7 +50,6 @@ Commandes:
                     du projet (opencode <projet> <args…>) — ex. :
                     opencode <projet> api get /api/plugin. La CLI vit dans le
                     conteneur : depuis l'hôte, c'est la voie d'accès.
-  sync              Synchronise la configuration commune de l'instance
   hostcheck         Valide les commandes hôtes du projet (host-commands.yaml,
                     host-commands.d/) et leur cohérence avec le socle
                     (host-runner/commands/) — les commandes relais (livraison
@@ -86,6 +85,12 @@ Providers d'inférence (gabarit config/opencode.jsonc — aucun par défaut) :
                                 créées ensuite en héritent.
   provider remove <id>          Retire le provider (et les défauts qui le
                                 référencent)
+
+Configuration d'instance (artefact résolu : base ⊕ modules actifs ⊕ surcharge) :
+  config resolve <projet>    Résout et écrit la config de l'instance
+                             (ce que font start/restart à l'amorçage)
+  config explain <projet>    Provenance de chaque clé du fichier résolu
+                             (base / modules / surcharge)
 
 Image d'outillage (mode container) :
   outillage build                   Construit l'image d'exécution du mode
@@ -211,10 +216,6 @@ def main(argv: list[str] | None = None) -> int:
             from cli.commands.inspect import cmd_diagnose
 
             return cmd_diagnose(project_dir)
-        if command == "sync":
-            from cli.commands.sync import cmd_sync
-
-            return cmd_sync(project_dir)
         if command == "hostcheck":
             from cli.commands.hostcheck import cmd_hostcheck
 
@@ -231,6 +232,10 @@ def main(argv: list[str] | None = None) -> int:
             from cli.commands.provider import cmd_provider
 
             return cmd_provider(rest)
+        if command == "config":
+            from cli.commands.config import cmd_config
+
+            return cmd_config(rest)
         if command == "outillage":
             from cli.commands.outillage import cmd_outillage
 

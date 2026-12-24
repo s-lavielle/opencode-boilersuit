@@ -4,7 +4,7 @@ Famille de confiance de la CLI `boilersuit` — ici le socle **code**, les
 alias qui pilotent le lanceur `boilersuit` lui-même :
 
 - lecture (toujours autorisée) : `list`, `module list|info` ;
-- jamais exposés : `start`, `restart`, `stop`, `forget`, `sync`, `build`,
+- jamais exposés : `start`, `restart`, `stop`, `forget`, `build`,
   `module enable|disable|generate`, `outillage`, `runtime`, `mcp` — vie de
   l'instance et auto-modification de sa configuration, réservées à
   l'humain.

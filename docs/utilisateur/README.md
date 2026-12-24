@@ -54,6 +54,9 @@
 - [`projets.md`](projets.md) — piloter ses projets et ses instances
   (démarrer, arrêter, statut, diagnostic, alias, plusieurs projets,
   appairage).
+- [`surcharges.md`](surcharges.md) — adapter la configuration OpenCode
+  d'une instance : la surcharge `opencode.surcharge.jsonc`, type par
+  type.
 - [`session-de-travail.md`](session-de-travail.md) — une session de
   travail : ce qu'elle peut faire, comment elle se conduit.
 - [`variables-environnement.md`](variables-environnement.md) — les

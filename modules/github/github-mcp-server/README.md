@@ -19,7 +19,7 @@ gists, discussions…
 le dépôt dans les settings du projet — **la source de vérité** est
 `opencode-home/<instance>/.config/opencode/project-settings.yaml` ; sa
 copie `agent/settings/project-settings.yaml` est régénérée à chaque
-synchro et ne doit jamais être éditée :
+resynchronisation (`start`/`restart`) et ne doit jamais être éditée :
 
 ```yaml
 repository:

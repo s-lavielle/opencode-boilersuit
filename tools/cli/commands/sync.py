@@ -1,33 +1,30 @@
-"""Commande `sync` + orchestration de la synchronisation commune.
+"""Resynchronisation de la configuration commune (start/restart).
 
-`sync_common_config` est appelé par `sync`, `start` et `restart` :
+`sync_common_config` est appelé par `start` et `restart` :
 - copie le template AGENTS.md dans l'instance ;
-- resynchronise les modules actifs depuis le catalogue (`module
-  generate` : régions générées du `opencode.jsonc` — serveurs MCP,
-  plugins, règles de modules dans `instructions` —, copies
-  règles/plugins, installation des plugins cœur) ;
+- **résout** la configuration de l'instance (artefact dérivé du
+  opencode.jsonc : base ⊕ modules actifs ⊕ surcharge) et resynchronise
+  les copies règles/plugins des modules actifs, installe les plugins
+  cœur (moteur `assets`, famille module) ;
 - exécute le hook `config.d/hooks/post-sync` s'il existe (couture
   d'extension : un outil externe y branche sa génération de config).
 
-Jamais touché : `opencode.jsonc` local hors régions générées,
-`service.json`.
+La résolution est **discrète** : aucune commande n'est à exécuter, elle
+se produit à chaque amorçage de l'instance. Jamais touché : la surcharge
+(`opencode.surcharge.jsonc`), `service.json`.
 """
 
 from __future__ import annotations
 
-import io
 import os
 import shutil
 import subprocess
-from contextlib import redirect_stdout
-from pathlib import Path
 
 from assets.cli import main as asset_main
 from common.console import info, success
 from common.gitinfo import template_check_branch
 from common.paths import CONFIG_TEMPLATE_DIR, POST_SYNC_HOOK, REPO_ROOT
 from common.sources import asset_flags
-from instance.envfile import write_env
 from instance.home import init_project_home
 from instance.identity import Instance
 
@@ -82,9 +79,9 @@ def sync_common_config(instance: Instance) -> None:
 
     shutil.copyfile(CONFIG_TEMPLATE_DIR / "AGENTS.md", config_dir / "AGENTS.md")
 
-    # Modules : région mcp+plugins, région `module-rules` du champ
-    # `instructions`, copies règles/plugins des modules actifs, plugins
-    # cœur installés, orphelins purgés.
+    # Modules : résolution de la config (artefact dérivé), copies
+    # règles/plugins des modules actifs, plugins cœur installés,
+    # orphelins purgés.
     _run_bested_effort(asset_main, [
         "generate", "--type", "module",
         *asset_flags(),
@@ -95,9 +92,3 @@ def sync_common_config(instance: Instance) -> None:
     run_post_sync_hook(instance)
 
     success("Configuration commune synchronisée.")
-
-
-def cmd_sync(project_dir: Path) -> int:
-    inst = write_env(project_dir)
-    sync_common_config(inst)
-    return 0
