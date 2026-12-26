@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import stat
 import subprocess
 import time
 from dataclasses import dataclass
@@ -68,6 +69,29 @@ def _remove_socket(socket_path: Path) -> None:
         shutil.rmtree(socket_path, ignore_errors=True)
     else:
         socket_path.unlink(missing_ok=True)
+
+
+def socket_mount_problem(socket_path: Path) -> str | None:
+    """Pourquoi ce chemin n'est pas montable comme socket Unix, sinon None.
+
+    Un vrai socket est attendu : le proxy MCP du conteneur s'y connecte.
+    Le piège du bind-mount Docker (voir `_remove_socket`) y fabrique un
+    répertoire root-owned quand le socket est absent à la création du
+    conteneur — et la connexion échoue alors en « connect EACCES » dans le
+    conteneur : le noyau teste le droit d'écriture de l'inode avant de
+    constater que ce n'est pas un socket. Décrit l'écart pour guider la
+    réparation avant le montage (voir
+    cli.commands.lifecycle._check_runner_sockets).
+    """
+    try:
+        mode = socket_path.lstat().st_mode
+    except OSError:
+        return "n'existe pas"
+    if stat.S_ISSOCK(mode):
+        return None
+    if stat.S_ISDIR(mode):
+        return "est un répertoire (piège du bind-mount Docker)"
+    return "n'est pas un socket"
 
 
 def _wait_socket(relay: Relay) -> bool:

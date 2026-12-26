@@ -208,6 +208,7 @@ class RestartRunnerRecycleTest(unittest.TestCase):
                 mock.patch.object(lifecycle, "active_module_names",
                                   return_value={"boilersuit/project-runner",
                                                 "boilersuit/host-runner"}), \
+                mock.patch.object(lifecycle, "socket_mount_problem", return_value=None), \
                 mock.patch.object(lifecycle, "stop_runner", record("stop_runner")), \
                 mock.patch.object(lifecycle, "stop_host_runner", record("stop_host_runner")), \
                 mock.patch.object(lifecycle, "start_runner", record("start_runner")), \
@@ -275,6 +276,87 @@ class StartImageEpingleeTest(unittest.TestCase):
         result, calls = self._start(running=True)
         self.assertEqual(result, 0)
         self.assertEqual(calls, ["build", "up"])
+
+
+class CheckRunnerSocketsTest(unittest.TestCase):
+    """`start`/`restart` refusent de monter un chemin qui n'est pas un socket.
+
+    Non-régression (2026-12-26, instance test-c6bdf2) : les deux sockets
+    d'instance étaient des répertoires vides (piège du bind-mount Docker)
+    et le démarrage est allé au bout — les MCP mouraient ensuite en
+    « connect EACCES », sans lien avec l'état du conteneur applicatif.
+    Contrats : le contrôle intervient avant le montage (up jamais appelé
+    sur un socket invalide) et indique la réparation (stop puis start).
+    """
+
+    def _inst(self):
+        return mock.Mock(
+            runner_socket=Path("/home/x/opencode-home/i/project-runner.sock"),
+            host_runner_socket=Path("/home/x/opencode-home/i/host-runner.sock"),
+            project_dir=Path("/projet"),
+        )
+
+    def _check(self, problem, active):
+        sortie = io.StringIO()
+        with mock.patch.object(lifecycle, "active_module_names", return_value=active), \
+                mock.patch.object(lifecycle, "socket_mount_problem",
+                                  return_value=problem) as fake, \
+                redirect_stdout(sortie):
+            ok = lifecycle._check_runner_sockets(self._inst())
+        return ok, sortie.getvalue(), fake
+
+    def test_vrais_sockets_passe(self):
+        ok, _, fake = self._check(None, {"boilersuit/project-runner",
+                                         "boilersuit/host-runner"})
+        self.assertTrue(ok)
+        self.assertEqual(fake.call_count, 2)
+
+    def test_probleme_refuse_et_indique_la_reparation(self):
+        ok, sortie, _ = self._check(
+            "est un répertoire (piège du bind-mount Docker)",
+            {"boilersuit/project-runner", "boilersuit/host-runner"})
+        self.assertFalse(ok)
+        self.assertIn("Réparation", sortie)
+        self.assertIn(f"stop {Path('/projet')}", sortie)
+        self.assertIn(f"start {Path('/projet')}", sortie)
+
+    def test_module_inactif_non_controle(self):
+        """Ni runner ni montage : un module inactif n'appelle pas le contrôle."""
+        ok, _, fake = self._check("est un répertoire", set())
+        self.assertTrue(ok)
+        fake.assert_not_called()
+
+    def test_start_refuse_avant_up(self):
+        calls = []
+        fake_compose = mock.Mock()
+        fake_compose.service_running.return_value = False
+
+        def record(name):
+            def _call(*args):
+                calls.append(name)
+                return mock.Mock(returncode=0)
+            return _call
+
+        fake_compose.build = record("build")
+        fake_compose.up = record("up")
+
+        with mock.patch.object(lifecycle, "_confirm_app_degraded", return_value=True), \
+                mock.patch.object(lifecycle, "write_env", return_value=mock.Mock()), \
+                mock.patch.object(lifecycle, "sync_common_config"), \
+                mock.patch.object(lifecycle, "check_env_variables", return_value=False), \
+                mock.patch.object(lifecycle, "compose_for", return_value=fake_compose), \
+                mock.patch.object(lifecycle, "active_module_names",
+                                  return_value={"boilersuit/project-runner",
+                                                "boilersuit/host-runner"}), \
+                mock.patch.object(lifecycle, "start_runner", return_value=True), \
+                mock.patch.object(lifecycle, "start_host_runner", return_value=True), \
+                mock.patch.object(lifecycle, "socket_mount_problem",
+                                  return_value="est un répertoire (piège du bind-mount Docker)"), \
+                redirect_stdout(io.StringIO()):
+            result = lifecycle.cmd_start(Path("/projet"))
+
+        self.assertEqual(result, 1)
+        self.assertEqual(calls, [])  # ni build, ni up : rien n'est monté
 
 
 if __name__ == "__main__":

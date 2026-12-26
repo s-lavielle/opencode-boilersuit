@@ -21,7 +21,13 @@ from instance.envfile import write_env
 from instance.home import init_project_home
 from instance.ports import forget_project
 from runner.health import check_env_variables, check_modules, wait_for_server
-from runner.lifecycle import start_host_runner, start_runner, stop_host_runner, stop_runner
+from runner.lifecycle import (
+    socket_mount_problem,
+    start_host_runner,
+    start_runner,
+    stop_host_runner,
+    stop_runner,
+)
 
 from cli.commands.sync import sync_common_config
 
@@ -83,6 +89,40 @@ def _confirm_app_degraded(project_dir: Path) -> bool:
     return answer.strip().lower() not in ("n", "non")
 
 
+def _check_runner_sockets(inst) -> bool:
+    """Vrai si les sockets des runners sont montables ; sinon explique et refuse.
+
+    Piège du bind-mount Docker : si le fichier socket est absent quand le
+    conteneur est créé, Docker fabrique un répertoire root-owned à sa place
+    et le monte — les proxys MCP du conteneur échouent alors en « connect
+    EACCES » sur `/tmp/opencode-*-runner.sock`, opaque (le noyau teste le
+    droit d'écriture de l'inode avant de constater que ce n'est pas un
+    socket). Constaté le 2026-12-26 (instance test-c6bdf2) : les deux
+    sockets étaient des répertoires vides, les deux MCP injoignables, et
+    le démarrage est allé au bout sans le dire. Vérifier avant le montage
+    transforme cet échec obscur en réparation guidée.
+    """
+    checked = (
+        (RUNNER_MODULE, inst.runner_socket),
+        (HOST_RUNNER_MODULE, inst.host_runner_socket),
+    )
+    active = active_module_names(inst)
+    problems = 0
+    for module, socket_path in checked:
+        if module not in active:
+            continue  # ni runner, ni montage : hors périmètre
+        problem = socket_mount_problem(socket_path)
+        if problem is not None:
+            error(f"Socket du runner non montable : {socket_path} {problem}.")
+            problems += 1
+    if problems:
+        info("Un vrai socket doit exister avant la création du conteneur.")
+        info("Réparation — stop puis start (les sockets sont recréés avant le montage) :")
+        info(f"  {PROG} stop {inst.project_dir}")
+        info(f"  {PROG} start {inst.project_dir}")
+    return problems == 0
+
+
 def _construire_image_epinglee(compose: Compose, inst):
     """Construit l'image = Dockerfile courant (version épinglée + modules actifs).
 
@@ -125,6 +165,10 @@ def cmd_start(project_dir: Path) -> int:
     if HOST_RUNNER_MODULE in active_module_names(inst):
         if not start_host_runner(inst):
             return 1
+
+    # Le montage Compose exige de vrais sockets : contrôle avant le build.
+    if not _check_runner_sockets(inst):
+        return 1
 
     compose = compose_for(inst)
     was_running = compose.service_running()
@@ -239,6 +283,10 @@ def cmd_restart(project_dir: Path) -> int:
     if HOST_RUNNER_MODULE in active_module_names(inst):
         if not start_host_runner(inst):
             return 1
+
+    # Le montage Compose exige de vrais sockets (piège du bind-mount).
+    if not _check_runner_sockets(inst):
+        return 1
 
     result = compose.up()
     if result.returncode != 0:

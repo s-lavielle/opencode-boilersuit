@@ -1,6 +1,7 @@
 """Tests de tools/runner/lifecycle.py (backend container, mode nominal unique)."""
 
 import os
+import socket
 import sys
 import tempfile
 import unittest
@@ -37,6 +38,47 @@ class RemoveSocketTest(unittest.TestCase):
             (socket_path / "interieur").write_text("x")
             lifecycle._remove_socket(socket_path)
             self.assertFalse(socket_path.exists())
+
+
+class SocketMountProblemTest(unittest.TestCase):
+    """Un vrai socket est attendu à ce chemin : tout écart est décrit.
+
+    Non-régression (2026-12-26, instance test-c6bdf2) : piège du
+    bind-mount Docker — le socket absent à la création du conteneur devient
+    un répertoire root-owned monté, et les proxys MCP échouent en « connect
+    EACCES » (le noyau teste le droit d'écriture de l'inode avant le type
+    de fichier). Le diagnostic doit distinguer répertoire / fichier /
+    absent pour guider la réparation avant le montage.
+    """
+
+    def test_vrai_socket_ok(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            socket_path = Path(tmp) / "runner.sock"
+            server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            self.addCleanup(server.close)
+            server.bind(str(socket_path))
+            self.assertIsNone(lifecycle.socket_mount_problem(socket_path))
+
+    def test_piege_bind_mount(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            socket_path = Path(tmp) / "runner.sock"
+            socket_path.mkdir()
+            self.assertEqual(
+                lifecycle.socket_mount_problem(socket_path),
+                "est un répertoire (piège du bind-mount Docker)")
+
+    def test_fichier_simple(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            socket_path = Path(tmp) / "runner.sock"
+            socket_path.write_text("")
+            self.assertEqual(
+                lifecycle.socket_mount_problem(socket_path),
+                "n'est pas un socket")
+
+    def test_chemin_absent(self):
+        self.assertEqual(
+            lifecycle.socket_mount_problem(Path("/inexistant/runner.sock")),
+            "n'existe pas")
 
 
 class DockerGidTest(unittest.TestCase):
