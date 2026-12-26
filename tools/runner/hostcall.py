@@ -1,7 +1,7 @@
 """Appel d'un alias hôte depuis la CLI : client MCP du socket host-runner.
 
 Pourquoi : `boilersuit` doit parfois faire exécuter sur l'hôte une action
-que son propre environnement ne peut pas faire — en mode container, ouvrir
+que son propre environnement ne peut pas faire — dans l'image d'outillage, ouvrir
 le navigateur par défaut, par exemple. Le host-runner est le relais de
 confiance déjà en place pour cela (alias pré-déclarés, exécution sans
 shell, journalisée) et c'est aussi la voie des sessions (MCP `host_run`) :

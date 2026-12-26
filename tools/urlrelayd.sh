@@ -3,7 +3,7 @@
 #
 # Pourquoi : seule une commande exécutée sur l'hôte peut lancer le
 # navigateur de l'utilisateur — et les commandes tournent parfois dans un
-# conteneur (mode container, image d'outillage sans navigateur). Ce démon,
+# conteneur (image d'outillage, sans navigateur). Ce démon,
 # démarré par le lanceur `boilersuit start` sur l'hôte, lit la file
 # d'ouverture et appelle `xdg-open`.
 #

@@ -3,7 +3,7 @@
 Pourquoi : seule une commande exécutée sur l'hôte peut lancer le
 navigateur de l'utilisateur ; le relais par démon (file
 `opencode-home/url-relay/`) sert les commandes qui tournent dans un
-conteneur (mode container). Ces tests verrouillent le protocole par
+conteneur (image d'outillage). Ces tests verrouillent le protocole par
 fichiers (demande atomique, réponse `<id>.done`) et la chaîne
 local → relais → causes cumulées.
 """
@@ -115,7 +115,7 @@ class OpenInBrowserTest(unittest.TestCase):
         self.assertIn("code 3", cause)
 
     def test_xdg_open_absent(self):
-        """Pas de xdg-open (runtime container, environnement sans navigateur)."""
+        """Pas de xdg-open (exécution dans l'image, environnement sans navigateur)."""
         with mock.patch.object(
             urlrelay.subprocess, "run", side_effect=FileNotFoundError("xdg-open")
         ):
@@ -143,7 +143,7 @@ class OpenUrlTest(unittest.TestCase):
         relay.assert_not_called()
 
     def test_repli_sur_le_relais(self):
-        """xdg-open absent (mode container) : le démon hôte ouvre la page."""
+        """xdg-open absent (image d'outillage) : le démon hôte ouvre la page."""
         with mock.patch.object(
             urlrelay, "open_in_browser", return_value=(False, "xdg-open absent")
         ):

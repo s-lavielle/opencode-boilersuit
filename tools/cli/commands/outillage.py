@@ -1,9 +1,8 @@
-"""Commande `outillage` : image d'exécution du mode container.
+"""Commande `outillage` : image d'exécution de la CLI et des runners.
 
-Le mode container exécute la CLI et le runner MCP dans l'image
-`Dockerfile.outillage` (Python 3.13 + dépendances), le code restant
-exécuté depuis le checkout monté. Le mode classique (hôte) reste le
-défaut tant que le mode container n'est pas stabilisé.
+La CLI `boilersuit` et les runners MCP s'exécutent dans l'image
+`Dockerfile.outillage` (Python 3.13 + dépendances) — mode nominal
+unique ; le code reste exécuté depuis le checkout monté.
 """
 
 from __future__ import annotations

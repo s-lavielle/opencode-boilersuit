@@ -4,13 +4,11 @@
 # librairies, outils système) : le code de `tools/` et `project-runner/`
 # est toujours exécuté depuis le checkout du dépôt, monté aux MÊMES
 # chemins absolus que sur l'hôte. Aucune reconstruction n'est nécessaire
-# quand le code change — garantie essentielle pendant la transition vers
-# le mode container : le mode classique (hôte) et le mode container
-# exécutent strictement le même code.
+# quand le code change — seul un changement de dépendances la demande.
 #
 # Rôle des composants :
-# - python:3.13-slim : interpréteur de la CLI et du runner MCP (remplace
-#   le PPA deadsnakes + venv de l'INSTALL § 2.2 du mode classique) ;
+# - python:3.13-slim : interpréteur de la CLI et du runner MCP (mode
+#   nominal unique : aucun Python n'est requis sur l'hôte) ;
 # - docker-ce-cli + docker-compose-plugin : la CLI et le runner pilotent
 #   la stack des projets (`docker compose` / `docker exec`) via le socket
 #   Docker monté à l'exécution — ce socket n'est jamais accessible au

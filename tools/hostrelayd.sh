@@ -3,7 +3,7 @@
 #
 # Pourquoi : seule une commande exécutée sur l'hôte bénéficie de son
 # identité (clés SSH, agent, entrée passwd) — et les commandes tournent
-# parfois dans un conteneur (mode container, image d'outillage où ssh
+# parfois dans un conteneur (image d'outillage, où ssh
 # refuse de démarrer faute d'entrée passwd pour l'uid). Ce démon,
 # démarré par le lanceur `boilersuit start` sur l'hôte, exécute les argv
 # reçus SANS shell, avec les droits de l'utilisateur : rien de plus.
@@ -90,7 +90,7 @@ fi
 # jamais depuis un conteneur : client et démon doivent partager le même.
 if [ ! -s "$TOKEN_FILE" ]; then
   mkdir -p "$(dirname "$TOKEN_FILE")"
-  if ! (umask 077; python3 -c 'import secrets; print(secrets.token_hex(32))' > "$TOKEN_FILE"); then
+  if ! (umask 077; head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > "$TOKEN_FILE"); then
     echo "hostrelayd : jeton impossible à créer : $TOKEN_FILE" >&2
     exit 1
   fi

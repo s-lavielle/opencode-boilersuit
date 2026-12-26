@@ -319,7 +319,7 @@ class BuiltinTest(unittest.TestCase):
         """Vie de l'instance et auto-modification : jamais exposées."""
         for suffix in (
             "start", "restart", "stop", "forget", "sync", "build",
-            "module.enable", "module.disable", "runtime", "mcp",
+            "module.enable", "module.disable", "mcp",
         ):
             self.assertNotIn(f"boilersuit.{suffix}", builtin.BUILTIN)
 

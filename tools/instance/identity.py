@@ -56,16 +56,8 @@ class Instance:
         return self.home / "project-runner.sock"
 
     @property
-    def runner_pid_file(self) -> Path:
-        return self.home / "project-runner.pid"
-
-    @property
     def host_runner_socket(self) -> Path:
         return self.home / "host-runner.sock"
-
-    @property
-    def host_runner_pid_file(self) -> Path:
-        return self.home / "host-runner.pid"
 
     @property
     def service_port(self) -> int:

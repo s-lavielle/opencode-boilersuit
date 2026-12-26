@@ -5,55 +5,31 @@ voir [INSTALL.md](INSTALL.md)).
 
 ## Environnements sans Docker (sandbox d'agent)
 
-Les commandes de cycle de vie ont besoin de Docker ; dans une sandbox
-sans Docker, seules les commandes hors conteneur fonctionnent
-(`alias`, `runtime`, `list`…). Les tests unitaires, eux, tournent sans
-Docker. Ne pas « simuler » Docker : signaler la limite.
+La CLI `boilersuit` s'exécute dans l'image d'outillage : sans Docker,
+aucune commande n'est disponible — y compris les plus légères. Seuls les
+tests unitaires tournent sans Docker (voir « Tests »). Ne pas « simuler »
+Docker : signaler la limite.
 
-## Mode `host` (développement)
+## Exécution de la CLI et des runners
 
-Le mode `host` exécute la CLI et les runners MCP en Python sur l'hôte —
-c'est le mode de développement (interactions plus rapides, débogage).
-Bascule : `./boilersuit runtime host` (`runtime container` pour revenir
-au nominal). Le code exécuté est strictement le même dans les deux modes
-(le checkout est monté aux mêmes chemins absolus dans l'image).
+Mode nominal unique : la CLI et les runners MCP s'exécutent dans l'image
+d'outillage (`Dockerfile.outillage`), le checkout monté aux mêmes chemins
+absolus qu'en local — les modifications du code sont visibles sans
+reconstruire l'image ; seuls les changements de dépendances demandent
+`./boilersuit outillage build`. Aucun Python sur l'hôte : ni pour la CLI,
+ni pour les runners, ni pour les démons relais (`hostrelayd.sh` génère
+son jeton en shell).
 
-Prérequis Python :
-
-| Outil | Rôle | Installation (Ubuntu) | Vérification |
-|---|---|---|---|
-| Python 3.13+ et `venv` | runners MCP | `sudo add-apt-repository ppa:deadsnakes/ppa && sudo apt install python3.13 python3.13-venv` | `python3.13 --version` |
-
-Venvs, une fois **par checkout** (y compris les worktrees de test) :
-
-```bash
-python3.13 -m venv project-runner/.venv
-project-runner/.venv/bin/pip install -e ./project-runner
-
-python3.13 -m venv host-runner/.venv
-host-runner/.venv/bin/pip install -e ./host-runner
-```
-
-Vérification :
-
-```bash
-project-runner/.venv/bin/python -c 'import mcp; print("runner OK")'
-host-runner/.venv/bin/python -c 'import mcp; print("host-runner OK")'
-```
-
-Ces chemins sont préférés par la commande `boilersuit` et par
-`socket_server.py`, avec repli sur le `python3` courant si le venv est
-absent. Sans son venv, la commande `start` échoue au démarrage du runner
-concerné.
-
-**Résidu du mode nominal** : la commande `runtime` s'exécute toujours
-sur l'hôte avec un `python3` minimal (bibliothèque standard seule) —
-elle doit pouvoir désactiver le mode container quand il est cassé, elle
-ne peut donc pas dépendre de l'image.
+**Résidu de bootstrap** : l'image ne peut pas se construire depuis
+elle-même — le lanceur exécute `outillage build` en `docker build`
+direct quand elle est absente. C'est la seule chose qu'il fait hors de
+l'image.
 
 ## Tests
 
-Les tests sont en `unittest` (bibliothèque standard), sans Docker :
+Les tests sont en `unittest` (bibliothèque standard), sans Docker — un
+Python 3 local suffit : c'est un besoin de développement, pas une
+dépendance du produit (l'exécution nominale n'en demande aucun) :
 
 ```bash
 python3 -m unittest discover -s tools/tests -t tools
@@ -102,7 +78,7 @@ dédié).
 ## Structure du code
 
 - `boilersuit` — lanceur bash : relais hôtes (urlrelay, hostrelay),
-  choix du mode d'exécution, `exec` de la CLI Python ;
+  bootstrap de l'image d'outillage, `exec` de la CLI Python dans l'image ;
 - `tools/` — la CLI `boilersuit` (`cli/`), noyau commun (`common/`),
   frontière Docker unique (`compose/`), instances (`instance/`), runners
   (`runner/`), moteur de modules (`assets/`, `module_config/`, `deps/`) ;

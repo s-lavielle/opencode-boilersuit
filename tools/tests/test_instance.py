@@ -33,7 +33,6 @@ class IdentityTest(unittest.TestCase):
         self.assertEqual(inst.config_dir, inst.home / ".config" / "opencode")
         self.assertEqual(inst.runner_socket, inst.home / "project-runner.sock")
         self.assertEqual(inst.host_runner_socket, inst.home / "host-runner.sock")
-        self.assertEqual(inst.host_runner_pid_file, inst.home / "host-runner.pid")
 
 
 class PortsTest(unittest.TestCase):

@@ -1,7 +1,7 @@
 """Tests de tools/runner/hostcall.py (client MCP du socket host-runner).
 
 Pourquoi : ce client est la voie de repli de `boilersuit pair` pour faire
-ouvrir le navigateur par l'hôte (mode container : `xdg-open` absent de
+ouvrir le navigateur par l'hôte (exécution dans l'image : `xdg-open` absent de
 l'environnement de la CLI). Ces tests verrouillent le protocole minimal
 (handshake initialize, puis tools/call) et la distinction entre exécution
 réussie et refus rapporté en texte par le serveur host-runner.

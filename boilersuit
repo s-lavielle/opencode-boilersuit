@@ -3,11 +3,11 @@
 # L'ancien script bash ./opencode-project (déprécié) a été supprimé.
 # Voir tools/cli/ pour l'implémentation.
 #
-# Mode d'exécution (transition vers le mode container) :
-#   OPENCODE_PROJECT_RUNTIME=host       Python de l'hôte (défaut, classique)
-#   OPENCODE_PROJECT_RUNTIME=container  image d'outillage (Dockerfile.outillage)
-# OPENCODE_OUTILLAGE=1 (posé par l'image) indique qu'on exécute déjà dans
-# l'image : sans quoi la ré-exécution docker se relancerait en boucle.
+# Mode d'exécution nominal unique : la CLI et les runners s'exécutent
+# dans l'image d'outillage (Dockerfile.outillage) — aucun Python sur
+# l'hôte. OPENCODE_OUTILLAGE=1 (posé par l'image) indique qu'on exécute
+# déjà dans l'image : sans quoi la ré-exécution docker se relancerait en
+# boucle.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -16,17 +16,9 @@ export OPENCODE_PROJECT_PROG="$0"
 # Garder en phase avec OUTILLAGE_IMAGE (tools/common/paths.py).
 OUTILLAGE_IMAGE="${OPENCODE_OUTILLAGE_IMAGE:-opencode-outillage:latest}"
 
-# `runtime` pilote le sélecteur lui-même : toujours exécuté sur l'hôte.
-# Sinon, le mode container empêcherait de le désactiver précisément quand
-# il est cassé (docker absent, image absente) — et son effet est local
-# (fichier de préférence), l'exécution dans l'image n'apporterait rien.
-if [ "${1:-}" = "runtime" ]; then
-  exec python3 "$SCRIPT_DIR/tools/cli/__main__.py" "$@"
-fi
-
 # Relais d'ouverture d'URL (tools/urlrelay.py / tools/urlrelayd.sh) : le
 # démon tourne sur l'hôte et appelle xdg-open — c'est lui qui ouvre les
-# pages quand la commande s'exécute dans un conteneur (mode container).
+# pages quand la commande s'exécute dans l'image d'outillage.
 # Il se pilote depuis l'hôte seulement : jamais depuis l'image
 # d'outillage (OPENCODE_OUTILLAGE=1), où l'on n'est pas sur l'hôte.
 URLRELAY_DIR="$SCRIPT_DIR/opencode-home/url-relay"
@@ -105,77 +97,65 @@ case "${1:-}" in
   stop|forget) stop_urlrelay; stop_hostrelay ;;
 esac
 
-# Mode d'exécution : OPENCODE_PROJECT_RUNTIME (forcage ponctuel) prime,
-# puis la préférence enregistrée du checkout (commande `runtime`), puis
-# host. Garder en phase avec common/runtime.py (RUNTIME_FILE).
-RUNTIME="${OPENCODE_PROJECT_RUNTIME:-}"
-if [ -z "$RUNTIME" ] && [ -f "$SCRIPT_DIR/opencode-home/.runtime" ]; then
-  RUNTIME="$(tr -d '[:space:]' < "$SCRIPT_DIR/opencode-home/.runtime")"
-fi
-RUNTIME="${RUNTIME:-host}"
-
-case "$RUNTIME" in
-  host)
-    ;;
-  container)
-    if [ "${OPENCODE_OUTILLAGE:-}" != "1" ]; then
-      if ! command -v docker >/dev/null 2>&1; then
-        echo "docker est introuvable : impossible d'utiliser le mode container." >&2
-        exit 127
-      fi
-      if ! docker image inspect "$OUTILLAGE_IMAGE" >/dev/null 2>&1; then
-        echo "Image d'outillage absente ($OUTILLAGE_IMAGE) :" >&2
-        echo "construisez-la avec $0 outillage build" >&2
-        exit 1
-      fi
-      # Le socket Docker est accessible par son groupe (docker sur l'hôte) :
-      # en --user uid:gid, l'appartenance à ce groupe ne se transmet pas au
-      # conteneur — sans --group-add <gid du socket>, tout appel docker y
-      # sort en "permission denied".
-      DOCKER_GID="$(stat -c %g /var/run/docker.sock 2>/dev/null || true)"
-      GROUP_ARGS=()
-      if [ -n "$DOCKER_GID" ]; then
-        GROUP_ARGS=(--group-add "$DOCKER_GID")
-      else
-        echo "Avertissement : groupe du socket Docker introuvable — les appels docker dans le conteneur risquent d'échouer." >&2
-      fi
-      # TTY : alloué seulement si l'appelant en a un — les prompts
-      # interactifs (saisie du contexte projet) marchent dans le
-      # conteneur ; un pipe ou un appel sans TTY reste non interactif.
-      TTY_ARGS=()
-      if [ -t 0 ] && [ -t 1 ]; then
-        TTY_ARGS=(-t)
-      fi
-      # Parité des chemins : les montages reprennent les mêmes chemins
-      # absolus que sur l'hôte (checkout, HOME, /tmp, socket Docker).
-      # DISPLAY/XAUTHORITY sont transmis pour l'interpolation Compose de
-      # la stack OpenCode (session graphique de l'hôte).
-      # OPENCODE_TOOLS_MOUNTS ajoute des `-v src:dst` espacés pour les
-      # projets hors de ces racines. Les mots ne sont pas quotés exprès :
-      # la variable est une liste d'arguments.
-      exec docker run --rm -i ${TTY_ARGS[@]+"${TTY_ARGS[@]}"} \
-        --user "$(id -u):$(id -g)" \
-        ${GROUP_ARGS[@]+"${GROUP_ARGS[@]}"} \
-        --network host \
-        -e HOME="$HOME" \
-        -e DISPLAY \
-        -e XAUTHORITY \
-        -e OPENCODE_PROJECT_PROG \
-        -e OPENCODE_PROJECT_RUNTIME=container \
-        -v "$SCRIPT_DIR:$SCRIPT_DIR" \
-        -v "$HOME:$HOME" \
-        -v /tmp:/tmp \
-        -v /var/run/docker.sock:/var/run/docker.sock \
-        ${OPENCODE_TOOLS_MOUNTS:-} \
-        -w "$SCRIPT_DIR" \
-        "$OUTILLAGE_IMAGE" \
-        python3 "$SCRIPT_DIR/tools/cli/__main__.py" "$@"
+# Mode d'exécution nominal unique : toujours dans l'image d'outillage.
+# Seule sortie du lanceur sans l'image : le bootstrap `outillage build`
+# (docker build en bash) — l'image ne peut pas se construire depuis
+# elle-même, et aucun Python ne doit être requis sur l'hôte.
+if [ "${OPENCODE_OUTILLAGE:-}" != "1" ]; then
+  if ! command -v docker >/dev/null 2>&1; then
+    echo "docker est introuvable : boilersuit s'exécute dans l'image d'outillage." >&2
+    exit 127
+  fi
+  if ! docker image inspect "$OUTILLAGE_IMAGE" >/dev/null 2>&1; then
+    if [ "${1:-}" = "outillage" ] && [ "${2:-}" = "build" ]; then
+      exec docker build -f "$SCRIPT_DIR/Dockerfile.outillage" \
+        -t "$OUTILLAGE_IMAGE" "$SCRIPT_DIR"
     fi
-    ;;
-  *)
-    echo "OPENCODE_PROJECT_RUNTIME doit valoir host ou container (reçu : $RUNTIME)" >&2
+    echo "Image d'outillage absente ($OUTILLAGE_IMAGE) :" >&2
+    echo "construisez-la avec $0 outillage build" >&2
     exit 1
-    ;;
-esac
+  fi
+  # Le socket Docker est accessible par son groupe (docker sur l'hôte) :
+  # en --user uid:gid, l'appartenance à ce groupe ne se transmet pas au
+  # conteneur — sans --group-add <gid du socket>, tout appel docker y
+  # sort en "permission denied".
+  DOCKER_GID="$(stat -c %g /var/run/docker.sock 2>/dev/null || true)"
+  GROUP_ARGS=()
+  if [ -n "$DOCKER_GID" ]; then
+    GROUP_ARGS=(--group-add "$DOCKER_GID")
+  else
+    echo "Avertissement : groupe du socket Docker introuvable — les appels docker dans le conteneur risquent d'échouer." >&2
+  fi
+  # TTY : alloué seulement si l'appelant en a un — les prompts
+  # interactifs (saisie du contexte projet) marchent dans le
+  # conteneur ; un pipe ou un appel sans TTY reste non interactif.
+  TTY_ARGS=()
+  if [ -t 0 ] && [ -t 1 ]; then
+    TTY_ARGS=(-t)
+  fi
+  # Parité des chemins : les montages reprennent les mêmes chemins
+  # absolus que sur l'hôte (checkout, HOME, /tmp, socket Docker).
+  # DISPLAY/XAUTHORITY sont transmis pour l'interpolation Compose de
+  # la stack OpenCode (session graphique de l'hôte).
+  # OPENCODE_TOOLS_MOUNTS ajoute des `-v src:dst` espacés pour les
+  # projets hors de ces racines. Les mots ne sont pas quotés exprès :
+  # la variable est une liste d'arguments.
+  exec docker run --rm -i ${TTY_ARGS[@]+"${TTY_ARGS[@]}"} \
+    --user "$(id -u):$(id -g)" \
+    ${GROUP_ARGS[@]+"${GROUP_ARGS[@]}"} \
+    --network host \
+    -e HOME="$HOME" \
+    -e DISPLAY \
+    -e XAUTHORITY \
+    -e OPENCODE_PROJECT_PROG \
+    -v "$SCRIPT_DIR:$SCRIPT_DIR" \
+    -v "$HOME:$HOME" \
+    -v /tmp:/tmp \
+    -v /var/run/docker.sock:/var/run/docker.sock \
+    ${OPENCODE_TOOLS_MOUNTS:-} \
+    -w "$SCRIPT_DIR" \
+    "$OUTILLAGE_IMAGE" \
+    python3 "$SCRIPT_DIR/tools/cli/__main__.py" "$@"
+fi
 
 exec python3 "$SCRIPT_DIR/tools/cli/__main__.py" "$@"

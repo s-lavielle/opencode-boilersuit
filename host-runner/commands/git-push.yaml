@@ -1,7 +1,7 @@
 # Commande relais du socle — livraison d'une branche.
 #
 # Canal `host` : argv exécuté sur l'hôte, avec l'identité SSH de
-# l'utilisateur (relais démon tools/hostrelay.py en mode container : dans
+# l'utilisateur (relais démon tools/hostrelay.py : dans
 # l'image d'outillage, ssh n'a aucune identité — seul l'hôte pousse).
 # L'argv est fixe et ses composants validés : jamais de `git push` nu
 # (qui pousserait la branche de travail de la racine, pas celle du lot),

@@ -350,7 +350,7 @@ def _propose_open(link: str) -> None:
     """Propose d'ouvrir le lien d'appairage dans le navigateur par défaut.
 
     Chaîne (urlrelay.open_url) : `xdg-open` local, puis le relais démon
-    côté hôte — en mode container, seul l'hôte peut lancer le navigateur.
+    côté hôte — l'exécution étant dans l'image, seul l'hôte peut lancer le navigateur.
     """
     # Sans terminal interactif, ne jamais bloquer sur une question.
     if not sys.stdin.isatty():

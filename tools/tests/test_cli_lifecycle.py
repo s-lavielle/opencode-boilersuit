@@ -4,7 +4,7 @@ Pourquoi : `boilersuit pair` propose d'ouvrir le lien d'appairage dans le
 navigateur par défaut. Ces tests verrouillent deux points sensibles :
 l'extraction du lien (la sortie de `opencode pair` contient aussi d'autres
 URLs à ne pas ouvrir) et le repli propre quand le navigateur ne peut pas
-être lancé (session SSH, runtime container sans navigateur) — le lien doit
+être lancé (session SSH, exécution dans l'image sans navigateur) — le lien doit
 alors être réaffiché pour une ouverture manuelle.
 
 Le prompt « continuer quand même ? » du démarrage (conteneur applicatif

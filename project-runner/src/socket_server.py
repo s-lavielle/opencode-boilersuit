@@ -6,14 +6,11 @@ Usage : socket_server.py [socket] [serveur-mcp]
 - serveur-mcp  (défaut : server.py à côté de ce fichier — project-runner).
   host-runner passe le sien en second argument ; c'est le même relais.
 
-L'interpréteur du serveur par connexion est le venv du package du serveur
-(`<package>/.venv/bin/python` dérivé de son chemin), sinon l'interpréteur
-courant : dans l'image d'outillage (OPENCODE_OUTILLAGE=1) le venv hôte ne
-s'applique jamais, l'image porte déjà la dépendance `mcp`.
+L'interpréteur du serveur par connexion est celui de l'image
+d'outillage : il porte déjà la dépendance `mcp`.
 """
 
 import asyncio
-import os
 from pathlib import Path
 import sys
 
@@ -27,15 +24,7 @@ SERVER_PATH = (
     else Path(__file__).resolve().parent / "server.py"
 )
 
-# Interpréteur du serveur par connexion : le venv de son package (mode
-# classique), sinon l'interpréteur courant (mode container : l'image
-# d'outillage porte déjà la dépendance `mcp`).
-VENV_PYTHON = SERVER_PATH.parent.parent / ".venv" / "bin" / "python"
-
-if os.environ.get("OPENCODE_OUTILLAGE") == "1":
-    PYTHON = sys.executable
-else:
-    PYTHON = str(VENV_PYTHON) if VENV_PYTHON.is_file() else sys.executable
+PYTHON = sys.executable
 
 
 async def handle_client(reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
