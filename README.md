@@ -84,8 +84,7 @@ dépannage.
 | `module` | gestion des modules : `list`, `info`, `enable`, `disable`, `generate`, `check`, `active`, `servers`, `refresh-rules` |
 | `capability` | dictionnaire des compétences fournies par les modules |
 | `provider list\|add\|remove` | API d'inférence du gabarit (aucune par défaut) |
-| `outillage build` | construit l'image d'outillage (mode container) |
-| `runtime [host\|container\|status]` | mode d'exécution du checkout |
+| `outillage build` | construit l'image d'outillage (CLI et runners) |
 | `alias list\|add\|remove` | alias de projets (noms courts pour les chemins) |
 
 ## La configuration des instances
@@ -247,13 +246,13 @@ main se limite aux jetons et clés
 ([docs/utilisateur/variables-environnement.md](docs/utilisateur/variables-environnement.md)).
 `boilersuit list` donne l'état de toutes les instances.
 
-## Modes d'exécution
+## Mode d'exécution
 
-- **container** (nominal) — la CLI `boilersuit` et les runners tournent
-  dans l'image d'outillage (`./boilersuit outillage build`, puis
-  `./boilersuit runtime container`) ; rien à installer sur l'hôte ;
-- **host** (développement) — même code, exécuté par le Python de l'hôte ;
-  voir [INSTALL-dev.md](INSTALL-dev.md).
+La CLI `boilersuit` et les runners tournent **toujours** dans l'image
+d'outillage (`./boilersuit outillage build` — bootstrap en `docker build`
+direct tant qu'elle est absente) ; rien à installer sur l'hôte, pas même
+Python. Le développement de l'outil lui-même :
+[INSTALL-dev.md](INSTALL-dev.md).
 
 ## Coutures d'extension
 

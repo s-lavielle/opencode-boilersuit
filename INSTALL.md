@@ -24,7 +24,6 @@ Linux conviennent, à adapter aux paquets.
 | Git | projets | `sudo apt install git` | `git --version` |
 | curl | sondage du serveur OpenCode | `sudo apt install curl` | `curl --version` |
 | iproute2 (`ss`) | allocation des ports | `sudo apt install iproute2` | `ss -ltn` |
-| Python 3 (stdlib) | commande `runtime` (toujours sur l'hôte) | `sudo apt install python3` | `python3 --version` |
 | bash, coreutils | commande `boilersuit` | installés par défaut | — |
 
 Points à ne pas oublier :
@@ -111,20 +110,18 @@ cd ~/opencode-boilersuit
 
 Le chemin du dépôt est libre ; le reste du document suppose
 `~/opencode-boilersuit`. Le script vérifie les prérequis, prépare les
-jetons (§ 1.3), construit les images (§ 2.2) et enregistre le mode
-d'exécution nominal. Étapes manuelles ci-dessous si vous préférez les
-contrôler une par une.
+jetons (§ 1.3) et construit l'image d'outillage (§ 2.2). Étapes
+manuelles ci-dessous si vous préférez les contrôler une par une.
 
 ### 2.2 Mode nominal : les scripts tournent dans un conteneur
 
 L'outil s'exécute via deux conteneurs : le **conteneur applicatif**
 (OpenCode, créé par `boilersuit start`) et le **conteneur d'outillage**,
 qui exécute les scripts de gestion — la commande `boilersuit` et les
-runners MCP. C'est le mode d'exécution **nominal** : ces scripts tournent
-dans l'image d'outillage (Python 3.13, docker-cli + Compose, git) —
-**rien à installer sur l'hôte**. Le code reste monté depuis le checkout,
-aux mêmes chemins absolus : les deux modes d'exécution exécutent
-strictement le même code.
+runners MCP. C'est le mode d'exécution **nominal**, et le seul : ces
+scripts tournent dans l'image d'outillage (Python 3.13, docker-cli +
+Compose, git) — **rien à installer sur l'hôte**, pas même Python. Le
+code reste monté depuis le checkout, aux mêmes chemins absolus.
 
 Une image se construit ; le conteneur OpenCode, lui, tire le binaire
 officiel d'OpenCode (empreinte vérifiée) et installe les **modules actifs**
@@ -134,29 +131,21 @@ le dépôt est toujours celle qui tourne**, même sur une machine déjà
 installée — rien à reconstruire à la main après une réinstallation :
 
 ```bash
-# L'image d'outillage — puis le mode nominal :
 ./boilersuit outillage build
-./boilersuit runtime container
 ```
 
-⚠️ L'ordre compte : `outillage build` s'exécute en mode `host` tant que
-la préférence n'est pas enregistrée (elle ne peut pas se construire
-depuis l'image qu'elle construit). `runtime container` enregistre le mode
-pour ce checkout (`runtime` pour l'état, `runtime host` pour basculer
-dans l'ancien mode) ; la variable `OPENCODE_PROJECT_RUNTIME=host|container`
-reste le forçage par commande et prime sur l'enregistré.
+⚠️ Bootstrap : l'image ne peut pas se construire depuis elle-même.
+Tant qu'elle est absente, le lanceur exécute `outillage build` en
+`docker build` direct (bash seul, aucun Python) ; une fois l'image
+construite, toute commande — `outillage build` comprise — part dans
+l'image. En cas de panne (docker absent, image cassée), le seul remède
+est de réparer docker ou de reconstruire l'image : il n'existe **pas de
+repli en Python sur l'hôte**.
 
-Seule exception : la commande `runtime` s'exécute **toujours sur l'hôte**
-avec un `python3` minimal (bibliothèque standard seule) — c'est elle qui
-désactive le mode container quand il est cassé (docker absent, image
-absente) ; elle ne peut donc pas dépendre de l'image.
+#### Développement de l'outil
 
-#### Ancien mode `host` (historique, à éviter)
-
-L'ancien mode `host` (CLI et runners en Python sur l'hôte) ne concerne
-que le **développement de l'outil** : il ne dispense pas de Docker et
-aucun cas d'installation nominale ne le justifie. Venvs et environnements
-sans Docker : [INSTALL-dev.md](INSTALL-dev.md).
+Les tests du socle et son environnement de développement :
+[INSTALL-dev.md](INSTALL-dev.md).
 
 ## 3. Premier démarrage
 
@@ -203,10 +192,10 @@ Avec le conteneur démarré :
 
 Un lien d'appairage à usage unique est affiché : `boilersuit` propose de
 l'ouvrir directement dans le navigateur par défaut (`y` pour accepter).
-L'ouverture passe par `xdg-open` dans l'environnement de la commande
-(mode host), puis en repli par le **démon d'ouverture** côté hôte
-(`tools/urlrelayd.sh`, démarré avec la stack par `boilersuit start`) —
-seul l'hôte peut lancer un navigateur.
+La commande s'exécutant dans l'image d'outillage, l'ouverture passe par
+le **démon d'ouverture** côté hôte (`tools/urlrelayd.sh`, démarré avec la
+stack par `boilersuit start`) qui appelle `xdg-open` — seul l'hôte peut
+lancer un navigateur.
 
 Les sessions disposent de la même voie pour ouvrir une page au besoin :
 la commande relais `boilersuit.web.open` (outil MCP `host_run`, déclarée
@@ -300,11 +289,11 @@ l'instance sont perdues.
 | `env file … .env not found` | fichier déclaré dans un fragment (`compose.d`, module) absent | créer le fichier, ou retirer la déclaration du fragment |
 | Le modèle ne s'authentie pas (401) | variables de fournisseurs absentes | `./boilersuit diagnose` (section « Variables ») ; § 1.3 |
 | `permission denied` sur le socket Docker | utilisateur hors du groupe `docker` | ajouter au groupe, re-login |
-| `docker est introuvable : impossible d'utiliser le mode container` | Docker absent de l'environnement d'exécution | installer Docker, ou `./boilersuit runtime host` (dev uniquement) |
+| `docker est introuvable : boilersuit s'exécute dans l'image d'outillage` | Docker absent de l'hôte | installer Docker (§ 1.1) — aucun repli hors conteneur |
 | `Image d'outillage absente (opencode-outillage:latest)` | image non construite | `./boilersuit outillage build` (§ 2.2) |
 | Un module reste « en attente » | dépendance non satisfaite | `boilersuit module check <projet>` détaille les causes ; `enable --cascade` les tire |
 | Un module activé n'apparaît pas | config non régénérée ou instance non redémarrée | `boilersuit module generate <projet>` puis `restart` ; `build` si le module installe dans l'image |
-| `Démarrage du runner MCP…` puis échec | mode `host` : venv absent ou Python < 3.13 (venvs : [INSTALL-dev.md](INSTALL-dev.md)) | § 2.2 |
+| `Démarrage du runner MCP…` puis échec | image d'outillage absente ou cassée, docker indisponible | `./boilersuit outillage build` (§ 2.2) ; log : `opencode-home/<instance>/project-runner.log` |
 | port déjà attribué inattendu | réservation conservée dans `opencode-home/.ports` | normal : `forget` libère le port |
 
 Commandes Docker de diagnostic manuel (avec le bon environnement) :
