@@ -1,6 +1,6 @@
 """Relais de commandes hôtes : exécution relocalisée sur l'hôte.
 
-Pourquoi : en mode container, les alias s'exécutent dans l'image
+Pourquoi : les alias s'exécutent dans l'image
 d'outillage, où `ssh` refuse de démarrer (aucune entrée passwd pour
 l'uid) et où l'identité de l'utilisateur (clés, agent) est hors de
 portée. La commande relais `boilersuit.git.push` (canal `host`) relaie

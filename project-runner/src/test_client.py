@@ -1,4 +1,5 @@
 import asyncio
+import sys
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
@@ -6,7 +7,7 @@ from mcp.client.stdio import stdio_client
 
 async def main():
     server = StdioServerParameters(
-        command="./.venv/bin/python",
+        command=sys.executable,
         args=["src/server.py"],
     )
 

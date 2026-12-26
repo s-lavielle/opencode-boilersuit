@@ -117,7 +117,6 @@ def cmd_list() -> int:
         values = read_env_file(env_file)
         project_dir = values.get("OPENCODE_PROJECT", "")
         port = values.get("OPENCODE_PORT", "")
-        home = Path(values.get("OPENCODE_HOME", ""))
 
         # Le nom du projet Compose est dérivé du nom de fichier d'env.
         compose_name = f"opencode-{env_file.stem}"
@@ -133,16 +132,13 @@ def cmd_list() -> int:
             container_running = False
             container_status = "ABSENT"
 
-        # Les runners tournent sur deux backends : pid (hôte) ou conteneur
-        # `opencode-runner-<id>` / `opencode-host-runner-<id>` (mode
-        # container, sans pid file).
+        # L'état d'un runner vient de son conteneur
+        # `opencode-runner-<id>` / `opencode-host-runner-<id>`.
         runner_status = _runner_label(
-            runner_running(home / "project-runner.pid",
-                           runner_container_name(env_file.stem)))
+            runner_running(runner_container_name(env_file.stem)))
 
         host_status = _runner_label(
-            runner_running(home / "host-runner.pid",
-                           host_runner_container_name(env_file.stem)))
+            runner_running(host_runner_container_name(env_file.stem)))
 
         if container_running and _http_ok(f"http://127.0.0.1:{port}", timeout=1):
             server_status = ("ACTIF", "vert")

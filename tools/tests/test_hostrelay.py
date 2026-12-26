@@ -1,7 +1,7 @@
 """Tests de tools/hostrelay.py (relais de commandes hôtes : client) et de
 tools/hostrelayd.sh (démon).
 
-Pourquoi : en mode container, seule une commande exécutée sur l'hôte
+Pourquoi : seule une commande exécutée sur l'hôte
 bénéficie de l'identité SSH de l'utilisateur ; le relais par démon
 (file `opencode-home/host-relay/`, `tools/hostrelayd.sh`) relocalise
 l'exécution sur l'hôte. Ces tests verrouillent le protocole par fichiers

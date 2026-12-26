@@ -4,7 +4,7 @@ Logique calquée sur le script bash : `mcp` est intercepté avant toute
 validation (remplacement du processus via exec), puis validation du
 commande/projet dans le même ordre que le bash (liste blanche, projet
 obligatoire sauf les commandes SELF_ARGV_COMMANDS (list, outillage,
-runtime, alias), `realpath` sauf pour les familles qui
+alias), `realpath` sauf pour les familles qui
 résolvent elles-mêmes leurs arguments).
 """
 
@@ -21,12 +21,12 @@ from common.paths import PROG, RUNNER_SRC_DIR
 
 KNOWN_COMMANDS = {
     "start", "stop", "restart", "status", "diagnose", "forget",
-    "list", "hostcheck", "pair", "build", "outillage", "runtime",
+    "list", "hostcheck", "pair", "build", "outillage",
     "alias", "opencode", "module", "capability", "provider", "config",
 }
 
 # Ces commandes gèrent elles-mêmes leurs arguments (pas de <projet> obligatoire).
-SELF_ARGV_COMMANDS = {"list", "outillage", "runtime", "alias",
+SELF_ARGV_COMMANDS = {"list", "outillage", "alias",
                       "module", "capability", "provider", "config"}
 
 
@@ -92,13 +92,10 @@ Configuration d'instance (artefact résolu : base ⊕ modules actifs ⊕ surchar
   config explain <projet>    Provenance de chaque clé du fichier résolu
                              (base / modules / surcharge)
 
-Image d'outillage (mode container) :
-  outillage build                   Construit l'image d'exécution du mode
-                                    container (Python 3.13 + dépendances)
-  runtime [host|container|status]   Affiche (status, défaut) ou enregistre le
-                                    mode d'exécution du checkout. La variable
-                                    OPENCODE_PROJECT_RUNTIME prime, puis la
-                                    préférence enregistrée, puis host.
+Image d'outillage (exécution de la CLI et des runners) :
+  outillage build                   Construit l'image d'outillage
+                                    (Python 3.13 + dépendances) — la CLI
+                                    et les runners s'y exécutent toujours
 
 Alias de projets (noms courts pour les chemins) :
   alias list                 Liste les alias (nom → chemin)
@@ -118,12 +115,10 @@ Exemple:
 def exec_mcp() -> int:
     """`mcp` : remplace le processus par le serveur MCP stdio du runner.
 
-    L'interpréteur suit la politique de `common.python` : venv du runner
-    (mode classique), interpréteur courant en repli (mode container).
+    L'interpréteur est celui de l'image d'outillage (mode nominal unique) :
+    il porte déjà la dépendance `mcp`.
     """
-    from common.python import python_bin
-
-    python = python_bin()
+    python = sys.executable
     try:
         os.execv(python, [python, str(RUNNER_SRC_DIR / "server.py")])
     except OSError as exc:
@@ -240,10 +235,6 @@ def main(argv: list[str] | None = None) -> int:
             from cli.commands.outillage import cmd_outillage
 
             return cmd_outillage(rest)
-        if command == "runtime":
-            from cli.commands.runtime import cmd_runtime
-
-            return cmd_runtime(rest)
         if command == "alias":
             from cli.commands.alias import cmd_alias
 

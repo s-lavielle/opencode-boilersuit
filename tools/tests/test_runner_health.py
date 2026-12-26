@@ -2,7 +2,7 @@
 
 Non-régression : `check_modules` concluait « n'est pas connecté » sur une
 photo unique prise au démarrage (faux positif gitlab observé au smoke du
-mode container) et affichait un snapshot périmé qui contredisait les
+passage à l'exécution en conteneur) et affichait un snapshot périmé qui contredisait les
 lignes OK voisines. Ces tests verrouillent la classification des états
 retournés par `opencode mcp list`.
 """

@@ -193,7 +193,7 @@ def compose_for(instance: Instance) -> Compose:
 def build_outillage() -> subprocess.CompletedProcess:
     """Construit l'image d'outillage (`Dockerfile.outillage`), hors stack Compose.
 
-    Image d'exécution du mode container : le code reste monté depuis le
+    Image d'exécution de la CLI et des runners : le code reste monté depuis le
     checkout, l'image ne porte que l'interpréteur et les dépendances.
     """
     command = [

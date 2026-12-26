@@ -4,7 +4,7 @@ Pourquoi : `boilersuit pair` propose d'ouvrir son lien, et les sessions
 peuvent demander l'ouverture d'une page (commande relais
 `boilersuit.web.open`, canal `url`). Or ces commandes s'exécutent parfois
 dans un
-conteneur (mode container, image d'outillage) où il n'y a ni `xdg-open`
+conteneur (image d'outillage) où il n'y a ni `xdg-open`
 ni navigateur : seul l'hôte peut lancer le navigateur de l'utilisateur.
 
 Le relais est un démon côté hôte (`tools/urlrelayd.sh`, démarré par le
@@ -36,8 +36,9 @@ def open_in_browser(url: str) -> tuple[bool, str]:
     """Tente d'ouvrir l'URL dans le navigateur par défaut (`xdg-open`).
 
     Retourne (ok, cause) : cause vide si ok, sinon ce qui a échoué — le
-    navigateur ne s'ouvre pas depuis n'importe quel environnement (runtime
-    container sans `xdg-open`, session SSH sans affichage…). Un
+    navigateur ne s'ouvre pas depuis n'importe quel environnement
+    (exécution dans l'image sans `xdg-open`, session SSH sans
+    affichage…). Un
     `xdg-open` toujours vivant après le délai est supposé avoir lancé le
     navigateur (certains restent bloqués dessus).
     """
