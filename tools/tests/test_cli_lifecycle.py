@@ -21,6 +21,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import cli.commands.lifecycle as lifecycle  # noqa: E402
+import runner.lifecycle as runner_lifecycle  # noqa: E402
 
 
 SORTIE_PAIR = """
@@ -211,8 +212,10 @@ class RestartRunnerRecycleTest(unittest.TestCase):
                 mock.patch.object(lifecycle, "socket_mount_problem", return_value=None), \
                 mock.patch.object(lifecycle, "stop_runner", record("stop_runner")), \
                 mock.patch.object(lifecycle, "stop_host_runner", record("stop_host_runner")), \
-                mock.patch.object(lifecycle, "start_runner", record("start_runner")), \
-                mock.patch.object(lifecycle, "start_host_runner", record("start_host_runner")), \
+                mock.patch.object(lifecycle, "start_runner",
+                                  record("start_runner", runner_lifecycle.RelayStart(True, True))), \
+                mock.patch.object(lifecycle, "start_host_runner",
+                                  record("start_host_runner", runner_lifecycle.RelayStart(True, True))), \
                 mock.patch.object(lifecycle, "wait_for_server", return_value=True), \
                 mock.patch.object(lifecycle, "check_modules", return_value=0), \
                 redirect_stdout(io.StringIO()):
@@ -348,8 +351,10 @@ class CheckRunnerSocketsTest(unittest.TestCase):
                 mock.patch.object(lifecycle, "active_module_names",
                                   return_value={"boilersuit/project-runner",
                                                 "boilersuit/host-runner"}), \
-                mock.patch.object(lifecycle, "start_runner", return_value=True), \
-                mock.patch.object(lifecycle, "start_host_runner", return_value=True), \
+                mock.patch.object(lifecycle, "start_runner",
+                                  return_value=runner_lifecycle.RelayStart(True, False)), \
+                mock.patch.object(lifecycle, "start_host_runner",
+                                  return_value=runner_lifecycle.RelayStart(True, False)), \
                 mock.patch.object(lifecycle, "socket_mount_problem",
                                   return_value="est un répertoire (piège du bind-mount Docker)"), \
                 redirect_stdout(io.StringIO()):
@@ -357,6 +362,65 @@ class CheckRunnerSocketsTest(unittest.TestCase):
 
         self.assertEqual(result, 1)
         self.assertEqual(calls, [])  # ni build, ni up : rien n'est monté
+
+
+class StartSocketsRemontesTest(unittest.TestCase):
+    """`start` remonte les sockets neufs quand un relais a été (re)démarré.
+
+    Non-régression (2026-12-26, instance test-c6bdf2) : les relais
+    tournaient sans socket et le conteneur OpenCode était déjà en marche.
+    Le relais relancé crée un socket neuf, mais un conteneur en marche
+    garde ses bind mounts d'origine (l'ancien inode) : ses proxys MCP
+    restent cassés tant qu'il n'est pas recréé. L'arrêt du service avant
+    le `up` remonte les sockets neufs — ce que faisait la réparation
+    manuelle « stop puis start », désormais automatique.
+    """
+
+    def _start(self, started: bool):
+        calls = []
+        fake_compose = mock.Mock()
+        fake_compose.service_running.return_value = True
+
+        def record(name, result):
+            def _call(*args):
+                calls.append(name)
+                return result
+            return _call
+
+        fake_compose.build = record("build", mock.Mock(returncode=0))
+        fake_compose.stop_all = record("stop_all", mock.Mock(returncode=0))
+        fake_compose.up = record("up", mock.Mock(returncode=0))
+
+        start_result = runner_lifecycle.RelayStart(True, started)
+        with mock.patch.object(lifecycle, "_confirm_app_degraded", return_value=True), \
+                mock.patch.object(lifecycle, "write_env", return_value=mock.Mock()), \
+                mock.patch.object(lifecycle, "sync_common_config"), \
+                mock.patch.object(lifecycle, "check_env_variables", return_value=False), \
+                mock.patch.object(lifecycle, "_warn_if_foreign_container"), \
+                mock.patch.object(lifecycle, "compose_for", return_value=fake_compose), \
+                mock.patch.object(lifecycle, "active_module_names",
+                                  return_value={"boilersuit/project-runner",
+                                                "boilersuit/host-runner"}), \
+                mock.patch.object(lifecycle, "socket_mount_problem", return_value=None), \
+                mock.patch.object(lifecycle, "start_runner", return_value=start_result), \
+                mock.patch.object(lifecycle, "start_host_runner", return_value=start_result), \
+                mock.patch.object(lifecycle, "init_project_home"), \
+                mock.patch.object(lifecycle, "wait_for_server", return_value=True), \
+                mock.patch.object(lifecycle, "check_modules", return_value=0), \
+                redirect_stdout(io.StringIO()):
+            result = lifecycle.cmd_start(Path("/projet"))
+        return result, calls
+
+    def test_relais_redemarre_remonte_les_sockets(self):
+        result, calls = self._start(started=True)
+        self.assertEqual(result, 0)
+        # stop_all avant up : les bind mounts suivent les sockets neufs.
+        self.assertEqual(calls, ["build", "stop_all", "up"])
+
+    def test_relais_intact_ne_touche_pas_au_service(self):
+        result, calls = self._start(started=False)
+        self.assertEqual(result, 0)
+        self.assertEqual(calls, ["build", "up"])
 
 
 if __name__ == "__main__":

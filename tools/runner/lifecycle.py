@@ -21,6 +21,7 @@ import subprocess
 import time
 from dataclasses import dataclass
 from pathlib import Path
+from typing import NamedTuple
 
 from common.console import error, info, success
 from common.paths import (
@@ -38,6 +39,21 @@ SOCKET_WAIT_DELAY = 0.1
 # Relais socket ↔ serveur MCP, commun aux deux runners (le chemin du serveur
 # MCP se passe en second argument ; voir project-runner/src/socket_server.py).
 RELAY_SCRIPT = RUNNER_SRC_DIR / "socket_server.py"
+
+
+class RelayStart(NamedTuple):
+    """Résultat d'un démarrage de relais.
+
+    - `ok` : le relais sert un socket montable ;
+    - `started` : il a fallu le (re)lancer — le socket est donc **neuf**, et
+      un conteneur OpenCode déjà en marche garde ses bind mounts d'origine
+      (l'ancien inode) : il devra être recréé pour les remonter (voir
+      `cli.commands.lifecycle.cmd_start`, même angle mort que `restart` le
+      2026-11-26).
+    """
+
+    ok: bool
+    started: bool
 
 
 @dataclass(frozen=True)
@@ -96,11 +112,14 @@ def socket_mount_problem(socket_path: Path) -> str | None:
 
 def _wait_socket(relay: Relay) -> bool:
     for _ in range(SOCKET_WAIT_ATTEMPTS):
-        if relay.socket.exists():
+        if socket_mount_problem(relay.socket) is None:
             success(f"{relay.label[0].upper() + relay.label[1:]} disponible.")
             return True
         time.sleep(SOCKET_WAIT_DELAY)
-    error(f"Le {relay.label} n'a pas créé son socket.")
+    # Un vrai socket est attendu : `exists()` suffisait, et un répertoire
+    # (piège du bind-mount) passait le test — le montage échouait plus loin.
+    problem = socket_mount_problem(relay.socket) or "n'est pas un socket"
+    error(f"Le {relay.label} n'a pas créé son socket ({relay.socket} {problem}).")
     return False
 
 
@@ -211,15 +230,28 @@ def runner_running(container_name: str) -> bool:
     return _container_running(container_name)
 
 
-def _start_relay(instance: Instance, relay: Relay) -> bool:
+def _start_relay(instance: Instance, relay: Relay) -> RelayStart:
     """Démarre `socket_server.py` du relais si besoin ; attend le socket."""
     name = relay.container_name
+    running = runner_running(name)
+    problem = socket_mount_problem(relay.socket)
 
-    if runner_running(name):
+    if running and problem is None:
         success(f"{relay.label[0].upper() + relay.label[1:]} déjà démarré.")
-        return True
+        return RelayStart(True, False)
 
-    # Restes d'un démarrage précédent : conteneur arrêté, socket orphelin.
+    # Relais périmé : conteneur arrêté avec socket orphelin, ou conteneur en
+    # marche sans socket montable. Le relais ne recrée jamais son socket
+    # (socket_server.py binde une fois au démarrage) : un fichier effacé
+    # derrière lui — nettoyage du piège du bind-mount, stop interrompu, rm
+    # manuel — ne renaît pas de lui-même, et attendre ne ferait qu'ajouter
+    # un délai avant le même échec. Le relais est relancé : le socket renaît
+    # au bind. Constaté le 2026-12-26 (instance test-c6bdf2) : les deux
+    # relais « déjà démarré » sans aucun socket, le garde-fou de montage
+    # forçait un stop/start manuel.
+    if running:
+        info(f"{relay.label[0].upper() + relay.label[1:]} en marche sans socket "
+             f"montable ({problem}) : redémarrage.")
     subprocess.run(["docker", "rm", "-f", name], capture_output=True, check=False)
     _remove_socket(relay.socket)
     info(f"Démarrage du {relay.label}...")
@@ -235,24 +267,24 @@ def _start_relay(instance: Instance, relay: Relay) -> bool:
         )
     except OSError as exc:
         error(f"Impossible de lancer le {relay.label} : {exc}")
-        return False
+        return RelayStart(False, False)
 
     if result.returncode != 0:
         stderr = (result.stderr or "").strip()
         error(f"Impossible de lancer le {relay.label} : {stderr}")
         if "Unable to find image" in stderr or "No such image" in stderr:
             info(f"Construisez l'image d'outillage : {PROG} outillage build")
-        return False
+        return RelayStart(False, False)
 
-    return _wait_socket(relay)
+    return RelayStart(_wait_socket(relay), True)
 
 
-def start_runner(instance: Instance) -> bool:
+def start_runner(instance: Instance) -> RelayStart:
     """Démarre le runner projet (conteneur applicatif) si besoin."""
     return _start_relay(instance, project_relay(instance))
 
 
-def start_host_runner(instance: Instance) -> bool:
+def start_host_runner(instance: Instance) -> RelayStart:
     """Démarre le host-runner (alias de commandes hôtes) si besoin."""
     return _start_relay(instance, host_relay(instance))
 

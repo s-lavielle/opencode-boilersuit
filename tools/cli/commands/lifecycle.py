@@ -158,13 +158,18 @@ def cmd_start(project_dir: Path) -> int:
 
     # Les runners ne démarrent que si leur module est actif ; leurs
     # sockets doivent exister avant le montage Compose.
+    relays_started = False
     if RUNNER_MODULE in active_module_names(inst):
-        if not start_runner(inst):
+        start = start_runner(inst)
+        if not start.ok:
             return 1
+        relays_started = relays_started or start.started
 
     if HOST_RUNNER_MODULE in active_module_names(inst):
-        if not start_host_runner(inst):
+        start = start_host_runner(inst)
+        if not start.ok:
             return 1
+        relays_started = relays_started or start.started
 
     # Le montage Compose exige de vrais sockets : contrôle avant le build.
     if not _check_runner_sockets(inst):
@@ -184,10 +189,24 @@ def cmd_start(project_dir: Path) -> int:
     if not was_running:
         info("Démarrage du conteneur OpenCode...")
         init_project_home(inst)
+    elif relays_started:
+        # Un relais (re)démarré = un socket neuf : le conteneur en marche
+        # garde ses bind mounts d'origine (l'ancien inode) et ses proxys MCP
+        # perdent leur backend — même angle mort que `restart` (2026-11-26).
+        # L'arrêter avant le up remonte les sockets neufs.
+        info("Sockets des runners recréés : remontage dans le conteneur OpenCode...")
+        result = compose.stop_all()
+        if result.returncode != 0:
+            return result.returncode
     result = compose.up()
     if result.returncode != 0:
         return result.returncode
-    success("Conteneur démarré." if not was_running else "Conteneur en marche, image à jour.")
+    if not was_running:
+        success("Conteneur démarré.")
+    elif relays_started:
+        success("Conteneur redémarré (sockets des runners remontés).")
+    else:
+        success("Conteneur en marche, image à jour.")
 
     if not wait_for_server(inst, compose):
         return 1
@@ -277,11 +296,11 @@ def cmd_restart(project_dir: Path) -> int:
     # Les runners, comme dans start : ils ne vivent que si leur module est
     # actif, et leurs sockets doivent exister avant le montage Compose.
     if RUNNER_MODULE in active_module_names(inst):
-        if not start_runner(inst):
+        if not start_runner(inst).ok:
             return 1
 
     if HOST_RUNNER_MODULE in active_module_names(inst):
-        if not start_host_runner(inst):
+        if not start_host_runner(inst).ok:
             return 1
 
     # Le montage Compose exige de vrais sockets (piège du bind-mount).

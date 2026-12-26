@@ -218,5 +218,128 @@ class HostRelayTest(unittest.TestCase):
         self.assertEqual(cmd[-1], host.relay_command[-1])
 
 
+class WaitSocketTest(unittest.TestCase):
+    """L'attente du socket n'accepte qu'un VRAI socket.
+
+    `exists()` suffisait : un répertoire (piège du bind-mount) passait le
+    test et « disponible » était annoncé alors que le montage échouerait
+    plus loin.
+    """
+
+    @staticmethod
+    def _relay(socket_path: Path) -> lifecycle.Relay:
+        return lifecycle.Relay(
+            socket=socket_path,
+            log_file=socket_path.with_name("runner.log"),
+            mcp_server=None,
+            container_name="opencode-runner-test",
+            label="runner MCP",
+        )
+
+    def test_vrai_socket(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            socket_path = Path(tmp) / "runner.sock"
+            server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            self.addCleanup(server.close)
+            server.bind(str(socket_path))
+            self.assertTrue(lifecycle._wait_socket(self._relay(socket_path)))
+
+    def test_repertoire_non_accepte(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            socket_path = Path(tmp) / "runner.sock"
+            socket_path.mkdir()
+            with mock.patch.object(lifecycle, "SOCKET_WAIT_ATTEMPTS", 2), \
+                    mock.patch.object(lifecycle, "SOCKET_WAIT_DELAY", 0):
+                self.assertFalse(lifecycle._wait_socket(self._relay(socket_path)))
+
+    def test_chemin_absent(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            socket_path = Path(tmp) / "runner.sock"
+            with mock.patch.object(lifecycle, "SOCKET_WAIT_ATTEMPTS", 2), \
+                    mock.patch.object(lifecycle, "SOCKET_WAIT_DELAY", 0):
+                self.assertFalse(lifecycle._wait_socket(self._relay(socket_path)))
+
+
+class StartRelayHealTest(unittest.TestCase):
+    """Auto-réparation : un relais « déjà démarré » sans socket est relancé.
+
+    Non-régression (2026-12-26, instance test-c6bdf2) : les deux relais
+    tournaient (« déjà démarré ») mais leurs sockets avaient disparu —
+    nettoyage des répertoires root-owned du piège du bind-mount. Or
+    `socket_server.py` ne recrée jamais son socket après le démarrage : le
+    fichier effacé derrière lui ne renaît pas, et `start` échouait au
+    garde-fou de montage en imposant un stop/start manuel. Le relais périmé
+    doit être relancé tout seul, le socket renaissant au bind.
+    """
+
+    def setUp(self):
+        self.inst = make_instance(Path("/home/alice/projet"), port=4096)
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.socket_path = Path(tmp.name) / "runner.sock"
+        self.relay = lifecycle.Relay(
+            socket=self.socket_path,
+            log_file=Path(tmp.name) / "runner.log",
+            mcp_server=None,
+            container_name="opencode-runner-test",
+            label="runner MCP",
+        )
+
+    def _start(self, running: bool):
+        """Appelle `_start_relay` avec docker et l'attente de socket muets."""
+        with mock.patch.object(lifecycle, "runner_running", return_value=running), \
+                mock.patch.object(lifecycle, "_docker_gid", return_value="988"), \
+                mock.patch.object(lifecycle, "_wait_socket", return_value=True) as wait, \
+                mock.patch.object(
+                    lifecycle.subprocess, "run",
+                    return_value=mock.Mock(returncode=0, stdout="", stderr=""),
+                ) as run:
+            result = lifecycle._start_relay(self.inst, self.relay)
+        return result, run, wait
+
+    def test_deja_demarre_socket_sain(self):
+        """Relais en marche et socket sain : rien à faire, aucun appel docker."""
+        server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.addCleanup(server.close)
+        server.bind(str(self.socket_path))
+
+        result, run, wait = self._start(running=True)
+
+        # Rien n'a été (re)démarré : le socket est resté le même.
+        self.assertEqual(result, lifecycle.RelayStart(True, False))
+        run.assert_not_called()
+        wait.assert_not_called()
+
+    def test_en_marche_sans_socket_redemarre(self):
+        """Socket absent derrière un relais en marche : relais relancé."""
+        result, run, wait = self._start(running=True)
+
+        self.assertEqual(result, lifecycle.RelayStart(True, True))
+        self.assertEqual(run.call_args_list[0].args[0][:3], ["docker", "rm", "-f"])
+        self.assertEqual(run.call_args_list[1].args[0][:2], ["docker", "run"])
+        wait.assert_called_once()
+
+    def test_en_marche_socket_repertoire(self):
+        """Piège du bind-mount : le répertoire est nettoyé, le relais relancé."""
+        self.socket_path.mkdir()
+        (self.socket_path / "interieur").write_text("x")
+
+        result, run, wait = self._start(running=True)
+
+        self.assertEqual(result, lifecycle.RelayStart(True, True))
+        self.assertFalse(self.socket_path.exists())
+        self.assertEqual(run.call_args_list[1].args[0][:2], ["docker", "run"])
+
+    def test_conteneur_arrete_socket_orphelin(self):
+        """Conteneur arrêté avec socket orphelin : nettoyé puis démarré."""
+        self.socket_path.write_text("")
+
+        result, run, wait = self._start(running=False)
+
+        self.assertEqual(result, lifecycle.RelayStart(True, True))
+        self.assertFalse(self.socket_path.exists())
+        self.assertEqual(run.call_args_list[1].args[0][:2], ["docker", "run"])
+
+
 if __name__ == "__main__":
     unittest.main()
