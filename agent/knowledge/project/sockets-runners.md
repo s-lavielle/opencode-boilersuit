@@ -53,8 +53,27 @@ valide s'affiche `srwxr-xr-x`, le piège affiche un répertoire
   (`tools/tests/test_runner_lifecycle.py`) et `CheckRunnerSocketsTest`
   (`tools/tests/test_cli_lifecycle.py`).
 
-## Reste connu
+## Auto-réparation (2026-12-26, seconde passe)
 
-`_start_relay` affiche « déjà démarré » quand le conteneur du relais
-tourne, sans revalider son socket : un relais vivant au socket disparu
-n'est pas rattrapé par ce contrôle.
+Le « reste connu » de la première passe est levé : un relais « déjà
+démarré » au socket disparu est désormais **relancé automatiquement**,
+sans plus imposer un stop/start manuel.
+
+- `_start_relay` revalide le socket du relais avant de le déclarer « déjà
+  démarré » ; un chemin absent, un répertoire (piège du bind-mount) ou un
+  fichier ordinaire le fait traiter comme périmé : `docker rm -f`,
+  nettoyage du chemin, relance — et le socket renaît au bind. Attendre
+  n'aurait rien changé : `socket_server.py` binde **une fois** au
+  démarrage et ne recrée jamais son socket ensuite.
+- `_wait_socket` attend un vrai socket (`S_ISSOCK`), plus seulement
+  l'existence du fichier — un répertoire passait pour « disponible ».
+- Un relais relancé crée un socket **neuf**, donc un inode neuf : le
+  conteneur OpenCode déjà en marche garde ses bind mounts d'origine et
+  ses proxys MCP resteraient cassés. `cmd_start` l'arrête donc avant le
+  `up` quand un relais a été (re)démarré (`RelayStart.started`) — même
+  angle mort que `restart` (2026-11-26).
+- Le garde-fou `_check_runner_sockets` reste en dernier ressort, avec la
+  réparation manuelle (`stop` puis `start`) si l'auto-réparation échoue.
+- Non-régression : `WaitSocketTest` et `StartRelayHealTest`
+  (`tools/tests/test_runner_lifecycle.py`), `StartSocketsRemontesTest`
+  (`tools/tests/test_cli_lifecycle.py`).
