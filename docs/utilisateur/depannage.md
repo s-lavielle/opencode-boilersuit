@@ -49,7 +49,7 @@ Dépannages : ici, les cas du quotidien.
 - **Installation et socle** (fichiers de jetons, permissions, modes
   d'exécution) : [INSTALL.md](../../INSTALL.md) § Dépannages ;
   développement de l'outil : [INSTALL-dev.md](../../INSTALL-dev.md).
-- **Le détail des commandes** : [README.md](../../README.md).
+- **Le détail des commandes** : [commandes.md](../commandes.md).
 
 ## Pour aller plus loin
 

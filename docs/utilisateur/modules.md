@@ -8,7 +8,7 @@
 Ce qu'est un module, ce qu'il apporte à un projet, et comment l'activer
 ou le retirer. Le cas particulier de chaque module (jeton, vérification,
 dépannage) vit dans son propre README ; les commandes en détail restent
-dans [README.md](../../README.md) § Modules.
+dans [commandes.md](../commandes.md).
 
 ## Un module : un MCP et tout ce qu'il lui faut
 
@@ -95,5 +95,5 @@ Activer un second fournisseur propose une **substitution motivée**.
 | État et détail d'un module | `module list`, `module info <nom>` |
 | Diagnostic (prérequis, en attente) | `module check`, `boilersuit diagnose <projet>` |
 | Le cas particulier d'un module | `modules/<auteur>/<bibliotheque>/README.md` |
-| Les commandes en détail | [README.md](../../README.md) § Modules |
+| Les commandes en détail | [commandes.md](../commandes.md) |
 | Les jetons et clés | [variables-environnement.md](variables-environnement.md) |

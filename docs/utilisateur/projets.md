@@ -12,8 +12,8 @@ isolées : plusieurs projets tournent en même temps sans interférence.
 L'essentiel du pilotage tient en trois gestes : `start` (démarrer,
 l'instance est créée si besoin), `status` (où en est-on) et `diagnose`
 (quand ça ne va pas). `stop` est temporaire, `forget` supprime
-l'instance — jamais le projet source. La référence des commandes reste
-le [README](../../README.md) § Commandes.
+l'instance — jamais le projet source. La référence des commandes :
+[commandes.md](../commandes.md).
 
 ## En détail
 
@@ -111,7 +111,7 @@ Règles de résolution :
 Les fonctionnalités sont des **modules** activables projet par projet, en
 topologie `auteur/bibliotheque` (ex. `zereight/mcp-gitlab`) : serveurs
 MCP, sidecars, installations image, règles de session. La référence des
-commandes reste le [README](../../README.md) § Modules.
+commandes : [commandes.md](../commandes.md) § Modules.
 
 - `boilersuit module list <projet>` — l'état : actif, inactif, ou **en
   attente** (une dépendance manque : `boilersuit module check` dit laquelle) ;
@@ -163,5 +163,5 @@ proscrits — sans disparaître pour autant des autres projets.
 
 - Conduire une session : [session-de-travail.md](session-de-travail.md).
 - Quand ça ne va pas : [depannage.md](depannage.md).
-- Référence technique : [README.md](../../README.md) § Commandes,
-  § Instances, § Modes d'exécution.
+- Référence technique : [commandes.md](../commandes.md),
+  [README.md](../../README.md) § Instances, § Mode d'exécution.

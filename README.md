@@ -49,6 +49,44 @@ d'autre mécanisme.
 - **la base des commandes** — `boilersuit` pour piloter tout cela :
   cycle de vie des instances, modules, diagnostic, appairage.
 
+## La philosophie de l'outil
+
+### Simple à installer, simple à redéployer
+
+- **Intégralement dockerisé, déployé rapidement.** Le socle s'installe
+  pas à pas ([INSTALL.md](INSTALL.md)) et chaque projet reçoit son
+  instance automatiquement — port, `HOME`, configuration — sans réglage
+  manuel.
+- **Des outils éprouvés, un paramétrage qui se remonte.** Des composants
+  connus (OpenCode, Docker) et une configuration de référence
+  resynchronisable : l'ensemble se redéploie facilement sur un autre
+  poste et se maintient dans la durée.
+
+### Un outil de travail en commun
+
+- **Tout le cycle du projet, toutes les personnes concernées.**
+  Conception, suivi, développement, revue, communication : l'outil
+  accompagne le projet de bout en bout et s'adresse à quiconque y
+  collabore — pas aux seuls développeurs.
+- **Les outils normaux du travail.** Git, l'IDE, la forge, le
+  navigateur, Docker : l'outil s'y ajoute, il ne les remplace pas — ce
+  que vous savez faire avec eux reste valable.
+- **Un cadre mixte IA / non-IA.** Le rapport à l'IA varie d'une personne
+  à l'autre : le cadre reste accessible et respectueux des pratiques
+  humaines, pour travailler avec l'agent comme sans lui.
+
+### Un cadre de travail clair
+
+- **Un projet = un poste de travail isolé.** Chaque projet géré reçoit
+  son instance (conteneur, port, `HOME`, MCP) : les projets ne se
+  marchent pas dessus, et plusieurs tournent en même temps.
+- **Une session = un projet, un sujet.** Un périmètre clair, un travail
+  visible (pas de tunnel, pas de blocage caché).
+- **L'agent n'agit que sur son périmètre.** Il travaille dans le projet
+  monté de son instance ; la stack Docker du projet lui reste étrangère
+  (il ne la modifie jamais), et les commandes hôtes passent par des
+  alias pré-déclarés — jamais de commande libre sur votre machine.
+
 ## Installation
 
 Voir [INSTALL.md](INSTALL.md) — prérequis, jetons, images, premier
@@ -60,8 +98,36 @@ cd ~/opencode-boilersuit
 ./install.sh
 ```
 
-Guides d'usage : [docs/](docs/) — piloter ses projets et ses sessions,
-dépannage.
+## Documentation
+
+Guides d'usage : [docs/](docs/index.md). Parcours de lecture :
+
+1. [projets.md](docs/utilisateur/projets.md) — piloter ses projets et
+   ses instances.
+2. [session-de-travail.md](docs/utilisateur/session-de-travail.md) —
+   conduire une session de travail.
+3. [depannage.md](docs/utilisateur/depannage.md) — quand ça ne va pas.
+
+Sommaire des guides :
+
+- [projets.md](docs/utilisateur/projets.md) — piloter ses projets et ses
+  instances (démarrer, arrêter, statut, diagnostic, alias, plusieurs
+  projets, appairage).
+- [surcharges.md](docs/utilisateur/surcharges.md) — adapter la
+  configuration OpenCode d'une instance : la surcharge
+  `opencode.surcharge.jsonc`, type par type.
+- [session-de-travail.md](docs/utilisateur/session-de-travail.md) — une
+  session de travail : ce qu'elle peut faire, comment elle se conduit.
+- [variables-environnement.md](docs/utilisateur/variables-environnement.md)
+  — les jetons et clés à configurer (fournisseurs de modèles, modules).
+- [modules.md](docs/utilisateur/modules.md) — ce qu'est un module (un
+  MCP et tout ce qu'il lui faut) : activer ou retirer une
+  fonctionnalité.
+- [runners.md](docs/utilisateur/runners.md) — les runners : exécutions
+  dans le conteneur applicatif, alias de commandes hôtes.
+- [commandes.md](docs/commandes.md) — la référence des commandes.
+- [depannage.md](docs/utilisateur/depannage.md) — cas courants
+  (l'installation reste dans [INSTALL.md](INSTALL.md)).
 
 ## Commandes
 
@@ -70,22 +136,9 @@ dépannage.
 ```
 
 `<projet>` est un chemin de répertoire ou un alias enregistré (`alias`).
-
-| Commande | Rôle |
-|---|---|
-| `start` / `stop` / `restart` | cycle de vie du conteneur OpenCode et des runners |
-| `build` | reconstruit l'image Docker du conteneur OpenCode |
-| `status` / `list` / `diagnose` | état d'une instance / de toutes les instances / diagnostic complet |
-| `pair` | génère un lien d'appairage pour OpenCode Desktop |
-| `opencode <projet> …` | relaie une commande de la CLI OpenCode dans le conteneur |
-| `hostcheck` | valide les commandes hôtes du projet (socle et commandes déclarées) |
-| `config resolve\|explain` | résout / explique la configuration d'une instance (artefact dérivé) |
-| `forget` | supprime une instance (jamais le projet source) |
-| `module` | gestion des modules : `list`, `info`, `enable`, `disable`, `generate`, `check`, `active`, `servers`, `refresh-rules` |
-| `capability` | dictionnaire des compétences fournies par les modules |
-| `provider list\|add\|remove` | API d'inférence du gabarit (aucune par défaut) |
-| `outillage build` | construit l'image d'outillage (CLI et runners) |
-| `alias list\|add\|remove` | alias de projets (noms courts pour les chemins) |
+Le tableau des commandes, le détail par famille (configuration,
+providers, modules, alias, outillage) et les exemples :
+[docs/commandes.md](docs/commandes.md).
 
 ## La configuration des instances
 
@@ -103,12 +156,8 @@ Toute personnalisation d'instance vit dans la surcharge (ajout,
 surcharge d'une option, `$append` pour compléter une liste) :
 [docs/utilisateur/surcharges.md](docs/utilisateur/surcharges.md) détaille
 chaque type. Ne jamais éditer l'artefact — il est réécrit à chaque
-résolution.
-
-```bash
-./boilersuit config resolve <projet>    # force la résolution (diagnostic)
-./boilersuit config explain <projet>    # provenance de chaque clé (base / modules / surcharge)
-```
+résolution. Les commandes `config resolve|explain` :
+[docs/commandes.md](docs/commandes.md) § Configuration des instances.
 
 ## Providers d'inférence
 
@@ -119,17 +168,12 @@ modèles s'ajoutent à la demande, dans la clé `providers` de la base —
 la commande résout aussitôt la configuration des instances
 enregistrées, qui en héritent (un redémarrage l'applique).
 
-```bash
-./boilersuit provider add mimo --preset mimo          # presets : mimo, ovhcloud,
-./boilersuit provider add acme --base-url https://…   # openai-compatible, ou saisie libre
-./boilersuit provider list
-./boilersuit provider remove mimo
-```
-
 Les clés passent toujours par une variable d'environnement
 (`--api-key-env <VAR>`, ou celle du preset) : jamais de secret dans le
 gabarit, qui est versionné. Variables à déclarer sur l'hôte :
-[INSTALL.md § 1.3](INSTALL.md).
+[INSTALL.md § 1.3](INSTALL.md). Les commandes `provider add|list|remove`
+et les presets : [docs/commandes.md](docs/commandes.md) § Providers
+d'inférence.
 
 ## Modules
 
@@ -141,13 +185,6 @@ plusieurs serveurs MCP (`mcp.jsonc`), un fragment Compose (`compose.yaml`,
 sidecars), un script d'installation image (`image/install.sh`), des règles
 de session (`rules/`), un diagnostic (`check.sh`).
 
-```bash
-./boilersuit module list <projet>                      # état des modules
-./boilersuit module enable <projet> zereight/mcp-gitlab   # --cascade : + dépendances
-./boilersuit build <projet> && ./boilersuit restart <projet>   # si image/compose
-./boilersuit module disable <projet> zereight/mcp-gitlab
-```
-
 - les modules de **socle** (`default: true`, les deux runners) sont
   actifs d'office ; leur désactivation est refusée sauf `--force` ;
 - leurs **règles de session** sont livrées dans le champ `instructions`
@@ -156,14 +193,14 @@ de session (`rules/`), un diagnostic (`check.sh`).
 - les **prérequis** (variables, fichiers hôtes déclarés par le module)
   sont vérifiés au `diagnose` et signalés à l'activation — les binaires
   déclarés s'installent dans l'image au build ;
-- `boilersuit module enable` dit ce que l'activation implique (rebuild
-  image, restart, prérequis) ; après un changement de modules,
-  `build` puis `restart` appliquent ;
 - les **compétences** (`capability list`, ex. `forge`, `mailer`) :
   deux modules couvrant la même compétence sont des alternatives —
   l'activation d'un second propose une substitution motivée.
 
-Les jetons et clés à configurer (fournisseurs de modèles, modules) :
+Les commandes `module …` (dont `--cascade` et le couple
+`build`/`restart` après un changement) :
+[docs/commandes.md](docs/commandes.md) § Modules. Les jetons et clés à
+configurer (fournisseurs de modèles, modules) :
 [docs/utilisateur/variables-environnement.md](docs/utilisateur/variables-environnement.md).
 
 ## Les runners
