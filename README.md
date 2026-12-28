@@ -1,10 +1,10 @@
-# opencode-boilersuit — le socle
+# opencode-boilersuit
 
 Configuration locale permettant d'utiliser **OpenCode Desktop** comme
 interface graphique, avec le serveur OpenCode exécuté dans un conteneur
 Docker dédié à chaque projet.
 
-Ce dépôt est le **socle** : les conteneurs, les runners et les commandes
+Ce dépôt rassemble les conteneurs, les runners et les commandes
 de pilotage — rien de plus. Il est volontairement petit : chaque collègue
 peut le cloner, l'installer et démarrer ses projets sans connaître
 d'autre mécanisme.
@@ -30,7 +30,7 @@ d'autre mécanisme.
                     et les deux runners
 ```
 
-## Ce que contient le socle
+## Ce que contient le dépôt
 
 - **le conteneur principal OpenCode** — un par projet, port HTTP dédié,
   HOME dédié (`opencode-home/<instance>/`), projet monté exclusivement ;
@@ -53,7 +53,7 @@ d'autre mécanisme.
 
 ### Simple à installer, simple à redéployer
 
-- **Intégralement dockerisé, déployé rapidement.** Le socle s'installe
+- **Intégralement dockerisé, déployé rapidement.** L'outil s'installe
   pas à pas ([INSTALL.md](INSTALL.md)) et chaque projet reçoit son
   instance automatiquement — port, `HOME`, configuration — sans réglage
   manuel.
@@ -185,7 +185,7 @@ plusieurs serveurs MCP (`mcp.jsonc`), un fragment Compose (`compose.yaml`,
 sidecars), un script d'installation image (`image/install.sh`), des règles
 de session (`rules/`), un diagnostic (`check.sh`).
 
-- les modules de **socle** (`default: true`, les deux runners) sont
+- les modules fournis (`default: true`, les deux runners) sont
   actifs d'office ; leur désactivation est refusée sauf `--force` ;
 - leurs **règles de session** sont livrées dans le champ `instructions`
   du `opencode.jsonc` de l'instance, leurs copies vivent dans le `HOME`
@@ -205,7 +205,7 @@ configurer (fournisseurs de modèles, modules) :
 
 ## Les runners
 
-Les deux runners de socle (`boilersuit/project-runner`,
+Les deux runners fournis (`boilersuit/project-runner`,
 `boilersuit/host-runner`) portent les exécutions de la session :
 commandes dans le conteneur applicatif, alias de commandes hôtes
 pré-déclarés. Besoins, usages et déclaration des commandes :
@@ -231,7 +231,7 @@ Python. Le développement de l'outil lui-même :
 
 ## Coutures d'extension
 
-Le socle est autonome, mais deux points d'accroche permettent à un
+L'outil est autonome, mais deux points d'accroche permettent à un
 outillage externe de le compléter sans le modifier :
 
 - **`compose.d/*.yaml`** — fragments Compose fusionnés au compose de
@@ -244,7 +244,7 @@ outillage externe de le compléter sans le modifier :
   `OPENCODE_CONFIG_DIR`) : un outil y branche sa génération de config.
 
 Aucun des deux n'existe par défaut : leur absence change rien au
-comportement du socle.
+comportement de l'outil.
 
 ## Développement
 
