@@ -168,73 +168,11 @@ Les jetons et clés à configurer (fournisseurs de modèles, modules) :
 
 ## Les runners
 
-Les deux runners sont eux-mêmes des modules de socle
-(`boilersuit/project-runner`, `boilersuit/host-runner`).
-
-### boilersuit/project-runner — le conteneur applicatif
-
-L'outil `run` exécute une commande dans le conteneur applicatif du projet
-(service Compose `app`, utilisateur `app` par défaut — surcharge possible
-via `APP_SERVICE` / `APP_USER` dans `.env.d/<instance>.env`, préservée à
-la réécriture).
-
-Le conteneur applicatif est le mode **nominal** : il appartient à la
-stack Docker du projet, que l'agent ne modifie jamais. Sans lui, la
-session bascule en **mode dégradé** (git, fichiers) et le signale —
-exécutions dans `app` indisponibles.
-
-### boilersuit/host-runner — les alias hôtes
-
-L'agent n'exécute jamais de commande libre sur l'hôte : il invoque des
-alias nommés (`host_list` / `host_run`), en fournissant uniquement des
-valeurs de paramètres validées (énumération, format), exécutées sans
-shell et journalisées.
-
-Deux sources d'alias :
-
-- le socle **`boilersuit.*`** (`builtin.py`) : `boilersuit.list`,
-  `boilersuit.module.list|info`. Les commandes de vie de l'instance
-  (`start`, `restart`, `module enable|disable`, …) ne sont
-  **jamais** exposées : elles restent humaines ;
-- les **commandes déclarées** — des données, pas du code : le socle
-  livré dans **`host-runner/commands/*.yaml`** (un fichier par
-  commande : livraison `git.push`, ouverture de page `web.open`) et les
-  fichiers du projet **`host-commands.yaml`** puis
-  **`host-commands.d/*.yaml`**, édités par l'humain. Chaque alias nomme
-  un binaire ou un canal de relais, sa liste d'arguments avec
-  placeholders `{param}`, et ses paramètres autorisés (énumération ou
-  format, `internal: true` pour ceux que le serveur remplit).
-
-Les commandes **relais** s'ajoutent de la même façon : `relay: <canal>`
-route l'exécution par un canal (`host-runner/relays/<canal>.py` —
-`host` : exécution sur l'hôte avec l'identité SSH de l'utilisateur,
-`url` : ouverture d'URL). Exemple, la livraison d'une branche :
-
-```yaml
-# host-runner/commands/git-push.yaml (extrait)
-  boilersuit.git.push:
-    description: "Publie <branche> vers <remote> sur le dépôt distant du projet."
-    relay: host
-    argv: ["git", "-C", "{project}", "push", "{remote}", "{branche}"]
-    timeout: 300
-```
-
-Ces deux commandes s'invoquent via l'outil MCP `host_run` — elles ne
-sont pas des commandes du CLI. Ajouter = déposer un fichier YAML ;
-retirer = le supprimer, ou déclarer le retrait
-(`commands: {<nom>: {disabled: true}}` — y compris pour une commande du
-socle) ; redéfinir = déclarer le même nom. La dernière définition d'un
-nom l'emporte (projet après socle, `host-commands.d/` après
-`host-commands.yaml`), et les fichiers sont **relus à chaque appel** :
-effet immédiat, sans redémarrage. Le préfixe `boilersuit.` reste
-réservé au socle — un projet redéfinit ou retire une commande du socle,
-il n'en crée pas une nouvelle à ce nom.
-
-Vérification des sources : `./boilersuit hostcheck <projet>` (0 = valide
-ou absent, 1 = invalide) — socle et commandes du projet, canaux de
-relais compris. Chaque exécution est journalisée (alias, paramètres,
-code de sortie) dans `opencode-home/<instance>/host-runner.log`.
-Les règles d'usage de l'agent sont dans `modules/boilersuit/host-runner/rules/usage.md`.
+Les deux runners de socle (`boilersuit/project-runner`,
+`boilersuit/host-runner`) portent les exécutions de la session :
+commandes dans le conteneur applicatif, alias de commandes hôtes
+pré-déclarés. Besoins, usages et déclaration des commandes :
+[docs/utilisateur/runners.md](docs/utilisateur/runners.md).
 
 ## Instances
 

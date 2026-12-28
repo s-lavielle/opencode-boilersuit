@@ -42,7 +42,7 @@ de base de l'outil — et leur désactivation est refusée sauf `--force` :
 - **`boilersuit/host-runner`** — les outils `host_list` / `host_run` :
   exécute des alias de commandes hôtes pré-déclarés.
 
-Le détail : [README.md](../../README.md) § Les runners.
+Le détail : [runners.md](runners.md).
 
 ## Activer ou retirer un module
 

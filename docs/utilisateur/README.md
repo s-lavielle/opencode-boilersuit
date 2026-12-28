@@ -63,6 +63,8 @@
   jetons et clés à configurer (fournisseurs de modèles, modules).
 - [`modules.md`](modules.md) — ce qu'est un module (un MCP et tout ce
   qu'il lui faut) : activer ou retirer une fonctionnalité.
+- [`runners.md`](runners.md) — les runners : exécutions dans le
+  conteneur applicatif, alias de commandes hôtes.
 - [`depannage.md`](depannage.md) — cas courants (l'installation reste
   dans [INSTALL.md](../../INSTALL.md)).
 

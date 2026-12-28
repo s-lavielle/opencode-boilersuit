@@ -45,8 +45,7 @@ l'instance : elle survit au `stop`, disparaît avec le `forget`.
 - **Ouvrir une page** — `boilersuit.web.open` ouvre une URL dans le
   navigateur par défaut de l'hôte (relais d'ouverture).
 
-Le README détaille ces deux runners : [README.md](../../README.md) § Les
-runners.
+Le détail de ces deux runners : [runners.md](runners.md).
 
 ### Le périmètre
 

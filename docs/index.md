@@ -11,6 +11,7 @@ détail technique des commandes : [README.md](../README.md).
 | [utilisateur/](utilisateur/) | la philosophie de l'outil et les guides |
 | [utilisateur/projets.md](utilisateur/projets.md) | piloter ses projets et ses instances |
 | [utilisateur/session-de-travail.md](utilisateur/session-de-travail.md) | une session de travail : ce qu'elle peut faire |
+| [utilisateur/runners.md](utilisateur/runners.md) | les runners : exécutions dans le conteneur applicatif, alias de commandes hôtes |
 | [utilisateur/variables-environnement.md](utilisateur/variables-environnement.md) | les jetons et clés à configurer |
 | [utilisateur/depannage.md](utilisateur/depannage.md) | les cas courants |
 
