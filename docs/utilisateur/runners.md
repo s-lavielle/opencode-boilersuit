@@ -46,17 +46,25 @@ autorisés de chaque alias ; `host_run` exécute un alias avec vos valeurs
 — validées (énumération ou format) **avant** exécution, reconduites sans
 shell, et journalisées.
 
-Deux familles d'alias :
+Deux familles d'alias, deux périmètres de configuration — c'est l'objet
+même du mécanisme :
 
-- **la famille de confiance `boilersuit.*`** — ce que le socle promet :
-  `boilersuit.list`, `boilersuit.module.list|info`, la livraison d'une
+- **la famille de confiance `boilersuit.*` — la configuration générale,
+  commune à tous les projets.** Le socle promet les mêmes alias à chaque
+  projet géré par l'instance : lecture sans effet de bord
+  (`boilersuit.list`, `boilersuit.module.list|info`), la livraison d'une
   branche (`boilersuit.git.push`) et l'ouverture d'une page
   (`boilersuit.web.open`). Les commandes de vie de l'instance
   (`start`, `restart`, `module enable|disable`, …) n'y figurent pas :
-  elles restent **humaines**, via la CLI `boilersuit` ;
-- **les commandes déclarées** — des données, pas du code : les fichiers
+  elles restent **humaines**, via la CLI `boilersuit`. Cette composition
+  évolue avec la version du socle : pour le catalogue du jour et les
+  paramètres de chaque alias, c'est `host_list` qui fait foi ;
+- **les commandes déclarées — la configuration par projet, sa
+  surcharge.** Des données, pas du code : les fichiers
   `host-commands.yaml` puis `host-commands.d/*.yaml` à la racine du
-  projet, édités par vous (ou par l'agent, sur votre demande).
+  projet, **édités par vous** — l'agent ne les modifie jamais. Elles ne
+  valent que pour le projet qui les porte : les autres projets de
+  l'instance ne les voient pas.
 
 ### Ajouter une commande au projet
 
