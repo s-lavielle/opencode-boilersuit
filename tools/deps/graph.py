@@ -23,6 +23,10 @@ from __future__ import annotations
 # que la famille module : les dépendances vers les familles de l'outillage
 # complémentaire (skills, rules, settings) sont **tolérées mais non
 # évaluées** (SOFT_KEYS) — elles ne pendent ni ne bloquent rien ici.
+# Côté outillage complémentaire, ces arêtes sont évaluées : la « fermeture
+# des assets actifs » (project_settings.state.effective_state) tire les
+# fragments de settings transitivement, fragment -> fragment compris
+# (anciennement `DepGraph.closure_settings`, retirée du socle).
 KEYS = {"modules": "module"}
 SOFT_KEYS = {"skills", "rules", "settings"}
 
@@ -178,27 +182,6 @@ class DepGraph:
             stack.extend(self._dependents.get(node, set()) - seen)
         return seen
 
-    def closure_settings(self, seeds: set[Node]) -> set[str]:
-        """Noms de fragments tirés transitivement par `seeds`.
-
-        Suit les arêtes `depends.settings`, y compris fragment ->
-        fragment. C'est la « fermeture des assets actifs » du modèle de
-        dérivation des settings (project_settings.state.effective_state).
-        """
-        seen: set[Node] = set()
-        stack = list(seeds)
-        out: set[str] = set()
-        while stack:
-            node = stack.pop()
-            if node in seen:
-                continue
-            seen.add(node)
-            for dep in self.deps(node):
-                if dep[0] == "settings":
-                    out.add(dep[1])
-                stack.append(dep)
-        return out
-
     def check_cycles(self, seeds: set[Node] | None = None) -> None:
         """Lève DepError si un cycle est atteint.
 
@@ -246,22 +229,3 @@ class DepGraph:
         for node in sorted(nodes):
             visit(node)
         return out
-
-
-def graph_with_leaves(
-    devices: dict[Node, dict[str, list[str]]],
-    actives: dict[str, set[str]],
-) -> DepGraph:
-    """Graphe enrichi de feuilles pour les types actifs externes.
-
-    Une dépendance vers un type externe absent des actifs reste
-    « inconnue » : non satisfaite, avec la même étiquette
-    (« module zereight/mcp-gitlab ») qu'une dépendance connue mais inactive.
-    """
-    all_devices = dict(devices)
-    for kind, names in actives.items():
-        if kind not in KEYS.values():
-            continue  # pseudo-familles (compétences couvertes) : pas des nœuds
-        for name in names:
-            all_devices.setdefault((kind, name), {key: [] for key in KEYS})
-    return DepGraph(all_devices)

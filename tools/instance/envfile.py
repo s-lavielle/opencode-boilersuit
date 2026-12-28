@@ -80,11 +80,6 @@ def declared_variables(paths, home: Path) -> dict[str, str]:
     return values
 
 
-def _existing(env_file: Path, key: str) -> str | None:
-    value = read_env_file(env_file).get(key)
-    return value if value else None
-
-
 def write_env(project_dir: Path) -> Instance:
     """Écrit l'environnement de l'instance (équivalent `write_env` bash).
 

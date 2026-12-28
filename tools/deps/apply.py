@@ -57,24 +57,6 @@ class Snapshot:
         self.graph = DepGraph(devices, capability_needs=caps)
 
 
-def _devices(modules, skills, rules, settings) -> dict[Node, dict[str, list[str]]]:
-    """Dépendances seules (sans capacités) — pour la fermeture des settings.
-
-    La dérivation (project_settings.state) n'a besoin que des arêtes
-    `depends` ; le graphe complet du Snapshot embarque aussi les capacités.
-    """
-    devices: dict[Node, dict[str, list[str]]] = {}
-    for name, mod in modules.items():
-        devices[("module", name)] = mod.depends
-    for name, sk in skills.items():
-        devices[("skill", name)] = sk.depends
-    for name, rule in rules.items():
-        devices[("rule", name)] = rule.depends
-    for name, frag in settings.items():
-        devices[("settings", name)] = frag.depends
-    return devices
-
-
 def load_snapshot(config_dir, modules_dir, skills_dir=None, rules_dir=None,
                   settings_dir=None, capabilities_dir=None) -> Snapshot:
     """Charge le catalogue de modules et l'état de l'instance.

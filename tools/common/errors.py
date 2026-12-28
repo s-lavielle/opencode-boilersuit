@@ -26,10 +26,3 @@ class SilentExit(Exception):
     def __init__(self, exit_code: int = 1):
         super().__init__(f"exit {exit_code}")
         self.exit_code = exit_code
-
-
-class UsageError(CommandError):
-    """Mauvaise invocation : message + aide, code 1."""
-
-    def __init__(self, message: str = ""):
-        super().__init__(message, exit_code=1)

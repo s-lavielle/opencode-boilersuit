@@ -18,8 +18,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from deps.graph import fmt
-
 
 class Kind:
     """Contrat d'une famille d'assets. Voir la docstring du module."""
@@ -104,25 +102,6 @@ class Kind:
 
     def active_line(self, names: list[str]) -> str:
         return f"{self.caption_active} : " + (", ".join(names) if names else self.none_word)
-
-
-def check_state(kind: Kind, snap) -> dict:
-    """Diagnostic commun d'une famille : état des actifs voulus.
-
-    Les dépendances manquantes sont informatives (« en attente »). Sans
-    projet, le catalogue entier est passé en revue.
-    """
-    items = kind.items(snap)
-    scope = snap.wanted[kind.key] if snap.config_dir else items
-    pending = kind.pending_map(snap) if snap.config_dir else {}
-    lines = []
-    for name in sorted(n for n in scope if n in items):
-        node = fmt((kind.key, name))
-        if name in pending:
-            lines.append(f"EN ATTENTE {node} : nécessite : {', '.join(pending[name])}")
-        else:
-            lines.append(f"OK {node}")
-    return {"lines": lines, "problems": 0, "pending": pending}
 
 
 class Unknown(Exception):

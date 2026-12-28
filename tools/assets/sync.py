@@ -1,9 +1,8 @@
-"""Squelette d'installation des assets dans l'instance.
+"""Résolution des dépendances d'installation des assets.
 
-Partagé par les familles à copies (règles, skills) : résolution des
-dépendances, installation des actifs installables, purge des sortis de
-l'état, rapport « en attente ». Les familles ne fournissent que les
-deux gestes qui leur sont propres : `install` et `remove` d'un asset.
+Partagé par les familles à copies (règles, skills) : `installable`
+distingue les actifs installables de ceux « en attente » (dépendances
+non satisfaites), pour l'installation comme pour l'affichage.
 
 Graphe et résolution : mêmes règles que l'affichage (`_pending_map`
 des commandes) — une dépendance hors catalogue est satisfaite si elle
@@ -13,12 +12,8 @@ famille suit l'ordre topologique des actifs voulus.
 
 from __future__ import annotations
 
-from pathlib import Path
-
 from deps.graph import DepGraph
 from deps.plan import resolvable
-
-from .state import installed_names
 
 
 def installable(kind: str, items, state: set[str],
@@ -38,27 +33,3 @@ def installable(kind: str, items, state: set[str],
     pending = {node[1]: causes for node, causes in pending_nodes.items()}
     wanted = {name for _, name in ok} & set(items)
     return wanted, pending
-
-
-def sync_copies(kind: str, config_dir: Path, items, state: set[str],
-                actives: dict[str, set[str]], install, remove,
-                subdir: str, suffix: str | None = None) -> dict:
-    """Installe les actifs installables, retire les sortis de l'état.
-
-    `install(name, item, base)` écrit la copie ; `remove(name, base)`
-    la retire. `suffix` précise la forme des copies installées (fichiers
-    `*<suffix>`, sinon sous-répertoires). Les éléments hors catalogue
-    ne sont jamais touchés.
-    """
-    base = config_dir / subdir
-    base.mkdir(parents=True, exist_ok=True)
-    wanted, pending = installable(kind, items, state, actives)
-
-    for name in sorted(wanted):
-        install(name, items[name], base)
-
-    removed = sorted((installed_names(config_dir, subdir, suffix) & set(items)) - state)
-    for name in removed:
-        remove(name, base)
-
-    return {"installed": sorted(wanted), "pending": pending, "removed": removed}
