@@ -1,15 +1,5 @@
 # Les modules
 
-> Public : **utilisateurs** d'opencode-boilersuit — ceux qui pilotent des
-> projets et des sessions de travail. Première rédaction : 2026-12-27.
-
-## Ce que cette page couvre
-
-Ce qu'est un module, ce qu'il apporte à un projet, et comment l'activer
-ou le retirer. Le cas particulier de chaque module (jeton, vérification,
-dépannage) vit dans son propre README ; les commandes en détail restent
-dans [commandes.md](../commandes.md).
-
 ## Un module : un MCP et tout ce qu'il lui faut
 
 Un **module** apporte une fonctionnalité au projet — le plus souvent un
@@ -32,7 +22,7 @@ Le tout dans un seul répertoire du catalogue :
 Un module **non activé n'existe pas** pour le projet : ni outil, ni
 processus, ni consigne.
 
-## Les modules de socle
+## Les modules fournis
 
 Deux modules sont actifs d'office sur chaque projet — le fonctionnement
 de base de l'outil — et leur désactivation est refusée sauf `--force` :
@@ -96,4 +86,5 @@ Activer un second fournisseur propose une **substitution motivée**.
 | Diagnostic (prérequis, en attente) | `module check`, `boilersuit diagnose <projet>` |
 | Le cas particulier d'un module | `modules/<auteur>/<bibliotheque>/README.md` |
 | Les commandes en détail | [commandes.md](../commandes.md) |
+| Les serveurs MCP dans OpenCode | [opencode.ai/docs/mcp-servers](https://opencode.ai/docs/mcp-servers/) |
 | Les jetons et clés | [variables-environnement.md](variables-environnement.md) |

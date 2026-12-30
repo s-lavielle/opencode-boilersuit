@@ -1,19 +1,11 @@
 # Les runners
 
-> Public : **utilisateurs** d'opencode-boilersuit — ceux qui pilotent des
-> projets et des sessions de travail. Première rédaction : 2026-12-28.
-
-## Ce que cette page couvre
-
-Ce que sont les deux runners, les **besoins** qu'ils couvrent et leurs
-**usages** — dont l'ajout d'une commande hôte à votre projet.
-
 ## Les besoins couverts
 
 Une session doit exécuter des commandes du projet (tests, build, CLI
 métier…), et parfois agir sur votre machine (livrer une branche, ouvrir
 une page) — sans jamais y faire n'importe quoi. Deux besoins, deux
-runners : les deux modules de **socle** (`boilersuit/project-runner`,
+runners : les deux modules fournis (`boilersuit/project-runner`,
 `boilersuit/host-runner`), actifs d'office sur chaque projet.
 
 - **Les commandes du projet tournent dans le conteneur applicatif** —
@@ -35,7 +27,7 @@ métier : tout passe par là.
 
 C'est le mode **nominal** d'exécution. Le conteneur appartient à la
 stack Docker du projet, que l'agent ne modifie jamais ; sans lui, la
-session bascule en **mode dégradé** (git, fichiers) et le signale — les
+session bascule en **mode dégradé** ([projets.md](projets.md)) — les
 exécutions dans `app` sont indisponibles.
 
 ### Agir sur l'hôte, alias par alias — `boilersuit/host-runner`
@@ -50,14 +42,14 @@ Deux familles d'alias, deux périmètres de configuration — c'est l'objet
 même du mécanisme :
 
 - **la famille de confiance `boilersuit.*` — la configuration générale,
-  commune à tous les projets.** Le socle promet les mêmes alias à chaque
+  commune à tous les projets.** L'outil promet les mêmes alias à chaque
   projet géré par l'instance : lecture sans effet de bord
   (`boilersuit.list`, `boilersuit.module.list|info`), la livraison d'une
   branche (`boilersuit.git.push`) et l'ouverture d'une page
   (`boilersuit.web.open`). Les commandes de vie de l'instance
   (`start`, `restart`, `module enable|disable`, …) n'y figurent pas :
   elles restent **humaines**, via la CLI `boilersuit`. Cette composition
-  évolue avec la version du socle : pour le catalogue du jour et les
+  évolue avec la version de l'outil : pour le catalogue du jour et les
   paramètres de chaque alias, c'est `host_list` qui fait foi ;
 - **les commandes déclarées — la configuration par projet, sa
   surcharge.** Des données, pas du code : les fichiers
@@ -100,25 +92,25 @@ Ce qui compte :
   jamais fourni par l'agent ;
 - **ajouter** = déposer le fichier ; **retirer** = le supprimer, ou
   déclarer le retrait (`commands: {<nom>: {disabled: true}}` — y compris
-  pour une commande du socle) ; **redéfinir** = déclarer le même nom, la
-  dernière définition d'un nom l'emporte (projet après socle,
+  pour une commande de l'outil) ; **redéfinir** = déclarer le même nom, la
+  dernière définition d'un nom l'emporte (projet après l'outil,
   `host-commands.d/` après `host-commands.yaml`) ;
 - les fichiers sont **relus à chaque appel** : effet immédiat, sans
-  redémarrage. Le préfixe `boilersuit.` reste réservé au socle.
+  redémarrage. Le préfixe `boilersuit.` reste réservé à l'outil.
 
 Les commandes dites **relais** s'ajoutent de la même façon, avec
 `relay: <canal>` : `host` exécute sur l'hôte avec votre identité SSH,
-`url` ouvre une page dans votre navigateur. Le socle en porte deux —
+`url` ouvre une page dans votre navigateur. L'outil en porte deux —
 `boilersuit.git.push`, `boilersuit.web.open`.
 
 ### Vérifier et journaliser
 
-- `./boilersuit hostcheck <projet>` valide les sources (socle et
+- `./boilersuit hostcheck <projet>` valide les sources (l'outil et les
   commandes du projet) : `0` = valide ou absent, `1` = invalide ;
 - chaque exécution est journalisée (alias, paramètres, code de sortie)
   dans `opencode-home/<instance>/host-runner.log`.
 
 ## Pour aller plus loin
 
-- Les modules de socle : [modules.md](modules.md).
+- Les modules fournis : [modules.md](modules.md).
 - Ce qu'une session peut faire : [session-de-travail.md](session-de-travail.md).

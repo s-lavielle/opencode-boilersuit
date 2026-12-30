@@ -1,6 +1,6 @@
 # Installation et déploiement
 
-Déploiement du **socle** opencode-boilersuit sur un poste Linux : un
+Déploiement **d'opencode-boilersuit** sur un poste Linux : un
 conteneur OpenCode par projet, les deux runners MCP et la commande
 `boilersuit` pour piloter le tout. L'installation est automatisée par
 [`install.sh`](install.sh) ; ce document détaille chaque étape et le mode
@@ -50,39 +50,12 @@ un lien d'appairage généré par `boilersuit pair` (voir § 3.2).
 
 ### 1.3 Variables sur l'hôte (jetons des fournisseurs)
 
-**Aucune clé n'est nécessaire par défaut** : le gabarit n'embarque
-aucune API d'inférence — l'installation reste vanilla, chacun connecte
-ses comptes avec `/connect` ou `opencode auth login`, comme dans OpenCode
-nu. Les clés ne sont exigées que par les fournisseurs ajoutés au gabarit
-avec `boilersuit provider add` (qui écrit la région `providers` de
-`config/opencode.jsonc` — les instances créées ensuite en héritent) :
-
-```bash
-./boilersuit provider add mimo --preset mimo        # MiMo Token Plan
-./boilersuit provider add ovhcloud --preset ovhcloud
-./boilersuit provider list                          # ce qui est déclaré
-```
-
-Chaque provider déclare sa clé par une variable d'environnement (celle du
-preset, ou `--api-key-env <VAR>`). Ces variables vivent dans un seul
-fichier, `~/.config/opencode/boilersuit.env`, injecté par Compose dans le
-conteneur :
-
-| Variable | Contenu |
-|---|---|
-| `MIMO_API_KEY=…` | clé API MiMo (Token Plan Xiaomi) — preset `mimo` |
-| `OVH_AI_ENDPOINTS_ACCESS_TOKEN=…` | clé API OVHcloud AI Endpoints — preset `ovhcloud` |
-| `<VOTRE_VAR>=…` | toute variable déclarée par `--api-key-env` |
-
-```bash
-mkdir -p ~/.config/opencode
-printf 'MIMO_API_KEY=%s\n' 'votre-cle' > ~/.config/opencode/boilersuit.env
-chmod 600 ~/.config/opencode/boilersuit.env
-```
-
-Pour renoncer à un fournisseur : `boilersuit provider remove <id>` retire
-son bloc et les défauts qui le référencent ; retirer ensuite sa variable
-du fichier de variables.
+**Aucune clé n'est nécessaire par défaut** : les clés ne sont exigées
+que par les fournisseurs que vous ajoutez — lesquels, et comment :
+[providers.md](docs/utilisateur/providers.md). Elles vivent dans un
+seul fichier, `~/.config/opencode/boilersuit.env`, injecté par Compose
+dans le conteneur : sa création, le format et la table des variables :
+[variables-environnement.md](docs/utilisateur/variables-environnement.md).
 
 Les anciens fichiers par famille (`mimo-token-plan.env`,
 `ovh-ai-endpoints.env`) restent lus : une installation existante continue
@@ -144,7 +117,7 @@ repli en Python sur l'hôte**.
 
 #### Développement de l'outil
 
-Les tests du socle et son environnement de développement :
+Les tests de l'outil et son environnement de développement :
 [INSTALL-dev.md](INSTALL-dev.md).
 
 ## 3. Premier démarrage
@@ -213,7 +186,7 @@ l'opération pour chaque projet.
 ```
 
 `diagnose` contrôle Docker, le conteneur, le conteneur applicatif, le
-serveur, le `HOME` de l'instance et les serveurs MCP du socle (les deux
+serveur, le `HOME` de l'instance et les serveurs MCP de l'outil (les deux
 runners). C'est la première commande à lancer en cas de problème.
 
 Contrôles complémentaires :

@@ -1,11 +1,7 @@
 # Surcharges de configuration
 
-> Public : utilisateurs d'opencode-boilersuit qui veulent adapter la
-> configuration OpenCode **d'une instance** sans toucher au socle.
-
-## En bref
-
-L'`opencode.jsonc` d'une instance est un **artefact résolu**, pas un
+L'`opencode.jsonc` d'une instance — [la configuration d'OpenCode](https://opencode.ai/docs/config/) —
+est un **artefact résolu**, pas un
 fichier à éditer : à chaque amorçage, boilersuit y fusionne la **base**
 du dépôt, les **modules actifs** et votre **surcharge**. Toute
 personnalisation vit donc dans un petit fichier voisin — le seul que
@@ -22,13 +18,11 @@ encore implémentée. Rien à lancer : la résolution est discrète — elle a
 lieu à chaque `start`/`restart` et à chaque changement d'état
 (`module enable|disable`, `provider add|remove`).
 
-## En détail
-
-### Les quatre pièces
+## Les quatre pièces
 
 | Pièce | Emplacement | Qui y touche |
 |---|---|---|
-| base | `config/opencode.jsonc` du dépôt boilersuit | le socle (versionné) |
+| base | `config/opencode.jsonc` du dépôt boilersuit | l'outil (versionné) |
 | modules actifs | *calculés* (MCP, plugins, règles des modules actifs) | `boilersuit module enable\|disable` |
 | **surcharge** | `opencode.surcharge.jsonc`, config-dir de l'instance | **vous**, à la main |
 | artefact | `opencode.jsonc`, même répertoire | **personne** — en-tête « ne pas éditer » |
@@ -37,7 +31,7 @@ L'ordre de fusion est celui de la table : base, puis modules, puis
 surcharge — **la dernière couche a le dernier mot**. Le config-dir d'une
 instance est `opencode-home/<nom>-<hash>/.config/opencode/`.
 
-### La règle de fusion
+## La règle de fusion
 
 - **objet + objet** → fusion profonde, clé par clé : la surcharge gagne
   sur les clés qu'elle porte, **le reste du bloc est préservé** ;
@@ -53,7 +47,7 @@ instance est `opencode-home/<nom>-<hash>/.config/opencode/`.
 
 Le format est JSONC : commentaires `//` et virgules finales acceptés.
 
-### Les cinq types de surcharge
+## Les cinq types de surcharge
 
 Tous les exemples s'écrivent dans `opencode.surcharge.jsonc`.
 
@@ -120,7 +114,7 @@ pas encore possible ; la grammaire est réservée pour ça :
 }
 ```
 
-### Cas concrets par famille de réglage
+## Cas concrets par famille de réglage
 
 | Vouloir | Écrire |
 |---|---|
@@ -133,15 +127,13 @@ pas encore possible ; la grammaire est réservée pour ça :
 | un provider pour **cette instance** | `"providers": {"id": {…}}` |
 | un provider pour **toutes** les instances | plutôt `boilersuit provider add` (écrit la base) |
 
-### Vérifier et diagnostiquer
+## Vérifier et diagnostiquer
 
-```bash
-./boilersuit config resolve <projet>    # force la résolution (diagnostic)
-./boilersuit config explain <projet>    # provenance de chaque clé
-```
-
-`config explain` montre d'où vient chaque clé du fichier résolu —
-quand une valeur vous étonne, c'est la première chose à regarder :
+Les commandes `boilersuit config resolve|explain` forcent la résolution
+ou donnent la provenance de chaque clé :
+[commandes.md](../commandes.md) § Configuration des instances. Quand
+une valeur vous étonne, `config explain` est la première chose à
+regarder :
 
 ```text
 model                "mimo/mimo-v2.6-pro"        [surcharge]
@@ -150,7 +142,7 @@ mcp.servers.boilersuit/host-runner.type     "local" [modules]
 $schema              "https://opencode.ai/config.json"  [base]
 ```
 
-### Depuis un ancien opencode.jsonc
+## Depuis un ancien opencode.jsonc
 
 Avant ce mécanisme, les réglages d'instance se posaient directement
 dans le `opencode.jsonc` de l'instance. La résolution **remplace** ce
@@ -158,7 +150,7 @@ fichier : les réglages que vous y avez mis à la main sont à **reporter
 dans `opencode.surcharge.jsonc`** (les recopier tels quels — les objets
 fusionnent, les tableaux se remplacent).
 
-### Erreurs courantes
+## Erreurs courantes
 
 | Message | Cause |
 |---|---|

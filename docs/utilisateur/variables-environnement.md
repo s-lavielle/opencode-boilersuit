@@ -1,13 +1,5 @@
 # Variables d'environnement
 
-> Public : **utilisateurs** d'opencode-boilersuit — ceux qui pilotent des
-> projets et des sessions de travail. Première rédaction : 2026-12-20.
-
-## Ce que cette page couvre
-
-Uniquement **ce que vous configurez** : les jetons et clés que le socle
-et les modules actifs attendent de vous.
-
 Un seul fichier de variables, `~/.config/opencode/boilersuit.env`, au
 format `NOM=valeur`, une ligne par variable :
 
@@ -28,7 +20,7 @@ Trois règles, toujours :
 Vérification : `boilersuit diagnose <projet>` (section « Variables »).
 Le démarrage signale aussi les variables manquantes, sans bloquer.
 
-### Compatibilité : les anciens fichiers par famille
+## Compatibilité : les anciens fichiers par famille
 
 Les fichiers par famille (`mimo-token-plan.env`, `ovh-ai-endpoints.env`,
 `zereight.gitlab-mcp.env`, …) restent lus : une installation existante
@@ -42,10 +34,9 @@ lue n'est pas garantie.
 
 ### Fournisseurs de modèles
 
-**Aucune n'est nécessaire par défaut** : le gabarit n'embarque aucune
-API d'inférence (installation vanilla, comptes reliés par `/connect` ou
-`opencode auth login`). Les clés ne sont exigées que par les fournisseurs
-ajoutés avec `boilersuit provider add` :
+**Aucune n'est nécessaire par défaut** : les clés ne sont exigées que
+par les fournisseurs que vous ajoutez avec `boilersuit provider add`
+([providers.md](providers.md)) :
 
 | Variable | Rôle |
 |---|---|
@@ -82,10 +73,9 @@ Précisions :
 - vous ne déclarez que les noms ci-dessus : le mapping vers les noms des
   MCP officiels (`GITLAB_PERSONAL_ACCESS_TOKEN`,
   `GITHUB_PERSONAL_ACCESS_TOKEN`) est automatique ;
-- les prérequis sont vérifiés par `boilersuit diagnose <projet>` et
-  signalés à l'activation (`boilersuit module enable <projet> <module>`)
-  — une variable manquante n'empêche pas l'activation, mais le MCP reste
-  inutilisable ;
+- une variable manquante n'empêche pas l'activation du module, mais son
+  MCP reste inutilisable (les prérequis se vérifient à l'activation et
+  au diagnostic : [modules.md](modules.md)) ;
 - l'obtention d'un jeton relève de la forge ou du service concerné
   (GitLab, GitHub, Penpot, votre serveur mail) ;
 - `mareurs/thunderbird-mcp` n'a pas de variable : ses prérequis sont des
@@ -122,9 +112,7 @@ que l'autre usage ne doit pas bouger :
 
 Ces fichiers vivent dans le checkout de l'outil : la modification est
 locale, à rejouer si le module est mis à jour. Pour un remappage
-durable et automatisé, le point d'accroche est le crochet
-`config.d/hooks/post-sync` ([README](../../README.md) § Coutures
-d'extension).
+durable et automatisé, voir [INSTALL-dev.md](../../INSTALL-dev.md).
 
 ## Pour aller plus loin
 

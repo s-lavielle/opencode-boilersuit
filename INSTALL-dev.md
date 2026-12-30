@@ -1,7 +1,7 @@
 # Développement d'opencode-boilersuit — environnement et maintien
 
-Document destiné aux **développeurs du socle** (pas aux utilisateurs :
-voir [INSTALL.md](INSTALL.md)).
+Document destiné aux **développeurs d'opencode-boilersuit** (pas aux
+utilisateurs : voir [INSTALL.md](INSTALL.md)).
 
 ## Environnements sans Docker (sandbox d'agent)
 
@@ -43,7 +43,7 @@ accompagne chaque bug fix (il doit échouer sans le correctif).
 Le binaire OpenCode du conteneur vient des **releases officielles**
 (GitHub `anomalyco/opencode`) : le Dockerfile télécharge l'archive
 **glibc** `opencode-linux-<arch>.tar.gz` et vérifie son **empreinte
-sha256** avant installation. Aucune compilation, aucun patch — le socle
+sha256** avant installation. Aucune compilation, aucun patch — l'outil
 consomme OpenCode tel quel, sur une base Debian (habitat des scripts
 `image/install.sh` des modules).
 
@@ -91,7 +91,29 @@ dédié).
 - `config/` — templates copiés dans chaque instance (`AGENTS.md`,
   `opencode.jsonc`) ;
 - `compose.d/`, `config.d/hooks/post-sync` — coutures d'extension
-  (absentes par défaut, voir README).
+  (absentes par défaut, voir plus bas).
+
+## Coutures d'extension
+
+L'outil est autonome, mais deux points d'accroche permettent à un
+outillage externe de le compléter sans le modifier :
+
+- **`compose.d/*.yaml`** — fragments Compose fusionnés au compose de
+  base, **en plus** des fragments des modules actifs (sidecars,
+  services additionnels). Les fragments sont triés, aucun par défaut :
+
+  ```bash
+  docker compose -f compose.yaml -f compose.d/<fragment>.yaml …
+  ```
+
+- **`config.d/hooks/post-sync`** — script exécuté par la
+  resynchronisation (`start`/`restart`), jamais bloquant, avec
+  l'identité de l'instance en environnement (`OPENCODE_PROJECT`,
+  `OPENCODE_HOME`, `OPENCODE_PORT`, `OPENCODE_CONFIG_DIR`) : un
+  outillage y branche sa génération de configuration.
+
+Aucun des deux n'existe par défaut : leur absence ne change rien au
+comportement de l'outil.
 
 ## Pour aller plus loin
 

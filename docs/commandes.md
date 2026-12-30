@@ -1,10 +1,5 @@
 # Commandes
 
-> Public : **utilisateurs** d'opencode-boilersuit — la référence des
-> commandes `boilersuit` : syntaxe, familles, exemples. L'usage guidé :
-> [utilisateur/projets.md](utilisateur/projets.md) ; les concepts :
-> [README.md](../README.md). Première rédaction : 2026-12-28.
-
 ## Appel
 
 ```text
@@ -21,12 +16,12 @@
 | `status` / `list` / `diagnose` | état d'une instance / de toutes les instances / diagnostic complet |
 | `pair` | génère un lien d'appairage pour OpenCode Desktop |
 | `opencode <projet> …` | relaie une commande de la CLI OpenCode dans le conteneur |
-| `hostcheck` | valide les commandes hôtes du projet (socle et commandes déclarées) |
+| `hostcheck` | valide les commandes hôtes du projet (alias `boilersuit.*` et commandes déclarées) |
 | `config resolve\|explain` | résout / explique la configuration d'une instance (artefact dérivé) |
 | `forget` | supprime une instance (jamais le projet source) |
 | `module` | gestion des modules : `list`, `info`, `enable`, `disable`, `generate`, `check`, `active`, `servers`, `refresh-rules` |
 | `capability` | dictionnaire des compétences fournies par les modules |
-| `provider list\|add\|remove` | API d'inférence du gabarit (aucune par défaut) |
+| `provider list\|add\|remove` | API d'inférence de la configuration de base (aucune par défaut) |
 | `outillage build` | construit l'image d'outillage (CLI et runners) |
 | `alias list\|add\|remove` | alias de projets (noms courts pour les chemins) |
 
@@ -51,7 +46,9 @@ l'artefact `opencode.jsonc` (réécrit à chaque résolution) :
 ```
 
 `--api-key-env <VAR>` (ou la variable du preset) nomme la variable
-d'environnement portant la clé. Les variables à déclarer :
+d'environnement portant la clé : jamais de secret dans la
+configuration de base, qui est versionnée. L'usage : [utilisateur/providers.md](utilisateur/providers.md) ;
+les variables à déclarer :
 [utilisateur/variables-environnement.md](utilisateur/variables-environnement.md).
 
 ## Modules
@@ -67,7 +64,7 @@ d'environnement portant la clé. Les variables à déclarer :
   prérequis à fournir) ; `--cascade` tire aussi les dépendances ; après
   un changement de modules, `build` puis `restart` appliquent.
 
-Ce qu'est un module : [README.md](../README.md) § Modules ; l'usage :
+Ce qu'est un module et son usage :
 [utilisateur/modules.md](utilisateur/modules.md).
 
 ## Alias de projets
@@ -83,5 +80,6 @@ Un alias inconnu ne devine pas : l'erreur liste les alias enregistrés.
 ## Image d'outillage
 
 La CLI `boilersuit` et les deux runners tournent **toujours** dans
-l'image d'outillage ; son rebuild : `./boilersuit outillage build`
-([README.md](../README.md) § Mode d'exécution).
+l'image d'outillage (bootstrap en `docker build` direct tant qu'elle
+est absente) ; son rebuild : `./boilersuit outillage build`. Rien à
+installer sur l'hôte, pas même Python.

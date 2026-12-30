@@ -1,8 +1,6 @@
 # Documentation
 
-> Première rédaction : 2026-11-24. Adaptée au socle : 2026-12-18.
-
-La documentation fonctionnelle d'opencode-boilersuit — utiliser le socle
+La documentation fonctionnelle d'opencode-boilersuit — utiliser l'outil
 au quotidien. La **carte des guides** (parcours de lecture, sommaire) et
 la philosophie de l'outil : [README.md](../README.md) § Documentation ;
 pour le déploiement : [INSTALL.md](../INSTALL.md).

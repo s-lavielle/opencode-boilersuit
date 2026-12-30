@@ -1,46 +1,28 @@
 # Piloter ses projets et ses instances
 
-> Public : **utilisateurs** d'opencode-boilersuit — ceux qui pilotent des
-> projets et des sessions de travail. Première rédaction : 2026-12-03.
-> Adaptée au socle : 2026-12-18.
+Chaque **projet géré** dans boilersuit dispose d'une **instance
+OpenCode** spécifique et conteneurisée : son propre conteneur OpenCode,
+son port spécifique, son `HOME` dédié (localisé dans `./opencode-home`),
+ses modules (MCP). Les instances sont isolées : plusieurs projets
+peuvent tourner en même temps sans interférence. L'essentiel du pilotage
+tient en quelques commandes : `start`, `status`, `diagnose`, `stop`. La
+référence des commandes : [commandes.md](../commandes.md).
 
-## En bref
+## Démarrer, arrêter, redémarrer
 
-Un **projet géré** reçoit une **instance** : son poste de travail OpenCode
-à lui — conteneur, port, `HOME` dédié, ses MCP. Les instances sont
-isolées : plusieurs projets tournent en même temps sans interférence.
-L'essentiel du pilotage tient en trois gestes : `start` (démarrer,
-l'instance est créée si besoin), `status` (où en est-on) et `diagnose`
-(quand ça ne va pas). `stop` est temporaire, `forget` supprime
-l'instance — jamais le projet source. La référence des commandes :
-[commandes.md](../commandes.md).
-
-## En détail
-
-### Les notions
-
-- **Projet géré** — le projet source pour lequel l'outil fournit un
-  poste de travail ; son checkout est monté en écriture dans son
-  conteneur.
-- **Instance** — le poste de travail du projet : un conteneur Docker, un
-  port HTTP, un répertoire `HOME` OpenCode dédié, ses MCP.
-- **Session** — une conversation OpenCode dans une instance ; elle
-  travaille sur le projet de l'instance
-  ([session-de-travail.md](session-de-travail.md)).
-
-### Démarrer, arrêter, redémarrer
-
-- **Démarrer** (`boilersuit start <projet>`) — crée l'instance si elle
-  n'existe pas (port, `HOME`, configuration), démarre le conteneur, puis
-  vérifie le serveur OpenCode et les MCP. Un MCP non connecté
-  n'interrompt pas : OpenCode reste utilisable, les indications de
-  vérification sont affichées.
-- **Le conteneur applicatif du projet** (service Compose `app` par
-  défaut) est le mode nominal : s'il n'est pas lancé, le poste fonctionne
-  en **mode dégradé** (git, fichiers) — un avertissement, jamais un
-  blocage. Un projet dont la stack nomme autrement son service (ou son
-  utilisateur d'exécution) le déclare dans `.env.d/<instance>.env`, clés
-  `APP_SERVICE` / `APP_USER` (préservées à la réécriture).
+- **Ajouter un projet et démarrer** (`boilersuit start <projet>`) —
+  crée l'instance si elle n'existe pas (port, `HOME`, configuration),
+  démarre le conteneur, puis vérifie le serveur OpenCode et les MCP. Un
+  MCP non connecté n'interrompt pas : OpenCode reste utilisable, les
+  indications de vérification sont affichées.
+  Boilersuit est un environnement conçu pour travailler sur des projets
+  dockerisés, utilisant Docker Compose : il s'appuie sur le conteneur
+  applicatif du projet (service Compose `app` par défaut). Lorsque
+  celui-ci est présent et lancé, boilersuit fonctionne en mode nominal ;
+  sinon, il passe en **mode dégradé** (git, fichiers) — un avertissement
+  est affiché, mais le démarrage n'est pas bloqué. Un projet dont la
+  stack nomme autrement son service (ou son utilisateur d'exécution) se
+  déclare dans `.env.d/<instance>.env`, clés `APP_SERVICE` / `APP_USER`.
 - **Arrêter** (`stop`) — **temporaire** : le `HOME`, les sessions, la
   configuration et la réservation de port sont conservés. Un `start`
   ultérieur reprend la même instance.
@@ -50,100 +32,91 @@ l'instance — jamais le projet source. La référence des commandes :
   explicite. Le projet source, lui, n'est jamais touché : un `start`
   ultérieur recrée une instance neuve.
 
-### Où en est-on : `status` et `diagnose`
+## Où en est-on : `list`, `status` et `diagnose`
 
-- **`status`** — la vue courte : projet, conteneur applicatif, conteneur,
-  serveur, état des MCP.
-- **`diagnose`** — la vérification détaillée, **sans rien modifier** :
-  Docker, conteneur OpenCode, conteneur applicatif, serveur, `HOME`, état
-  des serveurs MCP du socle. Recommandée **en premier** en cas de
-  problème ([depannage.md](depannage.md)).
+- **`list`** — liste l'ensemble des projets gérés dans boilersuit, avec
+  un certain nombre d'informations de synthèse sur chaque projet.
+- **`status`** — une synthèse plus détaillée que `list`, pour un projet
+  donné : projet, conteneur applicatif, conteneur OpenCode, serveur,
+  état des MCP.
+- **`diagnose`** — un diagnostic détaillé, **sans rien modifier**, pour
+  un projet donné : Docker, conteneur OpenCode, conteneur applicatif,
+  serveur, `HOME`, état des serveurs MCP de l'outil. À utiliser **en
+  premier** en cas de problème ([depannage.md](depannage.md)).
 
-La règle de diagnostic : **isoler avant de modifier** — la chaîne se
-vérifie couche par couche, du plus bas vers le plus haut, et un test
-simple qui isole le problème vaut mieux qu'une reconstruction.
-
-### Une instance isolée par projet
+## Une instance isolée par projet
 
 Chaque instance possède son conteneur, son nom Compose, son port, son
 `HOME` et son état MCP — d'où la possibilité de faire tourner plusieurs
 projets simultanément. Quelques repères :
 
 - l'identité d'une instance est un **hash du chemin absolu** du projet
-  (`refonte-stgs-985d7c`) : deux projets de même nom dans des
-  répertoires différents ne percutent jamais ;
+  (`nom-du-projet-985d7c`) : deux projets de même nom dans des
+  répertoires différents ne se percutent jamais ;
 - le **port** est alloué automatiquement (base `4096`, puis le premier
   libre) et conservé quand l'instance est arrêtée ; il n'est libéré que
-  par `forget`. Ne pas supposer que le port est toujours `4096` :
-  `status` le donne ;
+  par `forget`. Ne pas supposer que le port est toujours `4096`, mais
+  le vérifier avec la commande `status` ;
 - **un projet est géré par un seul checkout de l'outil à la fois** —
   l'état est propre au checkout, le conteneur au chemin du projet.
 
-### Accéder à l'instance
+## Accéder à l'instance
 
 Le serveur OpenCode de chaque instance est accessible sur son port
-dédié — OpenCode Desktop ou navigateur doit pointer vers le serveur du
-projet voulu. Un client externe (Desktop, app) se connecte via le lien
-d'appairage (`boilersuit pair <projet>`).
+dédié. Boilersuit a été réalisé pour travailler avec OpenCode en mode
+graphique, deux clients sont possibles :
 
-### Les alias de projets
+- **OpenCode Desktop** — à télécharger sur
+  [opencode.ai/desktop](https://opencode.ai/desktop) (macOS, Windows,
+  Linux ; aussi `brew install --cask opencode-desktop`). Choisir la
+  version correspondant à celle du serveur OpenCode avec laquelle les
+  conteneurs des projets ont été construits : `2.6.7` actuellement,
+  version épinglée dans le `Dockerfile` (les versions d'OpenCode sont
+  dans les [releases](https://github.com/anomalyco/opencode/releases)).
+- **Le client web d'OpenCode** — servi par le même serveur, utilisable
+  depuis un navigateur. `boilersuit pair <projet>` génère le lien
+  d'appairage du projet : un wrapper de la commande
+  [`opencode pair`](https://opencode.ai/docs/cli/commands/#pair), qui
+  signe le navigateur ou l'app auprès du serveur (liens à usage unique,
+  valables 5 minutes). Le fonctionnement du client web :
+  [opencode.ai/docs/cli/web](https://opencode.ai/docs/cli/web/).
 
-Pour ne pas retaper les chemins, les commandes acceptent un **alias** en
-plus du chemin complet :
+## Les alias de projets
 
-```bash
-./boilersuit alias add stgs /home/slavielle/workspace/selectour
-./boilersuit status stgs
-```
-
-Règles de résolution :
-
-- un **vrai répertoire gagne toujours** sur un alias : jamais de
-  substitution surprise ;
-- la cible doit exister au moment de l'ajout (une faute de frappe se
-  verrait trop tard) ;
-- un alias inconnu ne devine pas : l'erreur liste les alias enregistrés ;
-- le registre (`opencode-home/aliases.yaml`, local) est réécrit
-  intégralement : un commentaire ajouté à la main n'y survit pas.
-
-### Équiper le projet : les modules
-
-Les fonctionnalités sont des **modules** activables projet par projet, en
-topologie `auteur/bibliotheque` (ex. `zereight/mcp-gitlab`) : serveurs
-MCP, sidecars, installations image, règles de session. La référence des
-commandes : [commandes.md](../commandes.md) § Modules.
-
-- `boilersuit module list <projet>` — l'état : actif, inactif, ou **en
-  attente** (une dépendance manque : `boilersuit module check` dit laquelle) ;
-- `boilersuit module enable <projet> <module>` — l'activation dit ce
-  qu'elle implique (rebuild image, restart, prérequis à fournir comme un
-  jeton ou un fichier hôte) ; `--cascade` tire aussi les dépendances ;
-- après une activation qui touche l'image ou le compose : `build` puis
-  `restart` — sinon le module n'apparaît pas ;
-- `boilersuit module disable <projet> <module>` — les modules de **socle**
-  (les deux runners) refusent la désactivation sauf `--force` : ils sont
-  indispensables au fonctionnement de l'outil.
-
-### Ajouter un fournisseur de modèles
-
-Le gabarit n'embarque **aucune API d'inférence** : à l'installation, la
-configuration est celle normale d'OpenCode (comptes reliés par
-`/connect` ou `opencode auth login`). Un fournisseur s'ajoute à la
-demande, dans le gabarit du dépôt :
+Un certain nombre de commandes boilersuit prennent en paramètre le
+chemin complet du projet. Pour ne pas retaper les chemins, les
+commandes peuvent accepter un **alias** en substitution du chemin
+complet :
 
 ```bash
-./boilersuit provider add mimo --preset mimo        # presets : mimo, ovhcloud, openai-compatible
-./boilersuit provider add acme --base-url https://… # ou saisie libre (--api-key-env, --model…)
-./boilersuit provider list
+# Utilisation du chemin complet
+./boilersuit status /home/nom-utilisateur/workspace/nom-projet
+
+# Ajout d'un alias
+./boilersuit alias add nom-projet /home/nom-utilisateur/workspace/nom-projet
+
+# Utilisation de l'alias à la place du chemin complet
+./boilersuit status nom-projet
 ```
 
-Les instances créées ensuite en héritent ; les instances existantes
-gardent leur copie, jamais écrasée — un ajout leur est alors fait à la
-main, dans le `opencode.jsonc` de l'instance. Clés et variables :
-[variables-environnement.md](variables-environnement.md),
-[INSTALL.md](../../INSTALL.md) § 1.3.
+- le registre des alias se trouve dans `opencode-home/aliases.yaml`,
+  mais ne doit pas être modifié à la main.
 
-### Limiter les modèles IA d'un projet
+## Équiper le projet : les modules
+
+Les fonctionnalités s'ajoutent par **modules**, projet par projet.
+L'état des modules du projet se voit avec `boilersuit module list
+<projet>` ; ce qu'est un module, l'activer ou le retirer, ses
+prérequis — [modules.md](modules.md). La référence des commandes :
+[commandes.md](../commandes.md) § Modules.
+
+## Ajouter un fournisseur de modèles
+
+Les fournisseurs de modèles ont leur guide : [providers.md](providers.md)
+— en ajouter ou en retirer, les presets, les clés, l'héritage des
+instances.
+
+## Limiter les modèles IA d'un projet
 
 Pour un projet sensible, certains modèles peuvent être déconseillés ou
 proscrits — sans disparaître pour autant des autres projets.
@@ -152,9 +125,9 @@ proscrits — sans disparaître pour autant des autres projets.
   `opencode.jsonc` de son instance) : un modèle peut y être retiré de la
   liste de sélection, ou un fournisseur entier y être bloqué. Le détail
   est dans la documentation OpenCode :
-  [Modèles](https://opencode.ai/docs/models),
-  [Config](https://opencode.ai/docs/config),
-  [Policies](https://opencode.ai/docs/policies).
+  [Modèles](https://opencode.ai/docs/models/),
+  [Config](https://opencode.ai/docs/config/),
+  [Policies](https://opencode.ai/docs/policies/).
 - Cette configuration **oriente** le travail du projet : elle n'empêche
   pas de la rééditer. Un refus qui doit résister se pose dans la
   configuration managée ou Console (hors du projet).
@@ -163,5 +136,11 @@ proscrits — sans disparaître pour autant des autres projets.
 
 - Conduire une session : [session-de-travail.md](session-de-travail.md).
 - Quand ça ne va pas : [depannage.md](depannage.md).
-- Référence technique : [commandes.md](../commandes.md),
-  [README.md](../../README.md) § Instances, § Mode d'exécution.
+- Référence technique : [commandes.md](../commandes.md) § Image
+  d'outillage (mode d'exécution) ; développer l'outil :
+  [INSTALL-dev.md](../../INSTALL-dev.md).
+- La documentation OpenCode :
+  [opencode.ai/docs](https://opencode.ai/docs/) — dont la
+  [configuration](https://opencode.ai/docs/config/), les
+  [modèles](https://opencode.ai/docs/models/) et les
+  [serveurs MCP](https://opencode.ai/docs/mcp-servers/).
