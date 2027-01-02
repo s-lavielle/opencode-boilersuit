@@ -70,6 +70,9 @@ Guides d'usage : [docs/](docs/index.md). Parcours de lecture :
 - [projets.md](docs/utilisateur/projets.md) — piloter ses projets et ses
   instances (démarrer, arrêter, statut, diagnostic, alias, plusieurs
   projets, appairage).
+- [installation-client.md](docs/utilisateur/installation-client.md) —
+  installer ou mettre à jour le client graphique (OpenCode Desktop) :
+  la procédure normalisée.
 - [surcharges.md](docs/utilisateur/surcharges.md) — adapter la
   configuration OpenCode d'une instance : la surcharge
   `opencode.surcharge.jsonc`, type par type.

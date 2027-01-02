@@ -43,7 +43,9 @@ l'image Docker (proxy MCP des runners).
 
 OpenCode Desktop est l'interface graphique utilisée pour discuter avec
 les instances. L'installer sur l'hôte depuis
-[opencode.ai](https://opencode.ai).
+[opencode.ai](https://opencode.ai) ; la procédure normalisée (contrôle
+d'un ancien client, retrait, vérification) :
+[docs/utilisateur/installation-client.md](docs/utilisateur/installation-client.md).
 
 Il ne se connecte pas automatiquement : chaque instance se connecte via
 un lien d'appairage généré par `boilersuit pair` (voir § 3.2).

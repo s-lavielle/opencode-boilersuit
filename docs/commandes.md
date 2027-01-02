@@ -15,6 +15,7 @@
 | `build` | reconstruit l'image Docker du conteneur OpenCode |
 | `status` / `list` / `diagnose` | état d'une instance / de toutes les instances / diagnostic complet |
 | `pair` | génère un lien d'appairage pour OpenCode Desktop |
+| `client status\|install` | client graphique (OpenCode Desktop) : état, installation |
 | `opencode <projet> …` | relaie une commande de la CLI OpenCode dans le conteneur |
 | `hostcheck` | valide les commandes hôtes du projet (alias `boilersuit.*` et commandes déclarées) |
 | `config resolve\|explain` | résout / explique la configuration d'une instance (artefact dérivé) |
@@ -76,6 +77,20 @@ Ce qu'est un module et son usage :
 ```
 
 Un alias inconnu ne devine pas : l'erreur liste les alias enregistrés.
+
+## Client graphique
+
+```bash
+./boilersuit client status [<projet>]   # plateforme, référence, serveur
+./boilersuit client install             # télécharge et installe sur l'hôte
+```
+
+`client install` exécute la chaîne dpkg/apt **sur l'hôte** via le
+relais de commandes (`boilersuit.client.install`) : retrait de l'ancien
+client, installation du build téléchargé. La fenêtre de mot de passe
+(pkexec) reste le consentement de l'humain ; `--manuel` affiche la
+procédure sans rien exécuter. Le détail :
+[utilisateur/installation-client.md](utilisateur/installation-client.md).
 
 ## Image d'outillage
 
