@@ -1,0 +1,26 @@
+# Commande relais du socle — installation du client graphique (OpenCode Desktop).
+#
+# Canal `host` : les paquets et les privilèges vivent sur l'hôte — la
+# CLI, dans l'image d'outillage, ne voit ni l'un ni l'autre. L'étape
+# privilégiée passe par `pkexec` : une fenêtre de mot de passe système
+# s'ouvre, l'installation reste consentie par l'humain ; sans quoi la
+# commande n'exécute rien et le repli manuel s'affiche.
+#
+# L'argv est fixe. Le script de la chaîne (argv[3]) purge les paquets
+# `opencode*` déjà installés (l'ancien client, quel que soit son nom de
+# paquet), puis installe le .deb : `{chemin}` n'est jamais interpolé
+# dans le script, il lui est passé en paramètre positionnel ($1) —
+# aucun métacaractère n'en peut sortir. Pas d'accolade dans le script :
+# le catalogue exige que toute accolade d'argv soit un placeholder entier.
+version: 1
+commands:
+  boilersuit.client.install:
+    description: "Installe le client Desktop sur l'hôte : retrait de l'ancien paquet (opencode*), installation du .deb téléchargé."
+    relay: host
+    argv: ["pkexec", "/bin/bash", "-c", "for p in $(/usr/bin/dpkg-query -W 'opencode*' 2>/dev/null | /usr/bin/cut -f1); do /usr/bin/apt-get remove --purge -y $p || true; done; /usr/bin/apt-get install -y $1", "client-install", "{chemin}"]
+    timeout: 600
+    params:
+      chemin:
+        description: "Chemin du .deb du client Desktop (téléchargé par client install)."
+        required: true
+        pattern: '^/[A-Za-z0-9._/-]*opencode-desktop-linux-(amd64|arm64)\.deb$'

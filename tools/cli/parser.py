@@ -23,11 +23,13 @@ KNOWN_COMMANDS = {
     "start", "stop", "restart", "status", "diagnose", "forget",
     "list", "hostcheck", "pair", "build", "outillage",
     "alias", "opencode", "module", "capability", "provider", "config",
+    "client",
 }
 
 # Ces commandes gèrent elles-mêmes leurs arguments (pas de <projet> obligatoire).
 SELF_ARGV_COMMANDS = {"list", "outillage", "alias",
-                      "module", "capability", "provider", "config"}
+                      "module", "capability", "provider", "config",
+                      "client"}
 
 
 def usage() -> NoReturn:
@@ -96,6 +98,20 @@ Image d'outillage (exécution de la CLI et des runners) :
   outillage build                   Construit l'image d'outillage
                                     (Python 3.13 + dépendances) — la CLI
                                     et les runners s'y exécutent toujours
+
+Client graphique (OpenCode Desktop — procédure :
+docs/utilisateur/installation-client.md) :
+  client status [<projet>]     Plateforme, version de référence, build
+                               attendu ; avec un projet, si le serveur de
+                               l'instance est en phase. Les commandes de
+                               contrôle du client installé s'affichent
+                               pour l'hôte (la CLI vit dans l'image).
+  client install [--manuel]    Télécharge le build Desktop adapté (dans
+                               tmp/) et l'installe sur l'hôte via le
+                               relais — fenêtre de mot de passe système
+                               (pkexec), retrait de l'ancien client
+                               compris. --manuel : la procédure s'affiche
+                               sans rien exécuter.
 
 Alias de projets (noms courts pour les chemins) :
   alias list                 Liste les alias (nom → chemin)
@@ -239,6 +255,10 @@ def main(argv: list[str] | None = None) -> int:
             from cli.commands.alias import cmd_alias
 
             return cmd_alias(rest)
+        if command == "client":
+            from cli.commands.client import cmd_client
+
+            return cmd_client(rest)
     except CommandError as exc:
         for line in str(exc).splitlines():
             error(line)
